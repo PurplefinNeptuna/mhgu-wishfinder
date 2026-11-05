@@ -25,6 +25,7 @@ struct State {
     draft: Settings,
     loaded: bool,
     dirty: bool,
+    list_changed: bool,
     retry: f32,
     table_tries: u32,
     feedback: &'static str,
@@ -49,6 +50,7 @@ pub fn init() {
             draft: Settings::DEFAULT,
             loaded: false,
             dirty: false,
+            list_changed: false,
             retry: 0.0,
             table_tries: 0,
             feedback: "",
@@ -183,7 +185,7 @@ pub fn update(delta: f32) {
         if !state.loaded {
             return;
         }
-        let mut changed = false;
+        let mut changed = core::mem::take(&mut state.list_changed);
         while let Some(entry) = native::CAPTURED.pop() {
             changed |= state.store.toggle(entry) != Toggle::Full;
         }
@@ -193,6 +195,10 @@ pub fn update(delta: f32) {
         if changed {
             state.dirty = true;
             publish_list(state);
+        }
+        // A change always refreshes, so an emptied list clears its short items too.
+        if changed || (tick && !state.needs.is_empty()) {
+            native::refresh_owned();
         }
         // A changed list saves now; a failed save retries once per second.
         if state.dirty && (tick || changed) {
@@ -257,6 +263,8 @@ pub fn panel() {
             state.store.remove(key);
             state.dirty = true;
             publish_list(state);
+            state.retry = 0.0;
+            state.list_changed = true;
         }
         ui::separator();
         ui::text("Materials (owned / needed)");
@@ -318,6 +326,14 @@ pub fn panel() {
         }
         if ui::slider_float(c"Pin Y (test)##wl-y", &mut y, -30.0, 40.0, ImGuiSliderFlags::None) {
             native::PIN_Y.store(y.to_bits(), Ordering::Relaxed);
+        }
+        let mut x = f32::from_bits(native::ROW_PIN_X.load(Ordering::Relaxed));
+        let mut y = f32::from_bits(native::ROW_PIN_Y.load(Ordering::Relaxed));
+        if ui::slider_float(c"Smithy pin X (test)##wl-rx", &mut x, -30.0, 60.0, ImGuiSliderFlags::None) {
+            native::ROW_PIN_X.store(x.to_bits(), Ordering::Relaxed);
+        }
+        if ui::slider_float(c"Smithy pin Y (test)##wl-ry", &mut y, -30.0, 40.0, ImGuiSliderFlags::None) {
+            native::ROW_PIN_Y.store(y.to_bits(), Ordering::Relaxed);
         }
         if !state.feedback.is_empty() {
             ui::text(state.feedback);

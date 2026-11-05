@@ -30,7 +30,9 @@ const ROW_BYTES: u32 = 0x30;
 const SOUND_ACCEPT: u32 = 1;
 const SOUND_CANCEL: u32 = 2;
 const SOUND_DENY: u32 = 3;
-const REFRESH_CALLS: u32 = 30;
+const SMITHY_FULL_PASS: u32 = 8;
+const MENU_SLOT: u32 = 2; // uUIBlackSmith UI object list at +0x34: the row list.
+const ROWS_ON_PAGE: u32 = 8;
 pub const OWNED_UNKNOWN: u32 = u32::MAX;
 
 pub static CAPTURED: Mailbox<Entry, 4> = Mailbox::new();
@@ -46,11 +48,13 @@ pub static COLORS: [AtomicU32; SOURCES] = [const { AtomicU32::new(0) }; SOURCES]
 pub static TABLE: AtomicPtr<Table<'static>> = AtomicPtr::new(core::ptr::null_mut());
 pub static PIN_X: AtomicU32 = AtomicU32::new(0x4080_0000); // 4.0, row-local.
 pub static PIN_Y: AtomicU32 = AtomicU32::new(0);
-// Written here, read by the settings panel: pouch plus box at the last refresh.
+pub static ROW_PIN_X: AtomicU32 = AtomicU32::new(0xc100_0000); // -8.0, row-local.
+pub static ROW_PIN_Y: AtomicU32 = AtomicU32::new(0xc080_0000); // -4.0.
+// Written by the refresh, read by the settings panel: pouch plus box.
 pub static OWNED: [AtomicU32; MAX_NEEDS] = [const { AtomicU32::new(OWNED_UNKNOWN) }; MAX_NEEDS];
 static SHORT: [AtomicU32; BIT_WORDS] = [const { AtomicU32::new(0) }; BIT_WORDS];
-static SEEN_GENERATION: AtomicU32 = AtomicU32::new(u32::MAX);
-static CALLS: AtomicU32 = AtomicU32::new(0);
+static SMITHY_SIGNATURE: AtomicU32 = AtomicU32::new(0);
+static SMITHY_CALLS: AtomicU32 = AtomicU32::new(0);
 static ERRORS: AtomicU32 = AtomicU32::new(0);
 
 pub fn take_errors() -> u32 {
@@ -222,6 +226,71 @@ pub fn smithy(this: u32) {
         SOUND_ACCEPT
     });
 }
+/// Called after the smithy's update. A row of the visible list on the wishlist gets a
+/// pin, and any other row loses one. Row checks are syscalls, so this does the full
+/// pass when the page or list changes and every few frames, which also covers a newly
+/// opened menu showing the same page.
+pub fn smithy_pins(this: u32) {
+    if memory::word(this) != Some(base() + SMITHY_VTABLE) || KEY_COUNT.load(Ordering::Acquire) == 0
+        && SMITHY_SIGNATURE.load(Ordering::Relaxed) == 0
+    {
+        return;
+    }
+    let Some(state) = byte(this + 4) else {
+        return;
+    };
+    let kind = match state {
+        3 => Some(KIND_CRAFT),
+        5 => Some(KIND_DECORATION),
+        7 => Some(KIND_UPGRADE),
+        _ => None,
+    };
+    let mut keys = [0u32; ROWS_ON_PAGE as usize];
+    // A signature of what the list shows; zero bytes stand for "not a list screen".
+    let mut signature = GENERATION.load(Ordering::Acquire).wrapping_mul(31).wrapping_add(state as u32);
+    if let Some(kind) = kind {
+        for (index, slot) in keys.iter_mut().enumerate() {
+            if let Some(row) = selected(this, kind, index as u8) {
+                *slot = row.key;
+                signature = signature.rotate_left(5) ^ row.key;
+            }
+        }
+    }
+    let calls = SMITHY_CALLS.fetch_add(1, Ordering::Relaxed);
+    if SMITHY_SIGNATURE.swap(signature.max(1), Ordering::Relaxed) == signature.max(1)
+        && calls % SMITHY_FULL_PASS != 0
+    {
+        return;
+    }
+    let Some(menu) = memory::word(this + 0x34)
+        .and_then(|objects| memory::word(objects.checked_add(MENU_SLOT * 4)?))
+        .filter(|&menu| menu != 0)
+    else {
+        return;
+    };
+    let Some(rows) = gui::smithy_rows(menu) else {
+        error(1);
+        return;
+    };
+    let color = COLORS[wishlist_core::quests::GUARANTEED].load(Ordering::Relaxed);
+    let (x, y) = (
+        f32::from_bits(ROW_PIN_X.load(Ordering::Relaxed)),
+        f32::from_bits(ROW_PIN_Y.load(Ordering::Relaxed)),
+    );
+    for (row, key) in rows.rows.into_iter().zip(keys) {
+        let Some(row) = row else {
+            error(64);
+            continue;
+        };
+        if key != 0 && listed(key) {
+            if row.show(rows.texture, color, x, y).is_err() {
+                error(16);
+            }
+        } else {
+            row.hide();
+        }
+    }
+}
 /// Called just before the game takes the materials for the confirmed row at +0x44.
 pub fn finished(this: u32, decoration: bool) {
     let Some(state) = byte(this + 4) else {
@@ -243,15 +312,11 @@ pub fn finished(this: u32, decoration: bool) {
     }
 }
 
-/// Re-read pouch and box only when the list changed or every few row updates.
-fn refresh_shortfall() {
-    let generation = GENERATION.load(Ordering::Acquire);
-    let calls = CALLS.fetch_add(1, Ordering::Relaxed);
-    if SEEN_GENERATION.load(Ordering::Relaxed) == generation && calls % REFRESH_CALLS != 0 {
-        return;
-    }
+/// Pouch plus box per needed item, the same sum as the native "enough" test at
+/// main+0x54ff2c. Both native counters only read their arrays. Called from
+/// forge_onUpdate, so it does nothing until the item singletons exist.
+pub fn refresh_owned() {
     let (Some(pouch), Some(storage)) = (cell(POUCH_CELL), cell(BOX_CELL)) else {
-        error(2);
         return;
     };
     let in_pouch: unsafe extern "C" fn(u32, u32) -> i32 =
@@ -263,8 +328,8 @@ fn refresh_shortfall() {
     for (need, owned_out) in NEEDS[..count].iter().zip(&OWNED) {
         let need = need.load(Ordering::Relaxed);
         let item = need >> 16;
-        // The native "enough" test, main+0x54ff2c, is this same sum.
-        let owned = unsafe { in_pouch(pouch, item) }.saturating_add(unsafe { in_box(storage, item) });
+        let owned =
+            unsafe { in_pouch(pouch, item) }.saturating_add(unsafe { in_box(storage, item) });
         owned_out.store(owned.max(0) as u32, Ordering::Relaxed);
         if owned < (need & 0xffff) as i32
             && let Some((word, bit)) = bit_index(item as u16)
@@ -275,7 +340,6 @@ fn refresh_shortfall() {
     for (out, value) in SHORT.iter().zip(short) {
         out.store(value, Ordering::Relaxed);
     }
-    SEEN_GENERATION.store(generation, Ordering::Relaxed);
 }
 fn wanted(item: u16) -> bool {
     bit_index(item).is_some_and(|(word, bit)| SHORT[word].load(Ordering::Relaxed) & bit != 0)
@@ -287,13 +351,12 @@ pub fn rows(ui: u32, quests: u32) {
     if table.is_null() {
         return;
     }
-    let Some(rows) = gui::rows(ui) else {
+    let Some(rows) = gui::quest_rows(ui) else {
         error(1);
         return;
     };
     // SAFETY: the table is leaked at publication and never changes.
     let table = unsafe { &*table };
-    refresh_shortfall();
     let enabled = ENABLED.load(Ordering::Relaxed);
     let (x, y) = (
         f32::from_bits(PIN_X.load(Ordering::Relaxed)),

@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r1-candidate.zip`.
+2. Extract `wishlist-r2-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -22,8 +22,9 @@ pins the quests that can give you what you're short of.
 ## Usage
 
 Highlight a weapon, armor piece, decoration or upgrade in the smithy's list and
-click the right stick. A sound confirms it. Clicking the same row again takes it
-off the list. An item leaves the list by itself once you craft it.
+click the right stick. A sound confirms it, and a pin appears on the item's icon
+in the smithy's lists. Clicking the same row again takes it off the list. An item
+leaves the list by itself once you craft it.
 
 | Action | Input |
 | --- | --- |
@@ -49,12 +50,11 @@ A quest gets one pin, in the colour of the best way it can give you the material
 ### Settings
 
 Open **Plugin UI > Wishlist** in Forge's overlay. It lists your items, with a
-**Remove** button for each, and every material as owned / needed. Owned counts
-update when you open the quest counter.
+**Remove** button for each, and every material as owned / needed.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| Guaranteed reward | On, `FFC800` | Pins for rewards you always get, and their colour. |
+| Guaranteed reward | On, `FFC800` | Pins for rewards you always get, and their colour. The smithy's pins use this colour too. |
 | Possible reward | On, `FF8020` | Pins for other rewards, and their colour. |
 | Large monster | On, `E84040` | Pins for large monster carves and breaks, and their colour. |
 | Small monster | On, `40C860` | Pins for small monster carves, and their colour. |
@@ -65,7 +65,9 @@ Turning a source off lets the quest fall through to its next source, or shows no
 pin if it has none. Edits stay pending until you press **Save & apply**. **Reset
 defaults** fills in the defaults, and Save & apply then uses them.
 
-**Pin X (test)** and **Pin Y (test)** move the pin on its row for the current session.
+**Pin X (test)** and **Pin Y (test)** move the quest pin on its row for the current
+session, and **Smithy pin X (test)** and **Smithy pin Y (test)** do the same in the
+smithy.
 
 ### INI settings
 

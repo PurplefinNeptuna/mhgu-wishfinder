@@ -8,18 +8,52 @@ use forge::mt::dti::MtDti;
 const SHADOW_ID: u32 = 0x574c5331; // WLS1, outside the counter's object IDs.
 const PIN_ID: u32 = 0x574c5032; // WLP2.
 const TEXTURE_BYTES: usize = 304;
-const BASE_NODES: u32 = 12; // The row resource's lookup objects, root included.
-const BASE_DRAWABLES: u32 = 9;
 const MAX_NODES: u32 = 64;
-const ATLAS: u32 = 22; // HD_lobby00, loaded with the row.
 const PIN_RECT: [f32; 4] = [425., 272., 445., 298.];
-const PIN_SIZE: [f32; 2] = [20., 26.];
-const SHADOW_OFFSET: f32 = 2.0;
 const SHADOW_COLOR: u32 = 0xff00_0000;
 // The row's own objects use Priority 0..2. Shadow first, so a child re-sort
 // (0xa4915c, ascending by +0x60) keeps the draw order the sibling links give.
 const SHADOW_PRIORITY: u32 = 3;
 const PIN_PRIORITY: u32 = 4;
+/// What one kind of row looks like. Numbers come from its GUI resource, and the
+/// atlas ID is HD_lobby00's in that resource.
+pub struct Layout {
+    animation: u32,
+    nodes: u32,
+    sequences: u16,
+    drawables: u32,
+    /// Lookup index and object ID of an existing texture on the row.
+    source: (u32, u32),
+    /// The row's own Null holds the children, or else its root does directly.
+    parent_id: Option<u32>,
+    atlas: u32,
+    size: [f32; 2],
+    shadow_offset: f32,
+}
+/// Quest counter row: `counter.gui` animation 20.
+pub const QUEST_ROW: Layout = Layout {
+    animation: 20,
+    nodes: 12,
+    sequences: 15,
+    drawables: 9,
+    source: (2, 12),
+    parent_id: Some(14),
+    atlas: 22,
+    size: [20., 26.],
+    shadow_offset: 2.0,
+};
+/// Smithy list row: `shop_menu.gui` animation 25, whose icon is 34 units square.
+pub const SMITHY_ROW: Layout = Layout {
+    animation: 25,
+    nodes: 5,
+    sequences: 4,
+    drawables: 4,
+    source: (1, 2),
+    parent_id: None,
+    atlas: 9,
+    size: [16., 21.],
+    shadow_offset: 1.5,
+};
 static FAILURE: AtomicU32 = AtomicU32::new(0);
 pub fn take_failure() -> u32 {
     FAILURE.swap(0, Ordering::Relaxed)
@@ -66,9 +100,15 @@ pub struct Row {
     shadow: u32,
     pin: u32,
     nodes: u32,
+    layout: &'static Layout,
 }
 impl Row {
-    fn read(instance: u32, root_dti: u32, texture_dti: u32) -> Option<Self> {
+    fn read(
+        instance: u32,
+        layout: &'static Layout,
+        root_dti: u32,
+        texture_dti: u32,
+    ) -> Option<Self> {
         let mut stage = 1;
         let result = (|| {
             if !memory::writable(instance, 224) {
@@ -77,7 +117,7 @@ impl Row {
             stage = 2;
             let objects = memory::word(instance + 0xd8)?;
             let root = memory::word(instance + 0xdc)?;
-            if !memory::readable(objects, BASE_NODES as usize * 4)
+            if !memory::readable(objects, layout.nodes as usize * 4)
                 || !memory::writable(root, 176)
                 || memory::word(objects)? != root
                 || !is_type(root, root_dti)
@@ -86,12 +126,12 @@ impl Row {
             }
             stage = 3;
             let description = memory::word(root + 0x9c)?;
-            // The unmodified counter row is animation 20 with 12 lookup objects,
-            // 15 sequences and 9 drawables. The runtime map may hold later children.
-            if memory::word(description)? != 20
-                || memory::half(description + 4)? != 12
-                || memory::half(description + 6)? != 15
-                || memory::word(description + 8)? != 9
+            // The runtime map may hold later children; the descriptor keeps these
+            // counts. A nonzero upper half at +8 would mean a cache prefix.
+            if memory::word(description)? != layout.animation
+                || memory::half(description + 4)? as u32 != layout.nodes
+                || memory::half(description + 6)? != layout.sequences
+                || memory::word(description + 8)? != layout.drawables
                 || memory::word(root + 0xa0)? != objects
                 || memory::word(root + 0x50)? != 1
             {
@@ -101,18 +141,23 @@ impl Row {
             let cache = memory::word(root + 0xa4)?;
             if cache == 0
                 || memory::word(root + 0x80)? != cache
-                || !memory::readable(cache, BASE_DRAWABLES as usize * 16 + 8)
+                || !memory::readable(cache, layout.drawables as usize * 16 + 8)
             {
                 return None;
             }
             stage = 5;
-            let parent = memory::word(objects + 4)?;
-            let source = memory::word(objects + 8)?;
-            if !memory::writable(parent, 192)
-                || memory::word(parent + 0x50)? != 14
-                || !memory::readable(source, TEXTURE_BYTES)
-                || memory::word(source + 0x50)? != 12
-                || memory::word(source + 0x70)? != parent
+            let source = memory::word(objects + layout.source.0 * 4)?;
+            if !memory::readable(source, TEXTURE_BYTES) {
+                return None;
+            }
+            let parent = memory::word(source + 0x70)?;
+            let parent_matches = match layout.parent_id {
+                Some(id) => memory::word(parent + 0x50)? == id,
+                None => parent == root,
+            };
+            if !memory::writable(parent, 176)
+                || !parent_matches
+                || memory::word(source + 0x50)? != layout.source.1
                 || !is_type(source, texture_dti)
             {
                 return None;
@@ -129,9 +174,9 @@ impl Row {
             stage = 7;
             let lookup: unsafe extern "C" fn(u32, u32) -> u32 =
                 unsafe { core::mem::transmute((base() + 0xb80fd0) as usize) };
-            let atlas = unsafe { lookup(resource, ATLAS) };
+            let atlas = unsafe { lookup(resource, layout.atlas) };
             if !memory::readable(atlas, 64)
-                || memory::word(atlas)? != ATLAS
+                || memory::word(atlas)? != layout.atlas
                 || memory::word(atlas + 12)? != 0x02000200
                 || memory::word(atlas + 0x28)? == 0
             {
@@ -172,14 +217,14 @@ impl Row {
                     let count: unsafe extern "C" fn(u32) -> u32 =
                         unsafe { core::mem::transmute((base() + 0xa38ffc) as usize) };
                     let nodes = unsafe { count(instance) };
-                    if !(BASE_NODES..=MAX_NODES).contains(&nodes)
+                    if !(layout.nodes..=MAX_NODES).contains(&nodes)
                         || !memory::readable(objects, nodes as usize * 4)
                         || (shadow != 0) != (pin != 0)
                     {
                         return None;
                     }
                     let mapped = |object| {
-                        (BASE_NODES..nodes).any(|i| memory::word(objects + i * 4) == Some(object))
+                        (layout.nodes..nodes).any(|i| memory::word(objects + i * 4) == Some(object))
                     };
                     if shadow != 0 && !(mapped(shadow) && mapped(pin)) {
                         return None;
@@ -196,6 +241,7 @@ impl Row {
                         shadow,
                         pin,
                         nodes,
+                        layout,
                     });
                 }
                 tail = next;
@@ -220,7 +266,8 @@ impl Row {
             self = create(self, texture)?;
         }
         place(self, self.pin, x, y);
-        place(self, self.shadow, x + SHADOW_OFFSET, y + SHADOW_OFFSET);
+        let offset = self.layout.shadow_offset;
+        place(self, self.shadow, x + offset, y + offset);
         tint(self.shadow, SHADOW_COLOR);
         tint(self.pin, color);
         integer(0xa47950, self.shadow, 1);
@@ -353,8 +400,8 @@ fn texture(row: Row, dti: &MtDti, id: u32, priority: u32) -> Result<Constructed,
         word(object + 0x50, id);
         word(object + 0x74, row.owner);
         word(object + 0x78, row.resource);
-        bits(object + 0xb4, PIN_SIZE[0]);
-        bits(object + 0xb8, PIN_SIZE[1]);
+        bits(object + 0xb4, row.layout.size[0]);
+        bits(object + 0xb8, row.layout.size[1]);
         word(
             object + 0x54,
             memory::word(object + 0x54).ok_or(4u32)? | 0x20000,
@@ -379,7 +426,7 @@ fn texture(row: Row, dti: &MtDti, id: u32, priority: u32) -> Result<Constructed,
     ] {
         integer(offset, object, value);
     }
-    integer(0xa4faf0, object, ATLAS);
+    integer(0xa4faf0, object, row.layout.atlas);
     if memory::word(object + 0x104).ok_or(5u32)? == 0 {
         return Err(5);
     }
@@ -394,9 +441,10 @@ fn create(mut row: Row, dti: &MtDti) -> Result<Row, u32> {
     let mut shadow = texture(row, dti, SHADOW_ID, SHADOW_PRIORITY)?;
     let mut pin = texture(row, dti, PIN_ID, PIN_PRIORITY)?;
     // One map slot per linked node, and one begin/end pair per drawable plus the
-    // terminator. Nodes beyond the resource's twelve count as drawable children.
+    // terminator. Nodes beyond the resource's own count as drawable children.
     let map_bytes = (row.nodes as usize + 2) * 4;
-    let cache_bytes = ((BASE_DRAWABLES + row.nodes - BASE_NODES + 2) * 16 + 8) as usize;
+    let layout = row.layout;
+    let cache_bytes = ((layout.drawables + row.nodes - layout.nodes + 2) * 16 + 8) as usize;
     let mut mapping = Allocation::mapping(map_bytes).ok_or(9u32)?;
     // Preserve every binding at its index, including another plugin's children.
     unsafe {
@@ -456,16 +504,9 @@ pub struct Rows {
     pub rows: [Option<Row>; 8],
     pub texture: &'static MtDti,
 }
-/// The eight rows of the normal counter list, called only after its builder ran
-/// on the GUI thread. Handles hold callback-scoped pointers; nothing is retained.
-pub fn rows(ui: u32) -> Option<Rows> {
-    let holder = memory::word(ui.checked_add(0x24)?)?;
+/// Rows hold callback-scoped pointers; nothing is retained past the caller's hook.
+fn read_rows(holder: u32, first: u32, layout: &'static Layout) -> Option<Rows> {
     if !memory::readable(holder, 0x29c) || method(holder, 0xac).is_none() {
-        return None;
-    }
-    let identity: unsafe extern "C" fn(u32) -> u32 =
-        unsafe { core::mem::transmute((base() + 0x546f28) as usize) };
-    if unsafe { identity(holder) } != 5 {
         return None;
     }
     let count = memory::word(holder + 0x298)?;
@@ -479,7 +520,7 @@ pub fn rows(ui: u32) -> Option<Rows> {
     }
     let mut rows = [None; 8];
     for (i, row) in rows.iter_mut().enumerate() {
-        let index = 16 + i as u32;
+        let index = first + i as u32;
         *row = (|| {
             let (table, local) = if index < count {
                 (memory::word(holder + 0xf8)?, index)
@@ -492,10 +533,28 @@ pub fn rows(ui: u32) -> Option<Rows> {
             let instance = memory::word(table.checked_add(local * 4)?)?;
             Row::read(
                 instance,
+                layout,
                 root as *const _ as u32,
                 texture as *const _ as u32,
             )
         })();
     }
     Some(Rows { rows, texture })
+}
+/// The eight rows of the normal counter list, after its builder ran.
+pub fn quest_rows(ui: u32) -> Option<Rows> {
+    let holder = memory::word(ui.checked_add(0x24)?)?;
+    if !memory::readable(holder, 0x29c) {
+        return None;
+    }
+    let identity: unsafe extern "C" fn(u32) -> u32 =
+        unsafe { core::mem::transmute((base() + 0x546f28) as usize) };
+    if unsafe { identity(holder) } != 5 {
+        return None;
+    }
+    read_rows(holder, 16, &QUEST_ROW)
+}
+/// The list rows of the smithy's menu object: instances 7..14 (table main+0x16254dc).
+pub fn smithy_rows(menu: u32) -> Option<Rows> {
+    read_rows(memory::word(menu.checked_add(0x24)?)?, 7, &SMITHY_ROW)
 }

@@ -7,5 +7,21 @@
     "table_checks": true,
     "native_adapter_cases": 14,
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r1_2026_11_05": {
+    "emulator": "Eden",
+    "installed_nro_sha256": "d95e5dcefc68faea2857135a56a0601fa237f3e3d454e81f93b6082616d8fd6d",
+    "installed_matches": true,
+    "log_copy": "work/wishlist/runs/r1-eden-2026-11-05.txt",
+    "wishlist_error_lines": 0,
+    "tester": "\"i got ? as material i have\" and \"there are no pin on which item craft/upgrade i wishlisted, can you attach pin to them too?\"",
+    "shown": "The panel screenshot lists Hermitaur Cap GX with four materials, each ? / needed, so R3 capture and names ran.",
+    "not_reported": "Quest pins, removal on craft, restart."
+  },
+  "static_r2": {
+    "date": "2026-11-05",
+    "nro_sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b",
+    "native_adapter_cases": 14,
+    "runtime_test": "NOT RUN"
   }
 }

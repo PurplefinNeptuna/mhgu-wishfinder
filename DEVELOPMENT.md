@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r1 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r1/`. It is phase 1: R3 adds the highlighted smithy row to a list, finished crafts leave it, and quest rows get a native pin coloured by the best source of a short material. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r2 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r2/`. On top of r1 it refreshes owned counts once a second from `forge_onUpdate`, and pins wishlisted rows in the smithy's lists. r1 ran on Eden, where the user's panel showed the captured item and its materials with `?` for owned, as r1 only counted at the quest counter; quest pins in that run are unreported. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -63,16 +63,18 @@ Pad: `*0x188c670` +0x6bfc is menu pressed, the word the smithy copies to +0x6c. 
 
 Sounds: `0x54f260(0, n)`, with 1 accept, 2 cancel, 3 deny, as the smithy uses them.
 
-Enough: `0x54ff2c` is pouch `0x19c21c` (`*0x18584b8`) plus box `0x199048` (`*0x1858438`). Short items are re-read when the list changes and every thirty row updates, in the row hook, because the game makes those calls on that path.
+Enough: `0x54ff2c` is pouch `0x19c21c` (`*0x18584b8`) plus box `0x199048` (`*0x1858438`). Both only read their arrays (`0x525878`, called by the box count, reads a flag word), so `forge_onUpdate` re-reads them once a second and when the list changes, and does nothing until both cells are set. Pins use the result.
+
+The row list is UI object slot 2 (`*(this+0x34)+8`), class `cUIOFacilityShopMenu`, in all three list screens. Its update `0x58b908` draws row i on instance `0x16254dc[i]`, which is 7+i, from `+0x2d50 + 0x10 + i*0x18`, the display side of the rows above. Each is `shop_menu.gui` animation 25: root plus Tex_icon (index 1, ID 2, 34x34, at -7,-2), Mes_name, Mes_num and Mes_runk, four sequences, four drawables, no cache prefix, all directly under the root. Atlas `HD_lobby00` is ID 9 there. The update hook checks rows when the page or list signature changes and every eighth frame, because row checks are syscalls.
 
 ## Quest row
 
-Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native reference. A row with no pin needed gets no children. A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (ID `0x574c5032`), both at rect (425,272)-(445,298) on atlas ID 22, `HD_lobby00`, size 20x26, created together or not at all.
+Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native reference. The smithy's list rows take the same pin through `gui::SMITHY_ROW`, at 16x21 with a shadow offset of 1.5. A row with no pin needed gets no children. A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (ID `0x574c5032`), both at rect (425,272)-(445,298) on atlas ID 22, `HD_lobby00`, size 20x26, created together or not at all.
 
-- **Sizes.** Map: live tree count `0xa38ffc`, plus two. Cache: nine drawables, plus nodes beyond twelve, plus two, times sixteen, plus eight. Nodes beyond twelve count as drawable, so a foreign non-drawable node only over-allocates.
+- **Sizes.** Map: live tree count `0xa38ffc`, plus two. Cache: the resource's drawables, plus nodes beyond its own, plus two, times sixteen, plus eight. Added nodes count as drawable, so a foreign non-drawable node only over-allocates.
 - **Draw order.** Walker `0xa494a0` paints in link order: shadow is linked before pin. Priority 3 and 4 keep that through a `0xa4915c` re-sort, and the row's own objects use 0..2.
 - **Colour.** The game multiplies vertex colour (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white.
-- **Position.** `PIN_X` 4 and `PIN_Y` 0, row-local, are a first guess with session sliders.
+- **Position.** `PIN_X` 4 and `PIN_Y` 0 on quest rows, and `ROW_PIN_X` -8 and `ROW_PIN_Y` -4 on smithy rows, are row-local first guesses with session sliders.
 
 ## Quest table
 

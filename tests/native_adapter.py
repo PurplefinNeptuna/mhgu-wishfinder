@@ -37,6 +37,7 @@ MAP_DTI,MAP_ALLOCATOR,ANIM_DTI,NULL_DTI=(DATA+x for x in [0x25300,0x25400,0x2550
 FOREIGN=DATA+0x82000
 INSTANCE_ARRAY=DATA+0x27000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
+MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 REGS=[getattr(arm,'UC_ARM_REG_R'+str(i))for i in range(13)]
 SHADOW_ID,PIN_ID,FOREIGN_ID=0x574c5331,0x574c5032,0x4b514d33
 STYLE=[0xa4dc24,0xa4a9f4,0xa47a94,0xa4dca0,0xa47a04,0xa4aa24,0xa4aa5c,0xa4aa94,0xa4aac8,0xa4aafc,0xa4dc54,0xa4fa5c]
@@ -328,19 +329,20 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             if r[1]==48:ret(cpu,DATA+0x2a000+constructing*0x100)
             elif r[1]==152:ret(cpu,original_caches[constructing])
             else:
-                assert r[1]==(200 if foreign else 184);ret(cpu,0 if fail_cache else allocate(r[1]))
+                assert r[1]==(200 if foreign else 184) or r[1]==6*16+8;ret(cpu,0 if fail_cache else allocate(r[1]))
             return
         if address==GAME+0x1064:
             objects=DATA+0x2a000+constructing*0x100
             pointer=read(objects+factory_index*4);factory_index+=1;ret(cpu,pointer);return
         if address in [GAME+0xa484c4,GAME+0xa49bac,GAME+0xa49bb8,GAME+0x1060]:ret(cpu);return
-        if address==GAME+0xb80fd0:assert r[:2]==[GUI_RESOURCE,22];ret(cpu,ATLAS);return
+        if address==GAME+0xb80fd0:
+            assert r[0]==GUI_RESOURCE and r[1] in (22,9);word(ATLAS,r[1]);ret(cpu,ATLAS);return
         if address==GAME+0x7aa47c:ret(cpu,MAP_ALLOCATOR if r[0]==MAP_DTI else ALLOCATOR);return
         if address==GAME+0x1070:
             assert r[0]==MAP_ALLOCATOR and r[2]==16
             if r[1]==48:ret(cpu,DATA+0x2a000+constructing*0x100)
             else:
-                assert r[1]==(60 if foreign else 56)
+                assert r[1]==(60 if foreign else 56) or r[1]==7*4
                 pointer=0 if fail_mapping else allocate(r[1])
                 if pointer:mapping_allocations.append(pointer)
                 ret(cpu,pointer)
@@ -357,7 +359,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address in [GAME+0xba2544,GAME+0xba28c4]:ret(cpu);return
         if address==GAME+0x1040:release(r[0]);ret(cpu);return
         # Style calls execute the original game instructions.
-        if address==GAME+0xa4faf0:assert r[1]==22
+        if address==GAME+0xa4faf0:assert r[1] in (22,9)
         if address==GAME+0xa4fb58:assert tuple(struct.unpack('<4f',cpu.mem_read(r[1],16)))==UV
         if address-GAME in STYLE:styles.setdefault(r[0],{})[address-GAME]=r[1]
         if address==GAME+0xba2280:
@@ -446,6 +448,23 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             word(other+0x74,GUI_OWNER);word(other+0x78,GUI_RESOURCE);word(tail+0x6c,other)
             word(DATA+0x2a000+i*0x100+48,other)
     constructing=None
+    # The smithy's list: instances 7..14 in a second holder, hand-built with
+    # shop_menu.gui animation 25's five nodes directly under the root.
+    menu_roots=[]
+    word(SMITHY+0x34,MENU_SLOTS);word(MENU_SLOTS+8,MENU);word(MENU+0x24,MENU_HOLDER);word(MENU_HOLDER,VFT+0x100)
+    word(MENU_HOLDER+0x298,63);word(MENU_HOLDER+0xf8,MENU_INSTANCES)
+    for i in range(8):
+        base=MENU_ROWS+i*0x1000;instance,objects,root,desc,cache=base,base+0x100,base+0x200,base+0x300,base+0x400
+        leaves=[base+0x600+j*0x200 for j in range(4)]
+        word(MENU_INSTANCES+(7+i)*4,instance);word(instance,VFT+0x800);word(instance+0x6c,GUI_OWNER);word(instance+0x70,GUI_RESOURCE)
+        word(instance+0xd8,objects);word(instance+0xdc,root);word(objects,root)
+        word(root,VFT+0x404);word(root+0x50,1);word(root+0x54,0x20001);word(root+0x9c,desc);word(root+0xa0,objects);word(root+0xa4,cache);word(root+0x80,cache)
+        word(root+0x74,GUI_OWNER);word(root+0x78,GUI_RESOURCE);word(root+0x68,leaves[0]);word(root+0x8c,3)
+        word(desc,25);half(desc+4,5);half(desc+6,4);word(desc+8,4)
+        for j,(leaf,id) in enumerate(zip(leaves,[2,3,5,8])):
+            word(objects+(j+1)*4,leaf);word(leaf,GAME+0x178fcc8 if False else VFT);word(leaf+0x50,id);word(leaf+0x54,0x2000001)
+            word(leaf+0x70,root);word(leaf+0x74,GUI_OWNER);word(leaf+0x78,GUI_RESOURCE);word(leaf+0x6c,leaves[j+1] if j<3 else 0)
+        menu_roots.append(root)
     # Storage not ready: nothing is lost, and the list loads once it is.
     tick();assert mounted==contexts==0 and disk==saved
     fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
@@ -534,9 +553,29 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert [f[j]for j in [0,6,12,18]]==[0.,20.,0.,20.] and [f[j]for j in [1,7,13,19]]==[0.,0.,26.,26.]
         assert [f[j]for j in [4,10,16,22]]==[UV[0]+.5,UV[2]-.5,UV[0]+.5,UV[2]-.5]
     for p,size in allocations.items():assert bytes(u.mem_read(p+size,16))==b'\xa5'*16,('overflow',hex(p))
+    # The smithy list pins exactly the row on the list, and moves with the page.
+    press(0);smithy_row(0x03,index=0,number=60,level=1)
+    for i in (1,2,3,4,5,6,7):smithy_row(0x03,index=i,number=100+i,level=1,materials=())
+    smithy_row(0x03,index=2,number=59,level=1);u.mem_write(SMITHY+0x1f71,b'\0')
+    drawn.clear();quads.clear();call(MODULE+names['wl_smithy'],SMITHY)
+    menu_map=read(MENU_ROWS+2*0x1000+0xd8);shadow,pin=read(menu_map+5*4),read(menu_map+6*4)
+    assert read(shadow+0x50)==SHADOW_ID and read(pin+0x50)==PIN_ID and read(shadow+0x70)==menu_roots[2]==read(pin+0x70)
+    assert states[pin]==states[shadow]==1 and colors[pin]==0xff00c8ff and colors[shadow]==0xff000000
+    assert struct.unpack('<2f',u.mem_read(pin+0xb4,8))==(16.,21.) and struct.unpack('<2f',u.mem_read(pin+0x80,8))==(-8.,-4.)
+    assert struct.unpack('<2f',u.mem_read(shadow+0x80,8))==(-6.5,-2.5)
+    assert all(read(MENU_ROWS+i*0x1000+0xd8)==MENU_ROWS+i*0x1000+0x100 for i in range(8) if i!=2),'unlisted rows changed'
+    made=len(created);call(MODULE+names['wl_smithy'],SMITHY);assert len(created)==made,'duplicate smithy pin'
+    call(GAME+0xa494a0,menu_roots[2],context);assert drawn==[shadow,pin],drawn
+    smithy_row(0x03,index=2,number=61,level=1);smithy_row(0x03,index=0,number=59,level=1);u.mem_write(SMITHY+0x1f71,b'\0')
+    call(MODULE+names['wl_smithy'],SMITHY);assert states[pin]==0==states[shadow]
+    row0=read(MENU_ROWS+0xd8);assert states[read(row0+6*4)]==1
+    word(SMITHY+4,0x01);[call(MODULE+names['wl_smithy'],SMITHY) for _ in range(2)];assert states[read(row0+6*4)]==0,'pin on a non-list screen'
+    smithy_row(0x03,index=0,number=60,level=1);press(0)
+    drawn.clear();quads.clear();pouch.clear()
     # Enough material hides the pin on the next refresh, and reuses the children.
     pouch.update({1300:2});box.update({1300:3})
-    for _ in range(31):row7()
+    count=len(created)
+    tick();row7()
     assert states[children[0][1]]==0 and states[children[0][0]]==0 and states[children[1][1]]==0,'owned materials left a pin'
     assert states[children[2][1]]==1 and len(created)==count
     # Toggling a source off moves the quest to its next source, or hides it.
@@ -588,6 +627,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         instance=DATA+0x28000+i*0x200;table=read(instance+0xd8)
         assert table==read(root+0xa0) and bytes(u.mem_read(table,48))==arrays[i]
         call(GAME+0xa38b58,instance);assert read(instance+0xd8)==read(instance+0xdc)==0
+    for i in range(8):
+        instance=MENU_ROWS+i*0x1000
+        if read(instance+0xd8):call(GAME+0x5456e4,0,instance);call(GAME+0xa38b58,instance)
     assert all(p in freed for p in allocations),('native cleanup leaked',[hex(p) for p in allocations if p not in freed])
     assert not handles and mounted==contexts==tree_balance==0
     CASES+=1;return {'case':label,'pins':len(expect),'native_draws':len(drawn),'ownership_cleanup':True}

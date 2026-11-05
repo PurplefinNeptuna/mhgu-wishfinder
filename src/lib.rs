@@ -62,7 +62,6 @@ pub extern "C" fn forge_onUpdate(delta: f32) {
     let old = REPORTED.fetch_or(errors, Ordering::Relaxed);
     for (bit, message) in [
         (1, "counter GUI holder unavailable"),
-        (2, "item pouch or box unavailable"),
         (16, "native pin allocation or initialization failed"),
         (64, "native row or atlas validation failed"),
     ] {

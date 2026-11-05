@@ -1,14 +1,14 @@
-# Testing Wishlist r1
+# Testing Wishlist r2
 
 Nothing here has run in the game. Run on Eden with `key-quest-markers` r20 and
-`wishlist` r1 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
+`wishlist` r2 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
 and your own words on what you saw.
 
 ## Steps
 
 1. **Smithy, weapons.** Forge Weapons, highlight an item, click the right stick.
    Expect a confirm sound. Open **Plugin UI > Wishlist**: the name and materials
-   should match the screen, as `? / needed`.
+   should match the screen, with the real owned count, and the item's icon gets a pin.
 2. **Armor and decorations.** Repeat on Forge Armor and Decorations. Resort and
    Show Skills on Start should still work as normal.
 3. **Upgrade.** Upgrade Equipment, pick a piece, click the right stick on the
@@ -18,8 +18,10 @@ and your own words on what you saw.
 5. **Quest counter.** Open it in the Village and the Hub. Short materials should
    pin quests at the top left of the row, each pin with a black shadow. Scroll
    through pages. Pins should follow their quests and never stick to a reused row.
-6. **Pin place.** If the pin sits wrong, drag **Pin X (test)** and **Pin Y (test)**
-   and tell me the numbers that look right.
+6. **Pin place.** If a pin sits wrong, drag **Pin X (test)** and **Pin Y (test)** for
+   the quest counter, or **Smithy pin X (test)** and **Smithy pin Y (test)** in the
+   smithy, and tell me the numbers that look right. In the smithy, change pages and
+   categories too. The pin should stay on its item and go when you scroll away.
 7. **Rank.** Compare a Rathian quest at low, high and G rank with a Rathian item on
    the list, such as Rathian Scale+.
 8. **Colours.** Turn a source off, then Save & apply. Pins should change colour or go.
@@ -35,7 +37,7 @@ and your own words on what you saw.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r1 loaded` | All four hooks installed. Forge's default filter hides this one. |
+| `Wishlist r2 loaded` | All four hooks installed. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |

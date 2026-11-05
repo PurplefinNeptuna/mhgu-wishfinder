@@ -3,16 +3,16 @@
   "mod": "wishlist",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r1 is phase 1: R3 wishlist capture in the smithy, finished crafts leave the list, and native quest pins coloured by the best source of a short material.",
+  "reason": "r2 refreshes owned counts all the time and pins wishlisted rows in the smithy lists, on top of r1: R3 capture, finished crafts leaving the list, and native quest pins coloured by the best source of a short material.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r1",
+  "version": "r2",
   "package_name": "wishlist",
-  "archive": "wishlist-r1-candidate.zip",
-  "candidate": "build/wishlist/candidates/r1/delivery",
+  "archive": "wishlist-r2-candidate.zip",
+  "candidate": "build/wishlist/candidates/r2/delivery",
   "candidate_builder": "scripts/build.py",
   "runtime_test": "NOT RUN",
   "runtime_active": true,
@@ -63,8 +63,9 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx.",
   "limitations": [
-    "r1 gameplay NOT RUN on any platform",
+    "r2 gameplay NOT RUN on any platform",
     "R3 as menu bit 0x4, the fish item mapping and the rank file mapping are inference until a run",
+    "The smithy pin position is a first guess, with session sliders",
     "The pin position is a first guess, with session sliders",
     "Needs Key Quest Markers r20 or later when both are installed",
     "Mods that change quests, drops or gathering are not reflected: the table comes from the unmodified game until phase 2"
@@ -88,8 +89,8 @@
     "manual": [
       "mods/wishlist/EVIDENCE.json"
     ],
-    "static_summary": "r1: pinned toolchain build; core host tests, quests.bin checks, 64 detour GE cases and 14 native adapter cases over real game code passed; verify passed.",
-    "manual_summary": "r1 NOT RUN."
+    "static_summary": "r2: pinned toolchain build; core host tests, quests.bin checks, 64 detour GE cases and 14 native adapter cases over real game code passed, including smithy list pins; verify passed.",
+    "manual_summary": "r2 NOT RUN. r1 ran on Eden: the user's panel showed a captured Hermitaur Cap GX with four materials and ? for owned; no Wishlist error lines; quest pins unreported."
   },
   "dependencies": [
     {
@@ -104,11 +105,11 @@
   },
   "payloads": {
     "romfs/nativeNX/plugins/wishlist.nro": {
-      "source": "build/wishlist/candidates/r1/package/romfs/nativeNX/plugins/wishlist.nro",
-      "sha256": "d95e5dcefc68faea2857135a56a0601fa237f3e3d454e81f93b6082616d8fd6d"
+      "source": "build/wishlist/candidates/r2/package/romfs/nativeNX/plugins/wishlist.nro",
+      "sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b"
     },
     "romfs/nativeNX/plugins/wishlist/quests.bin": {
-      "source": "build/wishlist/candidates/r1/package/romfs/nativeNX/plugins/wishlist/quests.bin",
+      "source": "build/wishlist/candidates/r2/package/romfs/nativeNX/plugins/wishlist/quests.bin",
       "sha256": "51bc43e4cfaade71b15d49a5e3a9015e77ec0ae8f3bd7f3fc8394854639b977e"
     }
   }
