@@ -1,7 +1,7 @@
-# Testing Wishlist r3
+# Testing Wishlist r4
 
 Nothing here has run in the game. Run on Eden with `key-quest-markers` r20 and
-`wishlist` r3 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
+`wishlist` r4 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
 and your own words on what you saw.
 
 ## Steps
@@ -35,7 +35,7 @@ and your own words on what you saw.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r3 loaded` | All four hooks installed. Forge's default filter hides this one. |
+| `Wishlist r4 loaded` | All four hooks installed. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |

@@ -320,8 +320,9 @@ pub fn refresh_owned() {
     for (need, owned_out) in NEEDS[..count].iter().zip(&OWNED) {
         let need = need.load(Ordering::Relaxed);
         let item = need >> 16;
+        // The plain `add` main+0x54ff64 does; a saturating add would emit QADD, which Ryubing cannot run.
         let owned =
-            unsafe { in_pouch(pouch, item) }.saturating_add(unsafe { in_box(storage, item) });
+            unsafe { in_pouch(pouch, item) }.wrapping_add(unsafe { in_box(storage, item) });
         owned_out.store(owned.max(0) as u32, Ordering::Relaxed);
         if owned < (need & 0xffff) as i32
             && let Some((word, bit)) = bit_index(item as u16)

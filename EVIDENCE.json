@@ -43,5 +43,24 @@
     "native_adapter_cases": 14,
     "runtime_test": "NOT RUN",
     "change": "r2 without its session sliders; positions built in"
+  },
+  "runtime_r2_ryubing_2026_11_06": {
+    "date": "2026-11-06",
+    "emulator": "Ryubing 1.3.3+e2143d4 (local build of tag 1.3.3), portable",
+    "installed_nro_sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b",
+    "result": "game stopped about 11.6 s after launch, before any quest",
+    "log": "/mnt/storage2/Programs/Ryubing-1.3.3/app/portable/Logs/Ryujinx_1.3.3+e2143d4_2026-11-06_04-12-52.log",
+    "stack": [
+      "0x00000000c76e7fe4",
+      "0x0000000002e1daf4\tmhguForge:0x4af4"
+    ],
+    "pc": "0x00000000c76e9ad4",
+    "attribution": "wishlist.nro loaded at 0xc76e6000: forge_onUpdate's bl at +0x1fe0 returns to +0x1fe4; PC +0x3ad4 is qadd r0, r4, r0 (0xe1000054), the saturating pouch+box sum. Ryubing 1.3.3's A32 decoder has no QADD; the log ends at the register printout, the undefined-instruction handler's pattern."
+  },
+  "static_r4": {
+    "date": "2026-11-06",
+    "nro_sha256": "01f813c8d4bfd54aeb392a4e66c90081ba2143689b942e51f4aeb9e16832f9f5",
+    "runtime_test": "NOT RUN",
+    "change": "r3 with the owned count summed by wrapping_add, the game's plain add at main+0x54ff64; verify rejects saturating instructions Ryubing 1.3.3 cannot decode; no QADD/QSUB/QDADD/QDSUB in the NRO"
   }
 }

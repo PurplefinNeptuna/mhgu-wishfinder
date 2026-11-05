@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r3 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r3/`. It is r2, the gameplay-accepted build on Eden (see `EVIDENCE.json`, kept at `build/wishlist/candidates/r2/`), without the session sliders, with their default positions built in. Phase 1 is closed. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r4 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r4/`. It is r2, the gameplay-accepted build on Eden (see `EVIDENCE.json`, kept at `build/wishlist/candidates/r2/`), without the session sliders, with their default positions built in, and with the owned count summed by a plain add like the game's, because Ryubing 1.3.3 cannot decode the QADD a saturating add emits. `verify.py` rejects every saturating instruction Ryubing lacks. Phase 1 is closed. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -118,6 +118,7 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 
 - **Read the row's map or cache with a fixed size.** Other plugins add children. Key Quest Markers r19 and earlier did, and crash beside this mod when this mod inserts first.
 - **Hook `0x65f808`.** It starts with PC-relative loads.
+- **Use `i32::saturating_add`/`saturating_sub`, or rely on `-dsp` to stop them.** They emit QADD/QSUB, which stop the game on Ryubing 1.3.3, and in ARM mode LLVM gates them on v5TE, not on DSP.
 - **Use the yellow flag at (424,95)-(472,152) for the pin.** Coloured art cannot tint by source.
 - **Assume a reward's displayed weight is its chance.** The forced first entry ignores it.
 - **Count repel rewards as guaranteed.** The user keeps the top mark for a slay.

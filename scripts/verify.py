@@ -52,6 +52,13 @@ def verify():
         disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
     writes=[line for line in disasm.splitlines() if '\tmsr\t' in line]
     if writes:raise ValueError('Unexpected processor status writes: '+str(writes))
+    # Ryubing 1.3.3's ARM32 JIT decodes only these saturating ops and stops the game on the rest
+    # (QADD, QSUB, QDADD, QDSUB, QSUB16, QASX ...). Rust's i32 saturating_add/sub emit QADD/QSUB.
+    supported={'qadd16','uqadd8','uqadd16','uqsub8','uqsub16'}
+    saturating=[line for line in disasm.splitlines()
+        if (m:=re.search(r'\t(u?q(?:d?add|d?sub|add8|add16|sub8|sub16|asx|sax))(?:eq|ne|cs|hs|cc|lo|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)?\t',line))
+        and m.group(1) not in supported]
+    if saturating:raise ValueError('Saturating DSP instructions Ryubing cannot run: '+str(saturating))
     if imports&{'igBegin','forge_graphics_getContext','forge_config_create'}:
         raise ValueError('Unrequested settings/overlay dependency')
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
