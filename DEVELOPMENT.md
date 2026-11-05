@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r2 DEVELOPMENT candidate at `build/wishlist/candidates/r2/`, the gameplay-accepted build on Eden on the user's unitemized report (see `EVIDENCE.json`). On top of r1 it refreshes owned counts once a second from `forge_onUpdate`, and pins wishlisted rows in the smithy's lists. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r3 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r3/`. It is r2, the gameplay-accepted build on Eden (see `EVIDENCE.json`, kept at `build/wishlist/candidates/r2/`), without the session sliders, with their default positions built in. Phase 1 is closed. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -74,7 +74,7 @@ Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native 
 - **Sizes.** Map: live tree count `0xa38ffc`, plus two. Cache: the resource's drawables, plus nodes beyond its own, plus two, times sixteen, plus eight. Added nodes count as drawable, so a foreign non-drawable node only over-allocates.
 - **Draw order.** Walker `0xa494a0` paints in link order: shadow is linked before pin. Priority 3 and 4 keep that through a `0xa4915c` re-sort, and the row's own objects use 0..2.
 - **Colour.** The game multiplies vertex colour (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white.
-- **Position.** `PIN_X` 4 and `PIN_Y` 0 on quest rows, and `ROW_PIN_X` -8 and `ROW_PIN_Y` -4 on smithy rows, are row-local first guesses with session sliders.
+- **Position.** (4, 0) on quest rows and (-8, -4) on smithy rows, local to the row's parent node, accepted by the user on Eden.
 
 ## Quest table
 
@@ -124,7 +124,6 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 
 ## Open items
 
-- Everything in `TESTING.md`'s last table.
+- Runs beyond Eden: Ryujinx, MHGURecomp and Switch hardware, and game languages other than English.
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.
-- The session sliders go once a pin position is accepted (forge-modding P7).

@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r2-candidate.zip`.
+2. Extract `wishlist-r3-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -64,10 +64,6 @@ Open **Plugin UI > Wishlist** in Forge's overlay. It lists your items, with a
 Turning a source off lets the quest fall through to its next source, or shows no
 pin if it has none. Edits stay pending until you press **Save & apply**. **Reset
 defaults** fills in the defaults, and Save & apply then uses them.
-
-**Pin X (test)** and **Pin Y (test)** move the quest pin on its row for the current
-session, and **Smithy pin X (test)** and **Smithy pin Y (test)** do the same in the
-smithy.
 
 ### INI settings
 

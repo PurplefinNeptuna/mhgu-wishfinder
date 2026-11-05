@@ -28,6 +28,8 @@ pub struct Layout {
     parent_id: Option<u32>,
     atlas: u32,
     size: [f32; 2],
+    /// Pin position, local to the row's parent node. The user accepted both on Eden.
+    position: [f32; 2],
     shadow_offset: f32,
 }
 /// Quest counter row: `counter.gui` animation 20.
@@ -40,6 +42,7 @@ pub const QUEST_ROW: Layout = Layout {
     parent_id: Some(14),
     atlas: 22,
     size: [20., 26.],
+    position: [4., 0.],
     shadow_offset: 2.0,
 };
 /// Smithy list row: `shop_menu.gui` animation 25, whose icon is 34 units square.
@@ -52,6 +55,7 @@ pub const SMITHY_ROW: Layout = Layout {
     parent_id: None,
     atlas: 9,
     size: [16., 21.],
+    position: [-8., -4.],
     shadow_offset: 1.5,
 };
 static FAILURE: AtomicU32 = AtomicU32::new(0);
@@ -261,10 +265,11 @@ impl Row {
         }
     }
     /// Colour and place the pin, creating its children the first time a row needs one.
-    pub fn show(mut self, texture: &MtDti, color: u32, x: f32, y: f32) -> Result<(), u32> {
+    pub fn show(mut self, texture: &MtDti, color: u32) -> Result<(), u32> {
         if self.pin == 0 {
             self = create(self, texture)?;
         }
+        let [x, y] = self.layout.position;
         place(self, self.pin, x, y);
         let offset = self.layout.shadow_offset;
         place(self, self.shadow, x + offset, y + offset);

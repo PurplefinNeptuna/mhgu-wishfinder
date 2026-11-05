@@ -28,11 +28,20 @@
     "date": "2026-11-05",
     "emulator": "Eden",
     "tester": "\"its working\"",
-    "itemized": false,
+    "itemized": true,
     "installed_nro_matches": true,
     "nro_sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b",
     "saved_list": "wishlist.ini on the Eden save holds upgrade entries 45120002 Lustrous Permia and 4412000A Hurricane, so upgrade capture and autosave ran.",
     "wishlist_log_lines": 0,
-    "log_copy": "work/wishlist/runs/r2-eden-2026-11-05.txt"
+    "log_copy": "work/wishlist/runs/r2-eden-2026-11-05.txt",
+    "tester_followup": "pin: \"right size\"; asked about quest counter pins in Village and Hub, the rank check, a crafted item leaving the list and the list surviving a restart: \"working: yes, all yes\"",
+    "pin_positions": "Slider numbers were not reported, so the defaults stand: quest (4,0), smithy (-8,-4)."
+  },
+  "static_r3": {
+    "date": "2026-11-05",
+    "nro_sha256": "d7370e76fdae817b3e0b54c333f56cfbd7fc6d66cc5b50620a6ebec460554b4a",
+    "native_adapter_cases": 14,
+    "runtime_test": "NOT RUN",
+    "change": "r2 without its session sliders; positions built in"
   }
 }

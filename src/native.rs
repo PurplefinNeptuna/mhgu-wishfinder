@@ -46,10 +46,6 @@ pub static GENERATION: AtomicU32 = AtomicU32::new(0);
 pub static ENABLED: AtomicU32 = AtomicU32::new(0);
 pub static COLORS: [AtomicU32; SOURCES] = [const { AtomicU32::new(0) }; SOURCES];
 pub static TABLE: AtomicPtr<Table<'static>> = AtomicPtr::new(core::ptr::null_mut());
-pub static PIN_X: AtomicU32 = AtomicU32::new(0x4080_0000); // 4.0, row-local.
-pub static PIN_Y: AtomicU32 = AtomicU32::new(0);
-pub static ROW_PIN_X: AtomicU32 = AtomicU32::new(0xc100_0000); // -8.0, row-local.
-pub static ROW_PIN_Y: AtomicU32 = AtomicU32::new(0xc080_0000); // -4.0.
 // Written by the refresh, read by the settings panel: pouch plus box.
 pub static OWNED: [AtomicU32; MAX_NEEDS] = [const { AtomicU32::new(OWNED_UNKNOWN) }; MAX_NEEDS];
 static SHORT: [AtomicU32; BIT_WORDS] = [const { AtomicU32::new(0) }; BIT_WORDS];
@@ -273,17 +269,13 @@ pub fn smithy_pins(this: u32) {
         return;
     };
     let color = COLORS[wishlist_core::quests::GUARANTEED].load(Ordering::Relaxed);
-    let (x, y) = (
-        f32::from_bits(ROW_PIN_X.load(Ordering::Relaxed)),
-        f32::from_bits(ROW_PIN_Y.load(Ordering::Relaxed)),
-    );
     for (row, key) in rows.rows.into_iter().zip(keys) {
         let Some(row) = row else {
             error(64);
             continue;
         };
         if key != 0 && listed(key) {
-            if row.show(rows.texture, color, x, y).is_err() {
+            if row.show(rows.texture, color).is_err() {
                 error(16);
             }
         } else {
@@ -358,10 +350,6 @@ pub fn rows(ui: u32, quests: u32) {
     // SAFETY: the table is leaked at publication and never changes.
     let table = unsafe { &*table };
     let enabled = ENABLED.load(Ordering::Relaxed);
-    let (x, y) = (
-        f32::from_bits(PIN_X.load(Ordering::Relaxed)),
-        f32::from_bits(PIN_Y.load(Ordering::Relaxed)),
-    );
     for (i, row) in rows.rows.into_iter().enumerate() {
         let Some(row) = row else {
             error(64);
@@ -374,7 +362,7 @@ pub fn rows(ui: u32, quests: u32) {
         match source {
             Some(source) => {
                 let color = COLORS[source].load(Ordering::Relaxed);
-                if row.show(rows.texture, color, x, y).is_err() {
+                if row.show(rows.texture, color).is_err() {
                     error(16);
                 }
             }

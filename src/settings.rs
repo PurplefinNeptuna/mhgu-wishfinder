@@ -241,7 +241,7 @@ const REMOVE_LABELS: usize = MAX_ENTRIES;
 pub fn panel() {
     use forge::{
         imgui as ui,
-        sys::imgui::{ImGuiColorEditFlags as Flags, ImGuiSliderFlags, ImVec2},
+        sys::imgui::{ImGuiColorEditFlags as Flags, ImVec2},
     };
     if !ui::tree_node(c"Wishlist###wishlist") {
         return;
@@ -317,23 +317,6 @@ pub fn panel() {
             native::GENERATION.fetch_add(1, Ordering::AcqRel);
             state.dirty = true;
             state.feedback = "Applied; saved to wishlist.ini";
-        }
-        // Session-only test control, removed once a pin position is accepted.
-        let mut x = f32::from_bits(native::PIN_X.load(Ordering::Relaxed));
-        let mut y = f32::from_bits(native::PIN_Y.load(Ordering::Relaxed));
-        if ui::slider_float(c"Pin X (test)##wl-x", &mut x, -40.0, 80.0, ImGuiSliderFlags::None) {
-            native::PIN_X.store(x.to_bits(), Ordering::Relaxed);
-        }
-        if ui::slider_float(c"Pin Y (test)##wl-y", &mut y, -30.0, 40.0, ImGuiSliderFlags::None) {
-            native::PIN_Y.store(y.to_bits(), Ordering::Relaxed);
-        }
-        let mut x = f32::from_bits(native::ROW_PIN_X.load(Ordering::Relaxed));
-        let mut y = f32::from_bits(native::ROW_PIN_Y.load(Ordering::Relaxed));
-        if ui::slider_float(c"Smithy pin X (test)##wl-rx", &mut x, -30.0, 60.0, ImGuiSliderFlags::None) {
-            native::ROW_PIN_X.store(x.to_bits(), Ordering::Relaxed);
-        }
-        if ui::slider_float(c"Smithy pin Y (test)##wl-ry", &mut y, -30.0, 40.0, ImGuiSliderFlags::None) {
-            native::ROW_PIN_Y.store(y.to_bits(), Ordering::Relaxed);
         }
         if !state.feedback.is_empty() {
             ui::text(state.feedback);

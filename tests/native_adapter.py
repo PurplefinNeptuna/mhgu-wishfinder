@@ -265,8 +265,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             label=text(cpu,r[0])
             hit=(label.startswith('Save & apply') and save_clicked) or (label.startswith('Reset') and reset_clicked) or (label.startswith('Remove') and remove_clicked)
             ret(cpu,int(hit));return
-        if imported=='igTextUnformatted':panel_text.append(text(cpu,r[0]));ret(cpu);return
-        if imported in ['igPushID_Int','igPopID','igSameLine','igSeparator','igSliderFloat']:ret(cpu);return
+        if imported=='igTextUnformatted':panel_text.append(bytes(cpu.mem_read(r[0],r[1]-r[0])).decode());ret(cpu);return
+        if imported in ['igPushID_Int','igPopID','igSameLine','igSeparator']:ret(cpu);return
         if address==imports.get('nnosAllocateTlsSlot'):word(r[0],1);ret(cpu);return
         if address==imports.get('forge_log_getLevel'):ret(cpu,log_level);return # Exercise both normal INFO and ERROR-only filters.
         if address==imports.get('forge_log'):startup_logs.append(text(cpu,r[2]));log_levels.append(r[0]);ret(cpu);return
@@ -537,6 +537,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert states[shadow]==states[pin]==1 and colors[shadow]==0xff000000 and colors[pin]==expect[i],(i,hex(colors[pin]))
             assert styles[shadow][0xa47a04]==3 and styles[pin][0xa47a04]==4
             x,y=struct.unpack('<2f',u.mem_read(pin+0x80,8));sx,sy=struct.unpack('<2f',u.mem_read(shadow+0x80,8))
+            assert (x,y)==(4.,0.),'the accepted quest pin position moved'
             assert (sx-x,sy-y)==(2.,2.) and struct.unpack('<2f',u.mem_read(pin+0xb4,8))==(20.,26.)
             children[i]=(shadow,pin)
         if foreign:assert FOREIGN+i*0x200 in mapped and read(FOREIGN+i*0x200+0x50)==FOREIGN_ID

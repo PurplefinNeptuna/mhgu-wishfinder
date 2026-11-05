@@ -1,7 +1,7 @@
-# Testing Wishlist r2
+# Testing Wishlist r3
 
 Nothing here has run in the game. Run on Eden with `key-quest-markers` r20 and
-`wishlist` r2 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
+`wishlist` r3 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
 and your own words on what you saw.
 
 ## Steps
@@ -18,10 +18,8 @@ and your own words on what you saw.
 5. **Quest counter.** Open it in the Village and the Hub. Short materials should
    pin quests at the top left of the row, each pin with a black shadow. Scroll
    through pages. Pins should follow their quests and never stick to a reused row.
-6. **Pin place.** If a pin sits wrong, drag **Pin X (test)** and **Pin Y (test)** for
-   the quest counter, or **Smithy pin X (test)** and **Smithy pin Y (test)** in the
-   smithy, and tell me the numbers that look right. In the smithy, change pages and
-   categories too. The pin should stay on its item and go when you scroll away.
+6. **Paging.** In the smithy, change pages and categories. The pin should stay on its
+   item and go when you scroll away. Both pins should sit where they did in r2.
 7. **Rank.** Compare a Rathian quest at low, high and G rank with a Rathian item on
    the list, such as Rathian Scale+.
 8. **Colours.** Turn a source off, then Save & apply. Pins should change colour or go.
@@ -37,19 +35,9 @@ and your own words on what you saw.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r2 loaded` | All four hooks installed. Forge's default filter hides this one. |
+| `Wishlist r3 loaded` | All four hooks installed. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `Wishlist pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |
-
-## Inferences this run settles
-
-| Question | How it shows |
-| --- | --- |
-| R3 is menu bit 0x4 | Step 1 makes a sound at all |
-| Row +0x14 holds the same materials on upgrades | Step 3 lists the right ones |
-| The finish hooks run once per craft and on these screens | Step 10 |
-| Fish index i is item 362+i | A Wanchovy wish pins blue on a fishing quest |
-| mHagiLv and mPickLv pick these files | Step 7 |
