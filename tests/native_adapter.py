@@ -1,0 +1,611 @@
+#!/usr/bin/env python3
+"""Execute the shipped ARM callbacks, native draw walker and native ownership cleanup.
+
+Forge/kernel/MT factories and GPU commands are doubles; game archive bytes are
+unchanged. Native prepaint dispatch, texture draw and quad generation execute;
+world transforms, bounding-box calculation and actual pixels are not simulated.
+"""
+import json,struct,subprocess,sys,re
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from paths import MOD,BUILD_ROOT,CONFIG,VERSION,input_path
+from verify import symbols
+from mhgu_binary import Nro,main_image
+from build import record,digest
+from gui_layout import Gui
+from mhgu_assets import read_arc
+from generate_quests import pack
+import unicorn
+from unicorn import arm_const as arm
+MODULE,ENGINE,RETURN,STACK,GAME,DATA=0x31000000,0x32000000,0x32000100,0x41010000,0x33000000,0x34000000
+elf,names=symbols();data=(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist.nro').read_bytes();nro=Nro(data)
+native_image,_=main_image(input_path('main').read_bytes())
+_,arc=read_arc(input_path('common_eng.arc'))
+gui=Gui(next(v['data'] for k,v in arc.items() if k[0].endswith('count\\counter')))
+row_objects=gui.table(48,172,36)[30:42]
+base_symbol=None
+for line in subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-C','-n',elf],text=True).splitlines():
+    fields=line.split(maxsplit=2)
+    if len(fields)==3 and fields[2]=='wishlist::memory::BASE':base_symbol=int(fields[0],16)
+assert base_symbol is not None
+UI,HOLDER,CONTROLLER,INFO,PROFILE,QUEST,RESOURCE,RECORDS,PROGRESS,ROWS,DTI,VFT=(DATA+x for x in
+    [0x1000,0x2000,0x3000,0x4000,0x10000,0x20000,0x21000,0x22000,0x23000,0x24000,0x25000,0x26000])
+ROOT_DTI,ALLOCATOR,ATLAS,GUI_RESOURCE=DATA+0x25100,DATA+0x25200,DATA+0x61000,DATA+0x62000
+GUI_OWNER,GUI_HEADER,OBJECT_TABLE=DATA+0x65000,DATA+0x66000,DATA+0x67000
+MESSAGE_DTI=DATA+0x25700
+MAP_DTI,MAP_ALLOCATOR,ANIM_DTI,NULL_DTI=(DATA+x for x in [0x25300,0x25400,0x25500,0x25600])
+FOREIGN=DATA+0x82000
+INSTANCE_ARRAY=DATA+0x27000
+SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
+REGS=[getattr(arm,'UC_ARM_REG_R'+str(i))for i in range(13)]
+SHADOW_ID,PIN_ID,FOREIGN_ID=0x574c5331,0x574c5032,0x4b514d33
+STYLE=[0xa4dc24,0xa4a9f4,0xa47a94,0xa4dca0,0xa47a04,0xa4aa24,0xa4aa5c,0xa4aa94,0xa4aac8,0xa4aafc,0xa4dc54,0xa4fa5c]
+icon_props=gui.props(struct.unpack_from('<I',row_objects[2],24)[0],row_objects[2][4])
+SOURCE_STYLE=dict(zip(STYLE,(icon_props[k]for k in ['BlendState','ControlPoint','FixFrame','Mask','Priority',
+    'ReferencePosition','ReferenceRotation','ReferenceScaleX','ReferenceScaleY','ReferenceScaleZ','Reverse','SamplerState'])))
+TITLE_CRC=struct.unpack_from('<I',row_objects[4],20)[0]
+assert TITLE_CRC==0x2fb82eae # Derive the fixture's title class from the real resource.
+UNUSED_TEXT_DTI=DATA+0x25800
+UV=(425.,272.,445.,298.)
+CASES=0
+
+def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
+              table_ok=True,saved=None,log_level=3,flow='full'):
+    global CASES
+    u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
+    u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
+    u.mem_map(ENGINE,4096);u.mem_map(0x41000000,0x20000);u.mem_map(GAME,0x2000000)
+    # Real game code rebuilds/traverses the draw cache and destroys the owned tree.
+    for first,last in [(0xa494a0,0xa4964c),(0xa48668,0xa486fc),(0xa475e0,0xa47648),
+                       (0xa38828,0xa38944),(0xa38bc0,0xa38e50),(0xa49b28,0xa49bac),(0xa4844c,0xa48470),(0x540c08,0x540c64),
+                       (0xa4d0d8,0xa4d32c),(0xa4f60c,0xa4f840),
+                       (0x54af8c,0x54b0d4),(0x3b9870,0x3b98a4),(0xa42374,0xa423cc),(0xa449c0,0xa44e0c),(0xa38b58,0xa38bc0),(0xa38ffc,0xa39020),(0x5456e4,0x545930)]:
+        u.mem_write(GAME+first,native_image[first:last])
+    # Exercise the actual texture setters too, including their dirty propagation.
+    u.mem_write(GAME+0xa47000,native_image[0xa47000:0xa57000])
+    # Copy every checked window, including non-hook constructor signatures first.
+    for raw in re.findall(r'\(\s*0x([0-9a-f]+)',(MOD/'src/signatures.rs').read_text()):
+        offset=int(raw,16);u.mem_write(GAME+offset,native_image[offset:offset+32])
+    imports={};next_import=ENGINE+0x300
+    for name,e,*_ in nro.symbols:
+        if name and not e[5]:imports[name.decode()]=next_import;next_import+=4
+    import_by_address={address:name for name,address in imports.items()}
+    ranges=[]
+    if 17 in nro.tags:ranges.append((nro.tags[17],nro.tags[18]))
+    if 23 in nro.tags:ranges.append((nro.tags[23],nro.tags[2]))
+    for start,length in ranges:
+        for at in range(start,start+length,8):
+            dest,info=struct.unpack_from('<II',data,at);kind=info&255;sym=info>>8
+            value=struct.unpack('<I',u.mem_read(MODULE+dest,4))[0]
+            if kind==23:value+=MODULE
+            elif kind in [2,21,22]:
+                name,e,*_=nro.symbols[sym];address=MODULE+e[1] if e[5] else imports.get(name.decode(),0)
+                value=(value if kind==2 else 0)+address
+            else:raise AssertionError(('relocation',kind))
+            u.mem_write(MODULE+dest,struct.pack('<I',value&0xffffffff))
+    def word(p,v):u.mem_write(p,struct.pack('<I',v))
+    def read(p):return struct.unpack('<I',u.mem_read(p,4))[0]
+    def half(p,v):u.mem_write(p,struct.pack('<H',v))
+    word(CONTROLLER+0x54,UI);word(UI+0x24,HOLDER);word(HOLDER,VFT+0x100);word(VFT+0x1ac,GAME+0x1010)
+    word(HOLDER+0x298,primary_count);word(HOLDER+0xf8,INSTANCE_ARRAY);word(HOLDER+0x294,INSTANCE_ARRAY+0x400)
+    # The real DTI exposes three virtual slots. +0x0c is deliberately null:
+    # earlier fixtures invented a placement-constructor slot that MHGU lacks.
+    for offset in range(0,20,4):
+        target=struct.unpack_from('<I',native_image,0x178ff90+offset)[0]
+        word(VFT+0x200+offset,GAME+target if target else 0)
+    assert read(VFT+0x20c)==0
+    word(ROOT_DTI+4,1);word(DTI+4,2);word(MESSAGE_DTI+4,4);word(MESSAGE_DTI+24,352//4);word(MESSAGE_DTI+28,TITLE_CRC)
+    word(MESSAGE_DTI,VFT+0xa00);word(VFT+0xa08,GAME+0x1064)
+    # Keep both real class identities available. Selecting the Text subclass for
+    # this Message resource must fail; it must never make the fixture pass.
+    word(UNUSED_TEXT_DTI+24,384//4);word(UNUSED_TEXT_DTI+28,0x313f6cc4)
+    word(GAME+0x183f0b0,MESSAGE_DTI) # Real Message getDTI's GOT input.
+    word(VFT+0x914,GAME+0xa56ab8);word(VFT+0x904,GAME+0x1040);word(VFT+0x950,GAME+0x1060);word(VFT+0x970,GAME+0xa554d0)
+    for offset,target in [(0x38,0x1050),(0x3c,0x1054),(0x40,0x1058)]:word(VFT+0x900+offset,GAME+target)
+    # Relocate the real Object/Polygon/Texture vtables and constructor globals.
+    # Matrix/color/sGUI contents are fixture inputs; constructor instructions run.
+    for table in [0x178f948,0x178fc40,0x178fcc0]:
+        for offset in range(0,128,4):
+            target=struct.unpack_from('<I',native_image,table+offset)[0]
+            word(GAME+table+offset,GAME+target if target else 0)
+    for got,target in [(0x1843638,GAME+0x178f948),(0x1843748,GAME+0x178fc40),
+                       (0x18437bc,GAME+0x178fcc0),(0x1843664,ROOT_DTI),
+                       (0x1839bd0,DATA+0xf0000),(0x1839514,DATA+0xf0100),
+                       (0x1838eb8,DATA+0xf0200)]:word(GAME+got,target)
+    u.mem_write(DATA+0xf0000,struct.pack('<16f',*[float(i%5==0)for i in range(16)]))
+    word(DATA+0xf0100,0xffffffff);word(DATA+0xf0200,DATA+0xf0300)
+    # Cleanup recognizes animation instances and visits map entries up to the
+    # live tree count. Match its class/constant GOT inputs without replacing code.
+    word(ANIM_DTI+28,0x1daa79db);word(NULL_DTI+4,3);word(NULL_DTI+28,3)
+    for got,target in [(0x183ef78,ANIM_DTI),(0x183ef50,ANIM_DTI),
+                       (0x183f088,DATA+0xf0400),(0x183ef80,ROOT_DTI),
+                       (0x183f08c,ROOT_DTI),(0x183ef9c,DTI),(0x183f090,ROOT_DTI),
+                       (0x18422b4,MAP_DTI)]:word(GAME+got,target)
+    word(DATA+0xf0400,1)
+    word(MAP_ALLOCATOR,VFT+0x700);word(VFT+0x71c,GAME+0x1070);word(VFT+0x734,GAME+0x1074)
+    word(VFT+0x814,GAME+0x1080);word(VFT+0x404+4,GAME+0xa48668)
+    word(VFT+0x50,GAME+0xa4fc68)
+    word(VFT+0x208,GAME+0x1064);word(VFT+0x31c,GAME+0x1038)
+    word(VFT+0x404+0x54,GAME+0x1060)
+    word(GUI_RESOURCE+0x64,GUI_HEADER);word(GUI_HEADER+0xac,OBJECT_TABLE)
+    for j,record_bytes in enumerate(row_objects):
+        u.mem_write(OBJECT_TABLE+(30+j)*36,record_bytes)
+        word(OBJECT_TABLE+(30+j)*36+0x14,MESSAGE_DTI if j==4 else DTI);word(OBJECT_TABLE+(30+j)*36+0x20,0)
+    word(DTI,VFT+0x200);word(DTI+24,304//4);word(DTI+28,0x1b6313a3)
+    word(ROOT_DTI+24,176//4)
+    word(ALLOCATOR,VFT+0x300);word(VFT+0x320,GAME+0x1030);word(VFT+0x334,GAME+0x1034)
+    word(VFT+0x514,GAME+0x1084);word(VFT+0x14,GAME+0x1000);word(VFT+0x404+0x14,GAME+0x1014)
+    word(VFT+0x404+0x58,GAME+0x540c08);word(VFT+0x404+0x5c,GAME+0x540c38)
+    word(VFT+4,GAME+0x1040);word(VFT+0x504,GAME+0xa475e0)
+    for offset,target in [(0x38,0x1050),(0x3c,0x1054),(0x40,0x1058)]:word(VFT+offset,GAME+target)
+    roots=[];parents=[];arrays=[];original_caches=[]
+    for i in range(8):
+        instance=DATA+0x28000+i*0x200;objects=DATA+0x2a000+i*0x100
+        root=DATA+0x2c000+i*0x200;parent=DATA+0x2e000+i*0x200;desc=DATA+0x60000+i*0x40;cache=DATA+0x40000+i*0x400
+        index=16+i;entry=INSTANCE_ARRAY+index*4 if index<primary_count else INSTANCE_ARRAY+0x400+(index-primary_count)*4
+        word(entry,instance);word(instance,VFT+0x800);word(instance+0x6c,GUI_OWNER);word(instance+0x70,GUI_RESOURCE)
+        word(instance+0xd0,0xffffffff);word(instance+0xd4,0xffffffff)
+        word(objects,root);word(objects+4,parent);word(root,VFT+0x404);word(root+0x50,1)
+        word(parent,VFT+0x500);word(parent+0x50,14);word(parent+0x54,1)
+        word(desc,20);half(desc+4,12);half(desc+6,15);word(desc+8,9);word(desc+12,30)
+        word(root+0x9c,desc);word(root+0xa0,objects);word(root+0xa4,cache);word(root+0x80,cache)
+        leaves=[DATA+0x70000+i*0x2000+j*0x200 for j in range(10)]
+        for j,leaf in enumerate(leaves):
+            word(objects+(j+2)*4,leaf);word(leaf,VFT)
+            # Nine original drawable leaves and one non-drawing ticket container.
+            word(leaf+0x54,1 if j==7 else 0x2000001)
+            word(leaf+0x6c,0)
+            if j==2:
+                word(leaf,VFT+0x900)
+                u.mem_write(leaf+0x80,struct.pack("<2f",62.,9.))
+                u.mem_write(leaf+0xc8,struct.pack("<2f",355.,38.))
+        roots.append(root);parents.append(parent);arrays.append(bytes(u.mem_read(objects,48)));original_caches.append(cache)
+    word(ATLAS,22);word(ATLAS+12,0x02000200);word(ATLAS+0x28,DATA+0x64000)
+    u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
+    tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
+    constructing=None;factory_index=0
+    plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
+    picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
+    disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
+    allocations={};freed=[];created=[];drawn=[];object_attempts=0;mapping_allocations=[];styles={};quads=[];fitting=False;fit_factors=[]
+    # Isolate native colour/mask dispatch and geometry from GPU command encoding.
+    # Model an active vertex-buffer frame and an already-bound texture shader.
+    pool=DATA+0xf0300;context=DATA+0x150000;commands=DATA+0x151000
+    vertices=DATA+0x160000;buffer=DATA+0x152000;draw_object=0;vertex_offset=0
+    word(pool+0x90,1);word(pool+0x94,0);word(pool+0x98,1);word(pool+0xa4,buffer);word(pool+0xb0,vertices)
+    word(context+4,commands);word(context+8,0x1000);word(commands+0x124,buffer);u.mem_write(commands+0x134,b'\x18')
+    def allocate(size):
+        nonlocal heap
+        p=heap;heap=(p+size+31)&~15;allocations[p]=size;u.mem_write(p+size,b'\xa5'*16);return p
+    def plugin_allocate(size):
+        nonlocal plugin_heap
+        pointer=plugin_heap;plugin_heap=(pointer+size+15)&~15;return pointer
+    def release(p):
+        assert p not in freed,('double free',hex(p));freed.append(p)
+        if p in allocations:assert bytes(u.mem_read(p+allocations[p],16))==b'\xa5'*16,('allocation overflow',hex(p))
+    def ret(cpu,value=0):cpu.reg_write(arm.UC_ARM_REG_R0,value);cpu.reg_write(arm.UC_ARM_REG_PC,cpu.reg_read(arm.UC_ARM_REG_LR))
+    def text(cpu,p):
+        out=b''
+        while len(out)<512:
+            c=bytes(cpu.mem_read(p+len(out),1))
+            if c==b'\0':return out.decode()
+            out+=c
+        raise AssertionError('unterminated string')
+    def trace(cpu,address,size,_):
+        nonlocal object_attempts,factory_index,hook_count,draw_object,vertex_offset
+        nonlocal disk,next_handle,mounted,contexts,commits,tree_balance
+        r=[cpu.reg_read(x)for x in REGS[:4]]
+        if address==RETURN or (fitting and address==GAME+0xa423cc):cpu.emu_stop();return
+        if fitting and address==GAME+0xa45b58:
+            # Glyph measurement and final glyph scaling are supplied; execute
+            # the real AutoScale flag dispatch and native clamped scale decision.
+            fit_factors.append(struct.unpack('<f',struct.pack('<I',cpu.reg_read(arm.UC_ARM_REG_S0)))[0])
+            ret(cpu);return
+        if address==MODULE+names['mwc_svc_get_info']:
+            assert r[1]==18;cpu.mem_write(r[0],struct.pack('<Q',0x0100770008dd8000));ret(cpu);return
+        if address==MODULE+names['mwc_svc_flush']:ret(cpu);return
+        # Run actual compiled settings/persistence code against narrow SDK and
+        # ImGui doubles. AAPCS i64 offsets occupy r2/r3; buffer/count use stack.
+        imported=import_by_address.get(address)
+        if imported in ['nnosInitializeMutex','nnosLockMutex','nnosUnlockMutex','forge_nnosSignalLightEvent']:
+            ret(cpu);return
+        if imported=='forge_fs_mountSaveData':
+            if fs_ready and fs_fail!='mount':mounted+=1
+            ret(cpu,int(fs_ready and fs_fail!='mount'));return
+        if imported=='forge_fs_unmountSaveData':assert mounted>0;mounted-=1;ret(cpu);return
+        if imported=='_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev':word(r[0],0x123);contexts+=1;ret(cpu);return
+        if imported=='_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE':assert r[0]==0x123;contexts-=1;ret(cpu);return
+        if imported=='_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci':
+            path=text(cpu,r[1])
+            if path=='app:/nativeNX/plugins/wishlist/quests.bin':
+                if table_bytes is None:ret(cpu,0x202);return
+                assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='table';word(r[0],handle);ret(cpu);return
+            assert path=='savedata:/wishlist.ini' and mounted>0
+            if disk is None or fs_fail=='open':ret(cpu,0x202);return
+            handle=next_handle;next_handle+=1;handles[handle]=r[2];word(r[0],handle);ret(cpu);return
+        if imported=='_ZN2nn2fs9CloseFileENS0_10FileHandleE':assert r[0] in handles;del handles[r[0]];ret(cpu);return
+        if imported=='_ZN2nn2fs11GetFileSizeEPxNS0_10FileHandleE':
+            assert r[1] in handles
+            if fs_fail=='size':ret(cpu,1);return
+            cpu.mem_write(r[0],struct.pack('<q',len(table_bytes if handles[r[1]]=='table' else disk)));ret(cpu);return
+        if imported=='_ZN2nn2fs10CreateFileEPKcx':
+            if disk is not None or fs_fail=='create':ret(cpu,1);return
+            disk=b'';ret(cpu);return
+        if imported=='_ZN2nn2fs11SetFileSizeENS0_10FileHandleEx':
+            assert r[0] in handles and r[3]==0
+            if fs_fail=='resize':ret(cpu,1);return
+            disk=(disk+bytes(r[2]))[:r[2]];ret(cpu);return
+        if imported in ['_ZN2nn2fs8ReadFileENS0_10FileHandleExPvj','_ZN2nn2fs9WriteFileENS0_10FileHandleExPKvjRKNS0_11WriteOptionE']:
+            assert r[0] in handles and r[2:]==[0,0];sp=cpu.reg_read(arm.UC_ARM_REG_SP)
+            buffer,length=struct.unpack('<2I',cpu.mem_read(sp,8))
+            if 'ReadFile' in imported:
+                if fs_fail=='read':ret(cpu,1);return
+                content=(table_bytes if handles[r[0]]=='table' else disk)[:length]
+                if fs_fail=='verify':content=b'!'+content[1:]
+                cpu.mem_write(buffer,content);ret(cpu);return
+            assert read(read(sp+8))==1
+            if fs_fail=='write':ret(cpu,1);return
+            disk=bytes(cpu.mem_read(buffer,length));ret(cpu);return
+        if imported=='_ZN2nn2fs9FlushFileENS0_10FileHandleE':ret(cpu,int(fs_fail=='flush'));return
+        if imported=='_ZN2nn2fs14CommitSaveDataEPKc':assert not handles;commits+=1;ret(cpu,int(fs_fail=='commit'));return
+        if imported in ['igSetCurrentContext','igSetAllocatorFunctions']:ret(cpu);return
+        if imported=='igTreeNode_Str':
+            assert text(cpu,r[0])=='Wishlist###wishlist'
+            tree_balance+=int(panel_open);ret(cpu,int(panel_open));return
+        if imported=='igTreePop':assert tree_balance==1;tree_balance-=1;ret(cpu);return
+        if imported=='igColorEdit3':
+            if picker_value is not None and text(cpu,r[0])=='##wl-color0':
+                rgb=picker_value;cpu.mem_write(r[1],struct.pack('<3f',*((rgb>>shift&255)/255 for shift in (16,8,0))));ret(cpu,1);return
+            ret(cpu);return
+        if imported=='igCheckbox':
+            if toggle_off is not None and text(cpu,r[0]).endswith('##wl-on%d'%toggle_off):u.mem_write(r[1],b'\0');ret(cpu,1);return
+            ret(cpu);return
+        if imported=='igButton':
+            label=text(cpu,r[0])
+            hit=(label.startswith('Save & apply') and save_clicked) or (label.startswith('Reset') and reset_clicked) or (label.startswith('Remove') and remove_clicked)
+            ret(cpu,int(hit));return
+        if imported=='igTextUnformatted':panel_text.append(text(cpu,r[0]));ret(cpu);return
+        if imported in ['igPushID_Int','igPopID','igSameLine','igSeparator','igSliderFloat']:ret(cpu);return
+        if address==imports.get('nnosAllocateTlsSlot'):word(r[0],1);ret(cpu);return
+        if address==imports.get('forge_log_getLevel'):ret(cpu,log_level);return # Exercise both normal INFO and ERROR-only filters.
+        if address==imports.get('forge_log'):startup_logs.append(text(cpu,r[2]));log_levels.append(r[0]);ret(cpu);return
+        if address==imports.get('malloc'):ret(cpu,plugin_allocate(r[0]));return
+        if address==imports.get('free'):ret(cpu);return
+        if address==imports.get('realloc'):
+            new=plugin_allocate(r[1])
+            if r[0]:cpu.mem_write(new,bytes(cpu.mem_read(r[0],r[1])))
+            ret(cpu,new);return
+        if address==imports.get('forge_patch_create'):
+            # AAPCS returns this 20-byte struct through hidden r0; arguments shift.
+            out,target,source,length=r;assert length==8
+            patch,original=plugin_allocate(8),plugin_allocate(8)
+            cpu.mem_write(patch,bytes(cpu.mem_read(source,8)));cpu.mem_write(original,bytes(cpu.mem_read(target,8)))
+            cpu.mem_write(out,struct.pack('<5I',target,8,patch,original,0));ret(cpu,out);return
+        if address in [imports.get('forge_patch_enable'),imports.get('forge_patch_disable'),imports.get('forge_patch_destroy')]:
+            target,length,patch,original,enabled=struct.unpack('<5I',cpu.mem_read(r[0],20))
+            if address==imports.get('forge_patch_enable'):
+                cpu.mem_write(target,bytes(cpu.mem_read(patch,length)));word(r[0]+16,1)
+            elif enabled:
+                cpu.mem_write(target,bytes(cpu.mem_read(original,length)));word(r[0]+16,0)
+            ret(cpu);return
+        if address==imports.get('forge_hook_create'):
+            # Matching 24-byte Hook uses hidden r0 too. Forge owns the continuation.
+            out,target,detour,original_out=r;hook_count+=1
+            continuation=ENGINE+0x800+(hook_count-1)*16
+            code=bytes(cpu.mem_read(target,8))+struct.pack('<II',0xe51ff004,target+8)
+            if hook_count==fail_hook:code=b'\0'*4+code[4:]
+            cpu.mem_write(continuation,code);word(original_out,continuation)
+            cpu.mem_write(target,struct.pack('<II',0xe51ff004,detour))
+            cpu.mem_write(out,struct.pack('<6I',target,detour,continuation,0,0,0));ret(cpu,out);return
+        if address==MODULE+names['mwc_svc_query']:
+            region,size=(ENGINE,4096) if ENGINE<=r[2]<ENGINE+4096 else (GAME,0x2000000)
+            cpu.mem_write(r[0],struct.pack('<QQ6I',region,size,0,0,7,0,0,0));word(r[1],0);ret(cpu);return
+        if address==imports.get('forge_mem_getMainTextAddr'):ret(cpu,GAME);return
+        if address==ENGINE+0x800:
+            sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert r+list(struct.unpack('<3I',cpu.mem_read(sp,12)))==[UI,0,2,0,0,0,ROWS]
+            calls.append('row-original');ret(cpu);return
+        if address==ENGINE+0x810:assert r[0]==SMITHY;calls.append('smithy-original');ret(cpu);return
+        if address==ENGINE+0x820:assert r[0]==SMITHY;calls.append('equipment-original');ret(cpu);return
+        if address==ENGINE+0x830:assert r[0]==SMITHY;calls.append('decoration-original');ret(cpu);return
+        if address==GAME+0x54f260:assert r[0]==0;sounds.append(r[1]);ret(cpu);return
+        if address==GAME+0x19c21c:assert r[0]==POUCH;ret(cpu,pouch.get(r[1],0));return
+        if address==GAME+0x199048:assert r[0]==BOX;ret(cpu,box.get(r[1],0));return
+        if address==GAME+0x13c208:
+            assert r[0]==EQUIP;lookups.append((r[1],r[2]));ret(cpu,EQUIP_OBJECT if r[1] else 0);return
+        if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and r[1] in (1,4);ret(cpu,NAME);return
+        if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
+        if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
+        if address==GAME+0x546f28:assert r[0]==HOLDER;ret(cpu,gui_identity);return
+        if address==GAME+0x7aef68:ret(cpu,MAP_DTI if r[0]==0x57fd7fb5 else DTI if r[0]==0x1b6313a3 else MESSAGE_DTI if r[0]==TITLE_CRC else UNUSED_TEXT_DTI if r[0]==0x313f6cc4 else ROOT_DTI);return
+        if address==GAME+0x1000:ret(cpu,DTI);return
+        if address==GAME+0x1014:ret(cpu,ROOT_DTI);return
+        if address==GAME+0x1080:ret(cpu,ANIM_DTI);return
+        if address==GAME+0x1084:ret(cpu,NULL_DTI);return
+        if address==GAME+0xb80f94:
+            assert r[:2]==[GUI_RESOURCE,20];ret(cpu,DATA+0x60000+constructing*0x40);return
+        if address==GAME+0x1038:
+            assert r[0]==ALLOCATOR and r[2]==16
+            if r[1]==48:ret(cpu,DATA+0x2a000+constructing*0x100)
+            elif r[1]==152:ret(cpu,original_caches[constructing])
+            else:
+                assert r[1]==(200 if foreign else 184);ret(cpu,0 if fail_cache else allocate(r[1]))
+            return
+        if address==GAME+0x1064:
+            objects=DATA+0x2a000+constructing*0x100
+            pointer=read(objects+factory_index*4);factory_index+=1;ret(cpu,pointer);return
+        if address in [GAME+0xa484c4,GAME+0xa49bac,GAME+0xa49bb8,GAME+0x1060]:ret(cpu);return
+        if address==GAME+0xb80fd0:assert r[:2]==[GUI_RESOURCE,22];ret(cpu,ATLAS);return
+        if address==GAME+0x7aa47c:ret(cpu,MAP_ALLOCATOR if r[0]==MAP_DTI else ALLOCATOR);return
+        if address==GAME+0x1070:
+            assert r[0]==MAP_ALLOCATOR and r[2]==16
+            if r[1]==48:ret(cpu,DATA+0x2a000+constructing*0x100)
+            else:
+                assert r[1]==(60 if foreign else 56)
+                pointer=0 if fail_mapping else allocate(r[1])
+                if pointer:mapping_allocations.append(pointer)
+                ret(cpu,pointer)
+            return
+        if address==GAME+0x1074:
+            assert r[0]==MAP_ALLOCATOR;release(r[1]);ret(cpu);return
+        if address==GAME+0x1030:
+            assert r==[ALLOCATOR,304,16,0x1b6313a3];object_attempts+=1
+            ret(cpu,0 if fail_object or object_attempts==fail_at else allocate(304));return
+        if address==GAME+0x1034:release(r[1]);ret(cpu);return
+        if address==GAME+0xa4f60c:
+            assert r[0]in allocations;created.append(r[0]) # Execute the real constructor below.
+        if address in [GAME+0xa56a7c,GAME+0xa56a8c]:ret(cpu,DTI);return
+        if address in [GAME+0xba2544,GAME+0xba28c4]:ret(cpu);return
+        if address==GAME+0x1040:release(r[0]);ret(cpu);return
+        # Style calls execute the original game instructions.
+        if address==GAME+0xa4faf0:assert r[1]==22
+        if address==GAME+0xa4fb58:assert tuple(struct.unpack('<4f',cpu.mem_read(r[1],16)))==UV
+        if address-GAME in STYLE:styles.setdefault(r[0],{})[address-GAME]=r[1]
+        if address==GAME+0xba2280:
+            assert r[:3]==[pool,draw_object+0xbc,96]
+            word(r[1],vertex_offset);word(r[1]+4,0x01800060);vertex_offset+=96
+            word(commands+0x138,read(r[1]));ret(cpu,1);return
+        if address in [GAME+0xa4eb9c,GAME+0xa3e3b0,GAME+0x541624,GAME+0x541844,GAME+0x542aa0,
+                       GAME+0x8826fc,GAME+0x882760]:ret(cpu);return
+        if address==GAME+0x93eff4:
+            quads.append((draw_object,bytes(cpu.mem_read(vertices+read(draw_object+0xbc),96))))
+            ret(cpu);return
+        if address in [GAME+0xb375c4,GAME+0xb37dcc,GAME+0xb38004,GAME+0xb3880c]:
+            raise AssertionError(('badge entered native mask pass instead of colour rendering',hex(address)))
+        if address==GAME+0xa47950:
+            states[r[0]]=r[1]
+        if address==GAME+0xa4e0b8:
+            assert r[2]<4;colors[r[0]]=read(r[1])
+        if address in [GAME+0x1050,GAME+0x1054,GAME+0x1058,GAME+0xa4e628,GAME+0xa4fc9c,GAME+0xa4eddc]:
+            if address in [GAME+0xa4e628,GAME+0xa4fc9c,GAME+0xa4eddc] and read(r[0]+0x50) in (SHADOW_ID,PIN_ID):
+                if address==GAME+0xa4e628:
+                    # Bounding-box calculation precedes this dispatch in the game;
+                    # suppress that separate stage, without changing material mode.
+                    word(r[0]+0xd0,read(r[0]+0xd0)&~1)
+                if address==GAME+0xa4fc9c:drawn.append(r[0]);draw_object=r[0]
+            else:ret(cpu);return
+        if ENGINE+0x300<=address<ENGINE+4096:raise AssertionError(('unexpected import',import_by_address.get(address),hex(address)))
+    u.hook_add(unicorn.UC_HOOK_CODE,trace)
+    def call(address,a=0,b=0,c=0):
+        u.reg_write(arm.UC_ARM_REG_SP,STACK);u.reg_write(arm.UC_ARM_REG_LR,RETURN);u.reg_write(arm.UC_ARM_REG_R0,a);u.reg_write(arm.UC_ARM_REG_R1,b);u.reg_write(arm.UC_ARM_REG_R2,c)
+        try:u.emu_start(address,RETURN+4,count=1000000)
+        except unicorn.UcError as error:
+            raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
+        assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
+    table_bytes=TABLE if table_ok else (None if table_ok is None else b'WLQT'+b'\0'*20)
+    disk=saved;picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
+    pouch={};box={}
+    word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP)
+    word(GAME+0x18583a8,ITEMS);word(GAME+0x18583ac,ITEM_TEXT)
+    word(EQUIP_OBJECT,VFT+0xb00);word(VFT+0xb00+0xbc,GAME+0x1090)
+    u.mem_write(NAME,b"Giant's Tower\0");u.mem_write(ITEM_NAME,b'Crisis Jwl 1\0')
+    word(SMITHY,GAME+0x177d988)
+    for i,id in enumerate(IDS):
+        q=DATA+0x30000+i*0x200;word(ROWS+i*4,q if id else 0);word(q+8,id)
+    def row7():
+        u.reg_write(arm.UC_ARM_REG_SP,STACK-16);u.mem_write(STACK-16,struct.pack('<3I',0,0,ROWS));u.reg_write(arm.UC_ARM_REG_LR,RETURN)
+        for reg,value in zip(REGS[:4],[UI,0,2,0]):u.reg_write(reg,value)
+        u.emu_start(MODULE+names['wl_row'],RETURN+4,count=4000000)
+        assert u.reg_read(arm.UC_ARM_REG_SP)==STACK-16
+    def update():call(MODULE+names['forge_onUpdate'],0x3f800000)
+    def tick(n=1):
+        # Float argument unused by the callback's flow beyond its own clamp.
+        u.reg_write(arm.UC_ARM_REG_S0,struct.unpack('<I',struct.pack('<f',1.0))[0])
+        for _ in range(n):update()
+    def smithy_row(state,index=0,number=59,level=1,category=7,materials=((1300,5),(1303,2),(537,5),(375,1)),selected=None):
+        word(SMITHY+4,state);u.mem_write(SMITHY+0x1f71,bytes([index]));u.mem_write(SMITHY+0x44,bytes([index if selected is None else selected]))
+        half(SMITHY+0x5c,category);row=SMITHY+0x28d4+index*0x30
+        half(row+2,number);u.mem_write(row+9,bytes([level]))
+        for i in range(4):
+            item,count=materials[i] if i<len(materials) else (0,0)
+            half(row+0x14+i*4,item);u.mem_write(row+0x16+i*4,bytes([count]))
+    def press(bits=4):word(PAD+0x6bfc,bits)
+    call(MODULE+names['forge_onInit'])
+    if fail_hook:
+        assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
+        assert any('restored originals' in message for message in startup_logs),startup_logs
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        CASES+=1;return {'case':label,'startup_rollback':True}
+    assert hook_count==4 and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert startup_logs==(['Wishlist '+VERSION+' loaded'] if log_level<=1 else [])
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done')]:
+        assert bytes(u.mem_read(GAME+offset,8))==struct.pack('<II',0xe51ff004,MODULE+names[address])
+    # Run both real ARM constructor functions. a38828 supplies the GUI owner;
+    # a38bc0 writes each object's owner/resource and links the original ARC tree.
+    for i in range(8):
+        constructing=i;factory_index=0
+        instance=DATA+0x28000+i*0x200
+        call(GAME+0xa38828,instance,20)
+        assert factory_index==12 and read(instance+0xdc)==roots[i]
+        word(roots[i]+0x8c,3)
+        if foreign:
+            # Another plugin's drawable child, added first: its map slot 12 and a
+            # ten-drawable cache are already published when our callback runs.
+            other=FOREIGN+i*0x200;tail=read(read(parents[i]+0x68)+0x6c)
+            while read(tail+0x6c):tail=read(tail+0x6c)
+            word(other,VFT);word(other+0x50,FOREIGN_ID);word(other+0x54,0x2000001);word(other+0x70,parents[i])
+            word(other+0x74,GUI_OWNER);word(other+0x78,GUI_RESOURCE);word(tail+0x6c,other)
+            word(DATA+0x2a000+i*0x100+48,other)
+    constructing=None
+    # Storage not ready: nothing is lost, and the list loads once it is.
+    tick();assert mounted==contexts==0 and disk==saved
+    fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
+    pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
+    if flow=='reload':
+        # A saved list comes back: pins show without any capture this session.
+        row7();assert len(created)==2*6,len(created)
+        press(0);CASES+=1;return {'case':label,'reloaded':True}
+    if table_ok is not True:
+        press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick(2);row7()
+        assert not created and not [p for p in states if read(p+0x50) in (SHADOW_ID,PIN_ID)]
+        assert sum('quests.bin' in m for m in startup_logs)<=1
+        CASES+=1;return {'case':label,'pins_off':True}
+    # Capture refuses everything but a pressed R3 on a list row of the smithy.
+    press(0);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
+    press(8);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
+    press();
+    for state in [0x01,0x0103,0x0105,0x07,0x011907,0x1907&0xff00]:
+        word(SMITHY+4,state);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,hex(state)
+    word(SMITHY,VFT);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds;word(SMITHY,GAME+0x177d988)
+    smithy_row(0x03,number=0);call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[3];sounds.clear()
+    smithy_row(0x03,materials=());call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[3];sounds.clear()
+    assert calls.count('smithy-original')==11 and read(MODULE+names['wl_smithy_original'])==ENGINE+0x810
+    tick();assert disk==saved,'refused captures changed the file'
+    # A real capture: sound, then saved on the next update, from the row's own fields.
+    smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY)
+    assert sounds==[1] and lookups==[(7,59)];sounds.clear();assert disk==saved
+    tick()
+    listing=b"entry = C0000000"
+    assert disk is not None and b" 1300:5 1303:2 537:5 375:1 | Giant's Tower\n" in disk,disk
+    assert b'[Sources]\nguaranteed = on FFC800\n' in disk
+    assert b'entry = 0107003B ' in disk,disk
+    written=commits;assert written==1 and mounted==contexts==0 and not handles
+    tick(3);assert commits==written,'an unchanged list was written again'
+    # Pins: one colour per best source on the quest, nothing on the two empty rows.
+    press(0);row7()
+    if fail_at:
+        # One texture fails: its row stays as it was with nothing leaked, the other
+        # rows carry on, and the next row update repairs it with no duplicates.
+        assert read(roots[0]+0xa4)==original_caches[0]
+        assert bytes(u.mem_read(DATA+0x2a000,48))==arrays[0]
+        assert read(DATA+0x28000+0xd8)==DATA+0x2a000
+        first=[p for p in created[:1]]
+        assert all(p in freed for p in first),'the unpublished shadow leaked'
+        assert read(roots[1]+0xa4)!=original_caches[1]
+        row7();assert read(roots[0]+0xa4)!=original_caches[0]
+        tick();assert sum('allocation or initialization failed' in m for m in startup_logs)<=1
+        CASES+=1;return {'case':label,'row_repaired_next_update':True}
+    if fail_object or fail_cache or fail_mapping:
+        assert all(read(root+0xa4)==old for root,old in zip(roots,original_caches))
+        assert all(p in freed for p in allocations),'failed preparation leaked'
+        for i in range(8):
+            assert bytes(u.mem_read(DATA+0x2a000+i*0x100,48))==arrays[i]
+        tick();assert sum('allocation or initialization failed' in m for m in startup_logs)<=1
+        pouch.clear();fail_was=(fail_object,fail_cache,fail_mapping,fail_at)
+        CASES+=1;return {'case':label,'row_left_untouched':True}
+    assert calls.count('row-original')==1
+    expect={0:0xff00c8ff,1:0xff2080ff,2:0xff4040e8,3:0xff60c840,4:0xffd8c840,7:0xffff8050}
+    children={}
+    for i in range(8):
+        instance=DATA+0x28000+i*0x200;table=read(instance+0xd8);root=roots[i]
+        nodes=(14 if i in expect else 12)+int(foreign)
+        mapped=[read(table+j*4) for j in range(nodes)]
+        assert mapped[:12]==[struct.unpack_from('<I',arrays[i],j*4)[0] for j in range(12)]
+        kids=[p for p in mapped[12:] if read(p+0x50) in (SHADOW_ID,PIN_ID)]
+        assert len(kids)==(2 if i in expect else 0),(i,len(kids))
+        if i in expect:
+            shadow,pin=kids;assert read(shadow+0x50)==SHADOW_ID and read(pin+0x50)==PIN_ID
+            assert read(shadow+0x6c)==pin and read(pin+0x6c)==0 and read(pin+0x70)==parents[i]==read(shadow+0x70)
+            assert states[shadow]==states[pin]==1 and colors[shadow]==0xff000000 and colors[pin]==expect[i],(i,hex(colors[pin]))
+            assert styles[shadow][0xa47a04]==3 and styles[pin][0xa47a04]==4
+            x,y=struct.unpack('<2f',u.mem_read(pin+0x80,8));sx,sy=struct.unpack('<2f',u.mem_read(shadow+0x80,8))
+            assert (sx-x,sy-y)==(2.,2.) and struct.unpack('<2f',u.mem_read(pin+0xb4,8))==(20.,26.)
+            children[i]=(shadow,pin)
+        if foreign:assert FOREIGN+i*0x200 in mapped and read(FOREIGN+i*0x200+0x50)==FOREIGN_ID
+    # Repeat: no second set of children.
+    count=len(created);row7();assert len(created)==count
+    # Native draw walker: shadow paints first, and both quads are the pin's shape.
+    for root in roots:call(GAME+0xa494a0,root,context)
+    assert len(drawn)==2*len(expect),('walker',len(drawn))
+    for i,(shadow,pin) in children.items():assert drawn.index(shadow)<drawn.index(pin)
+    assert len(quads)==len(drawn)
+    for p,quad in quads:
+        f=struct.unpack('<24f',quad);words=struct.unpack('<24I',quad)
+        assert [words[j]for j in [3,9,15,21]]==[colors[p]]*4
+        assert [f[j]for j in [0,6,12,18]]==[0.,20.,0.,20.] and [f[j]for j in [1,7,13,19]]==[0.,0.,26.,26.]
+        assert [f[j]for j in [4,10,16,22]]==[UV[0]+.5,UV[2]-.5,UV[0]+.5,UV[2]-.5]
+    for p,size in allocations.items():assert bytes(u.mem_read(p+size,16))==b'\xa5'*16,('overflow',hex(p))
+    # Enough material hides the pin on the next refresh, and reuses the children.
+    pouch.update({1300:2});box.update({1300:3})
+    for _ in range(31):row7()
+    assert states[children[0][1]]==0 and states[children[0][0]]==0 and states[children[1][1]]==0,'owned materials left a pin'
+    assert states[children[2][1]]==1 and len(created)==count
+    # Toggling a source off moves the quest to its next source, or hides it.
+    toggle_off=2;call(MODULE+names['forge_onImGuiRender']);toggle_off=None
+    assert read(MODULE+names['wl_row_original'])==ENGINE+0x800
+    save_clicked=True;call(MODULE+names['forge_onImGuiRender']);save_clicked=False
+    tick();assert b'large_monster = off E84040\n' in disk,disk
+    row7();assert states[children[2][1]]==0,'a disabled source still shows'
+    assert tree_balance==0
+    # Panel lists the entry and materials with their counts from the row hook.
+    panel_text.clear();call(MODULE+names['forge_onImGuiRender'])
+    joined='\n'.join(panel_text)
+    assert "Giant's Tower" in joined and 'Wishlist (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
+    # R3 on a listed row removes it, with the cancel sound.
+    press();smithy_row(0x03);sounds.clear();call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[2];tick()
+    assert b'entry =' not in disk,disk;press(0)
+    # Each list screen captures under its own kind, and finishing removes only its own.
+    press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick()
+    smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),(396,2)));call(MODULE+names['wl_smithy'],SMITHY);tick()
+    assert lookups.count((7,59))==3 and sounds[-1]==1
+    smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick()
+    press(0)
+    assert b'entry = 0107003B ' in disk and b'entry = 80000B09 ' in disk and b'entry = 44120006 ' in disk,disk
+    assert b'| Crisis Jwl 1\n' in disk
+    # A craft of something unlisted, or under the wrong screen, changes nothing.
+    smithy_row(0x03,index=3,number=60,selected=3);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
+    assert disk.count(b'entry =')==3
+    smithy_row(0x09,index=0,number=59);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
+    assert disk.count(b'entry =')==3
+    assert calls.count('equipment-original')==2
+    smithy_row(0x03,index=0,number=59,selected=0);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
+    assert b'entry = 0107003B ' not in disk and disk.count(b'entry =')==2,disk
+    smithy_row(0x07,index=2,number=6,level=4,category=18,selected=2);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
+    assert disk.count(b'entry =')==1,disk
+    smithy_row(0x05,index=1,number=2825,level=0,category=0,selected=1);call(MODULE+names['wl_decoration_done'],SMITHY);tick()
+    assert b'entry =' not in disk and calls.count('decoration-original')==1,disk
+    # Failed saves keep the session, report once, and write when storage returns.
+    press();smithy_row(0x03);fs_fail='write';call(MODULE+names['wl_smithy'],SMITHY);press(0);tick(2)
+    assert sum('Could not write' in m for m in startup_logs)==1,startup_logs # Disk contents after a failed write are not guaranteed.
+    fs_fail='';tick();assert b'entry = 0107003B ' in disk and not handles and mounted==contexts==0
+    # Empty list: every pin goes away, with the children kept for later.
+    remove_clicked=True;call(MODULE+names['forge_onImGuiRender']);remove_clicked=False;tick()
+    assert b'entry =' not in disk
+    for _ in range(2):row7()
+    assert all(states[pin]==0==states[shadow] for shadow,pin in children.values())
+    # Real cleanup and destructors over the grown tree.
+    for i in range(8):call(GAME+0x5456e4,0,DATA+0x28000+i*0x200)
+    for i,root in enumerate(roots):
+        instance=DATA+0x28000+i*0x200;table=read(instance+0xd8)
+        assert table==read(root+0xa0) and bytes(u.mem_read(table,48))==arrays[i]
+        call(GAME+0xa38b58,instance);assert read(instance+0xd8)==read(instance+0xdc)==0
+    assert all(p in freed for p in allocations),('native cleanup leaked',[hex(p) for p in allocations if p not in freed])
+    assert not handles and mounted==contexts==tree_balance==0
+    CASES+=1;return {'case':label,'pins':len(expect),'native_draws':len(drawn),'ownership_cleanup':True}
+IDS=[207,105,303,206,213,202,0,402]
+def lists(g=(),r=(),l=(),s=(),a=(),f=()):return [set(g),set(r),set(l),set(s),set(a),set(f)]
+TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,lists(a=[1303])),(202,lists(r=[2])),(402,lists(f=[375]))])
+SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
+results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
+         test_case('another plugin child already on every row',foreign=True),
+         test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
+         test_case('secondary table',primary_count=16),test_case('both tables',primary_count=20),
+         test_case('first texture allocation failure leaves the row untouched',fail_object=True),
+         test_case('second texture allocation failure leaves the row untouched',fail_at=2),
+         test_case('cache allocation failure',fail_cache=True),test_case('map allocation failure',fail_mapping=True),
+         test_case('missing table: capture still works and no pins',table_ok=None),
+         test_case('damaged table: no pins and one log line',table_ok=False),
+         test_case('startup log line at INFO',log_level=1),
+         test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all four',fail_hook=4)]
+record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
+       'gpu_commands':'doubles','runtime_test':'NOT RUN'})
+print('PASS: compiled capture, pins, draw walker, cleanup and persistence:',CASES,'cases')

@@ -1,0 +1,11 @@
+{
+  "static_r1": {
+    "date": "2026-11-05",
+    "nro_sha256": "d95e5dcefc68faea2857135a56a0601fa237f3e3d454e81f93b6082616d8fd6d",
+    "quests_bin_sha256": "51bc43e4cfaade71b15d49a5e3a9015e77ec0ae8f3bd7f3fc8394854639b977e",
+    "core_host_tests": true,
+    "table_checks": true,
+    "native_adapter_cases": 14,
+    "runtime_test": "NOT RUN"
+  }
+}

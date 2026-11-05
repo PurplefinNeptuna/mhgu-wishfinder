@@ -1,0 +1,292 @@
+//! The primary file: settings and wishlist as one small text document.
+use crate::{
+    quests::SOURCES,
+    store::{Entry, MAX_ENTRIES, Material, name_from},
+};
+use alloc::{string::String, vec::Vec};
+use core::fmt::Write;
+
+pub const MAX_FILE_BYTES: usize = 32 * 1024;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// Bit per source, in `quests` order.
+    pub enabled: u32,
+    /// RRGGBB per source.
+    pub colors: [u32; SOURCES],
+}
+impl Settings {
+    pub const DEFAULT: Self = Self {
+        enabled: (1 << SOURCES) - 1,
+        colors: [0xFFC800, 0xFF8020, 0xE84040, 0x40C860, 0x40C8D8, 0x5080FF],
+    };
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
+/// The game's vertex colours are 0xAABBGGRR. Native alpha stays opaque.
+pub const fn native_color(rgb: u32) -> u32 {
+    0xff00_0000 | (rgb & 0xff) << 16 | (rgb & 0xff00) | (rgb >> 16) & 0xff
+}
+
+const NAMES: [&str; SOURCES] = [
+    "guaranteed",
+    "reward",
+    "large_monster",
+    "small_monster",
+    "gathering",
+    "fishing",
+];
+
+pub fn format(settings: &Settings, entries: &[Entry]) -> String {
+    let mut out = String::from("[Sources]\n");
+    for (i, name) in NAMES.iter().enumerate() {
+        let on = settings.enabled & (1 << i) != 0;
+        let _ = writeln!(
+            out,
+            "{name} = {} {:06X}",
+            if on { "on" } else { "off" },
+            settings.colors[i] & 0xff_ffff
+        );
+    }
+    out.push_str("[Wishlist]\n");
+    for entry in entries {
+        let _ = write!(out, "entry = {:08X}", entry.key);
+        for material in &entry.materials {
+            let _ = write!(out, " {}:{}", material.item, material.count);
+        }
+        let _ = writeln!(out, " | {}", entry.name_str());
+    }
+    out
+}
+
+fn parse_entry(value: &str) -> Option<Entry> {
+    let (fields, name) = value.split_once(" | ").unwrap_or((value, ""));
+    let mut fields = fields.split_ascii_whitespace();
+    let key = u32::from_str_radix(fields.next()?, 16).ok()?;
+    let mut materials = [Material::default(); 4];
+    for slot in &mut materials {
+        let (item, count) = fields.next()?.split_once(':')?;
+        *slot = Material {
+            item: item.parse().ok()?,
+            count: count.parse().ok()?,
+        };
+    }
+    fields.next().is_none().then_some(Entry {
+        key,
+        materials,
+        name: name_from(name.as_bytes()),
+    })
+}
+
+/// Unknown or damaged lines are skipped, so one bad line costs only itself.
+pub fn parse(text: &str) -> (Settings, Vec<Entry>) {
+    let mut settings = Settings::DEFAULT;
+    let mut entries: Vec<Entry> = Vec::new();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once(" = ") else {
+            continue;
+        };
+        if key == "entry" {
+            if let Some(entry) = parse_entry(value)
+                && entries.len() < MAX_ENTRIES
+                && !entries.iter().any(|e| e.key == entry.key)
+            {
+                entries.push(entry);
+            }
+        } else if let Some(index) = NAMES.iter().position(|n| *n == key)
+            && let Some((state, color)) = value.split_once(' ')
+            && let Ok(color) = u32::from_str_radix(color, 16)
+            && color <= 0xff_ffff
+            && (state == "on" || state == "off")
+        {
+            settings.colors[index] = color;
+            if state == "on" {
+                settings.enabled |= 1 << index;
+            } else {
+                settings.enabled &= !(1 << index);
+            }
+        }
+    }
+    (settings, entries)
+}
+
+/// Storage operations, so the save order and its failures are testable off the game.
+pub trait Files {
+    fn mount(&mut self) -> bool;
+    fn unmount(&mut self);
+    fn read(&mut self, out: &mut Vec<u8>) -> Result<bool, &'static str>;
+    fn write(&mut self, bytes: &[u8]) -> Result<(), &'static str>;
+    fn commit(&mut self) -> bool;
+}
+struct Mounted<'a, F: Files>(&'a mut F);
+impl<F: Files> Drop for Mounted<'_, F> {
+    fn drop(&mut self) {
+        self.0.unmount();
+    }
+}
+pub const UNAVAILABLE: &str = "Save storage is not available yet";
+
+/// Ok(None) means no file yet. A file that is too large or not text gives defaults.
+pub fn load(files: &mut impl Files) -> Result<Option<(Settings, Vec<Entry>)>, &'static str> {
+    if !files.mount() {
+        return Err(UNAVAILABLE);
+    }
+    let files = Mounted(files);
+    let mut bytes = Vec::new();
+    if !files.0.read(&mut bytes)? {
+        return Ok(None);
+    }
+    Ok(match core::str::from_utf8(&bytes) {
+        Ok(text) => Some(parse(text)),
+        Err(_) => None,
+    })
+}
+/// Write, read back, compare, commit. The caller keeps its session state on failure.
+pub fn save(files: &mut impl Files, text: &str) -> Result<(), &'static str> {
+    if text.len() > MAX_FILE_BYTES {
+        return Err("Wishlist file would be too large");
+    }
+    if !files.mount() {
+        return Err(UNAVAILABLE);
+    }
+    let files = Mounted(files);
+    files.0.write(text.as_bytes())?;
+    let mut back = Vec::new();
+    if !files.0.read(&mut back)? || back != text.as_bytes() {
+        return Err("Wishlist file read back differently");
+    }
+    if !files.0.commit() {
+        return Err("Could not commit the save data");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::{MAX_NEEDS, entry};
+    #[derive(Default)]
+    struct Disk {
+        bytes: Option<Vec<u8>>,
+        fail: &'static str,
+        mounts: i32,
+        commits: u32,
+    }
+    impl Files for Disk {
+        fn mount(&mut self) -> bool {
+            if self.fail == "mount" {
+                return false;
+            }
+            self.mounts += 1;
+            true
+        }
+        fn unmount(&mut self) {
+            self.mounts -= 1;
+        }
+        fn read(&mut self, out: &mut Vec<u8>) -> Result<bool, &'static str> {
+            if self.fail == "read" {
+                return Err("read");
+            }
+            match &self.bytes {
+                Some(bytes) => {
+                    out.extend_from_slice(bytes);
+                    if self.fail == "verify" {
+                        out[0] ^= 1;
+                    }
+                    Ok(true)
+                }
+                None => Ok(false),
+            }
+        }
+        fn write(&mut self, bytes: &[u8]) -> Result<(), &'static str> {
+            if self.fail == "write" {
+                return Err("write");
+            }
+            self.bytes = Some(bytes.to_vec());
+            Ok(())
+        }
+        fn commit(&mut self) -> bool {
+            self.commits += 1;
+            self.fail != "commit"
+        }
+    }
+    #[test]
+    fn colors_convert_to_the_native_order() {
+        assert_eq!(native_color(0x006305), 0xff056300);
+        assert_eq!(native_color(0xA30000), 0xff0000a3);
+    }
+    #[test]
+    fn text_round_trips_settings_and_entries() {
+        let mut settings = Settings::DEFAULT;
+        settings.enabled &= !(1 << 3);
+        settings.colors[5] = 0x123456;
+        let entries = [
+            entry(0x4207003b, &[(1300, 5), (537, 5)], "Giant's Tower | Lv 1"),
+            entry(0x80000b09, &[(341, 1)], ""),
+            entry(1, &[], "火竜の剣"),
+        ];
+        let text = format(&settings, &entries);
+        assert_eq!(parse(&text), (settings, entries.to_vec()));
+    }
+    #[test]
+    fn damaged_lines_cost_only_themselves() {
+        let text = "[Sources]\nreward = off 00FF00\nfishing = maybe 00FF00\ngathering = on nothex\nsmall_monster = on 1FFFFFF\nunknown = on 00FF00\nentry = zz 1:1 2:2 3:3 4:4 | bad\nentry = 00000001 1:1 2:2 | short\nentry = 00000002 1:1 2:2 3:3 4:300 | range\nentry = 00000003 1:1 2:2 3:3 4:4 5:5 | long\nentry = 00000004 1:1 0:0 0:0 0:0 | good\nentry = 00000004 9:9 0:0 0:0 0:0 | duplicate\n";
+        let (settings, entries) = parse(text);
+        let mut expected = Settings::DEFAULT;
+        expected.enabled &= !(1 << 1);
+        expected.colors[1] = 0x00FF00;
+        assert_eq!(settings, expected);
+        assert_eq!(entries, [entry(4, &[(1, 1)], "good")]);
+    }
+    #[test]
+    fn parsing_stops_at_the_entry_limit() {
+        let list: Vec<Entry> = (0..MAX_ENTRIES as u32 + 5).map(|i| entry(i, &[], "x")).collect();
+        assert_eq!(parse(&format(&Settings::DEFAULT, &list)).1.len(), MAX_ENTRIES);
+        let _ = MAX_NEEDS;
+    }
+    #[test]
+    fn a_full_list_fits_the_file_limit() {
+        let long = "x".repeat(64);
+        let list: Vec<Entry> = (0..MAX_ENTRIES as u32)
+            .map(|i| entry(i, &[(2990, 255), (2990, 255), (2990, 255), (2990, 255)], &long))
+            .collect();
+        assert!(format(&Settings::DEFAULT, &list).len() <= MAX_FILE_BYTES);
+    }
+    #[test]
+    fn save_writes_verifies_commits_and_balances_the_mount() {
+        let mut disk = Disk::default();
+        save(&mut disk, "hello").unwrap();
+        assert_eq!(disk.bytes.as_deref(), Some(&b"hello"[..]));
+        assert_eq!((disk.mounts, disk.commits), (0, 1));
+    }
+    #[test]
+    fn save_failures_report_and_balance_the_mount() {
+        for fail in ["mount", "write", "read", "verify", "commit"] {
+            let mut disk = Disk { fail, ..Default::default() };
+            assert!(save(&mut disk, "hello").is_err(), "{fail}");
+            assert_eq!(disk.mounts, 0, "{fail}");
+            assert_eq!(disk.commits, u32::from(fail == "commit"), "{fail}");
+        }
+        assert!(save(&mut Disk::default(), &"x".repeat(MAX_FILE_BYTES + 1)).is_err());
+    }
+    #[test]
+    fn load_handles_missing_damaged_and_unavailable_files() {
+        let mut disk = Disk::default();
+        assert_eq!(load(&mut disk), Ok(None));
+        disk.bytes = Some(alloc::vec![0xff, 0xfe]);
+        assert_eq!(load(&mut disk), Ok(None));
+        disk.bytes = Some(b"entry = 00000004 1:1 0:0 0:0 0:0 | good\n".to_vec());
+        let (settings, entries) = load(&mut disk).unwrap().unwrap();
+        assert_eq!(settings, Settings::DEFAULT);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(disk.mounts, 0);
+        let mut disk = Disk { fail: "mount", ..Default::default() };
+        assert_eq!(load(&mut disk), Err(UNAVAILABLE));
+        let mut disk = Disk { fail: "read", ..Default::default() };
+        assert_eq!(load(&mut disk), Err("read"));
+        assert_eq!(disk.mounts, 0);
+    }
+}

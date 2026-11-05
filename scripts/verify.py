@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Check the staged candidate's native imports, exact code signatures and active callback path."""
+import ast,json,re,struct,subprocess
+from pathlib import Path
+from paths import MOD,CONFIG,BUILD_ROOT,CARGO_TARGET,VERSION,input_path
+from build import doctor,digest,record,source_hashes
+from mhgu_binary import Nro,main_image
+from native_support import nso_exports
+
+def symbols():
+    elf=CARGO_TARGET/'armv7a-none-eabi/release/libwishlist.so'
+    result={}
+    for line in subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True).splitlines():
+        fields=line.split()
+        if len(fields)==3:result[fields[2]]=int(fields[0],16)
+    return elf,result
+
+def verify():
+    doctor();nro_path=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist.nro'
+    data=nro_path.read_bytes();nro=Nro(data);elf,names=symbols()
+    # DT_TEXTREL / DF_TEXTREL require writes to memory the Switch maps read-only.
+    if 22 in nro.tags or nro.tags.get(30,0)&4:
+        raise ValueError('NRO requires dynamic relocations in read-only memory')
+    receipt=json.loads((BUILD_ROOT/'build.json').read_text())
+    if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(nro_path) or receipt.get('source_sha256')!=source_hashes():
+        raise ValueError('Build receipt differs from staged NRO/current sources')
+    exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini'}:raise ValueError('Unexpected plugin exports: '+str(exports))
+    imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
+    available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
+    if imports-available:raise ValueError('Unresolved native imports: '+str(imports-available))
+    image,_=main_image(input_path('main').read_bytes());windows=[]
+    for offset,raw in re.findall(r'\(\s*0x([0-9a-f]+),\s*\[([^\]]+)\]',(MOD/'src/signatures.rs').read_text()):
+        offset=int(offset,16);expected=ast.literal_eval('['+raw+']')
+        if image[offset:offset+32]!=bytes(expected):raise ValueError('Signature mismatch: '+hex(offset))
+        windows.append(hex(offset))
+    if struct.unpack_from('<5I',image,0x178ff90)!=(0x32c,0xa568a8,0xa4f550,0,0):
+        raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
+    if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
+        raise ValueError('Native object-map allocator DTI differs')
+    if len(windows)!=32:raise ValueError('Supporting signature windows missing')
+    assert image[0x616cb0:0x616cb8]==bytes.fromhex('f04f2de904d04de2')
+    # What each native address is rests on these: GOT slots and the vtable slot.
+    word=lambda at:struct.unpack_from('<I',image,at)[0]
+    for slot,value in [(0x183931c,0x188c670),(0x1838bcc,0x1856b18),(0x183ac2c,0x18583ac),(0x1838bd0,0x18583a8),(0x183a828,0x18584b8),(0x183a81c,0x1858438)]:
+        if word(slot)!=value:raise ValueError('Native cell differs: '+hex(slot))
+    if word(0x177d988+0x24)!=0x6f1ae8:raise ValueError('Smithy update is not at its vtable slot')
+    # Displaced prologues must move: no PC-relative word in any hook's first eight bytes.
+    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14]:
+        for at in (site,site+4):
+            if (word(at)>>16)&15==15:raise ValueError('PC-relative prologue: '+hex(at))
+        disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
+    writes=[line for line in disasm.splitlines() if '\tmsr\t' in line]
+    if writes:raise ValueError('Unexpected processor status writes: '+str(writes))
+    if imports&{'igBegin','forge_graphics_getContext','forge_config_create'}:
+        raise ValueError('Unrequested settings/overlay dependency')
+    if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
+        raise ValueError('Settings/config integration imports missing')
+    if 'forge_onImGuiFreeRender' in exports: raise ValueError('Native pins must not use free rendering')
+    expected={'romfs/nativeNX/plugins/wishlist.nro','romfs/nativeNX/plugins/wishlist/quests.bin'}
+    source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
+    if actual!=expected:raise ValueError('Unexpected runtime payload files')
+    resources=json.loads((BUILD_ROOT/'resource.json').read_text())
+    if resources['archive_replacements']!=0:
+        raise ValueError('Unexpected archive replacement')
+    record('verify.json',{'status':'PASSED','nro_sha256':digest(nro_path),'elf_sha256':digest(elf),
+        'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':windows,'hook_abi_bytes':24,
+        'ordinary_hook_slots':4,'texture_constructor':'0xa4f60c','texture_dti_placement_virtual':False,'forge_trampoline_bytes':32,'forge_pool_chunk_bytes':16384,
+        'compiled_status_writes':writes,'runtime_active':True,'text_relocations':False,
+        'gui_attachment':'Game-owned native children and expanded draw caches','runtime_test':'NOT RUN'})
+    print('PASS: native imports/signatures, Hook ABI compilation, active callback path and payload inventory')
+if __name__=='__main__':verify()

@@ -1,0 +1,10 @@
+{
+  "rust_bin": "tools/rust/bin",
+  "cargo_home": "tools/cargo",
+  "cargo_forge": "tools/cargo/bin/cargo-forge",
+  "devkitarm": "tools/devkitARM",
+  "python": "python3",
+  "arm_python": "tools/arm-venv/bin/python",
+  "inputs": "work/inputs",
+  "romfs": "path/to/dumped/romfs"
+}

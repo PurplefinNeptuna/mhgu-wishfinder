@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "mod": "wishlist",
+  "status": "DEVELOPMENT",
+  "runtime_platform": "switch",
+  "reason": "r1 is phase 1: R3 wishlist capture in the smithy, finished crafts leave the list, and native quest pins coloured by the best source of a short material.",
+  "publication": {
+    "published": false,
+    "url": null,
+    "date": null
+  },
+  "version": "r1",
+  "package_name": "wishlist",
+  "archive": "wishlist-r1-candidate.zip",
+  "candidate": "build/wishlist/candidates/r1/delivery",
+  "candidate_builder": "scripts/build.py",
+  "runtime_test": "NOT RUN",
+  "runtime_active": true,
+  "gamebanana": {
+    "ai_code": {
+      "used": true,
+      "software": [
+        {
+          "name": "Claude Code",
+          "url": "https://claude.com/claude-code"
+        }
+      ],
+      "scope": "Researching the game code and data, and implementing the Rust plugin, quest table generator, tests, build scripts and documentation."
+    },
+    "ai_assets": [],
+    "credits": [
+      {
+        "name": "MHGU Forge",
+        "author": "Fexty",
+        "url": "https://github.com/Fexty12573/forge",
+        "scope": "Fexty's MHGU fork of Jeffi's original Forge. Loader API and native hooks."
+      },
+      {
+        "name": "Original Forge",
+        "author": "Jeffi and the Skyline Project",
+        "url": "https://github.com/jeffi6375/forge",
+        "scope": "Original Forge code and API ancestry."
+      },
+      {
+        "name": "forge-rs",
+        "author": "Fexty",
+        "url": "https://github.com/Fexty12573/forge-rs",
+        "scope": "Rust runtime, callbacks, allocation, singleton lookup and patch bindings."
+      },
+      {
+        "name": "libnx",
+        "author": "Hydrosphere Developers",
+        "url": "https://github.com/switchbrew/libnx",
+        "scope": "MIT-licensed ARM32 syscall wrappers."
+      },
+      {
+        "name": "Monster Hunter Generations Ultimate",
+        "author": "Capcom",
+        "url": "https://www.monsterhunter.com/",
+        "scope": "Native GUI and quest APIs and the pin art loaded from the user supplied game; quests.bin lists item and quest numbers generated from game data; no game asset files are shipped."
+      }
+    ]
+  },
+  "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx.",
+  "limitations": [
+    "r1 gameplay NOT RUN on any platform",
+    "R3 as menu bit 0x4, the fish item mapping and the rank file mapping are inference until a run",
+    "The pin position is a first guess, with session sliders",
+    "Needs Key Quest Markers r20 or later when both are installed",
+    "Mods that change quests, drops or gathering are not reflected: the table comes from the unmodified game until phase 2"
+  ],
+  "readme": "mods/wishlist/README.md",
+  "notices": [
+    "mods/wishlist/DISTRIBUTION_NOTICES.md",
+    "mods/wishlist/LICENSE",
+    "mods/wishlist/vendor/forge-rs/LICENSE",
+    "mods/wishlist/vendor/libnx/LICENSE-MIT",
+    "mods/wishlist/licenses/FORGE-MIT.txt",
+    "mods/wishlist/vendor/crates/log-0.4.34/LICENSE-MIT",
+    "mods/wishlist/licenses/RUST-MIT.txt",
+    "mods/wishlist/licenses/UNICODE-3.0.txt",
+    "mods/wishlist/licenses/COMPILER_BUILTINS.txt"
+  ],
+  "evidence": {
+    "static": [
+      "mods/wishlist/EVIDENCE.json"
+    ],
+    "manual": [
+      "mods/wishlist/EVIDENCE.json"
+    ],
+    "static_summary": "r1: pinned toolchain build; core host tests, quests.bin checks, 64 detour GE cases and 14 native adapter cases over real game code passed; verify passed.",
+    "manual_summary": "r1 NOT RUN."
+  },
+  "dependencies": [
+    {
+      "name": "Forge",
+      "version": "1.5.1",
+      "scope": "External unmodified upstream Switch loader; not bundled."
+    }
+  ],
+  "support": {
+    "DEVELOPMENT.md": "mods/wishlist/DEVELOPMENT.md",
+    "EVIDENCE.json": "mods/wishlist/EVIDENCE.json"
+  },
+  "payloads": {
+    "romfs/nativeNX/plugins/wishlist.nro": {
+      "source": "build/wishlist/candidates/r1/package/romfs/nativeNX/plugins/wishlist.nro",
+      "sha256": "d95e5dcefc68faea2857135a56a0601fa237f3e3d454e81f93b6082616d8fd6d"
+    },
+    "romfs/nativeNX/plugins/wishlist/quests.bin": {
+      "source": "build/wishlist/candidates/r1/package/romfs/nativeNX/plugins/wishlist/quests.bin",
+      "sha256": "51bc43e4cfaade71b15d49a5e3a9015e77ec0ae8f3bd7f3fc8394854639b977e"
+    }
+  }
+}

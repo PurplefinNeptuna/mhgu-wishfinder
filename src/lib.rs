@@ -1,0 +1,102 @@
+//! Wishlist. Forge supplies lifecycle, allocation and logging.
+#![no_std]
+extern crate alloc;
+mod config;
+mod gui;
+mod hooks;
+mod memory;
+mod native;
+mod settings;
+mod signatures;
+use core::sync::atomic::{AtomicU32, Ordering};
+static REPORTED: AtomicU32 = AtomicU32::new(0);
+// forge-rs exposes only the six-byte version prefix. The matching native loader
+// also owns name[64] at offset 6 and hides empty names in its Loaded Plugins list.
+#[repr(C)]
+struct PluginMetadata {
+    version: forge::ForgeVersion,
+    name: [u8; 64],
+}
+const _: () = assert!(
+    core::mem::size_of::<PluginMetadata>() == 70
+        && core::mem::offset_of!(PluginMetadata, name) == 6
+);
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn forge_onLoad(params: *mut forge::PluginInitParams) {
+    if params.is_null() {
+        return;
+    }
+    let mut name = [0; 64];
+    let label = concat!("Wishlist ", env!("WISHLIST_VERSION")).as_bytes();
+    name[..label.len()].copy_from_slice(label);
+    // The pinned Forge loader provides the complete writable 70-byte record.
+    unsafe {
+        params.cast::<PluginMetadata>().write(PluginMetadata {
+            version: forge::ForgeVersion {
+                major: 1,
+                minor: 5,
+                patch: 1,
+            },
+            name,
+        });
+    }
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn forge_onInit() {
+    forge::log::init().expect("Failed to initialize Forge logger");
+    settings::init();
+    match hooks::install() {
+        Ok(owner) => {
+            core::mem::forget(owner);
+            log::info!(concat!("Wishlist ", env!("WISHLIST_VERSION"), " loaded"));
+        }
+        Err(reason) => log::error!("Wishlist: {reason}"),
+    }
+}
+/// Hooks publish failure bits only. Report each genuine failure once here;
+/// successful row updates never generate log lines.
+#[unsafe(no_mangle)]
+pub extern "C" fn forge_onUpdate(delta: f32) {
+    settings::update(delta);
+    let errors = native::take_errors();
+    let old = REPORTED.fetch_or(errors, Ordering::Relaxed);
+    for (bit, message) in [
+        (1, "counter GUI holder unavailable"),
+        (2, "item pouch or box unavailable"),
+        (16, "native pin allocation or initialization failed"),
+        (64, "native row or atlas validation failed"),
+    ] {
+        if errors & !old & bit != 0 {
+            if bit == 16 || bit == 64 {
+                let stage = gui::take_failure();
+                log::error!("Wishlist pins hidden: {message}; stage={stage}");
+            } else {
+                log::error!("Wishlist pins hidden: {message}");
+            }
+        }
+    }
+}
+
+/// Forge supplies the live ImGui context and its matching allocator pair. They
+/// remain loader-owned; no game GUI pointers enter the settings interface.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn forge_onImGuiInit(
+    ctx: *mut core::ffi::c_void,
+    alloc: *mut core::ffi::c_void,
+    free: *mut core::ffi::c_void,
+) {
+    if ctx.is_null() || alloc.is_null() || free.is_null() {
+        return;
+    }
+    unsafe {
+        forge::imgui::set_current_context(&mut *ctx.cast());
+        forge::imgui::set_allocator_functions(
+            core::mem::transmute(alloc),
+            core::mem::transmute(free),
+        );
+    }
+}
+#[forge::imgui_render]
+fn panel() {
+    settings::panel();
+}

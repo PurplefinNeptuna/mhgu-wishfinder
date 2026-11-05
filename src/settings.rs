@@ -1,0 +1,326 @@
+//! Forge callbacks own the list, drafts and file I/O under a mutex. Native hooks
+//! never touch this module: they use the atomics and mailboxes in `native`.
+use crate::{config, native};
+use alloc::{boxed::Box, format, string::String, vec::Vec};
+use core::{
+    cell::UnsafeCell,
+    ffi::CStr,
+    sync::atomic::Ordering,
+};
+use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
+use wishlist_core::{
+    quests::{SOURCES, Table},
+    store::{MAX_ENTRIES, Need, Store, Toggle},
+    text::{self, Settings},
+};
+
+const RETRY_SECONDS: f32 = 1.0;
+const TABLE_TRIES: u32 = 30;
+
+struct State {
+    store: Store,
+    needs: Vec<Need>,
+    names: Vec<(u16, String)>,
+    applied: Settings,
+    draft: Settings,
+    loaded: bool,
+    dirty: bool,
+    retry: f32,
+    table_tries: u32,
+    feedback: &'static str,
+    reported: &'static str,
+}
+struct Shared {
+    lock: Mutex,
+    value: UnsafeCell<State>,
+}
+// SAFETY: value is accessed exclusively through with_state under its Forge mutex.
+unsafe impl Sync for Shared {}
+unsafe impl Send for Shared {}
+static STATE: OnceLock<Shared> = OnceLock::new();
+pub fn init() {
+    STATE.get_or_init(|| Shared {
+        lock: Mutex::new(),
+        value: UnsafeCell::new(State {
+            store: Store::default(),
+            needs: Vec::new(),
+            names: Vec::new(),
+            applied: Settings::DEFAULT,
+            draft: Settings::DEFAULT,
+            loaded: false,
+            dirty: false,
+            retry: 0.0,
+            table_tries: 0,
+            feedback: "",
+            reported: "",
+        }),
+    });
+    publish_settings(&Settings::DEFAULT);
+}
+fn with_state(f: impl FnOnce(&mut State)) {
+    if let Some(shared) = STATE.get() {
+        let _guard = ScopedLock::new(&shared.lock);
+        f(unsafe { &mut *shared.value.get() });
+    }
+}
+fn publish_settings(settings: &Settings) {
+    native::ENABLED.store(settings.enabled, Ordering::Release);
+    for (slot, color) in native::COLORS.iter().zip(settings.colors) {
+        slot.store(text::native_color(color), Ordering::Release);
+    }
+}
+/// Hide the counts while they change, so a hook sees the old list or the new one.
+fn publish_list(state: &mut State) {
+    state.needs = state.store.needs();
+    native::KEY_COUNT.store(0, Ordering::Release);
+    native::NEED_COUNT.store(0, Ordering::Release);
+    for (slot, entry) in native::KEYS.iter().zip(&state.store.entries) {
+        slot.store(entry.key, Ordering::Relaxed);
+    }
+    for ((slot, need), owned) in native::NEEDS.iter().zip(&state.needs).zip(&native::OWNED) {
+        slot.store((need.item as u32) << 16 | need.count as u32, Ordering::Relaxed);
+        owned.store(native::OWNED_UNKNOWN, Ordering::Relaxed);
+    }
+    native::KEY_COUNT.store(state.store.entries.len() as u32, Ordering::Release);
+    native::NEED_COUNT.store(state.needs.len() as u32, Ordering::Release);
+    native::GENERATION.fetch_add(1, Ordering::AcqRel);
+}
+fn report(state: &mut State, message: &'static str) {
+    state.feedback = message;
+    if state.reported != message {
+        state.reported = message;
+        log::error!("Wishlist: {message}");
+    }
+}
+fn load_table(state: &mut State) {
+    if !native::TABLE.load(Ordering::Relaxed).is_null() || state.table_tries >= TABLE_TRIES {
+        return;
+    }
+    state.table_tries += 1;
+    let mut bytes = Vec::new();
+    let result = config::read_table(&mut bytes);
+    let give_up = state.table_tries >= TABLE_TRIES;
+    match result {
+        Ok(true) => {
+            // The bytes and view live for the process: rows read them from hooks.
+            let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+            match Table::parse(bytes) {
+                Some(table) => {
+                    native::TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
+                }
+                None => {
+                    state.table_tries = TABLE_TRIES;
+                    report(state, "quests.bin is damaged; quest pins are off");
+                }
+            }
+        }
+        Ok(false) if give_up => report(state, "quests.bin not found; quest pins are off"),
+        Err(reason) if give_up => report(state, reason),
+        _ => {}
+    }
+}
+fn load_list(state: &mut State) {
+    match text::load(&mut config::Storage::new()) {
+        Ok(found) => {
+            if let Some((settings, entries)) = found {
+                state.applied = settings;
+                state.draft = settings;
+                state.store.entries = entries;
+            }
+            state.loaded = true;
+            publish_settings(&state.applied);
+            publish_list(state);
+        }
+        Err(text::UNAVAILABLE) => {}
+        Err(reason) => {
+            // A file that cannot be read gives defaults, and the next save replaces it.
+            state.loaded = true;
+            publish_settings(&state.applied);
+            publish_list(state);
+            report(state, reason);
+        }
+    }
+}
+fn save(state: &mut State) {
+    let document = text::format(&state.applied, &state.store.entries);
+    match text::save(&mut config::Storage::new(), &document) {
+        Ok(()) => state.dirty = false,
+        Err(text::UNAVAILABLE) => {}
+        Err(reason) => report(state, reason),
+    }
+}
+/// One name per update, only while the list needs it. Names are not saved.
+fn resolve_name(state: &mut State) {
+    for need in &state.needs {
+        if !state.names.iter().any(|(item, _)| *item == need.item) {
+            if let Some(bytes) = native::item_name(need.item) {
+                let entry = wishlist_core::store::Entry {
+                    key: 0,
+                    materials: Default::default(),
+                    name: bytes,
+                };
+                state.names.push((need.item, String::from(entry.name_str())));
+            }
+            return;
+        }
+    }
+}
+pub fn update(delta: f32) {
+    with_state(|state| {
+        state.retry -= if delta.is_finite() && delta > 0.0 {
+            delta.min(1.0)
+        } else {
+            1.0 / 60.0
+        };
+        let tick = state.retry <= 0.0;
+        if tick {
+            state.retry = RETRY_SECONDS;
+            load_table(state);
+            if !state.loaded {
+                load_list(state);
+            }
+        }
+        if !state.loaded {
+            return;
+        }
+        let mut changed = false;
+        while let Some(entry) = native::CAPTURED.pop() {
+            changed |= state.store.toggle(entry) != Toggle::Full;
+        }
+        while let Some(key) = native::FINISHED.pop() {
+            changed |= state.store.remove(key);
+        }
+        if changed {
+            state.dirty = true;
+            publish_list(state);
+        }
+        // A changed list saves now; a failed save retries once per second.
+        if state.dirty && (tick || changed) {
+            save(state);
+        }
+        resolve_name(state);
+    });
+}
+struct Tree;
+impl Drop for Tree {
+    fn drop(&mut self) {
+        forge::imgui::tree_pop();
+    }
+}
+fn rgb(value: u32) -> [f32; 3] {
+    [
+        (value >> 16) as f32 / 255.0,
+        ((value >> 8) & 255) as f32 / 255.0,
+        (value & 255) as f32 / 255.0,
+    ]
+}
+fn packed(value: [f32; 3]) -> Option<u32> {
+    if value.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
+    let c = value.map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u32);
+    Some((c[0] << 16) | (c[1] << 8) | c[2])
+}
+const SOURCE_LABELS: [(&CStr, &CStr); SOURCES] = [
+    (c"Guaranteed reward##wl-on0", c"##wl-color0"),
+    (c"Possible reward##wl-on1", c"##wl-color1"),
+    (c"Large monster##wl-on2", c"##wl-color2"),
+    (c"Small monster##wl-on3", c"##wl-color3"),
+    (c"Gathering##wl-on4", c"##wl-color4"),
+    (c"Fishing##wl-on5", c"##wl-color5"),
+];
+const REMOVE_LABELS: usize = MAX_ENTRIES;
+/// Invoked inside Forge's Plugin UI. The paired guard preserves TreePop on every
+/// opened path; closing this tree never disables capture or pins.
+pub fn panel() {
+    use forge::{
+        imgui as ui,
+        sys::imgui::{ImGuiColorEditFlags as Flags, ImGuiSliderFlags, ImVec2},
+    };
+    if !ui::tree_node(c"Wishlist###wishlist") {
+        return;
+    }
+    let _tree = Tree;
+    with_state(|state| {
+        let mut removed = None;
+        ui::text(&format!("Wishlist ({}/{})", state.store.entries.len(), REMOVE_LABELS));
+        for (i, entry) in state.store.entries.iter().enumerate() {
+            ui::push_id(ui::Id::Int(i as u32));
+            if ui::button(c"Remove##wl-remove", ImVec2::new(0.0, 0.0)) {
+                removed = Some(entry.key);
+            }
+            ui::pop_id();
+            ui::same_line(0.0, -1.0);
+            ui::text(entry.name_str());
+        }
+        if let Some(key) = removed {
+            state.store.remove(key);
+            state.dirty = true;
+            publish_list(state);
+        }
+        ui::separator();
+        ui::text("Materials (owned / needed)");
+        for (i, need) in state.needs.iter().enumerate() {
+            let name = state
+                .names
+                .iter()
+                .find(|(item, _)| *item == need.item)
+                .map_or("...", |(_, name)| name.as_str());
+            let owned = native::OWNED[i].load(Ordering::Relaxed);
+            if owned == native::OWNED_UNKNOWN {
+                ui::text(&format!("{name}: ? / {}", need.count));
+            } else {
+                ui::text(&format!("{name}: {owned} / {}", need.count));
+            }
+        }
+        ui::separator();
+        ui::text("Quest pins");
+        let mut draft = state.draft;
+        let mut changed = false;
+        for (i, (toggle, color)) in SOURCE_LABELS.iter().enumerate() {
+            let mut on = draft.enabled & (1 << i) != 0;
+            let mut components = rgb(draft.colors[i]);
+            if ui::color_edit3(
+                color,
+                &mut components,
+                Flags::DisplayHex | Flags::Uint8 | Flags::NoInputs,
+            ) && let Some(value) = packed(components)
+            {
+                draft.colors[i] = value;
+                changed = true;
+            }
+            ui::same_line(0.0, -1.0);
+            if ui::checkbox(toggle, &mut on) {
+                draft.enabled = (draft.enabled & !(1 << i)) | u32::from(on) << i;
+                changed = true;
+            }
+        }
+        if ui::button(c"Reset defaults##wl-reset", ImVec2::new(0.0, 0.0)) {
+            draft = Settings::DEFAULT;
+            changed = true;
+        }
+        if changed {
+            state.draft = draft;
+            state.feedback = "Pending changes; Save & apply to use them";
+        }
+        if ui::button(c"Save & apply##wl-save", ImVec2::new(0.0, 0.0)) {
+            state.applied = state.draft;
+            publish_settings(&state.applied);
+            native::GENERATION.fetch_add(1, Ordering::AcqRel);
+            state.dirty = true;
+            state.feedback = "Applied; saved to wishlist.ini";
+        }
+        // Session-only test control, removed once a pin position is accepted.
+        let mut x = f32::from_bits(native::PIN_X.load(Ordering::Relaxed));
+        let mut y = f32::from_bits(native::PIN_Y.load(Ordering::Relaxed));
+        if ui::slider_float(c"Pin X (test)##wl-x", &mut x, -40.0, 80.0, ImGuiSliderFlags::None) {
+            native::PIN_X.store(x.to_bits(), Ordering::Relaxed);
+        }
+        if ui::slider_float(c"Pin Y (test)##wl-y", &mut y, -30.0, 40.0, ImGuiSliderFlags::None) {
+            native::PIN_Y.store(y.to_bits(), Ordering::Relaxed);
+        }
+        if !state.feedback.is_empty() {
+            ui::text(state.feedback);
+        }
+    });
+}

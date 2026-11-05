@@ -1,0 +1,128 @@
+# Wishlist: development and research
+
+**Current state.** r1 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r1/`. It is phase 1: R3 adds the highlighted smithy row to a list, finished crafts leave it, and quest rows get a native pin coloured by the best source of a short material. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+
+## Build and validate
+
+Copy `build.local.example.json` to `build.local.json` and set the tools, the input folder and `romfs`. Inputs are copied `main`, `sdk`, a matching Forge NSO named `forge`, `common_eng.arc` (read-only row fixture) and `quests.bin`.
+
+```sh
+./build.sh table    # regenerate quests.bin from romfs; update its pin in dependencies.lock.json
+./build.sh doctor
+./build.sh build
+./build.sh test
+./build.sh verify
+./build.sh package
+```
+
+`quests.bin` holds game-derived IDs, so it is generated from the user's dump and stays out of Git. `tests/table.py` checks it and the reward rules. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
+
+## Files
+
+| File | Holds |
+| --- | --- |
+| `core/src/store.rs` | The list, keys, summed needs |
+| `core/src/quests.rs` | `quests.bin` reader and source order |
+| `core/src/text.rs` | `wishlist.ini` format, load and save order |
+| `core/src/mailbox.rs` | Lock-free hook to update hand-off |
+| `src/native.rs` | Everything the hooks do |
+| `src/gui.rs` | Pin creation on a row |
+| `src/settings.rs` | List ownership, file I/O and the panel, under a mutex |
+| `src/hooks.rs` | Install, rollback and detours |
+| `scripts/generate_quests.py` | `quests.bin` from a dumped RomFS |
+
+Hooks take no locks and do no file I/O. They read the published atomics and push to two mailboxes; `forge_onUpdate` applies those, publishes, and saves.
+
+## Hooks
+
+All entry hooks that run code before or after the original and call it once, so each accepts another plugin's Forge hook. Nothing branches to entry+4 (`research xref`), and the prologues have no PC use. No SEL, MRS or MSR in the hooked bodies (`tests/arm.py`).
+
+| Site | Function | Arguments | Detour |
+| --- | --- | --- | --- |
+| `0x616cb0` | Normal quest row builder | 7: UI, selected, page, new, other, cursor, eight quest pointers | After: pins |
+| `0x6f1ae8` | `uUIBlackSmith` update, vtable `0x177d988` slot 0x24 | this | Before: R3 capture |
+| `0x6fbcfc` | Pays and consumes for a confirmed row; called by craft `0x6fb224` and upgrade `0x70301c` | this | Before: finished |
+| `0x6fdf14` | Decoration: consumes, pays, adds the item; called from `0x6f513c` | this | Before: finished |
+
+`0x6fd690` is the box-space check before confirm, so a finish hook runs only for a craft that proceeds.
+
+## Smithy
+
+| Field | Meaning |
+| --- | --- |
+| +4 byte 0 | State: 1 menu, 2 submenu, 3 weapon or armor list `0x6f31d8`, 5 decorations `0x6f5064`, 6 `0x6f5940`, 7 upgrade `0x6f7220` |
+| +5, +6 | Sub-states. The list has focus at state 3 or 5 with +5 = 0, and state 7 with +5 = 0x19 and +6 = 0 (`0x7045dc`) |
+| +0x44 | Row confirmed |
+| +0x5c | Category. 2..6 gates armor's Resort |
+| +0x1f71 | Cursor's row on the page |
+| +0x28d4 + row * 0x30 | Row: +2 number, +9 level, +0x14 four {u16 item, u8 count at +2} every 4 bytes |
+
+Key is kind, level, category and number in one word. Equipment name: `0x13c208(sEquip, category, number)`, then virtual +0xbc with the level. Item name: `sItem::getItemData` `0x194228`, then `rGUIMessage::getMessage` `0xb84114` with data+8 times two on the table at cell `0x18583ac`.
+
+Pad: `*0x188c670` +0x6bfc is menu pressed, the word the smithy copies to +0x6c. Table `0x162aa24` of {output, menu bit}, read by `0x3de4b0`, holds bits 0x2 and 0x4. Select 0x1 and Start 0x8 are verified by `0x65f808` and `0x65f830`; L3 0x2 and R3 0x4 are inference from that layout. No smithy handler, preview slot or cursor mode (table `0x162d0c0`) tests 0x2 or 0x4.
+
+Sounds: `0x54f260(0, n)`, with 1 accept, 2 cancel, 3 deny, as the smithy uses them.
+
+Enough: `0x54ff2c` is pouch `0x19c21c` (`*0x18584b8`) plus box `0x199048` (`*0x1858438`). Short items are re-read when the list changes and every thirty row updates, in the row hook, because the game makes those calls on that path.
+
+## Quest row
+
+Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native reference. A row with no pin needed gets no children. A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (ID `0x574c5032`), both at rect (425,272)-(445,298) on atlas ID 22, `HD_lobby00`, size 20x26, created together or not at all.
+
+- **Sizes.** Map: live tree count `0xa38ffc`, plus two. Cache: nine drawables, plus nodes beyond twelve, plus two, times sixteen, plus eight. Nodes beyond twelve count as drawable, so a foreign non-drawable node only over-allocates.
+- **Draw order.** Walker `0xa494a0` paints in link order: shadow is linked before pin. Priority 3 and 4 keep that through a `0xa4915c` re-sort, and the row's own objects use 0..2.
+- **Colour.** The game multiplies vertex colour (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white.
+- **Position.** `PIN_X` 4 and `PIN_Y` 0, row-local, are a first guess with session sliders.
+
+## Quest table
+
+`quests.bin`, shipped at `app:/nativeNX/plugins/wishlist/quests.bin`. Record order: guaranteed, reward, large monster, small monster, gathering, fishing. A quest's pin is the first enabled source holding a short item.
+
+| Data | Location | Layout |
+| --- | --- | --- |
+| Quest | `loc/arc/quest/qNNNNNNN.arc`, type 1bbfd18e | Packed mib; the file's monster stride is 13, DTI's 14 is runtime |
+| Reward names | Same ARC, type 00e0bb1c | 15 slots of {u32 hash, char[16]} after 8 bytes: boss x5, zako x3, rem1, rem2, add1, add2, sub, supp, plus |
+| Rewards | Type 5b3c302d | 8 {flag, count}, 40 {u16 item, u8 amount, u8 weight}; each frame ends with weight 255 past its count |
+| Large monsters | `arc/enemy/emNNN_VV.arc`, type 33a84e14 | 26-byte head, 80 {rate, count, u16 item}; quest ID = VV << 8 or NNN |
+| Small monsters | Quest ARC type 32ca92f8 (`esl\0`) | 14 u32 offsets at 8; each `ESD\0`, u16 count at +8, 36-byte records from +10, u16 ID first, high byte 0x10, low byte NNN of `arc/enemy/emsNNN_00.arc` |
+| Gathering | `loc/arc/stage/map_com/mNN.arc`, type 25fd693f | `IPL\0`; {count1,size1} at 0x10, {count2,size2} at 0x1c; (offset,count) tables at 0x24 and 0x24+size1, offsets relative to their table; {rate, count, u16 item} |
+| Fishing | `loc/arc/quest.arc`, `quest/fishData`, type 3e0e02fc | 625 of 24 bytes: map, area, kind, level, 20 u8 rates |
+
+Rank: `hagi_sN` by mHagiLv (1 low, 2 high, 4 G, 3 arena). Gather file by mPickLv: 0 easy, 1 low, 2 high, 3 tuto, 4..6 clct1..3, 9 g. Both are inference from census fit and names; the native readers are unread. Fish level matches mFishingLv by the same inference. Fish rate index i is item 362+i, also inference: table `0x164bb14` starts 362,362,363,363, and no code reference to it was found.
+
+### Reward rules
+
+`getMainRewards` `0x381d30` and `generateRewards` `0x38211c`: a flag-1 or flag-4 frame forces the first entry into the first slot whatever its weight, and count `0x381fec` clamps to at least 1.
+
+- **Guaranteed:** first nonzero-weight entry of a flag-1 frame in rem1 or rem2, slay outcome only by the user's decision. Also a flag-3 Extra frame whose nonzero-weight entries are one item, item 0 excluded.
+- **Possible:** everything else, including flag 4 and conditional Extra frames. Sub `0x382c18` never forces and needs the subquest.
+
+Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inference rest on quest names; the writers are unread, and they only decide labels.
+
+| Flag | Slots | Condition | Meaning |
+| --- | --- | --- | --- |
+| 3 | 1 | None | Always rolled |
+| 5 | 3 | `sQuest+0x52` is 0 or 3 | Not repelled |
+| 48 | 2 | Same | Not repelled |
+| 6..15 | 1 | `+0x98` >= 1..10 | Inference: targets hunted |
+| 16..24 | 1 | `+0x99` >= 10..50 by 5 | Inference: small monsters culled |
+| 25..35 | 1 | `+0x9a` >= 10..90 | Delivered items, `0x3b3db0` sums share-box counts |
+| 36 / 37 | 1 | `+0x1742` == 0 / == 1 | Inference: arena result |
+| 38..47 | 1 | Average of two questPlus percentages >= 10..100, and not repelled | Inference: damage dealt |
+
+`0x3aeda4` sets `+0x52` to 2 when monster HP falls to mGekitaiHp, so 1 and 2 mean repelled.
+
+## Do not
+
+- **Read the row's map or cache with a fixed size.** Other plugins add children. Key Quest Markers r19 and earlier did, and crash beside this mod when this mod inserts first.
+- **Hook `0x65f808`.** It starts with PC-relative loads.
+- **Use the yellow flag at (424,95)-(472,152) for the pin.** Coloured art cannot tint by source.
+- **Assume a reward's displayed weight is its chance.** The forced first entry ignores it.
+- **Count repel rewards as guaranteed.** The user keeps the top mark for a slay.
+
+## Open items
+
+- Everything in `TESTING.md`'s last table.
+- Save-slot identity is not used: one list per save file, by the user's decision.
+- `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.
+- The session sliders go once a pin position is accepted (forge-modding P7).
