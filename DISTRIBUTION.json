@@ -14,7 +14,7 @@
   "archive": "wishlist-r2-candidate.zip",
   "candidate": "build/wishlist/candidates/r2/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "NOT RUN",
+  "runtime_test": "User reported it working on Eden: \"its working\". Not itemized.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -63,7 +63,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx.",
   "limitations": [
-    "r2 gameplay NOT RUN on any platform",
+    "r2 ran only on Eden, on an unitemized report",
     "R3 as menu bit 0x4, the fish item mapping and the rank file mapping are inference until a run",
     "The smithy pin position is a first guess, with session sliders",
     "The pin position is a first guess, with session sliders",
@@ -90,7 +90,7 @@
       "mods/wishlist/EVIDENCE.json"
     ],
     "static_summary": "r2: pinned toolchain build; core host tests, quests.bin checks, 64 detour GE cases and 14 native adapter cases over real game code passed, including smithy list pins; verify passed.",
-    "manual_summary": "r2 NOT RUN. r1 ran on Eden: the user's panel showed a captured Hermitaur Cap GX with four materials and ? for owned; no Wishlist error lines; quest pins unreported."
+    "manual_summary": "User reported it working on Eden: \"its working\". Not itemized. Installed NRO matches; see EVIDENCE.json."
   },
   "dependencies": [
     {

@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r2 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r2/`. On top of r1 it refreshes owned counts once a second from `forge_onUpdate`, and pins wishlisted rows in the smithy's lists. r1 ran on Eden, where the user's panel showed the captured item and its materials with `?` for owned, as r1 only counted at the quest counter; quest pins in that run are unreported. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r2 DEVELOPMENT candidate at `build/wishlist/candidates/r2/`, the gameplay-accepted build on Eden on the user's unitemized report (see `EVIDENCE.json`). On top of r1 it refreshes owned counts once a second from `forge_onUpdate`, and pins wishlisted rows in the smithy's lists. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 

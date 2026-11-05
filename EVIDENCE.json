@@ -23,5 +23,16 @@
     "nro_sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b",
     "native_adapter_cases": 14,
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r2_2026_11_05": {
+    "date": "2026-11-05",
+    "emulator": "Eden",
+    "tester": "\"its working\"",
+    "itemized": false,
+    "installed_nro_matches": true,
+    "nro_sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b",
+    "saved_list": "wishlist.ini on the Eden save holds upgrade entries 45120002 Lustrous Permia and 4412000A Hurricane, so upgrade capture and autosave ran.",
+    "wishlist_log_lines": 0,
+    "log_copy": "work/wishlist/runs/r2-eden-2026-11-05.txt"
   }
 }
