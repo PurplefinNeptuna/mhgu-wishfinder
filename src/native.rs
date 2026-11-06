@@ -8,7 +8,7 @@ use crate::{
 use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
 use wishlist_core::{
     mailbox::Mailbox,
-    quests::{BIT_WORDS, SOURCES, Table, bit_index},
+    quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, shape},
     store::{
         Entry, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, MAX_NEEDS, Material, key,
         name_from,
@@ -43,6 +43,8 @@ pub static KEY_COUNT: AtomicU32 = AtomicU32::new(0);
 pub static NEEDS: [AtomicU32; MAX_NEEDS] = [const { AtomicU32::new(0) }; MAX_NEEDS];
 pub static NEED_COUNT: AtomicU32 = AtomicU32::new(0);
 pub static GENERATION: AtomicU32 = AtomicU32::new(0);
+/// Seconds counted by forge_onUpdate; a quest pin with several shapes shows the next one each step.
+pub static STEP: AtomicU32 = AtomicU32::new(0);
 pub static ENABLED: AtomicU32 = AtomicU32::new(0);
 pub static COLORS: [AtomicU32; SOURCES] = [const { AtomicU32::new(0) }; SOURCES];
 pub static TABLE: AtomicPtr<Table<'static>> = AtomicPtr::new(core::ptr::null_mut());
@@ -275,7 +277,7 @@ pub fn smithy_pins(this: u32) {
             continue;
         };
         if key != 0 && listed(key) {
-            if row.show(rows.texture, color).is_err() {
+            if row.show(rows.texture, color, gui::SMITHY_PIN).is_err() {
                 error(16);
             }
         } else {
@@ -337,8 +339,9 @@ pub fn refresh_owned() {
 fn wanted(item: u16) -> bool {
     bit_index(item).is_some_and(|(word, bit)| SHORT[word].load(Ordering::Relaxed) & bit != 0)
 }
-/// Runs after the normal counter row builder. A quest with nothing to show hides
-/// the pin that the reused row may still carry from another quest.
+/// Runs after the normal counter row builder, which the counter's update (vtable slot
+/// 0x24, main+0x6e243c) reaches every frame through main+0x54d030. A quest with nothing
+/// to show hides the pin that the reused row may still carry from another quest.
 pub fn rows(ui: u32, quests: u32) {
     let table = TABLE.load(Ordering::Acquire);
     if table.is_null() {
@@ -351,6 +354,7 @@ pub fn rows(ui: u32, quests: u32) {
     // SAFETY: the table is leaked at publication and never changes.
     let table = unsafe { &*table };
     let enabled = ENABLED.load(Ordering::Relaxed);
+    let step = STEP.load(Ordering::Relaxed);
     for (i, row) in rows.rows.into_iter().enumerate() {
         let Some(row) = row else {
             error(64);
@@ -359,11 +363,11 @@ pub fn rows(ui: u32, quests: u32) {
         let source = memory::word(quests.wrapping_add(i as u32 * 4))
             .filter(|&data| data != 0 && memory::readable(data, 0x110))
             .and_then(|data| memory::word(data + 8))
-            .and_then(|id| table.best_source(id, enabled, wanted));
+            .and_then(|id| cycle(&table.best_by_shape(id, enabled, wanted), step));
         match source {
             Some(source) => {
                 let color = COLORS[source].load(Ordering::Relaxed);
-                if row.show(rows.texture, color).is_err() {
+                if row.show(rows.texture, color, gui::QUEST_ICONS[shape(source)]).is_err() {
                     error(16);
                 }
             }

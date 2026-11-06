@@ -18,7 +18,7 @@ pub struct Settings {
 impl Settings {
     pub const DEFAULT: Self = Self {
         enabled: (1 << SOURCES) - 1,
-        colors: [0xFFC800, 0xFF8020, 0xE84040, 0x40C860, 0x40C8D8, 0x5080FF],
+        colors: [0xFFC800, 0xFF8020, 0xE84040, 0x40C860, 0xB060FF, 0x40C8D8, 0x5080FF],
     };
 }
 impl Default for Settings {
@@ -36,6 +36,7 @@ const NAMES: [&str; SOURCES] = [
     "reward",
     "large_monster",
     "small_monster",
+    "large_monster_chance",
     "gathering",
     "fishing",
 ];
@@ -240,6 +241,15 @@ mod tests {
         expected.colors[1] = 0x00FF00;
         assert_eq!(settings, expected);
         assert_eq!(entries, [entry(4, &[(1, 1)], "good")]);
+    }
+    #[test]
+    fn an_older_file_keeps_its_settings_and_gets_the_new_source() {
+        let text = "[Sources]\nguaranteed = on FFC800\nreward = off 00FF00\nlarge_monster = on E84040\nsmall_monster = on 40C860\ngathering = off 40C8D8\nfishing = on 5080FF\n";
+        let (settings, _) = parse(text);
+        let mut expected = Settings::DEFAULT;
+        expected.enabled &= !(1 << 1 | 1 << 5);
+        expected.colors[1] = 0x00FF00;
+        assert_eq!(settings, expected);
     }
     #[test]
     fn parsing_stops_at_the_entry_limit() {

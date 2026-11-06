@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r4-candidate.zip`.
+2. Extract `wishlist-r5-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -31,38 +31,45 @@ leaves the list by itself once you craft it.
 | Add or remove the highlighted item | Right stick click |
 
 When you open the quest counter, in the Village or the Hub, quests that can give
-a material you're short of get a coloured pin at the top left of their row. You
+a material you're short of get an icon at the top left of their row. You
 count as short when your pouch and box together hold less than the list needs in
 total. The rank of the quest decides which rewards, carves and gathering spots
 count, so a low rank quest isn't pinned for a high rank material.
 
-A quest gets one pin, in the colour of the best way it can give you the material:
+The icon's shape says how the quest gives the material, and its colour how sure it is:
 
-| Pin colour | The quest can give it through |
-| --- | --- |
-| Gold | A reward you always get for slaying the target |
-| Orange | Any other reward, including repel and subquest rewards |
-| Red | Carving or breaking a large monster |
-| Green | Carving a small monster |
-| Teal | Gathering |
-| Blue | Fishing |
+| Icon | Colour | The quest can give it through |
+| --- | --- | --- |
+| Ticket | Gold | A reward you always get for slaying the target |
+| Ticket | Orange | Any other reward, including repel and subquest rewards |
+| Head | Red | Carving or breaking a large monster that is part of the quest |
+| Head | Green | Carving a small monster |
+| Head | Purple | Carving a large monster that only sometimes intrudes |
+| Pickaxe | Teal | Gathering |
+| Fish | Blue | Fishing |
+
+Each icon shows the surest colour of its kind. A quest that can give the material
+more than one way switches between those icons once a second.
 
 ### Settings
 
 Open **Plugin UI > Wishlist** in Forge's overlay. It lists your items, with a
 **Remove** button for each, and every material as owned / needed.
 
+Each item shows whether it is a craft, an upgrade or a decoration.
+
 | Setting | Default | Effect |
 | --- | --- | --- |
-| Guaranteed reward | On, `FFC800` | Pins for rewards you always get, and their colour. The smithy's pins use this colour too. |
-| Possible reward | On, `FF8020` | Pins for other rewards, and their colour. |
-| Large monster | On, `E84040` | Pins for large monster carves and breaks, and their colour. |
-| Small monster | On, `40C860` | Pins for small monster carves, and their colour. |
-| Gathering | On, `40C8D8` | Pins for gathering, and their colour. |
-| Fishing | On, `5080FF` | Pins for fishing, and their colour. |
+| Reward: guaranteed | On, `FFC800` | Icons for rewards you always get, and their colour. The smithy's pins use this colour too. |
+| Reward: chance | On, `FF8020` | Icons for other rewards, and their colour. |
+| Monster: large | On, `E84040` | Icons for carves and breaks of the quest's large monsters, and their colour. |
+| Monster: small | On, `40C860` | Icons for small monster carves, and their colour. |
+| Monster: large intruder | On, `B060FF` | Icons for carves of large monsters that may intrude, and their colour. |
+| Gathering | On, `40C8D8` | Icons for gathering, and their colour. |
+| Fishing | On, `5080FF` | Icons for fishing, and their colour. |
 
-Turning a source off lets the quest fall through to its next source, or shows no
-pin if it has none. Edits stay pending until you press **Save & apply**. **Reset
+Turning a source off lets the quest fall through to the next source of the same
+icon, or drops that icon if it has none. Edits stay pending until you press **Save & apply**. **Reset
 defaults** fills in the defaults, and Save & apply then uses them.
 
 ### INI settings
@@ -76,13 +83,15 @@ guaranteed = on FFC800
 reward = on FF8020
 large_monster = on E84040
 small_monster = on 40C860
+large_monster_chance = on B060FF
 gathering = on 40C8D8
 fishing = on 5080FF
 [Wishlist]
 entry = 0107003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
 ```
 
-A missing or damaged file uses defaults.
+A missing or damaged file uses defaults. A file from an older version keeps its
+settings and gets the default for any setting it lacks.
 
 ## Update and removal
 
@@ -96,7 +105,8 @@ in `wishlist.ini` until you delete that file.
 Quest data comes from the unmodified game. Mods that change quests, monster
 drops or gathering won't change which quests get a pin.
 
-The pin's art is checked against the English game. Other languages are untested.
+The icons come from the game's own item icons, which are the same in every
+language's files. Other languages are untested in play.
 
 Native Switch compatibility is unconfirmed.
 

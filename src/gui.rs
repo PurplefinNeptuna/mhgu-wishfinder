@@ -1,5 +1,5 @@
-//! The pin: two native texture children on each quest row, a black shadow and the
-//! coloured shape over it. The game owns their MT allocations and draw caches; no
+//! The pin: two native texture children on a row, a black shadow and the coloured
+//! shape over it. The game owns their MT allocations and draw caches; no
 //! archive replacement, overlay, or game pointer is retained by this plugin.
 use crate::memory::{self, BASE};
 use core::sync::atomic::{AtomicU32, Ordering};
@@ -9,14 +9,25 @@ const SHADOW_ID: u32 = 0x574c5331; // WLS1, outside the counter's object IDs.
 const PIN_ID: u32 = 0x574c5032; // WLP2.
 const TEXTURE_BYTES: usize = 304;
 const MAX_NODES: u32 = 64;
-const PIN_RECT: [f32; 4] = [425., 272., 445., 298.];
+/// Item icon cells in `HD_cmn_icon_GSM_NOMIP`, 32 texels each, ten per row: the cell of an
+/// item's `mIconType`. Grey art the game tints with each item's colour. By `quests::shape`:
+/// ticket (36) for rewards, head (13) for monsters, pickaxe (21) for gathering, fish (2).
+/// English and every other language's atlas hold the same pixels in these four cells.
+pub const QUEST_ICONS: [[f32; 4]; 4] = [
+    [192., 96., 224., 128.],
+    [96., 32., 128., 64.],
+    [32., 64., 64., 96.],
+    [64., 0., 96., 32.],
+];
+/// The paw shield in `HD_lobby00`.
+pub const SMITHY_PIN: [f32; 4] = [425., 272., 445., 298.];
 const SHADOW_COLOR: u32 = 0xff00_0000;
 // The row's own objects use Priority 0..2. Shadow first, so a child re-sort
 // (0xa4915c, ascending by +0x60) keeps the draw order the sibling links give.
 const SHADOW_PRIORITY: u32 = 3;
 const PIN_PRIORITY: u32 = 4;
 /// What one kind of row looks like. Numbers come from its GUI resource, and the
-/// atlas ID is HD_lobby00's in that resource.
+/// atlas is one the resource already loads.
 pub struct Layout {
     animation: u32,
     nodes: u32,
@@ -27,6 +38,8 @@ pub struct Layout {
     /// The row's own Null holds the children, or else its root does directly.
     parent_id: Option<u32>,
     atlas: u32,
+    /// The atlas record's +12 word: height << 16 | width, in texels.
+    atlas_size: u32,
     size: [f32; 2],
     /// Pin position, local to the row's parent node. The user accepted both on Eden.
     position: [f32; 2],
@@ -40,8 +53,9 @@ pub const QUEST_ROW: Layout = Layout {
     drawables: 9,
     source: (2, 12),
     parent_id: Some(14),
-    atlas: 22,
-    size: [20., 26.],
+    atlas: 21, // HD_cmn_icon_GSM_NOMIP, 512 x 1024.
+    atlas_size: 0x0400_0200,
+    size: [24., 24.],
     position: [4., 0.],
     shadow_offset: 2.0,
 };
@@ -53,7 +67,8 @@ pub const SMITHY_ROW: Layout = Layout {
     drawables: 4,
     source: (1, 2),
     parent_id: None,
-    atlas: 9,
+    atlas: 9, // HD_lobby00_BM_NOMIP, 512 x 512.
+    atlas_size: 0x0200_0200,
     size: [16., 21.],
     position: [-8., -4.],
     shadow_offset: 1.5,
@@ -181,7 +196,7 @@ impl Row {
             let atlas = unsafe { lookup(resource, layout.atlas) };
             if !memory::readable(atlas, 64)
                 || memory::word(atlas)? != layout.atlas
-                || memory::word(atlas + 12)? != 0x02000200
+                || memory::word(atlas + 12)? != layout.atlas_size
                 || memory::word(atlas + 0x28)? == 0
             {
                 return None;
@@ -264,11 +279,14 @@ impl Row {
             integer(0xa47950, self.pin, 0);
         }
     }
-    /// Colour and place the pin, creating its children the first time a row needs one.
-    pub fn show(mut self, texture: &MtDti, color: u32) -> Result<(), u32> {
+    /// Colour, shape and place the pin, creating its children the first time a row
+    /// needs one. `rect` is in atlas texels; the setter ignores an unchanged one.
+    pub fn show(mut self, texture: &MtDti, color: u32, rect: [f32; 4]) -> Result<(), u32> {
         if self.pin == 0 {
-            self = create(self, texture)?;
+            self = create(self, texture, rect)?;
         }
+        uv(self.shadow, &rect);
+        uv(self.pin, &rect);
         let [x, y] = self.layout.position;
         place(self, self.pin, x, y);
         let offset = self.layout.shadow_offset;
@@ -295,6 +313,11 @@ fn place(row: Row, object: u32, x: f32, y: f32) {
         word(object + 0x54, memory::word(object + 0x54).unwrap() | 0x20000);
         word(row.root + 0x8c, memory::word(row.root + 0x8c).unwrap() | 2);
     }
+}
+fn uv(object: u32, rect: &[f32; 4]) {
+    let f: unsafe extern "C" fn(u32, *const f32) =
+        unsafe { core::mem::transmute((base() + 0xa4fb58) as usize) };
+    unsafe { f(object, rect.as_ptr()) };
 }
 fn tint(object: u32, value: u32) {
     let color: unsafe extern "C" fn(u32, *const u32, u32) =
@@ -381,7 +404,7 @@ impl Drop for Constructed {
         }
     }
 }
-fn texture(row: Row, dti: &MtDti, id: u32, priority: u32) -> Result<Constructed, u32> {
+fn texture(row: Row, dti: &MtDti, id: u32, priority: u32, rect: &[f32; 4]) -> Result<Constructed, u32> {
     let address = dti as *const _ as u32;
     let mut storage = Allocation::texture(dti).ok_or(1u32)?;
     // This game's Texture DTI has only three virtual slots: no placement
@@ -435,16 +458,14 @@ fn texture(row: Row, dti: &MtDti, id: u32, priority: u32) -> Result<Constructed,
     if memory::word(object + 0x104).ok_or(5u32)? == 0 {
         return Err(5);
     }
-    let f: unsafe extern "C" fn(u32, *const f32) =
-        unsafe { core::mem::transmute((base() + 0xa4fb58) as usize) };
-    unsafe { f(object, PIN_RECT.as_ptr()) };
+    uv(object, rect);
     integer(0xa47950, object, 0);
     Ok(owned)
 }
 /// Both children succeed together or the row is left exactly as it was.
-fn create(mut row: Row, dti: &MtDti) -> Result<Row, u32> {
-    let mut shadow = texture(row, dti, SHADOW_ID, SHADOW_PRIORITY)?;
-    let mut pin = texture(row, dti, PIN_ID, PIN_PRIORITY)?;
+fn create(mut row: Row, dti: &MtDti, rect: [f32; 4]) -> Result<Row, u32> {
+    let mut shadow = texture(row, dti, SHADOW_ID, SHADOW_PRIORITY, &rect)?;
+    let mut pin = texture(row, dti, PIN_ID, PIN_PRIORITY, &rect)?;
     // One map slot per linked node, and one begin/end pair per drawable plus the
     // terminator. Nodes beyond the resource's own count as drawable children.
     let map_bytes = (row.nodes as usize + 2) * 4;

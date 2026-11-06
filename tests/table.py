@@ -9,19 +9,19 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import input_path,CONFIG
 from build import record
 data=input_path('quests.bin').read_bytes()
-assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==1
+assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==2
 count=struct.unpack_from('<I',data,8)[0]
 assert count==1849,count
 quests={}
 for i in range(count):
     quest,at=struct.unpack_from('<II',data,12+i*8);lists=[]
-    for _ in range(6):
+    for _ in range(7):
         n=struct.unpack_from('<H',data,at)[0];lists.append(set(struct.unpack_from('<%dH'%n,data,at+2)));at+=2+n*2
     quests[quest]=lists
 assert list(quests)==sorted(quests)
-G,R,L,S,A,F=range(6)
+G,R,L,S,C,A,F=range(7)
 SCALE,SCALE_PLUS,SHARD=1172,1173,1174
-KELBI_HORN,WANCHOVY=None,375
+KELBI_HORN,WANCHOVY,FIRESTONE=None,375,326
 # A guaranteed reward is always a possible reward too.
 assert all(q[G]<=q[R] for q in quests.values())
 # "Wrath of the Rathian", quest 409: first main reward, and her carves at low rank.
@@ -29,6 +29,20 @@ assert SCALE in quests[409][G] and SCALE in quests[409][L],quests[409]
 # Rank: the same monster's G-rank material is carved only on mHagiLv 4 quests. Shard
 # appears on 15 quests across Hub G rank, and on no low-rank Village quest.
 assert not any(SHARD in quests[q][L] for q in quests if q<1000),'Shard carved below G'
+# Intruders: slots 3..5 that only come by chance, on 189 quests, each adding carves the
+# quest's own large monsters lack. A pool of one at 100% stays with the large monsters.
+assert sum(bool(q[C]) for q in quests.values())==189
+assert all(q[C]-q[L] for q in quests.values() if q[C])
+# "Fight or Uragaan!", quest 517: Firestone from a reward chance, Uragaan and gathering,
+# so its pin takes turns over three shapes.
+assert FIRESTONE in quests[517][R] and FIRESTONE in quests[517][L] and FIRESTONE in quests[517][A],quests[517]
+# "You're under a Rath", quest 903: Firestone from an intruder and gathering.
+assert FIRESTONE in quests[903][C] and FIRESTONE in quests[903][A] and FIRESTONE not in quests[903][L]
+from generate_quests import intruder
+assert not intruder(bytes(9),0),'no stray roll'
+assert not intruder(bytes([100,0,100,0,0,0,100,0,0]),0),'sure and alone'
+assert intruder(bytes([100,5,50,0,0,0,20,30,50]),2) and not intruder(bytes([100,5,50,0,0,0,20,30,0]),2)
+assert intruder(bytes([30,5,50,0,0,0,100,0,0]),0),'a 30% roll'
 # Small monsters: q0010101's set list holds ems047 Larinoth, from the sample dump.
 assert any(quests[q][S] for q in quests)
 assert sum(bool(q[S]) for q in quests.values())==1201

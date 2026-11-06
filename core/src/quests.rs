@@ -4,15 +4,28 @@
 //! {u32 quest ID, u32 record offset} sorted by ID; each record is, for every source
 //! in order, u16 length and that many u16 item IDs.
 
-pub const SOURCES: usize = 6;
+/// Sources in priority order: a lower index is the surer way to get the item.
+pub const SOURCES: usize = 7;
 pub const GUARANTEED: usize = 0;
 pub const REWARD: usize = 1;
 pub const LARGE_MONSTER: usize = 2;
 pub const SMALL_MONSTER: usize = 3;
-pub const GATHERING: usize = 4;
-pub const FISHING: usize = 5;
+/// A large monster that only arrives as a random intruder.
+pub const LARGE_CHANCE: usize = 4;
+pub const GATHERING: usize = 5;
+pub const FISHING: usize = 6;
+/// Pin shapes, one per kind of source; the colour tells the sources of one shape apart.
+pub const SHAPES: usize = 4;
+pub const fn shape(source: usize) -> usize {
+    match source {
+        GUARANTEED | REWARD => 0,
+        LARGE_MONSTER | SMALL_MONSTER | LARGE_CHANCE => 1,
+        GATHERING => 2,
+        _ => 3,
+    }
+}
 pub const MAGIC: &[u8; 4] = b"WLQT";
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 const HEADER: usize = 12;
 const PAIR: usize = 8;
 
@@ -74,28 +87,48 @@ impl<'a> Table<'a> {
         }
         None
     }
-    /// The first enabled source, in the order above, holding an item `wanted` accepts.
-    pub fn best_source(
+    /// Per shape, the first enabled source in the order above holding an item `wanted`
+    /// accepts. A record cut short keeps what was found before the cut.
+    pub fn best_by_shape(
         &self,
         quest: u32,
         enabled: u32,
         wanted: impl Fn(u16) -> bool,
-    ) -> Option<usize> {
-        let mut at = self.record(quest)?;
+    ) -> [Option<usize>; SHAPES] {
+        let mut best = [None; SHAPES];
+        let Some(mut at) = self.record(quest) else {
+            return best;
+        };
         for source in 0..SOURCES {
-            let length = half(self.bytes, at)? as usize;
+            let Some(length) = half(self.bytes, at) else {
+                break;
+            };
             at += 2;
-            if enabled & (1 << source) != 0 {
-                for i in 0..length {
-                    if wanted(half(self.bytes, at + i * 2)?) {
-                        return Some(source);
+            if enabled & (1 << source) != 0 && best[shape(source)].is_none() {
+                for i in 0..length as usize {
+                    match half(self.bytes, at + i * 2) {
+                        Some(item) if wanted(item) => {
+                            best[shape(source)] = Some(source);
+                            break;
+                        }
+                        Some(_) => {}
+                        None => return best,
                     }
                 }
             }
-            at += length * 2;
+            at += length as usize * 2;
         }
-        None
+        best
     }
+}
+
+/// The source to show at `step`: the shapes that have one take turns, in shape order.
+pub fn cycle(best: &[Option<usize>; SHAPES], step: u32) -> Option<usize> {
+    let count = best.iter().flatten().count();
+    if count == 0 {
+        return None;
+    }
+    best.iter().flatten().nth(step as usize % count).copied()
 }
 
 /// Item IDs fit 12 bits; item 0 is never wanted. One word per 32 items, stored
@@ -132,41 +165,63 @@ pub(crate) fn sample(records: &[(u32, [&[u16]; SOURCES])]) -> alloc::vec::Vec<u8
 #[cfg(test)]
 mod tests {
     use super::*;
-    const ALL: u32 = 0x3f;
+    const ALL: u32 = 0x7f;
     fn table() -> alloc::vec::Vec<u8> {
         sample(&[
-            (101, [&[272], &[272, 300], &[400], &[500], &[600], &[375]]),
-            (409, [&[], &[1172], &[1172, 1175], &[], &[], &[]]),
-            (900, [&[], &[], &[], &[], &[], &[]]),
+            (101, [&[272], &[272, 300], &[400], &[500], &[450], &[600], &[375]]),
+            (409, [&[], &[1172], &[1172, 1175], &[], &[1172], &[], &[]]),
+            (900, [&[], &[], &[], &[], &[], &[], &[]]),
         ])
     }
     fn want(items: &'static [u16]) -> impl Fn(u16) -> bool {
         move |item| items.contains(&item)
     }
+    fn best(t: &Table, quest: u32, enabled: u32, items: &'static [u16]) -> [Option<usize>; SHAPES] {
+        t.best_by_shape(quest, enabled, want(items))
+    }
     #[test]
-    fn picks_the_best_source_in_order() {
+    fn each_shape_gets_its_surest_source() {
         let bytes = table();
         let t = Table::parse(&bytes).unwrap();
-        assert_eq!(t.best_source(101, ALL, want(&[272])), Some(GUARANTEED));
-        assert_eq!(t.best_source(101, ALL, want(&[300])), Some(REWARD));
-        assert_eq!(t.best_source(101, ALL, want(&[400])), Some(LARGE_MONSTER));
-        assert_eq!(t.best_source(101, ALL, want(&[500])), Some(SMALL_MONSTER));
-        assert_eq!(t.best_source(101, ALL, want(&[600])), Some(GATHERING));
-        assert_eq!(t.best_source(101, ALL, want(&[375])), Some(FISHING));
-        assert_eq!(t.best_source(101, ALL, want(&[999])), None);
-        assert_eq!(t.best_source(409, ALL, want(&[1172])), Some(REWARD));
-        assert_eq!(t.best_source(900, ALL, want(&[1])), None);
+        assert_eq!(best(&t, 101, ALL, &[272]), [Some(GUARANTEED), None, None, None]);
+        assert_eq!(best(&t, 101, ALL, &[300]), [Some(REWARD), None, None, None]);
+        assert_eq!(best(&t, 101, ALL, &[400, 500, 450]), [None, Some(LARGE_MONSTER), None, None]);
+        assert_eq!(best(&t, 101, ALL, &[500, 450]), [None, Some(SMALL_MONSTER), None, None]);
+        assert_eq!(best(&t, 101, ALL, &[450]), [None, Some(LARGE_CHANCE), None, None]);
+        assert_eq!(best(&t, 101, ALL, &[600]), [None, None, Some(GATHERING), None]);
+        assert_eq!(best(&t, 101, ALL, &[375]), [None, None, None, Some(FISHING)]);
+        assert_eq!(
+            best(&t, 101, ALL, &[300, 450, 600, 375]),
+            [Some(REWARD), Some(LARGE_CHANCE), Some(GATHERING), Some(FISHING)]
+        );
+        assert_eq!(best(&t, 101, ALL, &[999]), [None; SHAPES]);
+        assert_eq!(best(&t, 409, ALL, &[1172]), [Some(REWARD), Some(LARGE_MONSTER), None, None]);
+        assert_eq!(best(&t, 900, ALL, &[1]), [None; SHAPES]);
     }
     #[test]
     fn a_disabled_source_falls_through_to_the_next() {
         let bytes = table();
         let t = Table::parse(&bytes).unwrap();
         let no_guaranteed = ALL & !(1 << GUARANTEED);
-        assert_eq!(t.best_source(101, no_guaranteed, want(&[272])), Some(REWARD));
+        assert_eq!(best(&t, 101, no_guaranteed, &[272])[0], Some(REWARD));
         let rewards_off = no_guaranteed & !(1 << REWARD);
-        assert_eq!(t.best_source(101, rewards_off, want(&[272])), None);
-        assert_eq!(t.best_source(409, 1 << LARGE_MONSTER, want(&[1172])), Some(LARGE_MONSTER));
-        assert_eq!(t.best_source(101, 0, want(&[272])), None);
+        assert_eq!(best(&t, 101, rewards_off, &[272]), [None; SHAPES]);
+        assert_eq!(best(&t, 409, ALL & !(1 << LARGE_MONSTER), &[1172])[1], Some(LARGE_CHANCE));
+        assert_eq!(best(&t, 101, 0, &[272]), [None; SHAPES]);
+    }
+    #[test]
+    fn the_pin_takes_turns_over_the_shapes_present() {
+        let all = [Some(REWARD), Some(LARGE_CHANCE), None, Some(FISHING)];
+        let shown: alloc::vec::Vec<_> = (0..4).map(|step| cycle(&all, step)).collect();
+        assert_eq!(shown, [Some(REWARD), Some(LARGE_CHANCE), Some(FISHING), Some(REWARD)]);
+        assert_eq!(cycle(&[None, None, Some(GATHERING), None], 7), Some(GATHERING));
+        assert_eq!(cycle(&[None; SHAPES], 3), None);
+        assert_eq!(cycle(&all, u32::MAX), Some(REWARD));
+    }
+    #[test]
+    fn every_source_has_one_shape() {
+        let shapes: alloc::vec::Vec<_> = (0..SOURCES).map(shape).collect();
+        assert_eq!(shapes, [0, 0, 1, 1, 1, 2, 3]);
     }
     #[test]
     fn unknown_quests_and_every_id_are_found_by_search() {
@@ -174,10 +229,10 @@ mod tests {
         let t = Table::parse(&bytes).unwrap();
         assert_eq!(t.len(), 3);
         for quest in [0, 100, 102, 408, 901, u32::MAX] {
-            assert_eq!(t.best_source(quest, ALL, |_| true), None);
+            assert_eq!(t.best_by_shape(quest, ALL, |_| true), [None; SHAPES]);
         }
         for quest in [101, 409] {
-            assert!(t.best_source(quest, ALL, |_| true).is_some());
+            assert!(t.best_by_shape(quest, ALL, |_| true).iter().any(Option::is_some));
         }
     }
     #[test]
@@ -189,8 +244,8 @@ mod tests {
         bad[0] = b'X';
         assert!(Table::parse(&bad).is_none());
         let mut bad = good.clone();
-        bad[4] = 99;
-        assert!(Table::parse(&bad).is_none());
+        bad[4] = 1;
+        assert!(Table::parse(&bad).is_none(), "a version 1 table has six sources");
         let mut bad = good.clone();
         bad[8] = 0xff;
         bad[9] = 0xff;
@@ -208,7 +263,7 @@ mod tests {
     fn a_truncated_record_gives_no_items_instead_of_a_panic() {
         let good = table();
         let t = Table::parse(&good[..good.len() - 3]).unwrap();
-        assert_eq!(t.best_source(900, ALL, |_| true), None);
+        assert_eq!(t.best_by_shape(900, ALL, |_| true), [None; SHAPES]);
     }
     #[test]
     fn bit_index_covers_real_ids_and_refuses_the_rest() {

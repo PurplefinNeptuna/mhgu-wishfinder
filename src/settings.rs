@@ -10,11 +10,12 @@ use core::{
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishlist_core::{
     quests::{SOURCES, Table},
-    store::{MAX_ENTRIES, Need, Store, Toggle},
+    store::{KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, Store, Toggle},
     text::{self, Settings},
 };
 
 const RETRY_SECONDS: f32 = 1.0;
+const CYCLE_SECONDS: f32 = 1.0;
 const TABLE_TRIES: u32 = 30;
 
 struct State {
@@ -27,6 +28,7 @@ struct State {
     dirty: bool,
     list_changed: bool,
     retry: f32,
+    cycle: f32,
     table_tries: u32,
     feedback: &'static str,
     reported: &'static str,
@@ -52,6 +54,7 @@ pub fn init() {
             dirty: false,
             list_changed: false,
             retry: 0.0,
+            cycle: 0.0,
             table_tries: 0,
             feedback: "",
             reported: "",
@@ -169,11 +172,18 @@ fn resolve_name(state: &mut State) {
 }
 pub fn update(delta: f32) {
     with_state(|state| {
-        state.retry -= if delta.is_finite() && delta > 0.0 {
+        let elapsed = if delta.is_finite() && delta > 0.0 {
             delta.min(1.0)
         } else {
             1.0 / 60.0
         };
+        state.retry -= elapsed;
+        // Quest pins that can show more than one shape change shape on each step.
+        state.cycle += elapsed;
+        if state.cycle >= CYCLE_SECONDS {
+            state.cycle -= CYCLE_SECONDS;
+            native::STEP.fetch_add(1, Ordering::Relaxed);
+        }
         let tick = state.retry <= 0.0;
         if tick {
             state.retry = RETRY_SECONDS;
@@ -228,13 +238,21 @@ fn packed(value: [f32; 3]) -> Option<u32> {
     Some((c[0] << 16) | (c[1] << 8) | c[2])
 }
 const SOURCE_LABELS: [(&CStr, &CStr); SOURCES] = [
-    (c"Guaranteed reward##wl-on0", c"##wl-color0"),
-    (c"Possible reward##wl-on1", c"##wl-color1"),
-    (c"Large monster##wl-on2", c"##wl-color2"),
-    (c"Small monster##wl-on3", c"##wl-color3"),
-    (c"Gathering##wl-on4", c"##wl-color4"),
-    (c"Fishing##wl-on5", c"##wl-color5"),
+    (c"Reward: guaranteed##wl-on0", c"##wl-color0"),
+    (c"Reward: chance##wl-on1", c"##wl-color1"),
+    (c"Monster: large##wl-on2", c"##wl-color2"),
+    (c"Monster: small##wl-on3", c"##wl-color3"),
+    (c"Monster: large intruder##wl-on4", c"##wl-color4"),
+    (c"Gathering##wl-on5", c"##wl-color5"),
+    (c"Fishing##wl-on6", c"##wl-color6"),
 ];
+fn kind_label(key: u32) -> &'static str {
+    match (key >> 30) as u8 {
+        KIND_UPGRADE => "Upgrade",
+        KIND_DECORATION => "Decoration",
+        _ => "Craft",
+    }
+}
 const REMOVE_LABELS: usize = MAX_ENTRIES;
 /// Invoked inside Forge's Plugin UI. The paired guard preserves TreePop on every
 /// opened path; closing this tree never disables capture or pins.
@@ -257,7 +275,7 @@ pub fn panel() {
             }
             ui::pop_id();
             ui::same_line(0.0, -1.0);
-            ui::text(entry.name_str());
+            ui::text(&format!("{}: {}", kind_label(entry.key), entry.name_str()));
         }
         if let Some(key) = removed {
             state.store.remove(key);

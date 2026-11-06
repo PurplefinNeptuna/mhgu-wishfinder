@@ -75,5 +75,16 @@
     "ryubing_log": "/mnt/storage2/Programs/Ryubing-1.3.3/app/portable/Logs/Ryujinx_1.3.3+e2143d4_2026-11-06_04-58-31.log",
     "eden_log": "~/.local/share/eden/log/eden_log.txt",
     "note": "Unitemized for Wishlist features; the game ran past the point where r2 stopped Ryubing (about 11.6 s after launch) for about 1 h 48 min."
+  },
+  "static_r5": {
+    "date": "2026-11-06",
+    "nro_sha256": "2af235fcaa4e57eee69e9b8f89d8d89681eb9d80dc5a4542b17c7fb74eb16a82",
+    "quests_bin_sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
+    "quests_bin_version": 2,
+    "native_adapter_cases": 14,
+    "core_tests": 23,
+    "runtime_test": "NOT RUN",
+    "change": "quest pins from cmn_icon (atlas 21) cells 36/13/21/2 by source shape, 24x24, cycling once a second; large intruder source (189 quests); entry kind label in the panel",
+    "table_check": "r4 large-monster lists equal r5 large plus intruder lists on all 1,849 quests; other lists unchanged"
   }
 }

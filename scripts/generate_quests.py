@@ -2,7 +2,8 @@
 """Build quests.bin from a dumped RomFS. Reads the dump, writes only the output file.
 
 For each quest, in `core/src/quests.rs` order: guaranteed reward, possible reward,
-large monster carves, small monster carves, gathering, fishing. Rank comes from the
+large monster carves, small monster carves, intruding large monster carves, gathering,
+fishing. Rank comes from the
 quest's own mHagiLv, mPickLv and mFishingLv. The layouts and the reward rules are in
 DEVELOPMENT.md.
 """
@@ -37,7 +38,18 @@ def mib(d):
     map_no=d[8+8+4]
     for _ in range(5):
         monsters.append(struct.unpack_from('<H',d,p)[0]);p+=13
-    return dict(quest=quest,map=map_no,hagi=hagi,pick=pick,fish=fish,monsters=monsters)
+    # Zako tables 3, two EmSet records 10, BossRush 1, five Appear records 25; then
+    # mStrayRand, mStrayStartTime, mStrayStartRand, mStrayLimit_3..5, mStrayRand_3..5.
+    stray=d[p+39:p+48]
+    return dict(quest=quest,map=map_no,hagi=hagi,pick=pick,fish=fish,monsters=monsters,
+                intruder=[False,False]+[intruder(stray,k) for k in range(3)])
+
+def intruder(stray,k):
+    """Slots 3..5 form a pool that main+0x3ab588 weights by mStrayRand_3..5; main+0x3aca9c
+    lets an intruder come when rand%100 < mStrayRand. A slot outside the pool is placed
+    like slots 1 and 2. A pool of one at 100 and 100 always comes, so only a chance counts."""
+    rand,chance=stray[0],stray[6+k]
+    return rand>0 and chance>0 and not (rand==100 and chance==100)
 
 def frames(d):
     """Yield (flag, [(item,amount,weight)]). A frame ends at weight 255, past its count."""
@@ -116,9 +128,12 @@ def quest_record(path,sources):
     names=dict(zip(LINK,[link[8+i*20+4:8+i*20+20].split(b'\0')[0].decode() for i in range(15)]))
     rems={n.split('\\')[-1]:d for n,k,d in found if k==TYPE_REM}
     guaranteed,possible=rewards(names,rems)
-    large=set()
-    for monster in m['monsters']:
-        if monster: large|=sources.carve(f'em{monster&0xff:03d}_{monster>>8:02d}',m['hagi'])
+    large,chance=set(),set()
+    for monster,intruder in zip(m['monsters'],m['intruder']):
+        if monster:
+            items=sources.carve(f'em{monster&0xff:03d}_{monster>>8:02d}',m['hagi'])
+            if intruder:chance|=items
+            else:large|=items
     small=set()
     for _,kind,d in found:
         if kind!=TYPE_ESL: continue
@@ -127,10 +142,10 @@ def quest_record(path,sources):
             for i in range(struct.unpack_from('<H',d,offset+8)[0]):
                 member=struct.unpack_from('<H',d,offset+10+i*36)[0]
                 if member>>8==0x10: small|=sources.carve(f'ems{member&0xff:03d}_00',m['hagi'])
-    return m['quest'],[guaranteed,possible,large,small,sources.gathering(m['map'],m['pick']),sources.fishing(m['map'],m['fish'])]
+    return m['quest'],[guaranteed,possible,large,small,chance,sources.gathering(m['map'],m['pick']),sources.fishing(m['map'],m['fish'])]
 
 def pack(records):
-    records=sorted(records);head=bytearray(b'WLQT');head+=struct.pack('<II',1,len(records))
+    records=sorted(records);head=bytearray(b'WLQT');head+=struct.pack('<II',2,len(records))
     offset=12+len(records)*8;body=bytearray()
     for quest,lists in records:
         head+=struct.pack('<II',quest,offset)

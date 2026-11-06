@@ -47,7 +47,10 @@ SOURCE_STYLE=dict(zip(STYLE,(icon_props[k]for k in ['BlendState','ControlPoint',
 TITLE_CRC=struct.unpack_from('<I',row_objects[4],20)[0]
 assert TITLE_CRC==0x2fb82eae # Derive the fixture's title class from the real resource.
 UNUSED_TEXT_DTI=DATA+0x25800
-UV=(425.,272.,445.,298.)
+# Quest pins: item icon cells in cmn_icon (atlas 21) by shape; smithy pins: the paw shield.
+ICONS=[(192.,96.,224.,128.),(96.,32.,128.,64.),(32.,64.,64.,96.),(64.,0.,96.,32.)]
+SHIELD=(425.,272.,445.,298.)
+ATLAS_SIZE={21:0x04000200,9:0x02000200}
 CASES=0
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
@@ -161,7 +164,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                 u.mem_write(leaf+0x80,struct.pack("<2f",62.,9.))
                 u.mem_write(leaf+0xc8,struct.pack("<2f",355.,38.))
         roots.append(root);parents.append(parent);arrays.append(bytes(u.mem_read(objects,48)));original_caches.append(cache)
-    word(ATLAS,22);word(ATLAS+12,0x02000200);word(ATLAS+0x28,DATA+0x64000)
+    word(ATLAS,21);word(ATLAS+12,ATLAS_SIZE[21]);word(ATLAS+0x28,DATA+0x64000)
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
@@ -336,7 +339,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             pointer=read(objects+factory_index*4);factory_index+=1;ret(cpu,pointer);return
         if address in [GAME+0xa484c4,GAME+0xa49bac,GAME+0xa49bb8,GAME+0x1060]:ret(cpu);return
         if address==GAME+0xb80fd0:
-            assert r[0]==GUI_RESOURCE and r[1] in (22,9);word(ATLAS,r[1]);ret(cpu,ATLAS);return
+            assert r[0]==GUI_RESOURCE and r[1] in ATLAS_SIZE;word(ATLAS,r[1]);word(ATLAS+12,ATLAS_SIZE[r[1]]);ret(cpu,ATLAS);return
         if address==GAME+0x7aa47c:ret(cpu,MAP_ALLOCATOR if r[0]==MAP_DTI else ALLOCATOR);return
         if address==GAME+0x1070:
             assert r[0]==MAP_ALLOCATOR and r[2]==16
@@ -359,8 +362,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address in [GAME+0xba2544,GAME+0xba28c4]:ret(cpu);return
         if address==GAME+0x1040:release(r[0]);ret(cpu);return
         # Style calls execute the original game instructions.
-        if address==GAME+0xa4faf0:assert r[1] in (22,9)
-        if address==GAME+0xa4fb58:assert tuple(struct.unpack('<4f',cpu.mem_read(r[1],16)))==UV
+        if address==GAME+0xa4faf0:assert r[1] in ATLAS_SIZE
+        if address==GAME+0xa4fb58:assert tuple(struct.unpack('<4f',cpu.mem_read(r[1],16))) in ICONS+[SHIELD]
         if address-GAME in STYLE:styles.setdefault(r[0],{})[address-GAME]=r[1]
         if address==GAME+0xba2280:
             assert r[:3]==[pool,draw_object+0xbc,96]
@@ -471,7 +474,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
     if flow=='reload':
         # A saved list comes back: pins show without any capture this session.
-        row7();assert len(created)==2*6,len(created)
+        row7();assert len(created)==2*7,len(created)
         press(0);CASES+=1;return {'case':label,'reloaded':True}
     if table_ok is not True:
         press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick(2);row7()
@@ -522,7 +525,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         pouch.clear();fail_was=(fail_object,fail_cache,fail_mapping,fail_at)
         CASES+=1;return {'case':label,'row_left_untouched':True}
     assert calls.count('row-original')==1
-    expect={0:0xff00c8ff,1:0xff2080ff,2:0xff4040e8,3:0xff60c840,4:0xffd8c840,7:0xffff8050}
+    # Colour and shape per row; row 5 holds an intruder and a gathering source, so it
+    # shows one of them now and the other after the next second.
+    PURPLE,CYAN=0xffff60b0,0xffd8c840
+    expect={0:(0xff00c8ff,0),1:(0xff2080ff,0),2:(0xff4040e8,1),3:(0xff60c840,1),4:(CYAN,2),5:None,7:(0xffff8050,3)}
+    turn=lambda p:{PURPLE:1,CYAN:2}[colors[p]]
+    uv=lambda p:struct.unpack('<4f',u.mem_read(p+268,16))
     children={}
     for i in range(8):
         instance=DATA+0x28000+i*0x200;table=read(instance+0xd8);root=roots[i]
@@ -534,25 +542,32 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if i in expect:
             shadow,pin=kids;assert read(shadow+0x50)==SHADOW_ID and read(pin+0x50)==PIN_ID
             assert read(shadow+0x6c)==pin and read(pin+0x6c)==0 and read(pin+0x70)==parents[i]==read(shadow+0x70)
-            assert states[shadow]==states[pin]==1 and colors[shadow]==0xff000000 and colors[pin]==expect[i],(i,hex(colors[pin]))
+            color,shape=expect[i] if i!=5 else (colors[pin],turn(pin))
+            assert states[shadow]==states[pin]==1 and colors[shadow]==0xff000000 and colors[pin]==color,(i,hex(colors[pin]))
+            assert uv(pin)==uv(shadow)==ICONS[shape],(i,uv(pin))
             assert styles[shadow][0xa47a04]==3 and styles[pin][0xa47a04]==4
             x,y=struct.unpack('<2f',u.mem_read(pin+0x80,8));sx,sy=struct.unpack('<2f',u.mem_read(shadow+0x80,8))
             assert (x,y)==(4.,0.),'the accepted quest pin position moved'
-            assert (sx-x,sy-y)==(2.,2.) and struct.unpack('<2f',u.mem_read(pin+0xb4,8))==(20.,26.)
+            assert (sx-x,sy-y)==(2.,2.) and struct.unpack('<2f',u.mem_read(pin+0xb4,8))==(24.,24.)
             children[i]=(shadow,pin)
         if foreign:assert FOREIGN+i*0x200 in mapped and read(FOREIGN+i*0x200+0x50)==FOREIGN_ID
     # Repeat: no second set of children.
     count=len(created);row7();assert len(created)==count
+    # One second later row 5 shows its other shape on the same children; the rest stay.
+    first=turn(children[5][1]);tick();row7();assert len(created)==count
+    assert turn(children[5][1])==3-first and uv(children[5][0])==uv(children[5][1])==ICONS[3-first]
+    assert all(colors[children[i][1]]==expect[i][0] for i in expect if i!=5)
+    tick();row7();assert turn(children[5][1])==first
     # Native draw walker: shadow paints first, and both quads are the pin's shape.
     for root in roots:call(GAME+0xa494a0,root,context)
-    assert len(drawn)==2*len(expect),('walker',len(drawn))
+    assert len(drawn)==2*len(children),('walker',len(drawn))
     for i,(shadow,pin) in children.items():assert drawn.index(shadow)<drawn.index(pin)
     assert len(quads)==len(drawn)
     for p,quad in quads:
         f=struct.unpack('<24f',quad);words=struct.unpack('<24I',quad)
         assert [words[j]for j in [3,9,15,21]]==[colors[p]]*4
-        assert [f[j]for j in [0,6,12,18]]==[0.,20.,0.,20.] and [f[j]for j in [1,7,13,19]]==[0.,0.,26.,26.]
-        assert [f[j]for j in [4,10,16,22]]==[UV[0]+.5,UV[2]-.5,UV[0]+.5,UV[2]-.5]
+        assert [f[j]for j in [0,6,12,18]]==[0.,24.,0.,24.] and [f[j]for j in [1,7,13,19]]==[0.,0.,24.,24.]
+        rect=uv(p);assert [f[j]for j in [4,10,16,22]]==[rect[0]+.5,rect[2]-.5,rect[0]+.5,rect[2]-.5]
     for p,size in allocations.items():assert bytes(u.mem_read(p+size,16))==b'\xa5'*16,('overflow',hex(p))
     # The smithy list pins exactly the row on the list, and moves with the page.
     press(0);smithy_row(0x03,index=0,number=60,level=1)
@@ -589,7 +604,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Panel lists the entry and materials with their counts from the row hook.
     panel_text.clear();call(MODULE+names['forge_onImGuiRender'])
     joined='\n'.join(panel_text)
-    assert "Giant's Tower" in joined and 'Wishlist (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
+    assert "Craft: Giant's Tower" in joined and 'Wishlist (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
     # R3 on a listed row removes it, with the cancel sound.
     press();smithy_row(0x03);sounds.clear();call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[2];tick()
     assert b'entry =' not in disk,disk;press(0)
@@ -635,8 +650,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert not handles and mounted==contexts==tree_balance==0
     CASES+=1;return {'case':label,'pins':len(expect),'native_draws':len(drawn),'ownership_cleanup':True}
 IDS=[207,105,303,206,213,202,0,402]
-def lists(g=(),r=(),l=(),s=(),a=(),f=()):return [set(g),set(r),set(l),set(s),set(a),set(f)]
-TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,lists(a=[1303])),(202,lists(r=[2])),(402,lists(f=[375]))])
+def lists(g=(),r=(),l=(),s=(),c=(),a=(),f=()):return [set(g),set(r),set(l),set(s),set(c),set(a),set(f)]
+TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,lists(a=[1303])),
+            (202,lists(r=[2],c=[537],a=[375])),(402,lists(f=[375]))])
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('another plugin child already on every row',foreign=True),

@@ -3,18 +3,18 @@
   "mod": "wishlist",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r4 is r3 with the owned count summed by a plain add, as the game does, instead of a saturating add whose QADD instruction stops the game on Ryubing. No other behaviour change.",
+  "reason": "r5 is r4 with item-icon quest pins, one shape per kind of source, coloured by the surest source of that shape and taking turns once a second; intruding large monsters as their own source; and Craft, Upgrade or Decoration on each listed entry.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r4",
+  "version": "r5",
   "package_name": "wishlist",
-  "archive": "wishlist-r4-candidate.zip",
-  "candidate": "build/wishlist/candidates/r4/delivery",
+  "archive": "wishlist-r5-candidate.zip",
+  "candidate": "build/wishlist/candidates/r5/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "The user reported r4 on Ryubing 1.3.3 and Eden: \"run done on both eden and ryubing, good on both\", unitemized. r2 is the item-by-item accepted build on Eden.",
+  "runtime_test": "r5 NOT RUN. r4 was reported \"good on both\" on Ryubing 1.3.3 and Eden, unitemized; r2 is the item-by-item accepted build on Eden.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -63,10 +63,12 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx.",
   "limitations": [
+    "r5 gameplay NOT RUN; r4 ran on Ryubing 1.3.3 and Eden, unitemized",
     "Ryubing: r3 and earlier stop the game with an undefined QADD (r2 seen on Ryubing 1.3.3); r4 ran there, unitemized",
     "R3 as menu bit 0x4, the fish item mapping and the rank file mapping rest on the Eden report, not on read native code",
     "Needs Key Quest Markers r20 or later when both are installed",
-    "Mods that change quests, drops or gathering are not reflected: the table comes from the unmodified game until phase 2"
+    "Mods that change quests, drops or gathering are not reflected: the table comes from the unmodified game until phase 2",
+    "Intruder classification reads mStrayRand and mStrayRand_3..5; the alternate start branch at main+0x3aca50 and the stray limits are unread"
   ],
   "readme": "mods/wishlist/README.md",
   "notices": [
@@ -87,8 +89,8 @@
     "manual": [
       "mods/wishlist/EVIDENCE.json"
     ],
-    "static_summary": "r4: pinned toolchain build; core host tests, quests.bin checks, 64 detour GE cases and 14 native adapter cases over real game code passed, including the accepted quest and smithy pin positions; verify passed, including a gate against saturating instructions Ryubing cannot decode.",
-    "manual_summary": "The user reported r4 on Ryubing 1.3.3 and Eden: \"run done on both eden and ryubing, good on both\", unitemized. r2 is the item-by-item accepted build on Eden."
+    "static_summary": "r5: pinned toolchain build; 23 core host tests, quests.bin checks including the intruder split, 64 detour GE cases and 14 native adapter cases over real game code passed, including icon rects, the once-a-second shape change and the accepted quest and smithy pin positions; verify passed.",
+    "manual_summary": "r5 NOT RUN. r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
     {
@@ -103,12 +105,12 @@
   },
   "payloads": {
     "romfs/nativeNX/plugins/wishlist.nro": {
-      "source": "build/wishlist/candidates/r4/package/romfs/nativeNX/plugins/wishlist.nro",
-      "sha256": "01f813c8d4bfd54aeb392a4e66c90081ba2143689b942e51f4aeb9e16832f9f5"
+      "source": "build/wishlist/candidates/r5/package/romfs/nativeNX/plugins/wishlist.nro",
+      "sha256": "2af235fcaa4e57eee69e9b8f89d8d89681eb9d80dc5a4542b17c7fb74eb16a82"
     },
     "romfs/nativeNX/plugins/wishlist/quests.bin": {
-      "source": "build/wishlist/candidates/r4/package/romfs/nativeNX/plugins/wishlist/quests.bin",
-      "sha256": "51bc43e4cfaade71b15d49a5e3a9015e77ec0ae8f3bd7f3fc8394854639b977e"
+      "source": "build/wishlist/candidates/r5/package/romfs/nativeNX/plugins/wishlist/quests.bin",
+      "sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329"
     }
   }
 }

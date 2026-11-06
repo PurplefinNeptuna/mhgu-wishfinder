@@ -1,43 +1,49 @@
-# Testing Wishlist r4
+# Testing Wishlist r5
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r4 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
-and your own words on what you saw.
+`wishlist` r5 installed. Send the emulator's log afterwards
+(`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 
 ## Steps
 
 1. **Smithy, weapons.** Forge Weapons, highlight an item, click the right stick.
-   Expect a confirm sound. Open **Plugin UI > Wishlist**: the name and materials
-   should match the screen, with the real owned count, and the item's icon gets a pin.
-2. **Armor and decorations.** Repeat on Forge Armor and Decorations. Resort and
-   Show Skills on Start should still work as normal.
-3. **Upgrade.** Upgrade Equipment, pick a piece, click the right stick on the
-   Level Up row.
-4. **Remove.** Click the right stick on a listed row. Expect a cancel sound and the
+   Expect a confirm sound. Open **Plugin UI > Wishlist**: the entry reads
+   `Craft: <name>`, its materials match the screen with the real owned count, and
+   the item's icon gets a pin.
+2. **Upgrade and decorations.** Upgrade Equipment, pick a piece, click the right
+   stick on the Level Up row: the entry reads `Upgrade: <name>`. A decoration reads
+   `Decoration: <name>`. Craft and upgrade of the same weapon are two entries.
+3. **Remove.** Click the right stick on a listed row. Expect a cancel sound and the
    entry gone.
-5. **Quest counter.** Open it in the Village and the Hub. Short materials should
-   pin quests at the top left of the row, each pin with a black shadow. Scroll
-   through pages. Pins should follow their quests and never stick to a reused row.
-6. **Paging.** In the smithy, change pages and categories. The pin should stay on its
-   item and go when you scroll away. Both pins should sit where they did in r2.
-7. **Rank.** Compare a Rathian quest at low, high and G rank with a Rathian item on
-   the list, such as Rathian Scale+.
-8. **Colours.** Turn a source off, then Save & apply. Pins should change colour or go.
-9. **Owned counts.** Get enough of one material. Reopen the counter, and its pins
+4. **Quest icons.** Put Firestone on the list, through any item that needs it, and
+   own fewer than it needs. Open the counter that lists it. "Fight or Uragaan!" should take
+   turns once a second between an orange ticket, a red head and a teal pickaxe.
+   "You're under a Rath" should take turns between a purple head (an intruder) and a
+   teal pickaxe. Each icon has a black shadow and sits where the r4 pin did.
+5. **Shape and colour.** Check that a fish icon shows on a fishing-only quest and a
+   gold ticket on a quest that always rewards the item. Say whether the icons read
+   well at their size, and whether one overlaps the row's own quest icon.
+6. **Paging.** Scroll the counter. Icons follow their quests and never stick to a
+   reused row. In the smithy, the paw-shield pin stays on its item as before.
+7. **Sources.** Turn "Monster: large intruder" off, then Save & apply. The purple
+   head goes from "You're under a Rath", leaving the pickaxe alone without switching.
+8. **Owned counts.** Get enough of one material. Reopen the counter, and its icons
    should go.
-10. **Finished items.** Craft a listed weapon, armor piece, decoration and upgrade.
-    Each should leave the list by itself.
-11. **Restart.** The list and settings should come back.
-12. **Together.** A row with both a Key Quest Markers badge and a pin should show
+9. **Finished items.** Craft a listed weapon, armor piece, decoration and upgrade.
+   Each should leave the list by itself.
+10. **Restart.** The list and settings should come back, with the new setting at its
+    default if your `wishlist.ini` came from r4.
+11. **Together.** A row with both a Key Quest Markers badge and an icon should show
     both, and leaving and reopening the counter should be stable.
 
 ## What each log line means
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r4 loaded` | All four hooks installed. Forge's default filter hides this one. |
+| `Wishlist r5 loaded` | All four hooks installed. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
+| `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `Wishlist pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

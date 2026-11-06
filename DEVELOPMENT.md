@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r4 DEVELOPMENT candidate, reported "good on both" on Ryubing 1.3.3 and Eden (unitemized), at `build/wishlist/candidates/r4/`. It is r2, the gameplay-accepted build on Eden (see `EVIDENCE.json`, kept at `build/wishlist/candidates/r2/`), without the session sliders, with their default positions built in, and with the owned count summed by a plain add like the game's, because Ryubing 1.3.3 cannot decode the QADD a saturating add emits. `verify.py` rejects every saturating instruction Ryubing lacks. Phase 1 is closed. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r5 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r5/`. It is r4 with item-icon quest pins: one shape per kind of source (ticket for rewards, monster head for monsters, pickaxe for gathering, fish for fishing), coloured by the best source of that shape, taking turns once a second when a quest has more than one shape. Large monsters that only come as a random intruder are their own source, after small monsters. The settings list labels each entry Craft, Upgrade or Decoration. r4 was reported "good on both" on Ryubing 1.3.3 and Eden (unitemized); r2 is the item-by-item accepted build on Eden (see `EVIDENCE.json`). Phase 1 stays open until the user closes it. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -69,16 +69,22 @@ The row list is UI object slot 2 (`*(this+0x34)+8`), class `cUIOFacilityShopMenu
 
 ## Quest row
 
-Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native reference. The smithy's list rows take the same pin through `gui::SMITHY_ROW`, at 16x21 with a shadow offset of 1.5. A row with no pin needed gets no children. A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (ID `0x574c5032`), both at rect (425,272)-(445,298) on atlas ID 22, `HD_lobby00`, size 20x26, created together or not at all.
+Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native reference. The counter's update (vtable `0x177d808`, slot 0x24 `0x6e243c`, the slot the smithy's update uses) reaches `0x54d030`, which rebuilds every row with no change check, so the row hook runs each frame the list shows. A row with no pin needed gets no children. A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (ID `0x574c5032`), 24x24, created together or not at all, both on one rect.
+
+- **Art.** Atlas ID 21 in `counter.gui`, `HD_cmn_icon_GSM_NOMIP`, 512x1024, which the row already loads; HD Project does not replace it. It holds the item icons as grey art the game tints by item colour: an item's `mIconType` (itemData record +16, record 44 bytes after an 8-byte header) is its 32-texel cell, ten per row. Ticket 36, head 13, pickaxe 21 and fish 2 match in every language's atlas. The swizzled texture is RGBA8 (4 bytes per texel, block height 16); Revil's converter reads it as 8-bit and shows noise.
+- **Shape.** `quests::best_by_shape` gives each shape its first enabled source; `cycle` picks the shape for the second `forge_onUpdate` has counted. The rect setter `0xa4fb58` stores and marks dirty only on a change, so calling it each frame is free.
+- **Smithy rows** take the paw shield (425,272)-(445,298) on `HD_lobby00`, atlas ID 9 there, through `gui::SMITHY_ROW`, at 16x21 with a shadow offset of 1.5, coloured by the guaranteed source.
 
 - **Sizes.** Map: live tree count `0xa38ffc`, plus two. Cache: the resource's drawables, plus nodes beyond its own, plus two, times sixteen, plus eight. Added nodes count as drawable, so a foreign non-drawable node only over-allocates.
 - **Draw order.** Walker `0xa494a0` paints in link order: shadow is linked before pin. Priority 3 and 4 keep that through a `0xa4915c` re-sort, and the row's own objects use 0..2.
-- **Colour.** The game multiplies vertex colour (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white.
+- **Colour.** The game multiplies vertex colour (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white or grey.
 - **Position.** (4, 0) on quest rows and (-8, -4) on smithy rows, local to the row's parent node, accepted by the user on Eden.
 
 ## Quest table
 
-`quests.bin`, shipped at `app:/nativeNX/plugins/wishlist/quests.bin`. Record order: guaranteed, reward, large monster, small monster, gathering, fishing. A quest's pin is the first enabled source holding a short item.
+`quests.bin` version 2, shipped at `app:/nativeNX/plugins/wishlist/quests.bin`. Record order: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing.
+
+Intruders: the packed mib holds, after the five 13-byte monsters, Zako 3, two EmSet records 10, BossRush 1 and five Appear records 25, then mStrayRand, mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5. `0x3ab588` weights slots 3..5 by mStrayRand_3..5, and `0x3aca9c` lets one come when `rand % 100 < mStrayRand`. A slot counts as an intruder when mStrayRand and its own chance are nonzero and not both 100; other slots, and slots 1 and 2, count as large monsters. 189 quests have intruder carves. The branch at `0x3aca50` through `0x3ab2b4(2, 1)` and the limits are unread.
 
 | Data | Location | Layout |
 | --- | --- | --- |
@@ -120,6 +126,7 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - **Hook `0x65f808`.** It starts with PC-relative loads.
 - **Use `i32::saturating_add`/`saturating_sub`, or rely on `-dsp` to stop them.** They emit QADD/QSUB, which stop the game on Ryubing 1.3.3, and in ARM mode LLVM gates them on v5TE, not on DSP.
 - **Use the yellow flag at (424,95)-(472,152) for the pin.** Coloured art cannot tint by source.
+- **Use item icon cell 9 (ore) for a pin.** The German, Italian and Spanish atlases draw it differently from English.
 - **Assume a reward's displayed weight is its chance.** The forced first entry ignores it.
 - **Count repel rewards as guaranteed.** The user keeps the top mark for a slay.
 
