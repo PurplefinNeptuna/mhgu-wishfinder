@@ -133,6 +133,6 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 
 ## Open items
 
-- Runs beyond Eden: Ryujinx, MHGURecomp and Switch hardware, and game languages other than English.
+- Runs on Ryujinx and Switch hardware, and game languages other than English. On MHGURecomp 0.14.3 r6 loads, with no player report.
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.

@@ -103,5 +103,14 @@
     "core_tests": 23,
     "runtime_test": "NOT RUN",
     "change": "update timing from nnosGetSystemTick/Frequency instead of the frame delta; adapter test passes Forge 2.0 per frame and checks the shape holds through 59 updates at 1/60 s"
+  },
+  "recomp_load_r6_2026_11_06": {
+    "version": "r6",
+    "emulator": "MHGURecomp 0.14.3 Linux, recomplog.txt 2026-11-06 13:59, launched with run.sh",
+    "installed_nro_sha256": "93e66c96f8db093657f77865a4b5357b95e294dc0978516cf9738f87548f0c27",
+    "lines": [
+      "[forge] [INFO] Wishlist r6 loaded"
+    ],
+    "user_report": "none for this run; panel and pins not itemized"
   }
 }
