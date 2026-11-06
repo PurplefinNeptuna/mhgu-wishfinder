@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r6-candidate.zip`.
+2. Extract `wishlist-r7-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -107,6 +107,13 @@ drops or gathering won't change which quests get a pin.
 
 The icons come from the game's own item icons, which are the same in every
 language's files. Other languages are untested in play.
+
+With My Weapon Tree installed, its own screens handle weapon crafting, weapon
+upgrades and armor crafting, so the right stick does what My Weapon Tree does there.
+Wishlist keeps the right stick for decorations and armor upgrades.
+
+Other mods can add their own items to the list. Those show in **Plugin UI >
+Wishlist** with the mod's tag, change only through that mod, and aren't saved.
 
 Native Switch compatibility is unconfirmed.
 

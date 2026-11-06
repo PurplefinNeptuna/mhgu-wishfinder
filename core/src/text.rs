@@ -53,7 +53,8 @@ pub fn format(settings: &Settings, entries: &[Entry]) -> String {
         );
     }
     out.push_str("[Wishlist]\n");
-    for entry in entries {
+    // Plugins' entries come back on their next sync, so only the player's are saved.
+    for entry in entries.iter().filter(|e| e.owner == crate::store::OWN) {
         let _ = write!(out, "entry = {:08X}", entry.key);
         for material in &entry.materials {
             let _ = write!(out, " {}:{}", material.item, material.count);
@@ -77,6 +78,7 @@ fn parse_entry(value: &str) -> Option<Entry> {
     }
     fields.next().is_none().then_some(Entry {
         key,
+        owner: crate::store::OWN,
         materials,
         name: name_from(name.as_bytes()),
     })
@@ -250,6 +252,13 @@ mod tests {
         expected.enabled &= !(1 << 1 | 1 << 5);
         expected.colors[1] = 0x00FF00;
         assert_eq!(settings, expected);
+    }
+    #[test]
+    fn plugin_entries_are_not_saved() {
+        let mut theirs = entry(2, &[(1, 1)], "theirs");
+        theirs.owner = 7;
+        let text = format(&Settings::DEFAULT, &[entry(1, &[(1, 1)], "mine"), theirs]);
+        assert!(text.contains("| mine") && !text.contains("theirs"));
     }
     #[test]
     fn parsing_stops_at_the_entry_limit() {

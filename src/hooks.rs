@@ -1,6 +1,10 @@
 //! Four Forge-owned ordinary trampolines. Each detour only runs code before or
 //! after the original, calling it once with its own arguments, so every site may
-//! stack on another plugin's Forge hook. Initialization precedes game execution.
+//! stack on another plugin's Forge hook. All four install at `forge_onInit`, before the
+//! game runs, except the smithy update when My Weapon Tree is installed: that one waits
+//! for the first `forge_onUpdate`, after every plugin's `forge_onInit`, because My Weapon
+//! Tree refuses its own hook on a site another plugin already covers. The update runs on
+//! the game's main thread, which is not inside the smithy update at that point.
 use crate::{memory, native, signatures::SIGNATURES};
 use alloc::vec::Vec;
 use core::{
@@ -93,7 +97,6 @@ pub unsafe extern "C" fn wl_decoration_done(this: u32) {
 /// Foreign modifications retain their ownership; disabled snapshots never write
 /// on Drop. Forge keeps allocated continuations reachable for process lifetime.
 pub(crate) fn rollback(patch: &mut Patch) -> bool {
-    wl_active.store(false, Ordering::Release);
     let mut current = [0; 8];
     if !memory::copy(patch.addr(), &mut current) {
         return false;
@@ -114,14 +117,19 @@ pub(crate) fn rollback(patch: &mut Patch) -> bool {
         && memory::copy(patch.addr(), &mut current)
         && current == original
 }
-const HOOKS: usize = 4;
-/// Install every hook together before the game starts executing.
-pub fn install() -> Result<Vec<Patch>, &'static str> {
+/// Index of the smithy update in the tables below.
+pub const SMITHY: usize = 1;
+/// Check the program and every native window once, before anything is hooked.
+pub fn prepare() -> Result<(), &'static str> {
     let base = forge::mem::text_addr();
     memory::BASE.store(base, Ordering::Relaxed);
     if base == 0 || base > 0xfe000000 || base & 3 != 0 || !memory::correct_program() {
         return Err("unsupported title/address");
     }
+    windows()
+}
+fn windows() -> Result<(), &'static str> {
+    let base = memory::BASE.load(Ordering::Relaxed);
     for &(offset, bytes) in SIGNATURES {
         let mut actual = [0; 32];
         if !memory::executable(base + offset, 32)
@@ -131,6 +139,14 @@ pub fn install() -> Result<Vec<Patch>, &'static str> {
             return Err("MHGU 1.4.0 code mismatch at a required function");
         }
     }
+    Ok(())
+}
+/// Install the hooks in `set` together; on any failure none of them stays installed.
+/// The first call activates the detours; a failure there deactivates them all.
+pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
+    let base = memory::BASE.load(Ordering::Relaxed);
+    // A later set re-checks: another plugin may have hooked a window since start-up.
+    windows()?;
     let targets = [
         base + 0x616cb0,
         base + 0x6f1ae8,
@@ -149,8 +165,8 @@ pub fn install() -> Result<Vec<Patch>, &'static str> {
         &wl_equipment_original,
         &wl_decoration_original,
     ];
-    let mut patches = Vec::with_capacity(HOOKS);
-    for i in 0..HOOKS {
+    let mut patches = Vec::with_capacity(set.len());
+    for &i in set {
         // Each prologue's first two instructions contain no PC-relative or
         // status-register operations. Forge copies those eight bytes to its pool.
         let mut branch = [0; 8];
@@ -158,7 +174,7 @@ pub fn install() -> Result<Vec<Patch>, &'static str> {
         branch[4..].copy_from_slice(&detours[i].to_le_bytes());
         patches.push(Patch::new(targets[i], &branch, false));
     }
-    for i in 0..HOOKS {
+    for (n, &i) in set.iter().enumerate() {
         let mut original = core::ptr::null();
         let hook = unsafe {
             forge::sys::hook::forge_hook_create(
@@ -174,7 +190,7 @@ pub fn install() -> Result<Vec<Patch>, &'static str> {
             && memory::executable(continuation, 16)
             && memory::copy(continuation, &mut code)
             // Compare with this target's pre-hook snapshot, which may be a foreign hook.
-            && &code[..8] == patches[i].original_bytes()
+            && &code[..8] == patches[n].original_bytes()
             && code[8..12] == 0xe51ff004u32.to_le_bytes()
             && code[12..] == (targets[i] + 8).to_le_bytes();
         if valid {
@@ -186,9 +202,12 @@ pub fn install() -> Result<Vec<Patch>, &'static str> {
             || hook.target as u32 != targets[i]
             || hook.detour as u32 != detours[i]
             || !memory::copy(targets[i], &mut actual)
-            || actual != patches[i].patch_bytes()
+            || actual != patches[n].patch_bytes()
             || !memory::sync_code(targets[i], 8)
         {
+            if set.contains(&0) {
+                wl_active.store(false, Ordering::Release);
+            }
             let mut restored = true;
             for patch in patches.iter_mut().rev() {
                 restored &= rollback(patch);

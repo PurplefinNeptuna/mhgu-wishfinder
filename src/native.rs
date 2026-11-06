@@ -10,7 +10,7 @@ use wishlist_core::{
     mailbox::Mailbox,
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, shape},
     store::{
-        Entry, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, MAX_NEEDS, Material, key,
+        Entry, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material, OWN, key,
         name_from,
     },
 };
@@ -36,10 +36,17 @@ const ROWS_ON_PAGE: u32 = 8;
 pub const OWNED_UNKNOWN: u32 = u32::MAX;
 
 pub static CAPTURED: Mailbox<Entry, 4> = Mailbox::new();
+pub static SYNC: Mailbox<wishlist_core::api::Batch, 2> = Mailbox::new();
+/// Set at start-up when My Weapon Tree is installed: it replaces weapon crafting and
+/// upgrades and armor crafting, so only decorations and armor upgrades keep R3 and pins.
+pub static MWT: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 pub static FINISHED: Mailbox<u32, 8> = Mailbox::new();
-// Published by forge_onUpdate, read here: the list's keys and summed needs.
+// Published by forge_onUpdate, read here: the player's keys, plugins' keys and summed needs.
 pub static KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
 pub static KEY_COUNT: AtomicU32 = AtomicU32::new(0);
+pub static EXT_KEYS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
+pub static EXT_OWNERS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
+pub static EXT_COUNT: AtomicU32 = AtomicU32::new(0);
 pub static NEEDS: [AtomicU32; MAX_NEEDS] = [const { AtomicU32::new(0) }; MAX_NEEDS];
 pub static NEED_COUNT: AtomicU32 = AtomicU32::new(0);
 pub static GENERATION: AtomicU32 = AtomicU32::new(0);
@@ -161,6 +168,14 @@ fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
         row,
     })
 }
+/// Whether Wishlist owns this list screen. With My Weapon Tree installed it keeps only
+/// decorations (state 5) and armor upgrades: state 7 whose +0x5c is an armor type below 7,
+/// where weapons are 7 + their table index.
+fn our_screen(this: u32, state: u8) -> bool {
+    !MWT.load(Ordering::Relaxed)
+        || state == 5
+        || (state == 7 && memory::half(this + 0x5c).is_some_and(|category| category < 7))
+}
 /// Called before the smithy's update, which copies the same pad word into +0x6c.
 pub fn smithy(this: u32) {
     let Some(pad) = cell(PAD_CELL) else {
@@ -181,6 +196,9 @@ pub fn smithy(this: u32) {
         (7, 0x19, 0) => KIND_UPGRADE,
         _ => return,
     };
+    if !our_screen(this, (state & 0xff) as u8) {
+        return;
+    }
     let Some(index) = byte(this + 0x1f71) else {
         return;
     };
@@ -213,6 +231,7 @@ pub fn smithy(this: u32) {
     };
     let entry = Entry {
         key: row.key,
+        owner: OWN,
         materials,
         name: name.unwrap_or_else(|| name_from(b"?")),
     };
@@ -242,7 +261,8 @@ pub fn smithy_pins(this: u32) {
         5 => Some(KIND_DECORATION),
         7 => Some(KIND_UPGRADE),
         _ => None,
-    };
+    }
+    .filter(|_| our_screen(this, state));
     let mut keys = [0u32; ROWS_ON_PAGE as usize];
     // A signature of what the list shows; zero bytes stand for "not a list screen".
     let mut signature = GENERATION.load(Ordering::Acquire).wrapping_mul(31).wrapping_add(state as u32);

@@ -55,7 +55,7 @@ CASES=0
 FREQUENCY=19200000
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
-              table_ok=True,saved=None,log_level=3,flow='full'):
+              table_ok=True,saved=None,log_level=3,flow='full',mwt=False):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -254,6 +254,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs9FlushFileENS0_10FileHandleE':ret(cpu,int(fs_fail=='flush'));return
         if imported=='_ZN2nn2fs14CommitSaveDataEPKc':assert not handles;commits+=1;ret(cpu,int(fs_fail=='commit'));return
         if imported in ['igSetCurrentContext','igSetAllocatorFunctions']:ret(cpu);return
+        if imported=='forge_fs_fileExists':
+            assert text(cpu,r[0])=='app:/nativeNX/plugins/my_weapon_tree.nro';ret(cpu,int(mwt));return
         if imported=='igTreeNode_Str':
             assert text(cpu,r[0])=='Wishlist###wishlist'
             tree_balance+=int(panel_open);ret(cpu,int(panel_open));return
@@ -436,9 +438,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert any('restored originals' in message for message in startup_logs),startup_logs
         for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==4 and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
-    assert startup_logs==(['Wishlist '+VERSION+' loaded'] if log_level<=1 else [])
+    assert hook_count==(3 if mwt else 4) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert startup_logs==((['Wishlist '+VERSION+' loaded']+(['Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades'] if mwt else [])) if log_level<=1 else [])
     for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done')]:
+        if mwt and address=='wl_smithy':
+            # My Weapon Tree checks this entry's original bytes in its own forge_onInit.
+            assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8];continue
         assert bytes(u.mem_read(GAME+offset,8))==struct.pack('<II',0xe51ff004,MODULE+names[address])
     # Run both real ARM constructor functions. a38828 supplies the GUI owner;
     # a38bc0 writes each object's owner/resource and links the original ARC tree.
@@ -478,6 +483,32 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     tick();assert mounted==contexts==0 and disk==saved
     fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
     pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
+    if mwt:
+        # The first update installed the smithy hook, after every plugin's start-up.
+        assert hook_count==4 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        # R3 stays only on decorations and armor upgrades.
+        press();sounds.clear()
+        smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon or armor crafting is My Weapon Tree\'s'
+        smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon upgrade'
+        smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[1],'armor upgrade'
+        smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[1,1],'decoration'
+        press(0);tick();assert disk.count(b'entry =')==2,disk
+        # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
+        ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
+        assert ret_of('wishlist_api_version')==1
+        owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
+        def api(key,items,name):
+            items=list(items)+[(0,0)]*(4-len(items))
+            return struct.pack('<I4H4B48s',key,*[i for i,_ in items],*[c for _,c in items],name.encode())
+        u.mem_write(buf,api(0x41000008,[(318,5),(321,5)],'Defender')+api(0x41000108,[(323,3)],'Defender'))
+        assert not ret_of('wishlist_sync',0,buf,2) and not ret_of('wishlist_sync',owner,buf+2,2) and not ret_of('wishlist_sync',owner,buf,65)
+        assert ret_of('wishlist_sync',owner,buf,2);tick()
+        assert ret_of('wishlist_search',owner,0x41000108) and not ret_of('wishlist_search',0,0x41000108)
+        assert disk.count(b'entry =')==2 and b'Defender' not in disk,disk
+        panel_text.clear();call(MODULE+names['forge_onImGuiRender']);joined='\n'.join(panel_text)
+        assert '[MWT] Upgrade: Defender' in joined and 'Wishlist (2/64)' in joined and 'Bealite' not in joined,joined
+        assert ret_of('wishlist_sync',owner,buf,0);tick();assert not ret_of('wishlist_search',owner,0x41000108)
+        CASES+=1;return {'case':label,'mwt':True,'api':True}
     if flow=='reload':
         # A saved list comes back: pins show without any capture this session.
         row7();assert len(created)==2*7,len(created)
@@ -673,6 +704,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('missing table: capture still works and no pins',table_ok=None),
          test_case('damaged table: no pins and one log line',table_ok=False),
          test_case('startup log line at INFO',log_level=1),
+         test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),
          test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all four',fail_hook=4)]
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
        'gpu_commands':'doubles','runtime_test':'NOT RUN'})

@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r6 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r6/`. It is r4 with item-icon quest pins: one shape per kind of source (ticket for rewards, monster head for monsters, pickaxe for gathering, fish for fishing), coloured by the best source of that shape, taking turns once a second when a quest has more than one shape. Large monsters that only come as a random intruder are their own source, after small monsters. The settings list labels each entry Craft, Upgrade or Decoration. r5 had the same features but took Forge's update argument as seconds, so its pins changed shape every frame on Eden; r6 times everything by the system tick. r4 was reported "good on both" on Ryubing 1.3.3 and Eden (unitemized); r2 is the item-by-item accepted build on Eden (see `EVIDENCE.json`). Phase 1 stays open until the user closes it. Phase 2 (API and refresh button) and phase 3 (smithy menu row) are not started; their research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r7 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r7/`. Phase 2 has started. r7 is r6 plus the plugin API (`wishlist_api_version`, `wishlist_sync`, `wishlist_search`, contract in `core/src/api.rs`) and My Weapon Tree support: when `app:/nativeNX/plugins/my_weapon_tree.nro` exists, the smithy hook installs at the first `forge_onUpdate`, and R3 and smithy pins stay on decorations and armor upgrades, the screens that mod does not replace. r6 is r4 with item-icon quest pins taking turns once a second by the system tick, the intruder source, and Craft/Upgrade/Decoration labels; r5 had those but changed shape every frame. r4 ran on Ryubing 1.3.3 and Eden ("good on both", unitemized); r2 is the item-by-item accepted build on Eden (see `EVIDENCE.json`). The My Weapon Tree bridge (option B) and the refresh button are phase 2 work in progress; phase 3 (smithy menu row) is not started. Research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -45,6 +45,14 @@ All entry hooks that run code before or after the original and call it once, so 
 | `0x6fdf14` | Decoration: consumes, pays, adds the item; called from `0x6f513c` | this | Before: finished |
 
 `0x6fd690` is the box-space check before confirm, so a finish hook runs only for a craft that proceeds.
+
+## Plugin API
+
+Exports in `src/api.rs`, contract and the 64-byte `WishlistEntry` in `core/src/api.rs`. A caller finds them with `nn::ro::LookupSymbol` (SDK `_ZN2nn2ro12LookupSymbolEPjPKc`) after start-up, so load order does not matter. `wishlist_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a two-slot mailbox; nothing locks. Each owner's entries replace on every sync, share one limit of 64 apart from the player's 64, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
+
+## My Weapon Tree
+
+It replaces weapon crafting and upgrades and armor crafting, and hooks the smithy update `0x6f1ae8` only if that entry still has its original bytes. With `my_weapon_tree.nro` present, `hooks::install` leaves `0x6f1ae8` out of start-up and installs it at the first `forge_onUpdate`, after every plugin's `forge_onInit`. `native::our_screen` keeps capture and pins on state 5 and on state 7 with +0x5c below 7 (armor types; weapons are 7 plus their table index, as the saved key `41140052` for a W13 rod shows). Its wish list layout is in `work/wishlist/PLAN.md`.
 
 ## Smithy
 

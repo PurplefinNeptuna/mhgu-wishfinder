@@ -1,7 +1,7 @@
-# Testing Wishlist r6
+# Testing Wishlist r7
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r6 installed. Send the emulator's log afterwards
+`wishlist` r7 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 
 ## Steps
@@ -37,14 +37,24 @@ Run on Eden or Ryubing with `key-quest-markers` r20 and
 11. **Together.** A row with both a Key Quest Markers badge and an icon should show
     both, and leaving and reopening the counter should be stable.
 
+## With My Weapon Tree
+
+12. **Its screens.** Install My Weapon Tree 0.50 beside it. Its weapon tree and armor
+    forge should work as without Wishlist, including steering the game's list. R3 there
+    does only what My Weapon Tree does.
+13. **Ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds
+    and removes, with a pin on the row.
+
 ## What each log line means
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r6 loaded` | All four hooks installed. Forge's default filter hides this one. |
+| `Wishlist r7 loaded` | All four hooks installed. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `Wishlist pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
+| `Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |
+| `Wishlist smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

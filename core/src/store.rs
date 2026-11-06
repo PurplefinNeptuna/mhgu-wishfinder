@@ -1,7 +1,12 @@
 //! The wishlist and the material totals it adds up to.
 use alloc::vec::Vec;
 
+/// The player's own entries, captured in the smithy and saved.
 pub const MAX_ENTRIES: usize = 64;
+/// Entries other plugins sync through the API, all owners together. Never saved.
+pub const MAX_EXTERNAL: usize = 64;
+/// Owner of the player's own entries; any other value is a plugin's tag.
+pub const OWN: u32 = 0;
 pub const MAX_NEEDS: usize = 256;
 pub const NAME_BYTES: usize = 48;
 
@@ -27,6 +32,7 @@ pub struct Material {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Entry {
     pub key: u32,
+    pub owner: u32,
     pub materials: [Material; 4],
     pub name: [u8; NAME_BYTES],
 }
@@ -75,27 +81,57 @@ pub struct Store {
     pub entries: Vec<Entry>,
 }
 impl Store {
-    pub fn contains(&self, key: u32) -> bool {
-        self.entries.iter().any(|e| e.key == key)
+    pub fn own(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.iter().filter(|e| e.owner == OWN)
     }
-    pub fn toggle(&mut self, entry: Entry) -> Toggle {
+    pub fn contains(&self, key: u32) -> bool {
+        self.own().any(|e| e.key == key)
+    }
+    /// Adds or removes one of the player's own entries.
+    pub fn toggle(&mut self, mut entry: Entry) -> Toggle {
+        entry.owner = OWN;
         if self.remove(entry.key) {
             Toggle::Removed
-        } else if self.entries.len() >= MAX_ENTRIES {
+        } else if self.own().count() >= MAX_ENTRIES {
             Toggle::Full
         } else {
             self.entries.push(entry);
             Toggle::Added
         }
     }
+    /// Removes one of the player's own entries; a plugin's entries change only by sync.
     pub fn remove(&mut self, key: u32) -> bool {
-        match self.entries.iter().position(|e| e.key == key) {
+        match self.entries.iter().position(|e| e.owner == OWN && e.key == key) {
             Some(index) => {
                 self.entries.remove(index);
                 true
             }
             None => false,
         }
+    }
+    /// Replaces everything `owner` listed with `list`, in order, dropping repeated keys and
+    /// whatever would pass the shared limit. True when the list changed.
+    pub fn sync(&mut self, owner: u32, list: &[Entry]) -> bool {
+        if owner == OWN {
+            return false;
+        }
+        let others = self.entries.iter().filter(|e| e.owner != OWN && e.owner != owner).count();
+        let mut new: Vec<Entry> = Vec::new();
+        for entry in list {
+            if others + new.len() >= MAX_EXTERNAL {
+                break;
+            }
+            if !new.iter().any(|e| e.key == entry.key) {
+                new.push(Entry { owner, ..*entry });
+            }
+        }
+        let old: Vec<Entry> = self.entries.iter().filter(|e| e.owner == owner).copied().collect();
+        if old == new {
+            return false;
+        }
+        self.entries.retain(|e| e.owner != owner);
+        self.entries.extend(new);
+        true
     }
     /// Total per item across every entry, sorted by item, capped at the table size.
     pub fn needs(&self) -> Vec<Need> {
@@ -128,6 +164,7 @@ pub(crate) fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
     }
     Entry {
         key,
+        owner: OWN,
         materials: out,
         name: name_from(name.as_bytes()),
     }
@@ -154,6 +191,41 @@ mod tests {
         assert_eq!(store.toggle(entry(9999, &[], "y")), Toggle::Full);
         assert_eq!(store.toggle(entry(0, &[], "x")), Toggle::Removed);
     }
+    fn owned(owner: u32, key: u32, item: u16) -> Entry {
+        Entry { owner, ..entry(key, &[(item, 1)], "p") }
+    }
+    #[test]
+    fn sync_replaces_one_owners_entries_and_leaves_the_rest() {
+        let mut store = Store::default();
+        store.toggle(entry(5, &[(10, 1)], "mine"));
+        assert!(store.sync(7, &[owned(0, 5, 20), owned(0, 6, 21), owned(0, 6, 22)]));
+        assert_eq!(store.entries.len(), 3, "the repeated key 6 is dropped");
+        assert!(store.entries[1..].iter().all(|e| e.owner == 7));
+        assert!(!store.sync(7, &[owned(0, 5, 20), owned(0, 6, 21)]), "same list, no change");
+        assert!(store.sync(8, &[owned(0, 5, 30)]));
+        assert!(store.sync(7, &[owned(0, 9, 23)]));
+        let keys: Vec<_> = store.entries.iter().map(|e| (e.owner, e.key)).collect();
+        assert_eq!(keys, [(OWN, 5), (8, 5), (7, 9)]);
+        // A plugin's key never toggles or removes the player's entry, nor the reverse.
+        assert_eq!(store.toggle(entry(9, &[], "x")), Toggle::Added);
+        assert!(store.remove(9) && !store.remove(9));
+        assert_eq!(store.entries.iter().filter(|e| e.owner == 7).count(), 1);
+        assert!(!store.sync(OWN, &[owned(0, 1, 1)]), "owner 0 is the player's");
+        assert!(store.sync(7, &[]) && store.entries.len() == 2);
+    }
+    #[test]
+    fn plugins_share_one_limit_apart_from_the_players() {
+        let mut store = Store::default();
+        for i in 0..MAX_ENTRIES as u32 {
+            store.toggle(entry(i, &[], "x"));
+        }
+        let many: Vec<Entry> = (0..MAX_EXTERNAL as u32 + 9).map(|i| owned(0, i, 1)).collect();
+        assert!(store.sync(1, &many[..40]));
+        assert!(store.sync(2, &many));
+        assert_eq!(store.entries.iter().filter(|e| e.owner == 2).count(), MAX_EXTERNAL - 40);
+        assert_eq!(store.toggle(entry(999, &[], "y")), Toggle::Full);
+        assert_eq!(store.needs(), [Need { item: 1, count: MAX_EXTERNAL as u16 }]);
+    }
     #[test]
     fn needs_add_up_across_entries_and_skip_blanks() {
         let mut store = Store::default();
@@ -170,12 +242,12 @@ mod tests {
     #[test]
     fn names_cut_at_the_buffer_line_breaks_and_broken_characters() {
         assert_eq!(entry(1, &[], "Giant's Tower").name_str(), "Giant's Tower");
-        assert_eq!(Entry { key: 0, materials: Default::default(), name: name_from(b"a\nb") }.name_str(), "a");
+        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(b"a\nb") }.name_str(), "a");
         let long = [b'x'; 90];
-        assert_eq!(Entry { key: 0, materials: Default::default(), name: name_from(&long) }.name_str().len(), NAME_BYTES - 1);
+        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&long) }.name_str().len(), NAME_BYTES - 1);
         let mut cut = [b'x'; 60];
         cut[46] = 0xe3;
         cut[47] = 0x81;
-        assert_eq!(Entry { key: 0, materials: Default::default(), name: name_from(&cut) }.name_str().len(), 46);
+        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&cut) }.name_str().len(), 46);
     }
 }

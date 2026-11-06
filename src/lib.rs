@@ -1,6 +1,7 @@
 //! Wishlist. Forge supplies lifecycle, allocation and logging.
 #![no_std]
 extern crate alloc;
+mod api;
 mod config;
 mod gui;
 mod hooks;
@@ -8,8 +9,11 @@ mod memory;
 mod native;
 mod settings;
 mod signatures;
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 static REPORTED: AtomicU32 = AtomicU32::new(0);
+/// The smithy hook still to install at the first update; see `hooks`.
+static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
+const MWT_FILE: &str = "app:/nativeNX/plugins/my_weapon_tree.nro";
 // forge-rs exposes only the six-byte version prefix. The matching native loader
 // also owns name[64] at offset 6 and hides empty names in its Loaded Plugins list.
 #[repr(C)]
@@ -45,10 +49,17 @@ pub unsafe extern "C" fn forge_onLoad(params: *mut forge::PluginInitParams) {
 pub extern "C" fn forge_onInit() {
     forge::log::init().expect("Failed to initialize Forge logger");
     settings::init();
-    match hooks::install() {
+    let mwt = forge::fs::file_exists(MWT_FILE);
+    native::MWT.store(mwt, Ordering::Relaxed);
+    let set: &[usize] = if mwt { &[0, 2, 3] } else { &[0, 1, 2, 3] };
+    match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
+            SMITHY_LATER.store(mwt, Ordering::Relaxed);
             log::info!(concat!("Wishlist ", env!("WISHLIST_VERSION"), " loaded"));
+            if mwt {
+                log::info!("Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades");
+            }
         }
         Err(reason) => log::error!("Wishlist: {reason}"),
     }
@@ -58,6 +69,12 @@ pub extern "C" fn forge_onInit() {
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_onUpdate(_delta: f32) {
     // Forge passes sMain::mDeltaTime (main+0x68), which counts frames, not seconds.
+    if SMITHY_LATER.swap(false, Ordering::Relaxed) {
+        match hooks::install(&[hooks::SMITHY]) {
+            Ok(owner) => core::mem::forget(owner),
+            Err(reason) => log::error!("Wishlist smithy hook: {reason}"),
+        }
+    }
     settings::update();
     let errors = native::take_errors();
     let old = REPORTED.fetch_or(errors, Ordering::Relaxed);

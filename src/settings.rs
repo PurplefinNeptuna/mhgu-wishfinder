@@ -10,7 +10,7 @@ use core::{
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishlist_core::{
     quests::{SOURCES, Table},
-    store::{KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, Store, Toggle},
+    store::{KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
     text::{self, Settings},
 };
 
@@ -80,15 +80,22 @@ fn publish_settings(settings: &Settings) {
 fn publish_list(state: &mut State) {
     state.needs = state.store.needs();
     native::KEY_COUNT.store(0, Ordering::Release);
+    native::EXT_COUNT.store(0, Ordering::Release);
     native::NEED_COUNT.store(0, Ordering::Release);
-    for (slot, entry) in native::KEYS.iter().zip(&state.store.entries) {
+    for (slot, entry) in native::KEYS.iter().zip(state.store.own()) {
         slot.store(entry.key, Ordering::Relaxed);
+    }
+    let plugins = state.store.entries.iter().filter(|e| e.owner != OWN);
+    for ((key, owner), entry) in native::EXT_KEYS.iter().zip(&native::EXT_OWNERS).zip(plugins.clone()) {
+        key.store(entry.key, Ordering::Relaxed);
+        owner.store(entry.owner, Ordering::Relaxed);
     }
     for ((slot, need), owned) in native::NEEDS.iter().zip(&state.needs).zip(&native::OWNED) {
         slot.store((need.item as u32) << 16 | need.count as u32, Ordering::Relaxed);
         owned.store(native::OWNED_UNKNOWN, Ordering::Relaxed);
     }
-    native::KEY_COUNT.store(state.store.entries.len() as u32, Ordering::Release);
+    native::KEY_COUNT.store(state.store.own().count() as u32, Ordering::Release);
+    native::EXT_COUNT.store(plugins.count() as u32, Ordering::Release);
     native::NEED_COUNT.store(state.needs.len() as u32, Ordering::Release);
     native::GENERATION.fetch_add(1, Ordering::AcqRel);
 }
@@ -163,6 +170,7 @@ fn resolve_name(state: &mut State) {
             if let Some(bytes) = native::item_name(need.item) {
                 let entry = wishlist_core::store::Entry {
                     key: 0,
+                    owner: OWN,
                     materials: Default::default(),
                     name: bytes,
                 };
@@ -208,6 +216,9 @@ pub fn update() {
         }
         while let Some(key) = native::FINISHED.pop() {
             changed |= state.store.remove(key);
+        }
+        while let Some(batch) = native::SYNC.pop() {
+            changed |= state.store.sync(batch.owner, &batch.entries[..batch.count.min(batch.entries.len())]);
         }
         if changed {
             state.dirty = true;
@@ -274,15 +285,22 @@ pub fn panel() {
     let _tree = Tree;
     with_state(|state| {
         let mut removed = None;
-        ui::text(&format!("Wishlist ({}/{})", state.store.entries.len(), REMOVE_LABELS));
+        ui::text(&format!("Wishlist ({}/{})", state.store.own().count(), REMOVE_LABELS));
         for (i, entry) in state.store.entries.iter().enumerate() {
+            let what = format!("{}: {}", kind_label(entry.key), entry.name_str());
+            if entry.owner != OWN {
+                // Another mod's entry: it changes only through that mod.
+                let mut tag = [0; 4];
+                ui::text(&format!("[{}] {what}", wishlist_core::api::owner_label(entry.owner, &mut tag)));
+                continue;
+            }
             ui::push_id(ui::Id::Int(i as u32));
             if ui::button(c"Remove##wl-remove", ImVec2::new(0.0, 0.0)) {
                 removed = Some(entry.key);
             }
             ui::pop_id();
             ui::same_line(0.0, -1.0);
-            ui::text(&format!("{}: {}", kind_label(entry.key), entry.name_str()));
+            ui::text(&what);
         }
         if let Some(key) = removed {
             state.store.remove(key);
