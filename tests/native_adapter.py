@@ -508,6 +508,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         panel_text.clear();call(MODULE+names['forge_onImGuiRender']);joined='\n'.join(panel_text)
         assert '[MWT] Upgrade: Defender' in joined and 'Wishlist (2/64)' in joined and 'Bealite' not in joined,joined
         assert ret_of('wishlist_sync',owner,buf,0);tick();assert not ret_of('wishlist_search',owner,0x41000108)
+        # Add and remove act for the player: saved, and found under owner 0.
+        assert not ret_of('wishlist_add',buf+2)
+        assert ret_of('wishlist_add',buf);tick()
+        assert ret_of('wishlist_search',0,0x41000008) and b'entry = 41000008 318:5 321:5 0:0 0:0 | Defender' in disk,disk
+        assert ret_of('wishlist_add',buf);tick();assert disk.count(b'41000008')==1,'adding a listed key changes nothing'
+        assert ret_of('wishlist_remove',0x41000008);tick()
+        assert not ret_of('wishlist_search',0,0x41000008) and b'41000008' not in disk
         CASES+=1;return {'case':label,'mwt':True,'api':True}
     if flow=='reload':
         # A saved list comes back: pins show without any capture this session.

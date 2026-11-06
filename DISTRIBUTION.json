@@ -3,7 +3,7 @@
   "mod": "wishlist",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r7 is r6 plus the plugin API (sync and search) and My Weapon Tree support: its screens are left to it, and R3 and smithy pins stay on decorations and armor upgrades.",
+  "reason": "r7 is r6 plus the plugin API (sync, search, add, remove) and My Weapon Tree support: its screens are left to it, and R3 and smithy pins stay on decorations and armor upgrades.",
   "publication": {
     "published": false,
     "url": null,
@@ -90,7 +90,7 @@
     "manual": [
       "mods/wishlist/EVIDENCE.json"
     ],
-    "static_summary": "r7: pinned toolchain build; 28 core host tests, quests.bin checks, 64 detour GE cases and 15 native adapter cases over real game code passed, including the late smithy hook and screen split with My Weapon Tree present and the API's sync, search and refusals; verify passed with the three API exports.",
+    "static_summary": "r7: pinned toolchain build; 29 core host tests, quests.bin checks, 64 detour GE cases and 15 native adapter cases over real game code passed, including the late smithy hook and screen split with My Weapon Tree present and the API's sync, search, add, remove and refusals; verify passed with the five API exports.",
     "manual_summary": "r7 NOT RUN. r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
@@ -107,7 +107,7 @@
   "payloads": {
     "romfs/nativeNX/plugins/wishlist.nro": {
       "source": "build/wishlist/candidates/r7/package/romfs/nativeNX/plugins/wishlist.nro",
-      "sha256": "6fd53d1015ffd51a14d82f53f6a8f16ec8186d2430fb8ff6e6f9f75e09bede32"
+      "sha256": "bae0c0c75c219086a633e2cbff8fedb34ddfdd4be3fd6a876d4ff72053ce3c43"
     },
     "romfs/nativeNX/plugins/wishlist/quests.bin": {
       "source": "build/wishlist/candidates/r7/package/romfs/nativeNX/plugins/wishlist/quests.bin",

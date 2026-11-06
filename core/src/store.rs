@@ -99,6 +99,15 @@ impl Store {
             Toggle::Added
         }
     }
+    /// Adds one of the player's own entries unless its key is listed or the list is full.
+    pub fn add(&mut self, mut entry: Entry) -> bool {
+        entry.owner = OWN;
+        if self.contains(entry.key) || self.own().count() >= MAX_ENTRIES {
+            return false;
+        }
+        self.entries.push(entry);
+        true
+    }
     /// Removes one of the player's own entries; a plugin's entries change only by sync.
     pub fn remove(&mut self, key: u32) -> bool {
         match self.entries.iter().position(|e| e.owner == OWN && e.key == key) {
@@ -212,6 +221,18 @@ mod tests {
         assert_eq!(store.entries.iter().filter(|e| e.owner == 7).count(), 1);
         assert!(!store.sync(OWN, &[owned(0, 1, 1)]), "owner 0 is the player's");
         assert!(store.sync(7, &[]) && store.entries.len() == 2);
+    }
+    #[test]
+    fn add_never_removes_and_stops_at_the_limit() {
+        let mut store = Store::default();
+        assert!(store.add(owned(7, 1, 10)) && store.entries[0].owner == OWN);
+        assert!(!store.add(entry(1, &[(11, 1)], "again")), "a listed key is left as it is");
+        assert_eq!(store.entries.len(), 1);
+        for i in 2..MAX_ENTRIES as u32 + 1 {
+            assert!(store.add(entry(i, &[], "x")));
+        }
+        assert!(!store.add(entry(999, &[], "y")));
+        assert!(store.remove(1) && store.add(entry(999, &[], "y")));
     }
     #[test]
     fn plugins_share_one_limit_apart_from_the_players() {

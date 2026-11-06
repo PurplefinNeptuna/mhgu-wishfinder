@@ -217,6 +217,12 @@ pub fn update() {
         while let Some(key) = native::FINISHED.pop() {
             changed |= state.store.remove(key);
         }
+        while let Some(request) = native::REQUESTS.pop() {
+            changed |= match request {
+                wishlist_core::api::Request::Add(entry) => state.store.add(entry),
+                wishlist_core::api::Request::Remove(key) => state.store.remove(key),
+            };
+        }
         while let Some(batch) = native::SYNC.pop() {
             changed |= state.store.sync(batch.owner, &batch.entries[..batch.count.min(batch.entries.len())]);
         }

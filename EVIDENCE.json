@@ -115,10 +115,10 @@
   },
   "static_r7": {
     "date": "2026-11-07",
-    "nro_sha256": "6fd53d1015ffd51a14d82f53f6a8f16ec8186d2430fb8ff6e6f9f75e09bede32",
+    "nro_sha256": "bae0c0c75c219086a633e2cbff8fedb34ddfdd4be3fd6a876d4ff72053ce3c43",
     "native_adapter_cases": 15,
-    "core_tests": 28,
+    "core_tests": 29,
     "runtime_test": "NOT RUN",
-    "change": "API exports wishlist_api_version/wishlist_sync/wishlist_search; with my_weapon_tree.nro present the smithy hook installs at the first forge_onUpdate and capture/pins keep only state 5 and state 7 with +0x5c < 7"
+    "change": "API exports wishlist_api_version/wishlist_sync/wishlist_search/wishlist_add/wishlist_remove; with my_weapon_tree.nro present the smithy hook installs at the first forge_onUpdate and capture/pins keep only state 5 and state 7 with +0x5c < 7"
   }
 }

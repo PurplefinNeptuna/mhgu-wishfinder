@@ -4,7 +4,7 @@
 use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishlist_core::{
-    api::{ApiEntry, Batch, VERSION, to_entry, valid_owner},
+    api::{ApiEntry, Batch, Request, VERSION, to_entry, valid_owner},
     store::{Entry, MAX_EXTERNAL, Material, OWN},
 };
 
@@ -34,6 +34,24 @@ pub unsafe extern "C" fn wishlist_sync(owner: u32, entries: *const ApiEntry, cou
         *slot = to_entry(owner, &api);
     }
     native::SYNC.push(batch)
+}
+
+/// # Safety
+/// `entry` points at one readable `WishlistEntry`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishlist_add(entry: *const ApiEntry) -> bool {
+    let address = entry as u32;
+    if address & 3 != 0 || !memory::readable(address, size_of::<ApiEntry>()) {
+        return false;
+    }
+    // SAFETY: the record was checked readable and aligned above.
+    let api = unsafe { core::ptr::read_volatile(entry) };
+    native::REQUESTS.push(Request::Add(to_entry(OWN, &api)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wishlist_remove(key: u32) -> bool {
+    native::REQUESTS.push(Request::Remove(key))
 }
 
 #[unsafe(no_mangle)]

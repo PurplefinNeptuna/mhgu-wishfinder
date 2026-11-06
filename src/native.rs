@@ -37,6 +37,7 @@ pub const OWNED_UNKNOWN: u32 = u32::MAX;
 
 pub static CAPTURED: Mailbox<Entry, 4> = Mailbox::new();
 pub static SYNC: Mailbox<wishlist_core::api::Batch, 2> = Mailbox::new();
+pub static REQUESTS: Mailbox<wishlist_core::api::Request, 8> = Mailbox::new();
 /// Set at start-up when My Weapon Tree is installed: it replaces weapon crafting and
 /// upgrades and armor crafting, so only decorations and armor upgrades keep R3 and pins.
 pub static MWT: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);

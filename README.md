@@ -112,8 +112,10 @@ With My Weapon Tree installed, its own screens handle weapon crafting, weapon
 upgrades and armor crafting, so the right stick does what My Weapon Tree does there.
 Wishlist keeps the right stick for decorations and armor upgrades.
 
-Other mods can add their own items to the list. Those show in **Plugin UI >
-Wishlist** with the mod's tag, change only through that mod, and aren't saved.
+Other mods can add items to the list. An item a mod adds for you, as if you had
+pressed the right stick, joins your own list. A mod can also keep its own items on the
+list; those show in **Plugin UI > Wishlist** with the mod's tag, change only through
+that mod, and aren't saved.
 
 Native Switch compatibility is unconfirmed.
 

@@ -6,6 +6,8 @@
 //! uint32_t wishlist_api_version(void);                       // 1
 //! bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
 //! bool wishlist_search(uint32_t owner, uint32_t key);
+//! bool wishlist_add(const WishlistEntry *entry);
+//! bool wishlist_remove(uint32_t key);
 //! ```
 //!
 //! `owner` is the caller's own nonzero tag, four ASCII bytes read little-endian, shown in
@@ -13,6 +15,13 @@
 //! unique within one owner. Entries are not saved. A false return means "not taken, call
 //! again": the hand-off was busy, or the arguments were refused. `wishlist_search` with
 //! owner 0 asks about the player's own entries.
+//!
+//! `wishlist_add` and `wishlist_remove` act for the player, like R3 in the smithy: the
+//! entry joins the player's own list, is saved, has a Remove button and leaves when it is
+//! crafted. Adding a key already listed, or past the player's 64, changes nothing;
+//! removing a key not listed changes nothing. True means the request was queued for the
+//! next `forge_onUpdate`, not that it changed the list; `wishlist_search(0, key)` tells.
+//! A key should be the smithy's own (`store::key`), so crafting removes it.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
 pub const VERSION: u32 = 1;
@@ -40,6 +49,13 @@ pub fn to_entry(owner: u32, api: &ApiEntry) -> Entry {
         }
     }
     Entry { key: api.key, owner, materials, name: name_from(&api.name) }
+}
+
+/// A request for the player's own list, carried to `forge_onUpdate`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Request {
+    Add(Entry),
+    Remove(u32),
 }
 
 /// One sync, carried from the caller to `forge_onUpdate`.
