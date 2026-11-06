@@ -62,5 +62,18 @@
     "nro_sha256": "01f813c8d4bfd54aeb392a4e66c90081ba2143689b942e51f4aeb9e16832f9f5",
     "runtime_test": "NOT RUN",
     "change": "r3 with the owned count summed by wrapping_add, the game's plain add at main+0x54ff64; verify rejects saturating instructions Ryubing 1.3.3 cannot decode; no QADD/QSUB/QDADD/QDSUB in the NRO"
+  },
+  "runtime_r4_2026_11_06": {
+    "date": "2026-11-06",
+    "emulators": [
+      "Ryubing 1.3.3+e2143d4 (local build), portable",
+      "Eden"
+    ],
+    "tester": "\"run done on both eden and ryubing, good on both\"",
+    "installed_nro_matches": true,
+    "nro_sha256": "01f813c8d4bfd54aeb392a4e66c90081ba2143689b942e51f4aeb9e16832f9f5",
+    "ryubing_log": "/mnt/storage2/Programs/Ryubing-1.3.3/app/portable/Logs/Ryujinx_1.3.3+e2143d4_2026-11-06_04-58-31.log",
+    "eden_log": "~/.local/share/eden/log/eden_log.txt",
+    "note": "Unitemized for Wishlist features; the game ran past the point where r2 stopped Ryubing (about 11.6 s after launch) for about 1 h 48 min."
   }
 }

@@ -14,7 +14,7 @@
   "archive": "wishlist-r4-candidate.zip",
   "candidate": "build/wishlist/candidates/r4/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r4 NOT RUN. r2 is the accepted build on Eden. r2 stopped Ryubing 1.3.3 with an undefined instruction at its QADD (wishlist.nro +0x3ad4) right after the game loaded; r3 has the same QADD at +0x399c.",
+  "runtime_test": "The user reported r4 on Ryubing 1.3.3 and Eden: \"run done on both eden and ryubing, good on both\", unitemized. r2 is the item-by-item accepted build on Eden.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -63,8 +63,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx.",
   "limitations": [
-    "r4 gameplay NOT RUN; r2 is the accepted build, on Eden only",
-    "Ryubing: r3 and earlier stop the game with an undefined QADD (r2 seen on Ryubing 1.3.3); r4 has none, but has not run on Ryubing",
+    "Ryubing: r3 and earlier stop the game with an undefined QADD (r2 seen on Ryubing 1.3.3); r4 ran there, unitemized",
     "R3 as menu bit 0x4, the fish item mapping and the rank file mapping rest on the Eden report, not on read native code",
     "Needs Key Quest Markers r20 or later when both are installed",
     "Mods that change quests, drops or gathering are not reflected: the table comes from the unmodified game until phase 2"
@@ -89,7 +88,7 @@
       "mods/wishlist/EVIDENCE.json"
     ],
     "static_summary": "r4: pinned toolchain build; core host tests, quests.bin checks, 64 detour GE cases and 14 native adapter cases over real game code passed, including the accepted quest and smithy pin positions; verify passed, including a gate against saturating instructions Ryubing cannot decode.",
-    "manual_summary": "r4 NOT RUN. The user confirmed r2 on Eden, item by item; see EVIDENCE.json."
+    "manual_summary": "The user reported r4 on Ryubing 1.3.3 and Eden: \"run done on both eden and ryubing, good on both\", unitemized. r2 is the item-by-item accepted build on Eden."
   },
   "dependencies": [
     {

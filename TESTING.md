@@ -1,6 +1,6 @@
 # Testing Wishlist r4
 
-Nothing here has run in the game. Run on Eden with `key-quest-markers` r20 and
+Run on Eden or Ryubing with `key-quest-markers` r20 and
 `wishlist` r4 installed. Send `~/.local/share/eden/log/eden_log.txt` afterwards,
 and your own words on what you saw.
 
