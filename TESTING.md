@@ -1,7 +1,7 @@
-# Testing Wishlist r5
+# Testing Wishlist r6
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r5 installed. Send the emulator's log afterwards
+`wishlist` r6 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 
 ## Steps
@@ -19,7 +19,8 @@ Run on Eden or Ryubing with `key-quest-markers` r20 and
    own fewer than it needs. Open the counter that lists it. "Fight or Uragaan!" should take
    turns once a second between an orange ticket, a red head and a teal pickaxe.
    "You're under a Rath" should take turns between a purple head (an intruder) and a
-   teal pickaxe. Each icon has a black shadow and sits where the r4 pin did.
+   teal pickaxe. Each icon should stay for about a second, not flicker. Each has a
+   black shadow and sits where the r4 pin did.
 5. **Shape and colour.** Check that a fish icon shows on a fishing-only quest and a
    gold ticket on a quest that always rewards the item. Say whether the icons read
    well at their size, and whether one overlaps the row's own quest icon.
@@ -40,7 +41,7 @@ Run on Eden or Ryubing with `key-quest-markers` r20 and
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r5 loaded` | All four hooks installed. Forge's default filter hides this one. |
+| `Wishlist r6 loaded` | All four hooks installed. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |

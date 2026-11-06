@@ -56,8 +56,9 @@ pub extern "C" fn forge_onInit() {
 /// Hooks publish failure bits only. Report each genuine failure once here;
 /// successful row updates never generate log lines.
 #[unsafe(no_mangle)]
-pub extern "C" fn forge_onUpdate(delta: f32) {
-    settings::update(delta);
+pub extern "C" fn forge_onUpdate(_delta: f32) {
+    // Forge passes sMain::mDeltaTime (main+0x68), which counts frames, not seconds.
+    settings::update();
     let errors = native::take_errors();
     let old = REPORTED.fetch_or(errors, Ordering::Relaxed);
     for (bit, message) in [

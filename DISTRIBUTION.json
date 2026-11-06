@@ -3,18 +3,18 @@
   "mod": "wishlist",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r5 is r4 with item-icon quest pins, one shape per kind of source, coloured by the surest source of that shape and taking turns once a second; intruding large monsters as their own source; and Craft, Upgrade or Decoration on each listed entry.",
+  "reason": "r6 is r4 with item-icon quest pins, one shape per kind of source, coloured by the surest source of that shape and taking turns once a second by the system tick; intruding large monsters as their own source; and Craft, Upgrade or Decoration on each listed entry. r5 had these but changed shape every frame.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r5",
+  "version": "r6",
   "package_name": "wishlist",
-  "archive": "wishlist-r5-candidate.zip",
-  "candidate": "build/wishlist/candidates/r5/delivery",
+  "archive": "wishlist-r6-candidate.zip",
+  "candidate": "build/wishlist/candidates/r6/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r5 NOT RUN. r4 was reported \"good on both\" on Ryubing 1.3.3 and Eden, unitemized; r2 is the item-by-item accepted build on Eden.",
+  "runtime_test": "r6 NOT RUN. r5 on Eden: \"it cycle like per frame, the pin on quest lists\". r4 was reported \"good on both\" on Ryubing 1.3.3 and Eden, unitemized; r2 is the item-by-item accepted build on Eden.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -63,7 +63,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx.",
   "limitations": [
-    "r5 gameplay NOT RUN; r4 ran on Ryubing 1.3.3 and Eden, unitemized",
+    "r6 gameplay NOT RUN; r5 icons and cycling ran on Eden but changed every frame; r4 ran on Ryubing 1.3.3 and Eden, unitemized",
     "Ryubing: r3 and earlier stop the game with an undefined QADD (r2 seen on Ryubing 1.3.3); r4 ran there, unitemized",
     "R3 as menu bit 0x4, the fish item mapping and the rank file mapping rest on the Eden report, not on read native code",
     "Needs Key Quest Markers r20 or later when both are installed",
@@ -89,8 +89,8 @@
     "manual": [
       "mods/wishlist/EVIDENCE.json"
     ],
-    "static_summary": "r5: pinned toolchain build; 23 core host tests, quests.bin checks including the intruder split, 64 detour GE cases and 14 native adapter cases over real game code passed, including icon rects, the once-a-second shape change and the accepted quest and smithy pin positions; verify passed.",
-    "manual_summary": "r5 NOT RUN. r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
+    "static_summary": "r6: pinned toolchain build; 23 core host tests, quests.bin checks including the intruder split, 64 detour GE cases and 14 native adapter cases over real game code passed, including icon rects, the shape holding through a second of 60 fps updates and changing after it and the accepted quest and smithy pin positions; verify passed.",
+    "manual_summary": "r6 NOT RUN. r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
     {
@@ -105,11 +105,11 @@
   },
   "payloads": {
     "romfs/nativeNX/plugins/wishlist.nro": {
-      "source": "build/wishlist/candidates/r5/package/romfs/nativeNX/plugins/wishlist.nro",
-      "sha256": "2af235fcaa4e57eee69e9b8f89d8d89681eb9d80dc5a4542b17c7fb74eb16a82"
+      "source": "build/wishlist/candidates/r6/package/romfs/nativeNX/plugins/wishlist.nro",
+      "sha256": "93e66c96f8db093657f77865a4b5357b95e294dc0978516cf9738f87548f0c27"
     },
     "romfs/nativeNX/plugins/wishlist/quests.bin": {
-      "source": "build/wishlist/candidates/r5/package/romfs/nativeNX/plugins/wishlist/quests.bin",
+      "source": "build/wishlist/candidates/r6/package/romfs/nativeNX/plugins/wishlist/quests.bin",
       "sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329"
     }
   }

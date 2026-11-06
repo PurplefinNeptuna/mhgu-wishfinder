@@ -52,6 +52,7 @@ ICONS=[(192.,96.,224.,128.),(96.,32.,128.,64.),(32.,64.,64.,96.),(64.,0.,96.,32.
 SHIELD=(425.,272.,445.,298.)
 ATLAS_SIZE={21:0x04000200,9:0x02000200}
 CASES=0
+FREQUENCY=19200000
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full'):
@@ -166,7 +167,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         roots.append(root);parents.append(parent);arrays.append(bytes(u.mem_read(objects,48)));original_caches.append(cache)
     word(ATLAS,21);word(ATLAS+12,ATLAS_SIZE[21]);word(ATLAS+0x28,DATA+0x64000)
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
-    tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
+    clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
@@ -271,6 +272,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='igTextUnformatted':panel_text.append(bytes(cpu.mem_read(r[0],r[1]-r[0])).decode());ret(cpu);return
         if imported in ['igPushID_Int','igPopID','igSameLine','igSeparator']:ret(cpu);return
         if address==imports.get('nnosAllocateTlsSlot'):word(r[0],1);ret(cpu);return
+        # A wall clock that moves one second per update; Forge's frame delta is ignored.
+        if imported=='nnosGetSystemTickFrequency':cpu.reg_write(arm.UC_ARM_REG_R1,0);ret(cpu,FREQUENCY);return
+        if imported=='nnosGetSystemTick':
+            clock[0]+=advance[0];cpu.reg_write(arm.UC_ARM_REG_R1,clock[0]>>32);ret(cpu,clock[0]&0xffffffff);return
         if address==imports.get('forge_log_getLevel'):ret(cpu,log_level);return # Exercise both normal INFO and ERROR-only filters.
         if address==imports.get('forge_log'):startup_logs.append(text(cpu,r[2]));log_levels.append(r[0]);ret(cpu);return
         if address==imports.get('malloc'):ret(cpu,plugin_allocate(r[0]));return
@@ -411,10 +416,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         for reg,value in zip(REGS[:4],[UI,0,2,0]):u.reg_write(reg,value)
         u.emu_start(MODULE+names['wl_row'],RETURN+4,count=4000000)
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK-16
-    def update():call(MODULE+names['forge_onUpdate'],0x3f800000)
+    # Forge's argument is a frame count; 2.0 is one 30 fps frame and must not drive timing.
+    def update():call(MODULE+names['forge_onUpdate'],0x40000000)
     def tick(n=1):
         # Float argument unused by the callback's flow beyond its own clamp.
-        u.reg_write(arm.UC_ARM_REG_S0,struct.unpack('<I',struct.pack('<f',1.0))[0])
+        u.reg_write(arm.UC_ARM_REG_S0,struct.unpack('<I',struct.pack('<f',2.0))[0])
         for _ in range(n):update()
     def smithy_row(state,index=0,number=59,level=1,category=7,materials=((1300,5),(1303,2),(537,5),(375,1)),selected=None):
         word(SMITHY+4,state);u.mem_write(SMITHY+0x1f71,bytes([index]));u.mem_write(SMITHY+0x44,bytes([index if selected is None else selected]))
@@ -558,6 +564,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert turn(children[5][1])==3-first and uv(children[5][0])==uv(children[5][1])==ICONS[3-first]
     assert all(colors[children[i][1]]==expect[i][0] for i in expect if i!=5)
     tick();row7();assert turn(children[5][1])==first
+    # Frames at 60 fps: the shape holds for a second's worth of updates, then moves on.
+    advance[0]=FREQUENCY//60;tick(59);row7();assert turn(children[5][1])==first,'pin changed shape within a second'
+    tick(2);row7();assert turn(children[5][1])==3-first;advance[0]=FREQUENCY
     # Native draw walker: shadow paints first, and both quads are the pin's shape.
     for root in roots:call(GAME+0xa494a0,root,context)
     assert len(drawn)==2*len(children),('walker',len(drawn))

@@ -29,6 +29,7 @@ struct State {
     list_changed: bool,
     retry: f32,
     cycle: f32,
+    last_tick: u64,
     table_tries: u32,
     feedback: &'static str,
     reported: &'static str,
@@ -55,6 +56,7 @@ pub fn init() {
             list_changed: false,
             retry: 0.0,
             cycle: 0.0,
+            last_tick: 0,
             table_tries: 0,
             feedback: "",
             reported: "",
@@ -170,13 +172,18 @@ fn resolve_name(state: &mut State) {
         }
     }
 }
-pub fn update(delta: f32) {
+/// Timing uses the system tick: Forge's update argument counts frames.
+pub fn update() {
     with_state(|state| {
-        let elapsed = if delta.is_finite() && delta > 0.0 {
-            delta.min(1.0)
+        let (now, frequency) = crate::memory::clock();
+        let last = core::mem::replace(&mut state.last_tick, now);
+        let elapsed = if last == 0 || frequency <= 0 || now < last {
+            0.0
         } else {
-            1.0 / 60.0
+            (now - last) as f32 / frequency as f32
         };
+        // A long stall (loading, a suspended emulator) counts as one second at most.
+        let elapsed = if elapsed.is_finite() && elapsed > 0.0 { elapsed.min(1.0) } else { 0.0 };
         state.retry -= elapsed;
         // Quest pins that can show more than one shape change shape on each step.
         state.cycle += elapsed;

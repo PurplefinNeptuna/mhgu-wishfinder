@@ -29,6 +29,15 @@ unsafe extern "C" {
     fn mwc_svc_flush(handle: u32, address: u64, bytes: u64) -> u32;
 }
 core::arch::global_asm!(include_str!("svc.S"), options(raw));
+unsafe extern "C" {
+    fn nnosGetSystemTick() -> u64;
+    fn nnosGetSystemTickFrequency() -> i64;
+}
+/// The SDK's system tick and its ticks per second.
+pub fn clock() -> (u64, i64) {
+    // SAFETY: fixed SDK exports with the ARM32 integer-return signatures.
+    unsafe { (nnosGetSystemTick(), nnosGetSystemTickFrequency()) }
+}
 // GetInfo selector 18 supplies the program ID. Exact instruction signatures
 // in hooks.rs then distinguish the expected executable code.
 pub fn correct_program() -> bool {
