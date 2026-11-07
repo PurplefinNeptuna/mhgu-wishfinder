@@ -38,9 +38,11 @@ pub const OWNED_UNKNOWN: u32 = u32::MAX;
 pub static CAPTURED: Mailbox<Entry, 4> = Mailbox::new();
 pub static SYNC: Mailbox<wishlist_core::api::Batch, 2> = Mailbox::new();
 pub static REQUESTS: Mailbox<wishlist_core::api::Request, 8> = Mailbox::new();
-/// Set at start-up when My Weapon Tree is installed: it replaces weapon crafting and
-/// upgrades and armor crafting, so only decorations and armor upgrades keep R3 and pins.
-pub static MWT: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+/// Set at start-up when the smithy's lists belong to another mod, My Weapon Tree or
+/// KatSmithy: each replaces weapon crafting, weapon upgrades and armor crafting with its
+/// own screens, and the two never run together, so this one flag carries both. Only
+/// decorations and armor upgrades keep R3 and pins.
+pub static SMITHY_TAKEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 pub static FINISHED: Mailbox<u32, 8> = Mailbox::new();
 // Published by forge_onUpdate, read here: the player's keys, plugins' keys and summed needs.
 pub static KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
@@ -169,11 +171,11 @@ fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
         row,
     })
 }
-/// Whether Wishlist owns this list screen. With My Weapon Tree installed it keeps only
-/// decorations (state 5) and armor upgrades: state 7 whose +0x5c is an armor type below 7,
-/// where weapons are 7 + their table index.
+/// Whether Wishlist owns this list screen. Where the smithy belongs to My Weapon Tree
+/// or KatSmithy it keeps only decorations (state 5) and armor upgrades: state 7 whose
+/// +0x5c is an armor type below 7, where weapons are 7 + their table index.
 fn our_screen(this: u32, state: u8) -> bool {
-    !MWT.load(Ordering::Relaxed)
+    !SMITHY_TAKEN.load(Ordering::Relaxed)
         || state == 5
         || (state == 7 && memory::half(this + 0x5c).is_some_and(|category| category < 7))
 }

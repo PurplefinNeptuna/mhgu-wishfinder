@@ -120,5 +120,60 @@
     "core_tests": 29,
     "runtime_test": "NOT RUN",
     "change": "API exports wishlist_api_version/wishlist_sync/wishlist_search/wishlist_add/wishlist_remove; with my_weapon_tree.nro present the smithy hook installs at the first forge_onUpdate and capture/pins keep only state 5 and state 7 with +0x5c < 7"
+  },
+  "static_r8": {
+    "date": "2026-11-07",
+    "nro_sha256": "c49cbb85c7724591c7e08758e888b9966921be0d00afc6e0e7a983eea15f056e",
+    "core_host_tests": 29,
+    "table_checks": true,
+    "native_adapter_cases": 16,
+    "verify": true,
+    "kat_smithy_case": "native_adapter case 'KatSmithy installed: late smithy hook, its screens left alone': three hooks at start-up, main+0x6f1ae8 left at its original bytes, installed at the first update, R3 silent on weapon craft, armor craft and weapon upgrade, sound 1 on armor upgrade and decoration.",
+    "runtime_test": "NOT RUN"
+  },
+  "katsmithy_static_r8_2026_11_07": {
+    "date": "2026-11-07",
+    "what": "Why Wishlist broke KatSmithy, read with no source: its NRO, its settings file in the save folder, and its own log lines.",
+    "katsmithy_nro_sha256": "bce7ea38f5eb93cf481bc8c869203a866e3481608e4c2e967c301c4689df9a1a",
+    "katlib_nro_sha256": "3dd49603668b1a9fe2b8bde1d6b504b22856d0dd756d82be79f20aad9a4bc68e",
+    "installs": "Eden load/0100770008DD8000/: KatSmithy (romfs/nativeNX/plugins/katsmithy.nro only), 00_KatLib (katlib.nro), KatSmithy_MenuText (arc files). MHGURecomp mods/ has the same three folders.",
+    "imports_used": "katlib_register_hook and katlib_state from katlib.nro, plus forge_hook_create, forge_mem_getMainTextAddr, forge_input_getStickR, forge_input_isPressed, forge_input_isDown, forge_onImGuiRender and ImGui.",
+    "guard_rule_verbatim": "; guard=0xW0,0xW1 = expected first two instruction words at the target; the hook is NOT installed if they differ.",
+    "refusal_line_verbatim": "[KatSmithy] f=%u hook[%d] %s main+0x%x GUARD MISMATCH: found %08X %08X, expected %08X %08X: NOT hooked",
+    "ini_lines_verbatim": [
+      "hook = 0x6F1AE8 smithy_win first=3 rate=1 guard=0xE92D41F0,0xE24DD018",
+      "hook = 0x6F31D8 smithy_list first=2 rate=1 guard=0xE92D47F0,0xE24DD010",
+      "hook = 0x55E4F8 win_factory first=60 rate=3 ret guard=0xE92D4830,0xE24DD010",
+      "hook = 0x2831E0 player_state first=60 rate=3 guard=0xE92D4800,0xE3A0CC25"
+    ],
+    "ini_path": "~/.local/share/MHGURecomp/save/save_0/katsmithy.ini",
+    "mhgu_recomp_run_without_wishlist": {
+      "emulator": "MHGU Recomp 0.15.2",
+      "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+      "wishlist_installed": false,
+      "mods_line_verbatim": "[mods] 19 mod(s) loading, in the order of mods/load_order.txt",
+      "note": "mods/load_order.txt lists wishlist; the folder is no longer under mods/ and the 19 mods loaded do not include it.",
+      "lines_verbatim": [
+        "[forge] [INFO] [KatSmithy] f=1 hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)",
+        "[forge] [INFO] [KatSmithy] f=1 hook[0] smithy_win main+0x6f1ae8 installed",
+        "[forge] [INFO] [KatSmithy] f=1 hook[1] smithy_list main+0x6f31d8 guard OK (E92D47F0 E24DD010)",
+        "[forge] [INFO] [KatSmithy] f=1 hook[2] win_factory main+0x55e4f8 guard OK (E92D4830 E24DD010)",
+        "[forge] [INFO] [KatSmithy] f=1 hook[3] player_state main+0x2831e0 guard OK (E92D4800 E3A0CC25)",
+        "[forge] [INFO] [KatSmithy] UPG hook main+0x6f7220 installed",
+        "[forge] [INFO] [KatSmithy] VP hook main+0xbc0e98 installed",
+        "[forge] [INFO] [KatSmithy] FULL nav hook main+0x3de4f8 installed (words E51FF004 03444DC4)",
+        "[forge] [INFO] [KatSmithy] ROTSTICK pad-poll hook #0 main+0x86d34c installed"
+      ],
+      "reading": "main+0x6f1ae8 is Wishlist's smithy site: KatSmithy takes it with a guard on E92D41F0 E24DD018. The nav hook at main+0x3de4f8 installed over a foreign branch (words E51FF004 03444DC4), so KatSmithy stacks wherever it sets no guard. No other site listed here is one of Wishlist's four."
+    },
+    "inventory_from_the_nro": "Hook sites named in its strings and ini: 0x6f1ae8, 0x6f31d8, 0x55e4f8, 0x2831e0, 0x6f7220 (upgrade screen), 0xbc0e98 (preview viewport), 0x3de4f8 (nav), pad polls 0x86d34c, 0x86e1b4, 0x86d588, 0x86d7b4, 0x86dc98. Wishlist hooks 0x616cb0, 0x6f1ae8, 0x6fbcfc, 0x6fdf14, so 0x6f1ae8 is the only overlap.",
+    "tester_verbatim": [
+      "can you expand wishlist detection to katsmithy.nro? because it has conflict with katsmithy mod",
+      "it has no source, only nro in eden mod install",
+      "i played with katsmithy in mhgurecomp",
+      "i dont use wishlist yet in mhgurecomp, it broke katsmithy",
+      "it is impossible to have my weapon tree and katsmithy together."
+    ],
+    "runtime_test": "NOT RUN: r8 with KatSmithy installed has not been run by the tester."
   }
 }

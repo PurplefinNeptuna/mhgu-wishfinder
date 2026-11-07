@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r7 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r7/`. Phase 2 has started. r7 is r6 plus the plugin API (`wishlist_api_version`, `wishlist_sync`, `wishlist_search`, `wishlist_add`, `wishlist_remove`, contract in `core/src/api.rs`) and My Weapon Tree support: when `app:/nativeNX/plugins/my_weapon_tree.nro` exists, the smithy hook installs at the first `forge_onUpdate`, and R3 and smithy pins stay on decorations and armor upgrades, the screens that mod does not replace. r6 is r4 with item-icon quest pins taking turns once a second by the system tick, the intruder source, and Craft/Upgrade/Decoration labels; r5 had those but changed shape every frame. r4 ran on Ryubing 1.3.3 and Eden ("good on both", unitemized); r2 is the item-by-item accepted build on Eden (see `EVIDENCE.json`). The My Weapon Tree bridge (option B) and the refresh button are phase 2 work in progress; phase 3 (smithy menu row) is not started. Research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r8 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r8/`. Phase 2 has started. r8 is r7 plus KatSmithy: `forge_onInit` also looks for `app:/nativeNX/plugins/katsmithy.nro`, and when it is there the smithy hook installs at the first `forge_onUpdate` and R3 and smithy pins stay on decorations and armor upgrades, exactly as with My Weapon Tree; the two mods conflict with each other, so one flag `native::SMITHY_TAKEN` carries both and no per-mod screen set exists. r7 is r6 plus the plugin API (`wishlist_api_version`, `wishlist_sync`, `wishlist_search`, `wishlist_add`, `wishlist_remove`, contract in `core/src/api.rs`) and My Weapon Tree support: when `app:/nativeNX/plugins/my_weapon_tree.nro` exists, the smithy hook installs at the first `forge_onUpdate`, and R3 and smithy pins stay on decorations and armor upgrades, the screens that mod does not replace. r6 is r4 with item-icon quest pins taking turns once a second by the system tick, the intruder source, and Craft/Upgrade/Decoration labels; r5 had those but changed shape every frame. r4 ran on Ryubing 1.3.3 and Eden ("good on both", unitemized); r2 is the item-by-item accepted build on Eden (see `EVIDENCE.json`). The My Weapon Tree bridge (option B) and the refresh button are phase 2 work in progress; phase 3 (smithy menu row) is not started. Research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -50,9 +50,35 @@ All entry hooks that run code before or after the original and call it once, so 
 
 Exports in `src/api.rs`, types in `core/src/api.rs`; the contract for other mods' authors, with keys and examples, is `API.md`. A caller finds them in Wishlist's NRO symbol table: Forge exports no plugin symbol lookup, and the SDK's `nn::ro::LookupSymbol` resolves only the game's own modules, so it never finds a plugin's exports. The reader is `mods/wishlist-mwt-bridge/core/src/lib.rs::nro_symbol` over the loaded NRO mappings, and its tests run it over a real `wishlist.nro`. Forge loads every plugin before the first `forge_onInit`, so a caller that looks on a later update is unaffected by load order. `wishlist_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a two-slot mailbox; nothing locks. `wishlist_add` and `wishlist_remove` queue requests for the player's own list through an eight-slot mailbox, as R3 does: saved, removable, removed when crafted. Each sync owner's entries replace on every sync, share one limit of 64 apart from the player's 64, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
 
-## My Weapon Tree
+## The smithy's other owners
 
-It replaces weapon crafting and upgrades and armor crafting, and hooks the smithy update `0x6f1ae8` only if that entry still has its original bytes. With `my_weapon_tree.nro` present, `hooks::install` leaves `0x6f1ae8` out of start-up and installs it at the first `forge_onUpdate`, after every plugin's `forge_onInit`. `native::our_screen` keeps capture and pins on state 5 and on state 7 with +0x5c below 7 (armor types; weapons are 7 plus their table index, as the saved key `41140052` for a W13 rod shows). Its wish list layout is in `work/wishlist/PLAN.md`.
+My Weapon Tree replaces weapon crafting and upgrades and armor crafting, and hooks the
+smithy update `0x6f1ae8` only if that entry still has its original bytes. With
+`my_weapon_tree.nro` present, `hooks::install` leaves `0x6f1ae8` out of start-up and
+installs it at the first `forge_onUpdate`, after every plugin's `forge_onInit`.
+`native::our_screen` keeps capture and pins on state 5 and on state 7 with +0x5c below 7
+(armor types; weapons are 7 plus their table index, as the saved key `41140052` for a
+W13 rod shows). Its wish list layout is in `work/wishlist/PLAN.md`.
+
+KatSmithy has no released source: it ships as `katsmithy.nro` beside KatLib's
+`katlib.nro`, and what it hooks is read from that NRO, from the settings it writes to
+`katsmithy.ini` in the save folder, and from the lines it logs. It draws its own weapon
+tree and armor forge list over the smithy and drives the game's own weapon upgrade menus,
+so its screens are the ones My Weapon Tree also takes. Its smithy-window probe registers
+through KatLib's `katlib_register_hook` at `0x6f1ae8`, Wishlist's smithy site, and it
+refuses a target whose first two words are not `E92D41F0 E24DD018`: its ini writes
+`hook = 0x6F1AE8 smithy_win first=3 rate=1 guard=0xE92D41F0,0xE24DD018`, and its own log
+line for a mismatch ends `NOT hooked`. A Wishlist hook installed at `forge_onInit`
+therefore left KatSmithy's probe uninstalled. Where it sets no guard it stacks on
+whatever is there, so only the guarded site blocks it, not Forge. Its other sites are
+`0x6f31d8`, `0x55e4f8`, `0x2831e0`, the upgrade screen `0x6f7220`, the preview viewport
+`0xbc0e98`, nav `0x3de4f8`, and pad polls `0x86d34c`, `0x86e1b4`, `0x86d588`,
+`0x86d7b4` and `0x86dc98`; none is one of Wishlist's other three sites, so only
+`0x6f1ae8` needs the deferral. Its right-stick use is the stick's axis, which rotates the
+smithy preview model, not the click, so R3 is not a KatSmithy control. Detection is the
+same file check as My Weapon Tree, `app:/nativeNX/plugins/katsmithy.nro`. The two mods
+conflict with each other and are never both installed, so the deferral and the screen
+gate are shared through `native::SMITHY_TAKEN`, with no per-mod screen set.
 
 ## Smithy
 
@@ -138,9 +164,11 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - **Use item icon cell 9 (ore) for a pin.** The German, Italian and Spanish atlases draw it differently from English.
 - **Assume a reward's displayed weight is its chance.** The forced first entry ignores it.
 - **Count repel rewards as guaranteed.** The user keeps the top mark for a slay.
+- **Install the smithy hook at `forge_onInit` when the smithy belongs to My Weapon Tree or KatSmithy.** Each refuses a site whose first bytes are not the game's own, so an early Wishlist install leaves KatSmithy's window probe uninstalled and its lists stop steering the game.
 
 ## Open items
 
 - Runs on Ryujinx and Switch hardware, and game languages other than English. On MHGURecomp 0.14.3 r6 loads, with no player report.
+- With KatSmithy installed: no run yet. Its hook sites, its guard at `0x6f1ae8` and its screen ownership are read from its NRO, its `katsmithy.ini` and its own log lines, so a run has to show KatSmithy's probe installing over Wishlist's late smithy hook and R3 working on decorations and armor upgrades beside it.
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.

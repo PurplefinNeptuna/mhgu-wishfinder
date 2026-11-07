@@ -1,8 +1,10 @@
-# Testing Wishlist r7
+# Testing Wishlist r8
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r7 installed. Send the emulator's log afterwards
+`wishlist` r8 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
+The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
+`recomplog.txt` beside the executable.
 
 ## Steps
 
@@ -37,24 +39,38 @@ Run on Eden or Ryubing with `key-quest-markers` r20 and
 11. **Together.** A row with both a Key Quest Markers badge and an icon should show
     both, and leaving and reopening the counter should be stable.
 
-## With My Weapon Tree
+## With the smithy's own mod
 
-12. **Its screens.** Install My Weapon Tree 0.50 beside it. Its weapon tree and armor
+My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
+
+12. **My Weapon Tree, its screens.** Install My Weapon Tree 0.50 beside it. Its weapon tree and armor
     forge should work as without Wishlist, including steering the game's list. R3 there
     does only what My Weapon Tree does.
-13. **Ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds
+13. **My Weapon Tree, ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds
     and removes, with a pin on the row.
+14. **KatSmithy, its screens.** Install KatSmithy with KatLib, and Wishlist, and open the
+    Smithy. KatSmithy's weapon tree, armor list, owned icons, preview zoom and weapon
+    upgrade should work as without Wishlist, including steering the game's list. Its log
+    should show `hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)` and then
+    `installed`; a `GUARD MISMATCH` line there means Wishlist took the site first. R3
+    there does only what KatSmithy does.
+15. **KatSmithy, ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3
+    still adds and removes, with a pin on the row. Crafting what you added should still
+    take it off the list.
 
 ## What each log line means
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r7 loaded` | All four hooks installed. Forge's default filter hides this one. |
+| `Wishlist r8 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows at the first update. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `Wishlist pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
 | `Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |
+| `Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `katsmithy.nro`. Forge's default filter hides this one. |
+| `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so Wishlist deferred. |
+| `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected ...: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. Wishlist should install that hook at the first update, not at start-up. |
 | `Wishlist smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

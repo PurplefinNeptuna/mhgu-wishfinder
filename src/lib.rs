@@ -14,6 +14,10 @@ static REPORTED: AtomicU32 = AtomicU32::new(0);
 /// The smithy hook still to install at the first update; see `hooks`.
 static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
 const MWT_FILE: &str = "app:/nativeNX/plugins/my_weapon_tree.nro";
+/// KatSmithy draws its own smithy lists over the game's and hooks the smithy update
+/// through KatLib, refusing a site whose first two words are not the game's own.
+/// My Weapon Tree and KatSmithy conflict with each other, so only one is ever present.
+const KATSMITHY_FILE: &str = "app:/nativeNX/plugins/katsmithy.nro";
 // forge-rs exposes only the six-byte version prefix. The matching native loader
 // also owns name[64] at offset 6 and hides empty names in its Loaded Plugins list.
 #[repr(C)]
@@ -50,15 +54,23 @@ pub extern "C" fn forge_onInit() {
     forge::log::init().expect("Failed to initialize Forge logger");
     settings::init();
     let mwt = forge::fs::file_exists(MWT_FILE);
-    native::MWT.store(mwt, Ordering::Relaxed);
-    let set: &[usize] = if mwt { &[0, 2, 3] } else { &[0, 1, 2, 3] };
+    let kat = forge::fs::file_exists(KATSMITHY_FILE);
+    // One of the two owns the smithy's lists and hooks its update, and each refuses a
+    // site that is already covered, so that one hook waits for the first update and
+    // chains onto theirs. My Weapon Tree and KatSmithy never run together.
+    let smithy_theirs = mwt || kat;
+    native::SMITHY_TAKEN.store(smithy_theirs, Ordering::Relaxed);
+    let set: &[usize] = if smithy_theirs { &[0, 2, 3] } else { &[0, 1, 2, 3] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
-            SMITHY_LATER.store(mwt, Ordering::Relaxed);
+            SMITHY_LATER.store(smithy_theirs, Ordering::Relaxed);
             log::info!(concat!("Wishlist ", env!("WISHLIST_VERSION"), " loaded"));
             if mwt {
                 log::info!("Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades");
+            }
+            if kat {
+                log::info!("Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades");
             }
         }
         Err(reason) => log::error!("Wishlist: {reason}"),

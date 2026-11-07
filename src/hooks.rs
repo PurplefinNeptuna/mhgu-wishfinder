@@ -1,10 +1,11 @@
 //! Four Forge-owned ordinary trampolines. Each detour only runs code before or
 //! after the original, calling it once with its own arguments, so every site may
 //! stack on another plugin's Forge hook. All four install at `forge_onInit`, before the
-//! game runs, except the smithy update when My Weapon Tree is installed: that one waits
-//! for the first `forge_onUpdate`, after every plugin's `forge_onInit`, because My Weapon
-//! Tree refuses its own hook on a site another plugin already covers. The update runs on
-//! the game's main thread, which is not inside the smithy update at that point.
+//! game runs, except the smithy update when My Weapon Tree or KatSmithy is installed:
+//! that one waits for the first `forge_onUpdate`, after every plugin's `forge_onInit`,
+//! because both refuse a hook on a site whose first bytes are not the game's own. The
+//! update runs on the game's main thread, which is not inside the smithy update at
+//! that point.
 use crate::{memory, native, signatures::SIGNATURES};
 use alloc::vec::Vec;
 use core::{
