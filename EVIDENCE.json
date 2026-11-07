@@ -294,6 +294,7 @@
       "wishlist r10 works well"
     ],
     "itemized": false,
-    "open": "The tester's words cover the session as seen; no item-by-item report, so the smithy pins, the quest icons and the upgrade-screen R3 stay at r2's and r4's acceptance for the itemised detail. The `katsmithy.ini` probe-off path (the 90-update install) did not run, because the probe was on. No run beside My Weapon Tree."
+    "open": "The tester's words cover the session as seen; no item-by-item report, so the smithy pins, the quest icons and the upgrade-screen R3 stay at r2's and r4's acceptance for the itemised detail, and the list file shows no add in this session. The `katsmithy.ini` probe-off path (the 90-update install) did not run, because the probe was on. No run beside My Weapon Tree.",
+    "save_list_file": "~/.local/share/MHGURecomp/save/save_0/wishlist.ini has mtime 2026-11-07 18:40, while this session ran from 22:20 (the mods sync line) to 22:57 (the save copied back as 20261107-225759): the list file was not rewritten, so no add, remove or finish ran in this session. It holds five entries from an earlier one, `41140052 Sage Rod`, `46140009 Full Bolt Chamber`, `4614000C General's Bayonet`, `80060AE6 Evasion Jwl 2`, `80060A91 Fencer Jwl 3`. The `4614000C` entry decodes through API.md to kind 1, level 6, category 20, number 12, which is KatSmithy's `sel(id*100+lv)=1206 'General's Bayonet 6'` in this same log, so the upgrade-screen capture and the Kat-node-to-key mapping are proven by an earlier session and not by this run."
   }
 }

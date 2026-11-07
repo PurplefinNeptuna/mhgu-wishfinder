@@ -81,13 +81,36 @@ registers through KatLib's `katlib_register_hook` at `0x6f1ae8`, Wishlist's smit
 and it refuses a target whose first two words are not `E92D41F0 E24DD018`: its ini writes
 `hook = 0x6F1AE8 smithy_win first=3 rate=1 guard=0xE92D41F0,0xE24DD018`, and its own log
 line for a mismatch ends `NOT hooked`. Where it sets no guard it stacks on whatever is
-there, so only the guarded site blocks it, not Forge. Its other sites are `0x6f31d8`,
-`0x55e4f8`, `0x2831e0`, `0x6f7220`, the preview viewport `0xbc0e98`, nav `0x3de4f8`, and
-pad polls `0x86d34c`, `0x86e1b4`, `0x86d588`, `0x86d7b4` and `0x86dc98`; none is one of
-Wishlist's other three sites, so only `0x6f1ae8` needs the wait. Its right-stick use is
-the stick's axis, which rotates the smithy preview model, not the click, so R3 is not a
-KatSmithy control. Detection is the same file check as My Weapon Tree,
-`app:/nativeNX/plugins/katsmithy.nro`.
+there, so only the guarded site blocks it, not Forge. Its other ini probes are `0x6f31d8`
+(`E92D47F0 E24DD010`), `0x55e4f8` (`E92D4830 E24DD010`) and `0x2831e0`
+(`E92D4800 E3A0CC25`); the sites it builds as immediates in `katsmithy.nro` are `0x3de4f8`
+(nav), `0x6f7220`, `0xbc0e98` (preview viewport), `0x86d34c` (pad poll), `0x6f2c90` (the
+Forge category setter) and `0x70301c` (the upgrade pay Wishlist hooks). Its earlier
+`smithyrise.nro` also hooked `0x86e1b4`, `0x86d588`, `0x86d7b4`, `0x86dc98`, `0x1c33c`,
+`0x1c358`, `0xa3da50`, `0xa37988` and `0xa4f420`, so **the set moves between builds** and
+nothing may key off it. None is one of Wishlist's other three sites, so only `0x6f1ae8`
+needs the wait. Its right-stick use is the stick's axis, which rotates the smithy preview
+model, not the click (`rotstick = 1`), so R3 is not a KatSmithy control, and it registers
+no KatLib pad filter (it does not import `katlib_register_pad_filter`), so the menu-pressed
+word at `+0x6bfc` reaches the smithy unmasked. Detection is the same file check as My
+Weapon Tree, `app:/nativeNX/plugins/katsmithy.nro`, whose name has already changed once.
+
+Its tree is drawn through the ImGui foreground draw list with the game's icons registered
+as textures, so its nodes are draw calls and not native GUI rows: Wishlist's smithy pins
+have nothing to attach to there. It exports nothing of its own — its NRO symbol table
+defines only the Forge entry points — and its mutable state is bss (`0x2ba000`), so its
+selection cannot be read from the file. What it publishes is its log: `FULL sel(id*100+lv)=%d
+'%s' ...` with `id` = the game's weapon number at window `+0x5e` and `lv` = the row level,
+`ARM-WIN W+4=%08X 4C=%u 4D=%u 5C=%08X 5E=%u mode=%d cursor=%u page=%u` (the `5C` low half
+is the category), `DIRECT rows(+2) ... cur=%u page=%u 5E=%u` (the eight row `+2` numbers of
+the game's page) and `RISE mat id=%d '%s' need=%d box=%d pouch=%d ok=%d`. Its ini keeps
+`nav_direct = 1` (it writes the game's page and cursor and checks them with the game's row
+numbers; `0` steps the game cursor with injected presses), `upgrade_direct = 1` (A on a
+level-above-one node runs the game's own upgrade), `hide_locked = 2` (grey `???` nodes) and
+`owned_icons = 1` (the crate icon). It borrows an id for a frame for the preview
+(`DIRECT scratch: ... id 11 := weapon 14`, then `... restored to 11`), so a reader takes the
+node from `forge_onUpdate` and requires the same triple twice. R3 inside its tree is planned
+in `work/wishlist-katsmithy-bridge/PLAN.md`, with the findings in `FINDINGS.md` beside it.
 
 ## Smithy
 
@@ -174,6 +197,14 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - **Assume a reward's displayed weight is its chance.** The forced first entry ignores it.
 - **Count repel rewards as guaranteed.** The user keeps the top mark for a slay.
 - **Install the smithy hook at `forge_onInit` when the smithy belongs to My Weapon Tree or KatSmithy.** Each refuses a site whose first bytes are not the game's own, so an early Wishlist install leaves KatSmithy's window probe uninstalled and its lists stop steering the game.
+- **Hook `0x55e4f8`, the window factory, to get the smithy window object.** KatSmithy guards it with
+  `E92D4830 E24DD010`. The node comes from the window the existing `0x6f1ae8` hook already receives.
+- **Read KatSmithy's state from its NRO.** Its symbol table defines only the Forge entry points, and its
+  mutable state is bss, which has no file bytes.
+- **Key behaviour off KatSmithy's file name, ini keys, log lines or hook list.** The shipped name moved
+  from `smithyrise.nro` to `katsmithy.nro`, the hook set moved with it, and the ini is user-editable.
+- **Take the smithy node from inside a hook when a Kat-style mod is installed.** It borrows a weapon id
+  for one frame for the preview, so the triple is sampled twice in `forge_onUpdate`.
 - **Clear that by deferring the smithy hook by one `forge_onUpdate`.** KatSmithy registers its probes in its own first update and Forge runs Wishlist's update first in load order, so r8 took the site at that update and KatSmithy still logged `GUARD MISMATCH: found E51FF004 03432C78, expected E92D41F0 E24DD018: NOT hooked`. Install on `hooks::smithy_covered`, which reads their branch at the site.
 
 ## Open items
@@ -182,3 +213,7 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - r10 ran on MHGU Recomp 0.15.2 beside KatSmithy, installed NRO `3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11`: KatSmithy's four guarded probes all logged `guard OK` and `installed`, and its smithy window probe fired from inside Wishlist's mapping for all 2339 calls of 49 smithy sessions, with the tester's unitemized "wishlist r10 works well". Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.
+- R3 inside KatSmithy's weapon tree is not built. Its plan, findings and open questions are in
+  `work/wishlist-katsmithy-bridge/PLAN.md` and `FINDINGS.md`: the node is the game's own category `+0x5c`,
+  number `+0x5e` and row level at `+0x28d4 + (+0x1f71)*0x30 + 9`, all read by the game's list function
+  `0x6f31d8`; what fills that row's level and materials is unread (leads `0x6f9b18`, `0x65cba0`).
