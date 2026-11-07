@@ -1,0 +1,150 @@
+# Wishlist API for other mods
+
+Wishlist r7 and later export five C functions. Another Forge plugin can use them to
+put items on the player's wishlist, keep its own items there, or ask what is listed.
+Quest icons and material totals then include those items like any other.
+
+Your mod does not link against Wishlist. Look each function up by name at run time,
+so your mod still loads when Wishlist is missing, and the order the plugins load in
+doesn't matter: Forge loads every plugin before it starts any of them.
+
+## Header
+
+```c
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct {
+    uint32_t key;       // see "Keys"
+    uint16_t items[4];  // game item IDs, 0 for an empty slot
+    uint8_t counts[4];  // how many of each
+    char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
+} WishlistEntry;        // 64 bytes, 4-byte aligned
+
+uint32_t wishlist_api_version(void);  // 1
+bool wishlist_add(const WishlistEntry *entry);
+bool wishlist_remove(uint32_t key);
+bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
+bool wishlist_search(uint32_t owner, uint32_t key);
+```
+
+Check `wishlist_api_version() == 1` before calling anything else. A later version may
+change the entry layout.
+
+## Two ways to list items
+
+**For the player: `wishlist_add` and `wishlist_remove`.** Use these when the player
+asks your mod to add or remove an item, as with a button in a crafting screen. They do
+what the right stick does in the smithy: the item joins the player's own list, is saved
+in `wishlist.ini`, has a Remove button in the panel, and leaves the list when the player
+crafts it, as long as its key is the smithy's (see "Keys"). Adding a key already listed
+changes nothing, and so does removing one that isn't. The player's own list holds 64
+items.
+
+**For your mod: `wishlist_sync`.** Use this when your mod keeps a list of its own and
+Wishlist should mirror it. Each call replaces everything your mod listed before with
+`entries`; pass `count = 0` to clear it. `owner` is your tag, four ASCII bytes read as a
+little-endian `uint32_t` (`'M' | 'W' << 8 | 'T' << 16` is `MWT`), never 0. The panel
+shows your items as `[TAG] Craft: name` without a Remove button. They are not saved, so
+send your list again after each start. Keys only need to be unique within your own
+entries, and a repeated key is sent once. All mods that sync share one limit of 64
+items, apart from the player's 64. Call it when your list changes, or once a second
+with the full list.
+
+**Asking: `wishlist_search`.** `wishlist_search(0, key)` is true when the player's own
+list has `key`; with your tag it asks about your synced entries.
+
+## Return values and threads
+
+`wishlist_add`, `wishlist_remove` and `wishlist_sync` hand the request to Wishlist's next
+update and return at once. True means the request was queued, not that the list
+changed; use `wishlist_search` on a later frame to see the result. False means it was
+not taken: the hand-off was full (up to eight add or remove requests and two syncs wait
+at a time), or the arguments were refused (owner 0, more than 64 entries, or an entry
+pointer that is unaligned or not readable). Try again on a later frame.
+
+Nothing locks, reads files or waits, so you may call from any thread, including from
+inside a hook. Materials with an item ID above the game's last item (2990) or a count of
+0 are dropped.
+
+## Keys
+
+```c
+uint32_t wishlist_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t level) {
+    return (uint32_t)(kind & 3) << 30 | (uint32_t)(level & 0x3f) << 24
+         | (uint32_t)category << 16 | number;
+}
+```
+
+With `wishlist_sync`, any key that is unique within your own entries works.
+
+With `wishlist_add`, use the key the smithy row would give, so crafting the item removes
+it. Wishlist builds that key from the smithy's own fields when a craft finishes: the
+screen's category at `uUIBlackSmith+0x5c` and the row's number and level.
+
+| Screen | kind | category | number | level | Confirmed |
+| --- | --- | --- | --- | --- | --- |
+| Forge Weapons | 0 | 14 | weapon number | the row's level | Captured in play |
+| Upgrade Equipment, weapon | 1 | weapon table (W00..W14) + 7 | weapon number | level after the upgrade | Captured in play (a W13 rod: 20) |
+| Decorations | 2 | 6 | decoration's item ID | 0 | Captured in play |
+| Forge Armor | 0 | not yet known | armor number | the row's level | No |
+| Upgrade Equipment, armor | 1 | armor type, probably 1..5 | armor number | level after the upgrade | No |
+
+Weapon and armor numbers are the game's own, as in `arc/facility/blacksmith.arc`
+(`weaponProcessW*`, `armorCreateA*`) and the equipment box. Where a category is not
+confirmed, the item still lists and counts toward quests; it just won't leave the list
+by itself when crafted, and the player removes it in the panel.
+
+## Example: C++
+
+```cpp
+namespace nn::ro { int LookupSymbol(uintptr_t* out, const char* name); }
+
+template <class F> F wishlist_fn(const char* name) {
+    uintptr_t address = 0;
+    return nn::ro::LookupSymbol(&address, name) == 0 ? reinterpret_cast<F>(address) : nullptr;
+}
+
+// In forge_onInit or later:
+auto version = wishlist_fn<uint32_t (*)()>("wishlist_api_version");
+auto add = wishlist_fn<bool (*)(const WishlistEntry*)>("wishlist_add");
+if (version && add && version() == 1) {
+    WishlistEntry e{};
+    e.key = wishlist_key(0, 14, 59, 1);
+    e.items[0] = 1300; e.counts[0] = 5;
+    std::strncpy(e.name, "Giant's Tower", sizeof e.name - 1);
+    add(&e); // false: try again next frame
+}
+```
+
+## Example: Rust (forge-rs)
+
+```rust
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WishlistEntry { pub key: u32, pub items: [u16; 4], pub counts: [u8; 4], pub name: [u8; 48] }
+
+unsafe extern "C" {
+    #[link_name = "_ZN2nn2ro12LookupSymbolEPjPKc"]
+    fn lookup_symbol(out: *mut usize, name: *const core::ffi::c_char) -> u32;
+}
+fn find(name: &core::ffi::CStr) -> Option<usize> {
+    let mut address = 0;
+    (unsafe { lookup_symbol(&mut address, name.as_ptr()) } == 0 && address != 0).then_some(address)
+}
+
+type Sync = unsafe extern "C" fn(u32, *const WishlistEntry, u32) -> bool;
+// `entries: &[WishlistEntry]` is your current list.
+let owner = u32::from_le_bytes(*b"MWT\0");
+if let (Some(v), Some(s)) = (find(c"wishlist_api_version"), find(c"wishlist_sync")) {
+    let version: unsafe extern "C" fn() -> u32 = unsafe { core::mem::transmute(v) };
+    let sync: Sync = unsafe { core::mem::transmute(s) };
+    if unsafe { version() } == 1 {
+        unsafe { sync(owner, entries.as_ptr(), entries.len() as u32) };
+    }
+}
+```
+
+`_ZN2nn2ro12LookupSymbolEPjPKc` is exported by the game's SDK, so no extra library is
+needed. `mods/wishlist-mwt-bridge/src/plugin.cpp` is a complete plugin that uses
+`wishlist_sync`.

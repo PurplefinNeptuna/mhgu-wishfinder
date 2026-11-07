@@ -48,7 +48,7 @@ All entry hooks that run code before or after the original and call it once, so 
 
 ## Plugin API
 
-Exports in `src/api.rs`, contract and the 64-byte `WishlistEntry` in `core/src/api.rs`. A caller finds them with `nn::ro::LookupSymbol` (SDK `_ZN2nn2ro12LookupSymbolEPjPKc`) after start-up, so load order does not matter. `wishlist_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a two-slot mailbox; nothing locks. `wishlist_add` and `wishlist_remove` queue requests for the player's own list through an eight-slot mailbox, as R3 does: saved, removable, removed when crafted. Each sync owner's entries replace on every sync, share one limit of 64 apart from the player's 64, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
+Exports in `src/api.rs`, types in `core/src/api.rs`; the contract for other mods' authors, with keys and examples, is `API.md`. A caller finds them with `nn::ro::LookupSymbol` (SDK `_ZN2nn2ro12LookupSymbolEPjPKc`) after start-up, so load order does not matter. `wishlist_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a two-slot mailbox; nothing locks. `wishlist_add` and `wishlist_remove` queue requests for the player's own list through an eight-slot mailbox, as R3 does: saved, removable, removed when crafted. Each sync owner's entries replace on every sync, share one limit of 64 apart from the player's 64, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
 
 ## My Weapon Tree
 
