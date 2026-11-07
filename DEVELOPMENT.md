@@ -213,7 +213,11 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - r10 ran on MHGU Recomp 0.15.2 beside KatSmithy, installed NRO `3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11`: KatSmithy's four guarded probes all logged `guard OK` and `installed`, and its smithy window probe fired from inside Wishlist's mapping for all 2339 calls of 49 smithy sessions, with the tester's unitemized "wishlist r10 works well". Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.
-- R3 inside KatSmithy's weapon tree is not built. Its plan, findings and open questions are in
-  `work/wishlist-katsmithy-bridge/PLAN.md` and `FINDINGS.md`: the node is the game's own category `+0x5c`,
-  number `+0x5e` and row level at `+0x28d4 + (+0x1f71)*0x30 + 9`, all read by the game's list function
-  `0x6f31d8`; what fills that row's level and materials is unread (leads `0x6f9b18`, `0x65cba0`).
+- R3 inside KatSmithy's weapon tree is not built, and the bridge that does it takes the window object itself
+  (`0x55e4f8`, a site KatSmithy guards; the rule is §3.4 of `work/wishlist-katsmithy-bridge/PLAN.md`, findings in
+  `FINDINGS.md`). The node is the game's own category `+0x5c`, number `+0x5e` and row level at
+  `+0x28d4 + (+0x1f71)*0x30 + 9`, all read by the game's list function `0x6f31d8`; what fills that row's level and
+  materials is unread (leads `0x6f9b18`, `0x65cba0`). r11 is planned to carry `weaponPath.bin`, the cumulative
+  craft-to-level cost of every weapon row from `blacksmith.arc`, the highest owned level from `sEquipBox`, and two
+  API v2 calls that answer the chain for a caller; existing entries keep the materials of the row the game showed,
+  and the Wishlist list is never an ownership signal.
