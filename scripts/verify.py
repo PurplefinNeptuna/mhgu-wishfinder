@@ -64,7 +64,8 @@ def verify():
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
         raise ValueError('Settings/config integration imports missing')
     if 'forge_onImGuiFreeRender' in exports: raise ValueError('Native pins must not use free rendering')
-    expected={'romfs/nativeNX/plugins/wishlist.nro','romfs/nativeNX/plugins/wishlist/quests.bin'}
+    expected={'romfs/nativeNX/plugins/wishlist.nro','romfs/nativeNX/plugins/wishlist/quests.bin',
+              'romfs/nativeNX/plugins/wishlist/weaponPath.bin'}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
     if actual!=expected:raise ValueError('Unexpected runtime payload files')
     resources=json.loads((BUILD_ROOT/'resource.json').read_text())

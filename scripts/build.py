@@ -8,7 +8,7 @@ from paths import MOD, ROOT, CONFIG, BUILD_ROOT, WORK_ROOT, CARGO_TARGET, PYTHON
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def source_hashes():
     """Tie receipts to the exact owned executable/resource recipe inputs."""
-    files=['Cargo.toml','Cargo.lock','.cargo/config.toml','armv7a-none-eabi.json','build.rs','scripts/generate_quests.py']
+    files=['Cargo.toml','Cargo.lock','.cargo/config.toml','armv7a-none-eabi.json','build.rs','scripts/generate_quests.py','scripts/generate_weapon_path.py']
     files += [str(p.relative_to(MOD)) for folder in ['src','core/src','link']
               for p in sorted((MOD/folder).rglob('*')) if p.is_file()]
     return {n:digest(MOD/n) for n in files}
@@ -51,15 +51,20 @@ def prepare():
     # pinned as an input and shipped beside the NRO instead of living in Git.
     from generate_quests import pack
     table=input_path('quests.bin').read_bytes()
+    weapon=input_path('weaponPath.bin').read_bytes()
     record('resource.json',{'table_sha256':digest(input_path('quests.bin')),'table_bytes':len(table),
-        'quests':int.from_bytes(table[8:12],'little'),'archive_replacements':0})
+        'quests':int.from_bytes(table[8:12],'little'),
+        'weapon_table_sha256':digest(input_path('weaponPath.bin')),'weapon_table_bytes':len(weapon),
+        'weapon_classes':int.from_bytes(weapon[8:12],'little'),'archive_replacements':0})
 
 def table():
     from generate_quests import build as generate
+    from generate_weapon_path import build as generate_weapon
     romfs=CONFIG.get('romfs')
     if not romfs: raise ValueError('Set romfs in build.local.json to a dumped RomFS')
-    out=input_path('quests.bin');out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_bytes(generate(romfs));print('Wrote',out,out.stat().st_size,'bytes, sha256',digest(out))
+    for name,fn in (('quests.bin',generate),('weaponPath.bin',generate_weapon)):
+        out=input_path(name);out.parent.mkdir(parents=True,exist_ok=True)
+        out.write_bytes(fn(romfs));print('Wrote',out,out.stat().st_size,'bytes, sha256',digest(out))
 
 def build():
     prepare();env,_=environment();lock=digest(MOD/'Cargo.lock')
@@ -73,7 +78,9 @@ def build():
     if digest(MOD/'Cargo.lock')!=lock: raise ValueError('Cargo.lock changed during build')
     dest=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist.nro'
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/output.name,dest)
-    (dest.parent/'wishlist').mkdir(exist_ok=True);shutil.copy2(input_path('quests.bin'),dest.parent/'wishlist/quests.bin')
+    (dest.parent/'wishlist').mkdir(exist_ok=True)
+    for name in ('quests.bin','weaponPath.bin'):
+        shutil.copy2(input_path(name),dest.parent/'wishlist/'+name)
     record('build.json',{'version':VERSION,'status':'BUILT','nro_sha256':digest(dest),'forge_rs_revision':
         'd1865b68e9b194eb3eacc8bd71bbf601a5fac63e','runtime_active':True,'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})
 
@@ -83,6 +90,7 @@ def test():
         run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/manifest,
              '--target','x86_64-unknown-linux-gnu'],cwd=MOD.parent,env=env)
     run([PYTHON,MOD/'tests/table.py'])
+    run([PYTHON,MOD/'tests/weapon_path.py'])
     arm_python=CONFIG.get('arm_python',ROOT/'tools/mwc-analysis-venv/bin/python')
     run([arm_python,MOD/'tests/arm.py'])
     run([arm_python,MOD/'tests/native_adapter.py'])

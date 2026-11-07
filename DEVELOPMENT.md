@@ -4,10 +4,10 @@
 
 ## Build and validate
 
-Copy `build.local.example.json` to `build.local.json` and set the tools, the input folder and `romfs`. Inputs are copied `main`, `sdk`, a matching Forge NSO named `forge`, `common_eng.arc` (read-only row fixture) and `quests.bin`.
+Copy `build.local.example.json` to `build.local.json` and set the tools, the input folder and `romfs`. Inputs are copied `main`, `sdk`, a matching Forge NSO named `forge`, `common_eng.arc` (read-only row fixture), `quests.bin` and `weaponPath.bin`.
 
 ```sh
-./build.sh table    # regenerate quests.bin from romfs; update its pin in dependencies.lock.json
+./build.sh table    # regenerate quests.bin and weaponPath.bin from romfs; update their pins in dependencies.lock.json
 ./build.sh doctor
 ./build.sh build
 ./build.sh test
@@ -15,7 +15,15 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 ./build.sh package
 ```
 
-`quests.bin` holds game-derived IDs, so it is generated from the user's dump and stays out of Git. `tests/table.py` checks it and the reward rules. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
+`quests.bin` and `weaponPath.bin` hold game-derived IDs, so they are generated from the user's dump and stay out of
+Git. `weaponPath.bin` comes from the smithy's own RomFS tables: a level listed in `weaponCreateW<table>.wcd`
+(`rWeaponCreateData`, 38-byte rows keyed `mLevel, mNo`, four items `{u16 item, u8 count, u8 key}` at +6, three
+pieces `{u16 id, u16 count}` at +26) is that number's **craft** row, every other level takes
+`weaponProcessW<table>.wpd` (`rWeaponProcessData`, 32-byte rows keyed `mNo, mLevel`, four items `{u16 item, u8
+count}` at +4, three pieces at +20) as its **upgrade** step, and a chain is the running sum of levels 1..N with
+items and pieces merged by id; the `.wpd` row of a level the create file also lists is the create-from-a-base-weapon
+path and is skipped, so nothing counts twice. `tests/table.py` checks the quest table and the reward rules,
+`tests/weapon_path.py` the craft rows, the no-double-count rule and the cumulative rule. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
 
 ## Files
 
@@ -23,6 +31,7 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 | --- | --- |
 | `core/src/store.rs` | The list, keys, summed needs |
 | `core/src/quests.rs` | `quests.bin` reader and source order |
+| `tests/weapon_path.py` | `weaponPath.bin` craft rows, no double count, cumulative rule |
 | `core/src/text.rs` | `wishlist.ini` format, load and save order |
 | `core/src/mailbox.rs` | Lock-free hook to update hand-off |
 | `src/native.rs` | Everything the hooks do |
@@ -30,6 +39,7 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 | `src/settings.rs` | List ownership, file I/O and the panel, under a mutex |
 | `src/hooks.rs` | Install, rollback and detours |
 | `scripts/generate_quests.py` | `quests.bin` from a dumped RomFS |
+| `scripts/generate_weapon_path.py` | `weaponPath.bin` from a dumped RomFS |
 
 Hooks take no locks and do no file I/O. They read the published atomics and push to two mailboxes; `forge_onUpdate` applies those, publishes, and saves.
 
@@ -214,12 +224,18 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.
 - R3 inside KatSmithy's weapon tree is not built. The bridge that does it takes **no hook**: it asks for the node,
-  so r11 is planned to publish one (`wishlist_smithy_node`) — the game's own category `+0x5c`, number `+0x5e` and
-  row level at `+0x28d4 + (+0x1f71)*0x30 + 9`, fields the game's list function `0x6f31d8` indexes; what fills that
-  row's level and materials is unread (leads `0x6f9b18`, `0x65cba0`). r11 also carries `weaponPath.bin`, the
-  cumulative craft-to-level cost of every weapon row from `blacksmith.arc`, the highest owned level from
-  `sEquipBox` **with the weapon in hand counted as owned**, and the calls that answer the chain and the smithy tone;
-  existing entries keep the materials of the row the game showed, the Wishlist list is never an ownership signal,
-  and a chain is a need: what the player has stays the pouch plus the box, as the pins already count it. The window
-  factory `0x55e4f8` is a site KatSmithy guards and stays untouched. Plan and findings:
+  so r11 is planned to publish one (`wishlist_smithy_node`) from the smithy window's own row, at
+  `+0x28d4 + cursor(+0x1f71)*0x30`, where `+2` is the number, `+9` the level and `+0x10` a pointer to a
+  `cWeaponProcessData` record; the writers are `main+0x70091c` (the selected row: number from `+0x2ebc`, level byte,
+  availability from the slot count `main+0xdb5c4`) and `main+0x6f5570`..`main+0x6f56bc` (the list rows, from the
+  per-class container `+0x1f04 + type*4`, whose `{count +0x64, data +0x6c}` array is indexed by the number). The
+  per-class container is keyed by the game's number, and KatSmithy's `FULL layout type=N` names the weapon table N,
+  not the equip type. r11 also carries `weaponPath.bin`, the cumulative craft-to-level cost of every weapon line
+  from `weaponCreateW*.wcd` and `weaponProcessW*.wpd`; the highest owned level from `sEquipBox`, whose slot is
+  `cFestaEquip` with type = bits 0..4 of the u16 at `+4` (valid 1..23, 0 = empty), number u16 at `+6` and level in
+  bits 5..9, **with the weapon in hand counted as owned** — the box view puts the same pair at `+0`/`+2` and the type
+  of the in-hand slot is not named by the bytes, so a run log line names it. The chain is a need: what the player has
+  stays the pouch plus the box (`main+0x54ff2c`), as the pins already count it, the Wishlist list is never an
+  ownership signal, and existing entries keep the materials of the row the game showed. The window factory
+  `0x55e4f8` is a site KatSmithy guards and stays untouched. Plan and findings:
   `work/wishlist-katsmithy-bridge/PLAN.md`, `FINDINGS.md`.
