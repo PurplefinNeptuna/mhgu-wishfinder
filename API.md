@@ -115,14 +115,13 @@ quests; it just won't leave the list by itself when crafted.
 ## Example: C++
 
 ```cpp
-namespace nn::ro { int LookupSymbol(uintptr_t* out, const char* name); }
+// Resolve the names below from Wishlist's NRO symbol table, walking the loaded plugins:
+// Forge exports no plugin symbol lookup, and the SDK's nn::ro::LookupSymbol resolves only
+// the game's own modules, so it finds no wishlist_sync in a loaded plugin. The reader is
+// mods/wishlist-mwt-bridge/core/src/lib.rs::nro_symbol, driven by src/platform.rs.
+template <class F> F wishlist_fn(const char* name); // address from Wishlist's exports
 
-template <class F> F wishlist_fn(const char* name) {
-    uintptr_t address = 0;
-    return nn::ro::LookupSymbol(&address, name) == 0 ? reinterpret_cast<F>(address) : nullptr;
-}
-
-// In forge_onInit or later:
+// In forge_onUpdate, after the plugins are loaded:
 auto version = wishlist_fn<uint32_t (*)()>("wishlist_api_version");
 auto add = wishlist_fn<bool (*)(const WishlistEntry*)>("wishlist_add");
 if (version && add && version() == 1) {
@@ -141,27 +140,24 @@ if (version && add && version() == 1) {
 #[derive(Clone, Copy)]
 pub struct WishlistEntry { pub key: u32, pub items: [u16; 4], pub counts: [u8; 4], pub name: [u8; 48] }
 
-unsafe extern "C" {
-    #[link_name = "_ZN2nn2ro12LookupSymbolEPjPKc"]
-    fn lookup_symbol(out: *mut usize, name: *const core::ffi::c_char) -> u32;
-}
-fn find(name: &core::ffi::CStr) -> Option<usize> {
-    let mut address = 0;
-    (unsafe { lookup_symbol(&mut address, name.as_ptr()) } == 0 && address != 0).then_some(address)
-}
+// `find` reads the export out of the NRO mapping's symbol table, at base + st_value.
+fn find(name: &[u8]) -> Option<u32>;
 
 type Sync = unsafe extern "C" fn(u32, *const WishlistEntry, u32) -> bool;
 // `entries: &[WishlistEntry]` is your current list.
 let owner = u32::from_le_bytes(*b"MWT\0");
-if let (Some(v), Some(s)) = (find(c"wishlist_api_version"), find(c"wishlist_sync")) {
-    let version: unsafe extern "C" fn() -> u32 = unsafe { core::mem::transmute(v) };
-    let sync: Sync = unsafe { core::mem::transmute(s) };
+if let (Some(v), Some(s)) = (find(b"wishlist_api_version"), find(b"wishlist_sync")) {
+    let version: unsafe extern "C" fn() -> u32 = unsafe { core::mem::transmute(v as usize) };
+    let sync: Sync = unsafe { core::mem::transmute(s as usize) };
     if unsafe { version() } == 1 {
         unsafe { sync(owner, entries.as_ptr(), entries.len() as u32) };
     }
 }
 ```
 
-`_ZN2nn2ro12LookupSymbolEPjPKc` is exported by the game's SDK, so no extra library is
-needed. `mods/wishlist-mwt-bridge/src/lib.rs` is a complete forge-rs plugin that finds
-Wishlist this way and uses `wishlist_sync`.
+`mods/wishlist-mwt-bridge` is a complete forge-rs plugin that does all of this: its
+`core/src/lib.rs::nro_symbol` reads the NRO header, MOD0, the dynamic table and the symbol
+table, `src/platform.rs` walks the loaded NRO mappings with `svcQueryMemory`, and
+`core/tests/nro_symbols.rs` runs the reader over a real `wishlist.nro`. Forge loads every
+plugin before the first `forge_onInit`, so a caller that looks on a later update finds
+Wishlist whatever the load order was.
