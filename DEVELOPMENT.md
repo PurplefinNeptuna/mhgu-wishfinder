@@ -218,6 +218,8 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
   row level at `+0x28d4 + (+0x1f71)*0x30 + 9`, fields the game's list function `0x6f31d8` indexes; what fills that
   row's level and materials is unread (leads `0x6f9b18`, `0x65cba0`). r11 also carries `weaponPath.bin`, the
   cumulative craft-to-level cost of every weapon row from `blacksmith.arc`, the highest owned level from
-  `sEquipBox`, and the calls that answer the chain and the smithy tone; existing entries keep the materials of the
-  row the game showed, and the Wishlist list is never an ownership signal. The window factory `0x55e4f8` is a site
-  KatSmithy guards and stays untouched. Plan and findings: `work/wishlist-katsmithy-bridge/PLAN.md`, `FINDINGS.md`.
+  `sEquipBox` **with the weapon in hand counted as owned**, and the calls that answer the chain and the smithy tone;
+  existing entries keep the materials of the row the game showed, the Wishlist list is never an ownership signal,
+  and a chain is a need: what the player has stays the pouch plus the box, as the pins already count it. The window
+  factory `0x55e4f8` is a site KatSmithy guards and stays untouched. Plan and findings:
+  `work/wishlist-katsmithy-bridge/PLAN.md`, `FINDINGS.md`.
