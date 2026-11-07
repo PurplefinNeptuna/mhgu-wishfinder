@@ -163,5 +163,5 @@ if let (Some(v), Some(s)) = (find(c"wishlist_api_version"), find(c"wishlist_sync
 ```
 
 `_ZN2nn2ro12LookupSymbolEPjPKc` is exported by the game's SDK, so no extra library is
-needed. `mods/wishlist-mwt-bridge/src/plugin.cpp` is a complete plugin that uses
-`wishlist_sync`.
+needed. `mods/wishlist-mwt-bridge/src/lib.rs` is a complete forge-rs plugin that finds
+Wishlist this way and uses `wishlist_sync`.
