@@ -6,7 +6,7 @@ that level from nothing. A level whose `weaponCreateW<table>.wcd` row (`rWeaponC
 bytes, key `mLevel, mNo`, items at +6 as {u16 item, u8 count, u8 key}, pieces at +26/+32) has
 materials is the game's **craft** row for that number; every other level takes its
 `weaponProcessW<table>.wpd` row (`rWeaponProcessData`, 32 bytes, key `mNo, mLevel`, items at +4
-as {u16 item, u8 count}, pieces at +20/+26) as the **upgrade** step. Both sizes are exact for all
+as four interleaved {u16 item, u8 count}, pieces at +20/+26) as the **upgrade** step. Both sizes are exact for all
 14 classes: `8 + 38*entries` and `8 + 32*entries`. The `.wpd` row of a level the create file also
 lists is the create-from-a-base-weapon path and is skipped, so nothing is counted twice. A level
 with no materials anywhere is a chain of zero, which the mod reads as a refusal, never a free
@@ -35,8 +35,7 @@ def steps(table, dir):
                 pieces = struct.iter_unpack('<HH', data[o + 26:o + 38])
             else:
                 number, level = struct.unpack_from('<HH', data, o)
-                ids, counts = struct.unpack_from('<4H', data, o + 4), struct.unpack_from('<4B', data, o + 12)
-                pairs = zip(ids, counts, [0] * 4)
+                pairs = ((item, count, 0) for item, count in struct.iter_unpack('<HB', data[o + 4:o + 16]))
                 pieces = struct.iter_unpack('<HH', data[o + 20:o + 32])
             step = {}
             for item, count, _ in pairs:

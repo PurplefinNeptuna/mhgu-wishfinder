@@ -26,18 +26,17 @@ for table,rows in classes.items():
     assert list(rows)==sorted(rows),table
     for number,levels in rows.items():
         assert list(levels)==sorted(levels),(table,number)
-# "Petrified Saber", long sword number 1: its craft row is Iron Ore 3, Earth Crystal 2 and the
-# piece 2158 x2 that the game's create row carries; a plugin panel listing only two materials is
-# the panel's gap, not the table's.
+# Table 07 number 1 level 1 is its .wcd create row: items 318 x3, 319 x2 and piece 2158 x2.
 assert classes[7][1][1]=={318:3,319:2,2158:2},classes[7][1][1]
-# "Guardian Sword", long sword number 1 level 1: Iron Ore 15, Lightcrystal 2, Dragonite Ore 5,
-# Shiny Beetle 10, and no base-weapon pieces in a from-nothing craft.
+# Table 07 number 4 level 1 is its .wcd row; the .wpd row of the same level (325 x3, 324 x2,
+# 320 x10, piece 2158 x2) is the skipped create-from-base path, so 320 is absent and 318 is 15.
 assert classes[7][4][1]=={325:5,324:2,318:15,392:10,2158:2},classes[7][4][1]
-# The process row of that level names a base weapon piece (item 2158) and 10 Machine Stone, so
-# adding it to the craft row would show 318 at 15+ and 320 at all: it is not added.
-assert classes[7][4][1].get(320) is None and classes[7][4][1][318]==15,classes[7][4][1]
-# "Insect Glaive line 13 number 12": a craft row carries its Kinseed piece at 2.
-assert classes[13][12][1].get(2164)==2,classes[13][12][1]
+# Upgrade steps come from the .wpd rows, read as four interleaved {u16 item, u8 count}:
+# table 13 number 12 level 2 adds 599 x4, 409 x2 and level 3 adds 710 x3, 602 x1.
+one,two,three=(classes[13][12][l] for l in (1,2,3))
+assert {k:two[k]-one.get(k,0) for k in two if two[k]!=one.get(k,0)}=={599:4,409:2},two
+assert {k:three[k]-two.get(k,0) for k in three if three[k]!=two.get(k,0)}=={710:3,602:1},three
+assert one.get(2164)==2,one
 # Cumulative: a chain never shrinks, and its first level is the craft row of that number.
 for table,rows in classes.items():
     for number,levels in rows.items():

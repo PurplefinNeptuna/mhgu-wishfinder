@@ -19,11 +19,12 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 Git. `weaponPath.bin` comes from the smithy's own RomFS tables: a level listed in `weaponCreateW<table>.wcd`
 (`rWeaponCreateData`, 38-byte rows keyed `mLevel, mNo`, four items `{u16 item, u8 count, u8 key}` at +6, three
 pieces `{u16 id, u16 count}` at +26) is that number's **craft** row, every other level takes
-`weaponProcessW<table>.wpd` (`rWeaponProcessData`, 32-byte rows keyed `mNo, mLevel`, four items `{u16 item, u8
-count}` at +4, three pieces at +20) as its **upgrade** step, and a chain is the running sum of levels 1..N with
-items and pieces merged by id; the `.wpd` row of a level the create file also lists is the create-from-a-base-weapon
-path and is skipped, so nothing counts twice. `tests/table.py` checks the quest table and the reward rules,
-`tests/weapon_path.py` the craft rows, the no-double-count rule and the cumulative rule. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
+`weaponProcessW<table>.wpd` (`rWeaponProcessData`, 32-byte rows keyed `mNo, mLevel`, four interleaved items
+`{u16 item, u8 count}` at +4, three pieces at +20) as its **upgrade** step, and a chain is the running sum of levels
+1..N with items and pieces merged by id; the `.wpd` row of a level the create file also lists is skipped as a
+create-from-a-base-weapon path (inference), so nothing counts twice. r10 does not read or ship `weaponPath.bin`;
+it is built and tested for r11. `tests/table.py` checks the quest table and the reward rules,
+`tests/weapon_path.py` the craft rows, two upgrade steps, the no-double-count rule and the cumulative rule. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
 
 ## Files
 
