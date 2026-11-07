@@ -247,5 +247,53 @@
     "verify": true,
     "changed_rule": "The screen gate reads which mod owns the smithy: My Weapon Tree leaves state 5 and state 7 with +0x5c below 7, KatSmithy leaves state 5 and all of state 7, because KatSmithy only replaces the weapon and armor crafting lists. `native::SMITHY_OWNER` carries the owner; the detection line for KatSmithy now reads `stay on decorations and upgrades`.",
     "runtime_test": "NOT RUN: r10 has not been run."
+  },
+  "runtime_r10_katsmithy_2026_11_07": {
+    "date": "2026-11-07",
+    "emulator": "MHGU Recomp 0.15.2 Linux, launched with run.sh (Eden save copied in and back out)",
+    "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "log_copy": "work/wishlist/runs/r10-recomp-2026-11-07.txt",
+    "log_copy_excerpt": "work/wishlist/runs/r10-recomp-2026-11-07-excerpt.txt",
+    "log_copy_sha256": "9a6d1a361cbfd67d21624d10c68b005fd3303e11f7e80e8726d19e44b9a4a8ad",
+    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishlist/romfs/nativeNX/plugins/wishlist.nro",
+    "installed_nro_sha256": "3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11",
+    "installed_quests_bin_sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
+    "installed_matches_r10_payload": true,
+    "co_activated_katsmithy_nro_sha256": "bce7ea38f5eb93cf481bc8c869203a866e3481608e4c2e967c301c4689df9a1a",
+    "co_activated_katlib_nro_sha256": "3dd49603668b1a9fe2b8bde1d6b504b22856d0dd756d82be79f20aad9a4bc68e",
+    "result": "PASS by tester report: r10 loaded beside KatSmithy, KatSmithy's four guarded probes all installed, and its smithy window probe fired from inside Wishlist's mapping for the whole session",
+    "lines_verbatim": [
+      "MHGU Recomp 0.15.2",
+      "[forge] plugin katsmithy.nro (mods/KatSmithy/romfs/nativeNX/plugins/katsmithy.nro)",
+      "loaded wishlist.nro at 038e0000 size 0001b000 syms 61",
+      "[forge] [INFO] Loading plugin app:/nativeNX/plugins/wishlist.nro",
+      "[forge] [INFO] Wishlist r10 loaded",
+      "[forge] [INFO] Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades",
+      "[forge] [INFO] [KatSmithy] UPG hook main+0x6f7220 installed",
+      "[forge] [INFO] [KatSmithy] f=1 hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)",
+      "[forge] [INFO] [KatSmithy] f=1 hook[0] smithy_win main+0x6f1ae8 installed",
+      "[forge] [INFO] [KatSmithy] f=1 hook[1] smithy_list main+0x6f31d8 guard OK (E92D47F0 E24DD010)",
+      "[forge] [INFO] [KatSmithy] f=1 hook[1] smithy_list main+0x6f31d8 installed",
+      "[forge] [INFO] [KatSmithy] f=1 hook[2] win_factory main+0x55e4f8 guard OK (E92D4830 E24DD010)",
+      "[forge] [INFO] [KatSmithy] f=1 hook[2] win_factory main+0x55e4f8 installed",
+      "[forge] [INFO] [KatSmithy] f=1 hook[3] player_state main+0x2831e0 guard OK (E92D4800 E3A0CC25)",
+      "[forge] [INFO] [KatSmithy] f=1 hook[3] player_state main+0x2831e0 installed",
+      "[forge] [INFO] [KatSmithy] f=1961 call smithy_win #1 r0=0x0C5A8970 r1=0x03E004E0 r2=0x00000000 r3=0x00000000 vt=main+0x177D988 sp0=0x00000000 lr=0x038E2E2C",
+      "[forge] [INFO] [KatSmithy] f=32656 FULL sel(id*100+lv)=1204 'Azure Bayonet 4' game=10 treeMode=1 scan=0 state=1 scale=85% nodes=82",
+      "[forge] [INFO] [KatSmithy] f=107627 FULL sel(id*100+lv)=12401 'Elder Saber 1' game=11 treeMode=1 scan=0 state=1 scale=85% nodes=126",
+      "[forge] [INFO] [KatSmithy] RISE funds=761473 have=1 cost=27000 short_mats=1",
+      "[forge] [INFO] [KatSmithy] f=108007 SMITHY CLOSED main=0 sub=0 (main 'shop_top' rGUI=0x1aa6d000, sub 'shop_prcsn' rGUI=0x1b458e70)",
+      "MHGURecomp exited (0)."
+    ],
+    "wishlist_log_lines": 2,
+    "wishlist_error_lines": 0,
+    "smithy_sessions": "49 SMITHY OPEN and 49 SMITHY CLOSED lines; 2339 call smithy_win and 1851 call smithy_list lines, the last smithy_win call lr=0x038E2E2C, inside wishlist.nro at 0x038e0000 size 0x0001b000, so Wishlist stayed outermost over KatSmithy for the whole session",
+    "screenshot_tie": "The tester's smithy screenshot (Funds 761,473z, Azure Bayonet 4, Insect Glaive) matches this log: the last `RISE funds=761473` line and `FULL sel(id*100+lv)=1204 'Azure Bayonet 4'`.",
+    "reading": "KatSmithy reports guard OK and installed at all four guarded sites, so Wishlist never took a guarded site first. Wishlist logged its KatSmithy line, so the screen gate ran in the KatSmithy case. Wishlist emits no log line for an R3 press, a pin, a list change or a save, so this run proves loading, detection and the hook chain, not the R3 capture on the upgrade screen.",
+    "tester_verbatim": [
+      "wishlist r10 works well"
+    ],
+    "itemized": false,
+    "open": "The tester's words cover the session as seen; no item-by-item report, so the smithy pins, the quest icons and the upgrade-screen R3 stay at r2's and r4's acceptance for the itemised detail. The `katsmithy.ini` probe-off path (the 90-update install) did not run, because the probe was on. No run beside My Weapon Tree."
   }
 }
