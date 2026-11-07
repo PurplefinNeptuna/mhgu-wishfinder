@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r8-candidate.zip`.
+2. Extract `wishlist-r9-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -115,8 +115,9 @@ Wishlist keeps the right stick for decorations and armor upgrades.
 KatSmithy (installed with KatLib) is treated the same way: its weapon tree, armor
 forge and weapon upgrade screens are left to it, and the right stick stays on
 decorations and armor upgrades. Quest icons and the list in **Plugin UI > Wishlist**
-work as usual, and Wishlist installs its smithy hook after KatSmithy has taken its
-own, so KatSmithy keeps working.
+work as usual. KatSmithy hooks the smithy itself and refuses a spot it did not find
+untouched, so Wishlist waits for KatSmithy to take its hook and then takes its own a
+few seconds after the game starts, which keeps KatSmithy working.
 
 Other mods can add items to the list. An item a mod adds for you, as if you had
 pressed the right stick, joins your own list. A mod can also keep its own items on the

@@ -55,7 +55,7 @@ CASES=0
 FREQUENCY=19200000
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
-              table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False):
+              table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -445,10 +445,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades')
     assert startup_logs==((['Wishlist '+VERSION+' loaded']+found) if log_level<=1 else []),startup_logs
+    foreign_smithy=ENGINE+0xa00
+    if (mwt or kat) and probe:
+        # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
+        # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
+        word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
     for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done')]:
         if (mwt or kat) and address=='wl_smithy':
-            # My Weapon Tree and KatSmithy each check this entry's original bytes in their own start-up.
-            assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8];continue
+            # Their hook, or the game's own bytes where that mod's probe is switched off.
+            expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
+            assert bytes(u.mem_read(GAME+offset,8))==expected;continue
         assert bytes(u.mem_read(GAME+offset,8))==struct.pack('<II',0xe51ff004,MODULE+names[address])
     # Run both real ARM constructor functions. a38828 supplies the GUI owner;
     # a38bc0 writes each object's owner/resource and links the original ARC tree.
@@ -489,8 +495,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
     pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
     if mwt or kat:
-        # The first update installed the smithy hook, after every plugin's start-up.
-        assert hook_count==4 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        if probe:
+            # Wishlist installs last, and its trampoline runs their hook before ours.
+            assert hook_count==4 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+3*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+        else:
+            # With that mod's probe off the site stays the game's, so Wishlist takes it once
+            # the wait ends: three updates in it is still untouched, and the 91st installs.
+            assert hook_count==3 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==3,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==4 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays only on decorations and armor upgrades.
         press();sounds.clear()
         smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon or armor crafting belongs to that mod'
@@ -722,6 +736,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('startup log line at INFO',log_level=1),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),
           test_case('KatSmithy installed: late smithy hook, its screens left alone',kat=True,log_level=1),
+          test_case('KatSmithy probe off in its ini: the smithy hook arrives after the wait',kat=True,probe=False,log_level=1),
          test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all four',fail_hook=4)]
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
        'gpu_commands':'doubles','runtime_test':'NOT RUN'})

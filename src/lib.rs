@@ -11,8 +11,14 @@ mod settings;
 mod signatures;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 static REPORTED: AtomicU32 = AtomicU32::new(0);
-/// The smithy hook still to install at the first update; see `hooks`.
+/// The smithy hook still to install once the smithy's own mod has taken its hook; see `hooks`.
 static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
+/// Updates spent waiting for that. My Weapon Tree takes the smithy update at start-up and
+/// KatSmithy at its first update, so Wishlist only needs to be last. The wait is the way
+/// back for a mod whose probe is switched off in its own settings file: 90 updates is a
+/// little over three seconds of the game's 30 fps.
+const SMITHY_WAIT_UPDATES: u32 = 90;
+static SMITHY_WAITS: AtomicU32 = AtomicU32::new(0);
 const MWT_FILE: &str = "app:/nativeNX/plugins/my_weapon_tree.nro";
 /// KatSmithy draws its own smithy lists over the game's and hooks the smithy update
 /// through KatLib, refusing a site whose first two words are not the game's own.
@@ -81,7 +87,11 @@ pub extern "C" fn forge_onInit() {
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_onUpdate(_delta: f32) {
     // Forge passes sMain::mDeltaTime (main+0x68), which counts frames, not seconds.
-    if SMITHY_LATER.swap(false, Ordering::Relaxed) {
+    if SMITHY_LATER.load(Ordering::Relaxed)
+        && (hooks::smithy_covered()
+            || SMITHY_WAITS.fetch_add(1, Ordering::Relaxed) >= SMITHY_WAIT_UPDATES)
+    {
+        SMITHY_LATER.store(false, Ordering::Relaxed);
         match hooks::install(&[hooks::SMITHY]) {
             Ok(owner) => core::mem::forget(owner),
             Err(reason) => log::error!("Wishlist smithy hook: {reason}"),

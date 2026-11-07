@@ -175,5 +175,42 @@
       "it is impossible to have my weapon tree and katsmithy together."
     ],
     "runtime_test": "NOT RUN: r8 with KatSmithy installed has not been run by the tester."
+  },
+  "runtime_r8_katsmithy_2026_11_07": {
+    "date": "2026-11-07",
+    "emulator": "MHGU Recomp 0.15.2",
+    "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "installed_nro_sha256": "c49cbb85c7724591c7e08758e888b9966921be0d00afc6e0e7a983eea15f056e",
+    "installed_matches_r8_payload": true,
+    "result": "FAILED: KatSmithy lost its smithy window probe",
+    "lines_verbatim": [
+      "loaded wishlist.nro at 03430000 size 0001b000 syms 61",
+      "[forge] [INFO] Loading plugin app:/nativeNX/plugins/wishlist.nro",
+      "[forge] [INFO] Loading plugin app:/nativeNX/plugins/katsmithy.nro",
+      "[forge] [INFO] Wishlist r8 loaded",
+      "[forge] [INFO] Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades",
+      "[forge] [INFO] [KatSmithy] f=1 language = eng (ini auto)",
+      "[forge] [ERROR] [KatSmithy] f=1 hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found E51FF004 03432C78, expected E92D41F0 E24DD018: NOT hooked",
+      "[forge] [INFO] [KatSmithy] f=1 hook[1] smithy_list main+0x6f31d8 guard OK (E92D47F0 E24DD010)",
+      "[forge] [INFO] [KatSmithy] f=1 hook[2] win_factory main+0x55e4f8 guard OK (E92D4830 E24DD010)",
+      "[forge] [INFO] [KatSmithy] f=1 hook[3] player_state main+0x2831e0 guard OK (E92D4800 E3A0CC25)"
+    ],
+    "reading": "0x03432C78 lies in Wishlist's own mapping (wishlist.nro loaded at 0x03430000, size 0x1b000), so the words at main+0x6f1ae8 were Wishlist's Forge branch: r8 installed the smithy hook at its first forge_onUpdate, and KatSmithy registers its ini probes at its first update, which Forge runs after Wishlist's. Only smithy_win was refused: the three unguarded-by-Wishlist probes report guard OK.",
+    "tester_verbatim": "look at mhgurecomp log, wishlist r8 still broke katsmithy",
+    "next": "r9 installs the smithy hook only once a Forge branch is at 0x6f1ae8, and after 90 updates if none appears. r9 NOT RUN."
+  },
+  "static_r9": {
+    "date": "2026-11-07",
+    "nro_sha256": "a1e582d5e1641f0937f984df8a1a73ee954056eefdaa15a600c012e15170cd07",
+    "core_host_tests": 29,
+    "table_checks": true,
+    "native_adapter_cases": 17,
+    "verify": true,
+    "changed_rule": "The smithy hook installs when the site's first word is 0xe51ff004, another plugin's Forge branch, and after 90 updates if it never is. Patch::new snapshots the bytes at install, so the trampoline runs their branch first.",
+    "native_adapter_cases_added": [
+      "KatSmithy installed: late smithy hook, its screens left alone (their branch at the site; Wishlist installs at the first update and its continuation starts with their branch, so theirs runs first)",
+      "KatSmithy probe off in its ini: the smithy hook arrives after the wait (the site stays the game's for 90 updates, installs at the 91st)"
+    ],
+    "runtime_test": "NOT RUN: r9 has not been run, and r8's KatSmithy run failed as recorded above."
   }
 }
