@@ -197,7 +197,7 @@
     ],
     "reading": "0x03432C78 lies in Wishlist's own mapping (wishlist.nro loaded at 0x03430000, size 0x1b000), so the words at main+0x6f1ae8 were Wishlist's Forge branch: r8 installed the smithy hook at its first forge_onUpdate, and KatSmithy registers its ini probes at its first update, which Forge runs after Wishlist's. Only smithy_win was refused: the three unguarded-by-Wishlist probes report guard OK.",
     "tester_verbatim": "look at mhgurecomp log, wishlist r8 still broke katsmithy",
-    "next": "r9 installs the smithy hook only once a Forge branch is at 0x6f1ae8, and after 90 updates if none appears. r9 NOT RUN."
+    "next": "r9 installed the smithy hook only once a Forge branch was at 0x6f1ae8; its run is recorded in runtime_r9_katsmithy_2026_11_07."
   },
   "static_r9": {
     "date": "2026-11-07",
@@ -212,5 +212,40 @@
       "KatSmithy probe off in its ini: the smithy hook arrives after the wait (the site stays the game's for 90 updates, installs at the 91st)"
     ],
     "runtime_test": "NOT RUN: r9 has not been run, and r8's KatSmithy run failed as recorded above."
+  },
+  "runtime_r9_katsmithy_2026_11_07": {
+    "date": "2026-11-07",
+    "emulator": "MHGU Recomp 0.15.2",
+    "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishlist/romfs/nativeNX/plugins/wishlist.nro",
+    "installed_nro_sha256": "a1e582d5e1641f0937f984df8a1a73ee954056eefdaa15a600c012e15170cd07",
+    "installed_matches_r9_payload": true,
+    "result": "PASS: KatSmithy's guarded smithy probe installed, with Wishlist's smithy hook chained over it",
+    "lines_verbatim": [
+      "[forge] [INFO] Loading plugin app:/nativeNX/plugins/wishlist.nro",
+      "[forge] [INFO] Loading plugin app:/nativeNX/plugins/katsmithy.nro",
+      "[forge] [INFO] Wishlist r9 loaded",
+      "[forge] [INFO] Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades",
+      "[forge] [INFO] [KatSmithy] UPG hook main+0x6f7220 installed",
+      "[forge] [INFO] [KatSmithy] f=1 hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)",
+      "[forge] [INFO] [KatSmithy] f=1 hook[0] smithy_win main+0x6f1ae8 installed",
+      "[forge] [INFO] [KatSmithy] f=6714 call smithy_win #1 r0=0x0C5D6920 r1=0x03E004E0 r2=0x00000000 r3=0x00000000 vt=main+0x177D988 sp0=0x00000000 lr=0x03432E18"
+    ],
+    "reading": "KatSmithy's smithy_win probe reports guard OK and installed, so the site was the game's when it checked and Wishlist deferred. The probe then fires from inside Wishlist's mapping: lr=0x03432E18 is in wishlist.nro loaded at 0x03430000 size 0x1b000, the return address of the call Wishlist's trampoline makes into the continuation that branches to KatSmithy. The tester reports KatSmithy working and the detection line visible.",
+    "tester_verbatim": [
+      "good, now it detect katsmithy",
+      "also one thing i found: katsmithy didnt touch upgrade screen, only weapon and armor crafting, so you can back to attach r3 wishlist in upgrade menu"
+    ],
+    "open": "No gameplay report on the smithy screens themselves; the tester ran it and reported the detection working. r10 turns R3 and pins on for the weapon upgrade screen, which is untested in play."
+  },
+  "static_r10": {
+    "date": "2026-11-07",
+    "nro_sha256": "3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11",
+    "core_host_tests": 29,
+    "table_checks": true,
+    "native_adapter_cases": 17,
+    "verify": true,
+    "changed_rule": "The screen gate reads which mod owns the smithy: My Weapon Tree leaves state 5 and state 7 with +0x5c below 7, KatSmithy leaves state 5 and all of state 7, because KatSmithy only replaces the weapon and armor crafting lists. `native::SMITHY_OWNER` carries the owner; the detection line for KatSmithy now reads `stay on decorations and upgrades`.",
+    "runtime_test": "NOT RUN: r10 has not been run."
   }
 }

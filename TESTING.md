@@ -1,7 +1,7 @@
-# Testing Wishlist r9
+# Testing Wishlist r10
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r9 installed. Send the emulator's log afterwards
+`wishlist` r10 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -49,33 +49,32 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 13. **My Weapon Tree, ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds
     and removes, with a pin on the row.
 14. **KatSmithy, its screens.** Install KatSmithy with KatLib, and Wishlist, and open the
-    Smithy. KatSmithy's weapon tree, armor list, owned icons, preview zoom and weapon
-    upgrade should work as without Wishlist, including steering the game's list. Its log
-    should show `hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)` and then
-    `installed`; a `GUARD MISMATCH` line there means Wishlist took the site first, which
-    r9 only does once KatSmithy's own hook is there. R3 there does only what KatSmithy
-    does.
+    Smithy. KatSmithy's weapon tree and armor forge should work as without Wishlist, with
+    its owned icons, preview zoom and steering of the game's list; R3 there does only what
+    KatSmithy does. Its log should show `hook[0] smithy_win main+0x6f1ae8 guard OK
+    (E92D41F0 E24DD018)` and then `installed`; a `GUARD MISMATCH` line there means Wishlist
+    took the site first, which it should only do once KatSmithy's own hook is there.
 15. **KatSmithy, ours.** Start the game and wait a few seconds, since the smithy hook
-    arrives after KatSmithy's. On Upgrade Equipment for an armor piece, and on
-    Decorations, R3 adds and removes, with a pin on the row. Crafting what you added
-    should still take it off the list.
+    arrives after KatSmithy's. The upgrade screen is the game's with KatSmithy, so on
+    Upgrade Equipment for a weapon, for an armor piece, and on Decorations, R3 adds and
+    removes, with a pin on the row. Crafting what you added should take it off the list.
 16. **KatSmithy, probe off.** In `katsmithy.ini` in the save folder, comment out the
     `hook = 0x6F1AE8 smithy_win …` line. KatSmithy should work, and Wishlist's smithy
     hook should arrive by itself, a little over three seconds after the game starts, so
-    R3 works on decorations and armor upgrades.
+    R3 works on decorations and on upgrades.
 
 ## What each log line means
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r9 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r10 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `Wishlist pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
 | `Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |
-| `Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `katsmithy.nro`. Forge's default filter hides this one. |
+| `Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades` | It saw `katsmithy.nro`, so weapon and armor crafting are left to KatSmithy and the upgrade screen stays Wishlist's. Forge's default filter hides this one. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so Wishlist deferred. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. Wishlist should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |
 | `Wishlist smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |

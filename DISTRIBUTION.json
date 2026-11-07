@@ -3,18 +3,18 @@
   "mod": "wishlist",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r9 fixes r8's KatSmithy detection: r8 deferred the smithy hook to its first forge_onUpdate, which Forge runs before KatSmithy's first update, so KatSmithy's guarded probe still found the site taken and logged NOT hooked. The smithy hook now installs once a Forge branch from another plugin is at main+0x6f1ae8, and after 90 updates if none appears, which is the path with the probe switched off in katsmithy.ini.",
+  "reason": "r10 gives R3 and smithy pins back to the weapon upgrade screen beside KatSmithy: KatSmithy replaces only the weapon and armor crafting lists and leaves the upgrade screen to the game, so the screen gate is set by which mod owns the smithy (native::SMITHY_OWNER) rather than shared, and the detection line now says decorations and upgrades.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r9",
+  "version": "r10",
   "package_name": "wishlist",
-  "archive": "wishlist-r9-candidate.zip",
-  "candidate": "build/wishlist/candidates/r9/delivery",
+  "archive": "wishlist-r10-candidate.zip",
+  "candidate": "build/wishlist/candidates/r10/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r9 NOT RUN, and not run beside KatSmithy. r8 ran on MHGU Recomp 0.15.2 beside KatSmithy and failed: KatSmithy logged `GUARD MISMATCH: found E51FF004 03432C78, expected E92D41F0 E24DD018: NOT hooked`, the branch being Wishlist's. r7 NOT RUN. r6 not reported. r5 cycled every frame on Eden; r4 was reported \"good on both\" on Ryubing 1.3.3 and Eden, unitemized; r2 is the item-by-item accepted build on Eden.",
+  "runtime_test": "r10 NOT RUN. r9 ran on MHGU Recomp 0.15.2 beside KatSmithy, installed NRO a1e582d5e1641f0937f984df8a1a73ee954056eefdaa15a600c012e15170cd07: KatSmithy logged `smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)` and `installed`, its probe firing with lr inside Wishlist's mapping, and the tester reported \"good, now it detect katsmithy\". r8 ran there and failed, leaving that probe uninstalled. r7 NOT RUN. r6 not reported. r5 cycled every frame on Eden; r4 was reported \"good on both\" on Ryubing 1.3.3 and Eden, unitemized; r2 is the item-by-item accepted build on Eden.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -70,7 +70,7 @@
     "Mods that change quests, drops or gathering are not reflected: the table comes from the unmodified game until phase 2",
     "Intruder classification reads mStrayRand and mStrayRand_3..5; the alternate start branch at main+0x3aca50 and the stray limits are unread",
     "KatSmithy has no released source: its hook sites, its guard at main+0x6f1ae8 and its screen ownership are read from its NRO, its katsmithy.ini and its own log lines",
-    "The smithy owners are handled by one shared rule: the late smithy hook and the screen split have not run beside My Weapon Tree, and r8's version of the rule failed beside KatSmithy",
+    "The smithy screens beside KatSmithy are set from its NRO, its ini and the tester's report; r10's R3 on the weapon upgrade screen has not run in play, and the smithy split has never run beside My Weapon Tree",
     "The 90-update path (no hook at the site, probe off in katsmithy.ini) is host-tested only"
   ],
   "readme": "mods/wishlist/README.md",
@@ -92,8 +92,8 @@
     "manual": [
       "mods/wishlist/EVIDENCE.json"
     ],
-    "static_summary": "r9: pinned toolchain build; 29 core host tests, quests.bin checks, 64 detour GE cases and 17 native adapter cases over real game code passed, including the smithy hook installing on the other plugin's branch at main+0x6f1ae8 and chaining so their hook runs first, and installing at the 91st update when the site stays free; verify passed with the five API exports.",
-    "manual_summary": "r9 NOT RUN. r8 ran on MHGU Recomp 0.15.2 with KatSmithy and Wishlist loaded and left KatSmithy's smithy_win probe uninstalled; the tester reported \"wishlist r8 still broke katsmithy\". r7 NOT RUN; r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
+    "static_summary": "r10: pinned toolchain build; 29 core host tests, quests.bin checks, 64 detour GE cases and 17 native adapter cases over real game code passed, including the smithy hook chaining onto the other plugin's branch at main+0x6f1ae8, the KatSmithy case adding from the weapon upgrade screen (three entries saved) and the My Weapon Tree case not (two), and the smithy hook installing at the 91st update when the site stays free; verify passed with the five API exports.",
+    "manual_summary": "r10 NOT RUN. r9 was reported working on MHGU Recomp 0.15.2 beside KatSmithy: \"good, now it detect katsmithy\", and \"katsmithy didnt touch upgrade screen, only weapon and armor crafting, so you can back to attach r3 wishlist in upgrade menu\", which is what r10 does. r8 ran there and broke KatSmithy's smithy probe. r7 NOT RUN; r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
     {
@@ -108,11 +108,11 @@
   },
   "payloads": {
     "romfs/nativeNX/plugins/wishlist.nro": {
-      "source": "build/wishlist/candidates/r9/package/romfs/nativeNX/plugins/wishlist.nro",
-      "sha256": "a1e582d5e1641f0937f984df8a1a73ee954056eefdaa15a600c012e15170cd07"
+      "source": "build/wishlist/candidates/r10/package/romfs/nativeNX/plugins/wishlist.nro",
+      "sha256": "3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11"
     },
     "romfs/nativeNX/plugins/wishlist/quests.bin": {
-      "source": "build/wishlist/candidates/r9/package/romfs/nativeNX/plugins/wishlist/quests.bin",
+      "source": "build/wishlist/candidates/r10/package/romfs/nativeNX/plugins/wishlist/quests.bin",
       "sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329"
     }
   }

@@ -62,10 +62,18 @@ pub extern "C" fn forge_onInit() {
     let mwt = forge::fs::file_exists(MWT_FILE);
     let kat = forge::fs::file_exists(KATSMITHY_FILE);
     // One of the two owns the smithy's lists and hooks its update, and each refuses a
-    // site that is already covered, so that one hook waits for the first update and
-    // chains onto theirs. My Weapon Tree and KatSmithy never run together.
-    let smithy_theirs = mwt || kat;
-    native::SMITHY_TAKEN.store(smithy_theirs, Ordering::Relaxed);
+    // site that is already covered, so Wishlist's waits for the site to be theirs and
+    // chains onto it. My Weapon Tree and KatSmithy conflict with each other, so at most
+    // one of these files is ever installed.
+    let owner = if kat {
+        native::OWNER_KATSMITHY
+    } else if mwt {
+        native::OWNER_MWT
+    } else {
+        native::OWNER_NONE
+    };
+    native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
+    let smithy_theirs = owner != native::OWNER_NONE;
     let set: &[usize] = if smithy_theirs { &[0, 2, 3] } else { &[0, 1, 2, 3] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
@@ -76,7 +84,7 @@ pub extern "C" fn forge_onInit() {
                 log::info!("Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades");
             }
             if kat {
-                log::info!("Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades");
+                log::info!("Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades");
             }
         }
         Err(reason) => log::error!("Wishlist: {reason}"),

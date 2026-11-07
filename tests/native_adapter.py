@@ -443,7 +443,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert hook_count==(3 if mwt or kat else 4) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
-    if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and armor upgrades')
+    if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
     assert startup_logs==((['Wishlist '+VERSION+' loaded']+found) if log_level<=1 else []),startup_logs
     foreign_smithy=ENGINE+0xa00
     if (mwt or kat) and probe:
@@ -505,13 +505,15 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert hook_count==3 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
             tick(87);assert hook_count==3,'the site is not ours before the wait ends'
             tick(1);assert hook_count==4 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-        # R3 stays only on decorations and armor upgrades.
+        # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
+        # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
-        smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon or armor crafting belongs to that mod'
-        smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon upgrade'
-        smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[1],'armor upgrade'
-        smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[1,1],'decoration'
-        press(0);tick();assert disk.count(b'entry =')==2,disk
+        smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon and armor crafting belong to that mod'
+        smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
+        smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
+        smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY)
+        assert sounds==([1,1] if mwt else [1,1,1]),'My Weapon Tree keeps weapon upgrades, KatSmithy does not'
+        press(0);tick();assert disk.count(b'entry =')==(2 if mwt else 3),disk
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
@@ -735,7 +737,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('damaged table: no pins and one log line',table_ok=False),
          test_case('startup log line at INFO',log_level=1),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),
-          test_case('KatSmithy installed: late smithy hook, its screens left alone',kat=True,log_level=1),
+          test_case('KatSmithy installed: hook chained, crafting left to it, upgrades ours',kat=True,log_level=1),
           test_case('KatSmithy probe off in its ini: the smithy hook arrives after the wait',kat=True,probe=False,log_level=1),
          test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all four',fail_hook=4)]
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
