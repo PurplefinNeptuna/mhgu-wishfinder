@@ -61,7 +61,7 @@ It replaces weapon crafting and upgrades and armor crafting, and hooks the smith
 | +4 byte 0 | State: 1 menu, 2 submenu, 3 weapon or armor list `0x6f31d8`, 5 decorations `0x6f5064`, 6 `0x6f5940`, 7 upgrade `0x6f7220` |
 | +5, +6 | Sub-states. The list has focus at state 3 or 5 with +5 = 0, and state 7 with +5 = 0x19 and +6 = 0 (`0x7045dc`) |
 | +0x44 | Row confirmed |
-| +0x5c | Category. 2..6 gates armor's Resort |
+| +0x5c | Category: the equipment type (1..5 armor head..legs, 6 talisman/decorations, 7 + table for weapons). Forge sets it at `0x6f2c90` (weapons from byte table `0x1650022` by +0x4d, else +0x4d + 1); Upgrade copies the box item's type at `0x6f7e2c`. 2..6 gates armor's Resort; 1 picks the head preview |
 | +0x1f71 | Cursor's row on the page |
 | +0x28d4 + row * 0x30 | Row: +2 number, +9 level, +0x14 four {u16 item, u8 count at +2} every 4 bytes |
 

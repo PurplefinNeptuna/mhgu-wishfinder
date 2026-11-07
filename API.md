@@ -82,18 +82,35 @@ With `wishlist_add`, use the key the smithy row would give, so crafting the item
 it. Wishlist builds that key from the smithy's own fields when a craft finishes: the
 screen's category at `uUIBlackSmith+0x5c` and the row's number and level.
 
-| Screen | kind | category | number | level | Confirmed |
-| --- | --- | --- | --- | --- | --- |
-| Forge Weapons | 0 | 14 | weapon number | the row's level | Captured in play |
-| Upgrade Equipment, weapon | 1 | weapon table (W00..W14) + 7 | weapon number | level after the upgrade | Captured in play (a W13 rod: 20) |
-| Decorations | 2 | 6 | decoration's item ID | 0 | Captured in play |
-| Forge Armor | 0 | not yet known | armor number | the row's level | No |
-| Upgrade Equipment, armor | 1 | armor type, probably 1..5 | armor number | level after the upgrade | No |
+The category is the game's equipment type, the same number the equipment box stores:
+
+| Type | Equipment |
+| --- | --- |
+| 1, 2, 3, 4, 5 | Armor: head, chest, arms, waist, legs |
+| 6 | Talisman; the Decorations list uses it too |
+| 7..21 | Weapons: table W00..W14 + 7 (12 is unused) |
+
+| Screen | kind | category | number | level |
+| --- | --- | --- | --- | --- |
+| Forge Weapons | 0 | weapon type | weapon number | the row's level |
+| Forge Armor | 0 | armor type | armor (series) number | the row's level |
+| Decorations | 2 | 6 | decoration's item ID | 0 |
+| Upgrade Equipment | 1 | the piece's type | weapon or armor number | level after the upgrade |
+
+Where these come from in the game (MHGU 1.4.0, main-relative):
+
+- The Forge list sets the category at `0x6f2c90`: for weapons, from the byte table at
+  `0x1650022` by submenu entry (7, 14, 8, 18, 9, 19, 10, 16, 15, 21, 20, 13, 11, 17); for
+  the other entries, submenu index + 1. `0x6fcabc` then looks the row up by type and number.
+- Upgrade Equipment copies the selected box item's type at `0x6f7e2c`.
+- Armor types: the five armor classes' type getters return 1..5, and their name methods
+  read text `10 * number + 0..4`, head first (`armorSeriesData`).
+- Seen in play: long sword crafts 14, an insect glaive upgrade 20, a decoration 6.
 
 Weapon and armor numbers are the game's own, as in `arc/facility/blacksmith.arc`
-(`weaponProcessW*`, `armorCreateA*`) and the equipment box. Where a category is not
-confirmed, the item still lists and counts toward quests; it just won't leave the list
-by itself when crafted, and the player removes it in the panel.
+(`weaponProcessW*`, `armorCreateA*`) and the equipment box. The row's level for an
+armor craft is not checked yet. A key that doesn't match still lists and counts toward
+quests; it just won't leave the list by itself when crafted.
 
 ## Example: C++
 
