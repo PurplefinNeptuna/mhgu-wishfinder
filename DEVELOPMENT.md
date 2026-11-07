@@ -226,15 +226,14 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - R3 inside KatSmithy's weapon tree is not built. The bridge that does it takes **no hook**: it asks for the node,
   so r11 is planned to publish one (`wishlist_smithy_node`) from the smithy window's own row, at
   `+0x28d4 + cursor(+0x1f71)*0x30`, where `+2` is the number, `+9` the level and `+0x10` a pointer to a
-  `cWeaponProcessData` record; the writers are `main+0x70091c` (the selected row: number from `+0x2ebc`, level byte,
+  source record whose type is not verified; the writers are `main+0x70091c` (the selected row: number from `+0x2ebc`, level byte,
   availability from the slot count `main+0xdb5c4`) and `main+0x6f5570`..`main+0x6f56bc` (the list rows, from the
   per-class container `+0x1f04 + type*4`, whose `{count +0x64, data +0x6c}` array is indexed by the number). The
   per-class container is keyed by the game's number, and KatSmithy's `FULL layout type=N` names the weapon table N,
   not the equip type. r11 also carries `weaponPath.bin`, the cumulative craft-to-level cost of every weapon line
-  from `weaponCreateW*.wcd` and `weaponProcessW*.wpd`; the highest owned level from `sEquipBox`, whose slot is
-  `cFestaEquip` with type = bits 0..4 of the u16 at `+4` (valid 1..23, 0 = empty), number u16 at `+6` and level in
-  bits 5..9, **with the weapon in hand counted as owned** — the box view puts the same pair at `+0`/`+2` and the type
-  of the in-hand slot is not named by the bytes, so a run log line names it. The chain is a need: what the player has
+  from `weaponCreateW*.wcd` and `weaponProcessW*.wpd`; the highest owned level from `sEquipBox` (slot layout in the
+  mhgu-understanding equipment reference), **with the weapon in hand counted as owned**, the tester's rule; where
+  the game keeps the equipped weapon is not verified, so r11 reads it only once the code that equips a weapon is read. The chain is a need: what the player has
   stays the pouch plus the box (`main+0x54ff2c`), as the pins already count it, the Wishlist list is never an
   ownership signal, and existing entries keep the materials of the row the game showed. The window factory
   `0x55e4f8` is a site KatSmithy guards and stays untouched. Plan and findings:
