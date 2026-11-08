@@ -237,7 +237,7 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
   keeps that weapon as a box index at `param + 8 + slot*2` plus a 44-byte copy at `param + 0x18 + slot*44`
   (`param` = `uPlayerBase + 0x13c4`, weapon = slot 0 by the table at `main+0x159fd28`; written by `main+0x26eaa8` →
   `main+0x26f024`, read by `uPlayerBase::calculateSharpnessType` `main+0x29cdfc`; the smithy's own equip calls take the
-  `+0x7c` block of the object at slot `main+0x1838d84`, through `main+0x277454`). The byte at `param + 0x4d4` says
+  `+0x7c` block of the object at slot `main+0x1838d80`, through `main+0x277454`). The byte at `param + 0x4d4` says
   which array that index means: it is the equipped record's type minus 7 — the store after an equip sends the record's
   type bits through the table at `main+0x159fdcc` (accessor `main+0xdaea4`, types 7..22 → 0..15) — and the equip
   action takes kind 1 only when it is 15, the 16th category, whose param carries 3 gear entries at slots 0, 1, 2
