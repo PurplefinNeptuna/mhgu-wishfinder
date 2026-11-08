@@ -1,11 +1,12 @@
-//! Exported C API, version 1; the contract is in `wishlist_core::api`. Callers may be on
-//! any thread or inside a hook: nothing here locks or touches files. A sync is copied
-//! into a mailbox that `forge_onUpdate` applies; a search reads the published atomics.
+//! Exported C API, version 2; the contract is in `wishlist_core::api` and `API.md`. Callers may be
+//! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
+//! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
+//! ownership reads copy values out on the spot.
 use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishlist_core::{
-    api::{ApiEntry, Batch, Request, VERSION, to_entry, valid_owner},
-    store::{Entry, MAX_EXTERNAL, Material, OWN},
+    api::{ApiEntry, Batch, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
+    store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
 };
 
 #[unsafe(no_mangle)]
@@ -65,4 +66,89 @@ pub extern "C" fn wishlist_search(owner: u32, key: u32) -> bool {
         .iter()
         .zip(&native::EXT_OWNERS)
         .any(|(k, o)| k.load(Ordering::Relaxed) == key && o.load(Ordering::Relaxed) == owner)
+}
+
+/// # Safety
+/// `node` points at one writable, 4-aligned `WishlistSmithyNode`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishlist_smithy_node(node: *mut SmithyNode) -> bool {
+    let address = node as u32;
+    // False when the Smithy is closed or its weapon list last changed too long ago to act on.
+    if address & 3 != 0 || !memory::writable(address, size_of::<SmithyNode>()) || !native::node_fresh() {
+        return false;
+    }
+    let filled = SmithyNode {
+        state: native::NODE_STATE.load(Ordering::Relaxed),
+        category: native::NODE_CATEGORY.load(Ordering::Relaxed) as u16,
+        number: native::NODE_NUMBER.load(Ordering::Relaxed) as u16,
+        level: native::NODE_LEVEL.load(Ordering::Relaxed) as u8,
+        row_valid: native::NODE_ROW_VALID.load(Ordering::Relaxed) as u8,
+        frame: native::NODE_FRAME.load(Ordering::Relaxed) as u16,
+        reserved: [0; 4],
+    };
+    // SAFETY: the record was checked writable and aligned above; the caller owns it.
+    unsafe { core::ptr::write_volatile(node, filled) };
+    true
+}
+
+/// The highest level of that weapon the player owns, `0` for none or an unreadable box.
+#[unsafe(no_mangle)]
+pub extern "C" fn wishlist_weapon_owned(category: u32, number: u16) -> u8 {
+    if !weapon_category(category) {
+        return 0;
+    }
+    native::weapon_owned(category, number)
+}
+
+/// # Safety
+/// `entry` points at one writable, 4-aligned `WishlistEntry`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishlist_weapon_step(
+    category: u32,
+    number: u16,
+    level: u8,
+    entry: *mut ApiEntry,
+) -> bool {
+    let address = entry as u32;
+    if address & 3 != 0
+        || !memory::writable(address, size_of::<ApiEntry>())
+        || !weapon_category(category)
+        || number == 0
+        || level == 0
+    {
+        return false;
+    }
+    let table = native::WEAPON_TABLE.load(Ordering::Acquire);
+    if table.is_null() {
+        return false;
+    }
+    // SAFETY: published by `settings::update` from bytes leaked for the whole process.
+    let Some(step) = (unsafe { &*table }).step(category as u16 - 7, number, level as u16) else {
+        return false;
+    };
+    // Level 1 is the craft of that number; every level above it is its own upgrade step.
+    let kind = if level == 1 { KIND_CRAFT } else { KIND_UPGRADE };
+    let name = native::equipment_name(category as u16, number, level).unwrap_or([0; NAME_BYTES]);
+    let filled = ApiEntry {
+        key: key(kind, category as u16, number, level),
+        items: step.items,
+        counts: step.counts,
+        name,
+    };
+    // SAFETY: the record was checked writable and aligned above; the caller owns it.
+    unsafe { core::ptr::write_volatile(entry, filled) };
+    true
+}
+
+/// Plays the Smithy's own tone for an API result. False for an unknown kind.
+#[unsafe(no_mangle)]
+pub extern "C" fn wishlist_smithy_sound(kind: u8) -> bool {
+    let code = match kind {
+        SOUND_ACCEPT => 1,
+        SOUND_CANCEL => 2,
+        SOUND_DENY => 3,
+        _ => return false,
+    };
+    native::sound(code);
+    true
 }

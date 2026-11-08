@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r10 DEVELOPMENT candidate, at `build/wishlist/candidates/r10/`, reported on MHGU Recomp 0.15.2 beside KatSmithy with the tester's unitemized "wishlist r10 works well": KatSmithy logged `guard OK` and `installed` for all four of its guarded probes, and its smithy window probe fired from inside Wishlist's mapping on every one of 2339 calls over 49 smithy sessions. r10 splits the smithy screens by owner: My Weapon Tree replaces weapon crafting, weapon upgrades and armor crafting, so Wishlist keeps decorations (state 5) and armor upgrades (state 7 with +0x5c below 7); KatSmithy replaces weapon and armor crafting only and leaves the upgrade screen to the game, so Wishlist keeps all of state 7 beside it. `native::SMITHY_OWNER` carries which one it is, the two never being installed together. r9 took the smithy hook only once a Forge branch from the other plugin sat at `0x6f1ae8`, so the trampoline runs their hook first, and after 90 updates if none appears, which is the path with the probe switched off in `katsmithy.ini`; that runs on MHGU Recomp 0.15.2 with KatSmithy's probe installing over its own site. r8 added KatSmithy detection by `app:/nativeNX/plugins/katsmithy.nro`, the same file check as My Weapon Tree (r7), which added the plugin API (`wishlist_api_version`, `wishlist_sync`, `wishlist_search`, `wishlist_add`, `wishlist_remove`, contract in `core/src/api.rs`). r6 is r4 with item-icon quest pins taking turns once a second by the system tick, the intruder source, and Craft/Upgrade/Decoration labels; r5 had those but changed shape every frame. r4 ran on Ryubing 1.3.3 and Eden ("good on both", unitemized); r2 is the item-by-item accepted build on Eden (see `EVIDENCE.json`). The My Weapon Tree bridge (option B) and the refresh button are phase 2 work in progress; phase 3 (smithy menu row) is not started. Research is in `work/wishlist/PLAN.md`. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r11 DEVELOPMENT candidate, gameplay NOT RUN, at `build/wishlist/candidates/r11/`. r11 is the half of the KatSmithy bridge that owns the game knowledge (`work/wishlist-katsmithy-bridge/PLAN.md`): it ships `weaponPath.bin` version 2 and reads it (`core/src/weapon_path.rs`), publishes the smithy row the player stands on (`wishlist_smithy_node`, filled inside the `0x6f1ae8` hook before the screen gate, so it answers while a Kat-style mod drives that list), answers the highest level of a weapon the player owns (`wishlist_weapon_owned`: the `sEquipBox` records plus the weapon in hand), fills one smithy step per call (`wishlist_weapon_step`, one entry per step of a chain), and plays the Smithy's own tone on request (`wishlist_smithy_sound`). `wishlist_api_version()` is 2; the version 1 calls and the 64-byte entry are unchanged, the contract being `API.md`. Two diagnostics log once per smithy visit: how many times the node was filled, and both gear packs (`Wishlist gear src=…`), which is how the equipment-box reads are checked against a real save. The smithy screen split by owner (state 5, state 7, `native::SMITHY_OWNER`) and the hook order are unchanged from r10: the smithy hook arrives when `hooks::smithy_covered` sees the other plugin's branch at `0x6f1ae8`, or after 90 updates if their probe is off. It needs Key Quest Markers r20 or later beside it; the bridge that reads all this is `mods/wishlist-katsmithy-bridge`. Earlier versions and their runs are in `EVIDENCE.json`. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -16,15 +16,19 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 ```
 
 `quests.bin` and `weaponPath.bin` hold game-derived IDs, so they are generated from the user's dump and stay out of
-Git. `weaponPath.bin` comes from the smithy's own RomFS tables: a level listed in `weaponCreateW<table>.wcd`
-(`rWeaponCreateData`, 38-byte rows keyed `mLevel, mNo`, four items `{u16 item, u8 count, u8 key}` at +6, three
-pieces `{u16 id, u16 count}` at +26) is that number's **craft** row, every other level takes
-`weaponProcessW<table>.wpd` (`rWeaponProcessData`, 32-byte rows keyed `mNo, mLevel`, four interleaved items
-`{u16 item, u8 count}` at +4, three pieces at +20) as its **upgrade** step, and a chain is the running sum of levels
-1..N with items and pieces merged by id; the `.wpd` row of a level the create file also lists is skipped as a
-create-from-a-base-weapon path (inference), so nothing counts twice. r10 does not read or ship `weaponPath.bin`;
-it is built and tested for r11. `tests/table.py` checks the quest table and the reward rules,
-`tests/weapon_path.py` the craft rows, two upgrade steps, the no-double-count rule and the cumulative rule. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
+Git. `weaponPath.bin` version 2 comes from the smithy's own RomFS tables, **one row per step**: a level listed in
+`weaponCreateW<table>.wcd` (`rWeaponCreateData`, 38-byte rows keyed `mLevel, mNo`, four items `{u16 item, u8 count,
+u8 key}` at +6) is that number's **craft** row, every other level takes its `weaponProcessW<table>.wpd` row
+(`rWeaponProcessData`, 32-byte rows keyed `mNo, mLevel`, four interleaved items `{u16 item, u8 count}` at +4) as its
+**upgrade** step, and the `.wpd` row of a level the create file also lists is skipped as a create-from-a-base-weapon
+path (inference), so nothing counts twice. A row holds only that step's items: no running sum over the chain, and
+none of the row's three piece slots, which hold no item ID any item slot holds (measured over all 14 classes in the
+mhgu-understanding equipment reference). The `.wpd` and `.wcd` shapes, both exact for all 14 classes, and the
+disjoint piece slots are in that reference too. r11 ships it at
+`app:/nativeNX/plugins/wishlist/weaponPath.bin`: 181,863 bytes, 14 classes, 1,592 weapon numbers, 10,875 step rows,
+levels to 15, at most four items in a row, and its header says version 2 so a wrong file is refused.
+`tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` the craft rows, two upgrade
+steps, the no-double-count rule, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
 
 ## Files
 
@@ -32,7 +36,8 @@ it is built and tested for r11. `tests/table.py` checks the quest table and the 
 | --- | --- |
 | `core/src/store.rs` | The list, keys, summed needs |
 | `core/src/quests.rs` | `quests.bin` reader and source order |
-| `tests/weapon_path.py` | `weaponPath.bin` craft rows, no double count, cumulative rule |
+| `core/src/weapon_path.rs` | `weaponPath.bin` reader: refuses a wrong magic or version and any offset past the file, then answers one step by `(number, level)` |
+| `tests/weapon_path.py` | `weaponPath.bin` craft rows, two upgrade steps, no double count, one step per row and no Scrap |
 | `core/src/text.rs` | `wishlist.ini` format, load and save order |
 | `core/src/mailbox.rs` | Lock-free hook to update hand-off |
 | `src/native.rs` | Everything the hooks do |
@@ -59,7 +64,7 @@ All entry hooks that run code before or after the original and call it once, so 
 
 ## Plugin API
 
-Exports in `src/api.rs`, types in `core/src/api.rs`; the contract for other mods' authors, with keys and examples, is `API.md`. A caller finds them in Wishlist's NRO symbol table: Forge exports no plugin symbol lookup, and the SDK's `nn::ro::LookupSymbol` resolves only the game's own modules, so it never finds a plugin's exports. The reader is `mods/wishlist-mwt-bridge/core/src/lib.rs::nro_symbol` over the loaded NRO mappings, and its tests run it over a real `wishlist.nro`. Forge loads every plugin before the first `forge_onInit`, so a caller that looks on a later update is unaffected by load order. `wishlist_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a two-slot mailbox; nothing locks. `wishlist_add` and `wishlist_remove` queue requests for the player's own list through an eight-slot mailbox, as R3 does: saved, removable, removed when crafted. Each sync owner's entries replace on every sync, share one limit of 64 apart from the player's 64, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
+Exports in `src/api.rs`, types in `core/src/api.rs`; the contract for other mods' authors, with keys and examples, is `API.md`. A caller finds them in Wishlist's NRO symbol table: Forge exports no plugin symbol lookup, and the SDK's `nn::ro::LookupSymbol` resolves only the game's own modules, so it never finds a plugin's exports. The reader is `mods/wishlist-mwt-bridge/core/src/lib.rs::nro_symbol` over the loaded NRO mappings, and its tests run it over a real `wishlist.nro`. Forge loads every plugin before the first `forge_onInit`, so a caller that looks on a later update is unaffected by load order. Version 2 (r11) adds four calls: `wishlist_smithy_node` answers the row the player is on, false once the Smithy closed or its list stopped changing more than two updates ago; `wishlist_weapon_owned` the highest level owned; `wishlist_weapon_step` one `WishlistEntry` per step of a chain, its key being that step's; `wishlist_smithy_sound` plays the Smithy's own accept, cancel or deny tone. None of them queues, locks or reads a file, so all four answer on the spot and may be called from a hook. `wishlist_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a two-slot mailbox; nothing locks. `wishlist_add` and `wishlist_remove` queue requests for the player's own list through an eight-slot mailbox, as R3 does: saved, removable, removed when crafted. Each sync owner's entries replace on every sync, share one limit of 64 apart from the player's 64, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
 
 ## The smithy's other owners
 
@@ -210,6 +215,8 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - **Install the smithy hook at `forge_onInit` when the smithy belongs to My Weapon Tree or KatSmithy.** Each refuses a site whose first bytes are not the game's own, so an early Wishlist install leaves KatSmithy's window probe uninstalled and its lists stop steering the game.
 - **Hook `0x55e4f8`, the window factory, to get the smithy window object.** KatSmithy guards it with
   `E92D4830 E24DD010`. The node comes from the window the existing `0x6f1ae8` hook already receives.
+- **Sum the smithy rows' three piece slots into a step's cost.** They hold 337 distinct item IDs over all 14 classes
+  and the four item slots hold 1,733, with none in common, and the game's own runtime row has no piece slots.
 - **Read KatSmithy's state from its NRO.** Its symbol table defines only the Forge entry points, and its
   mutable state is bss, which has no file bytes.
 - **Key behaviour off KatSmithy's file name, ini keys, log lines or hook list.** The shipped name moved
@@ -224,29 +231,14 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - r10 ran on MHGU Recomp 0.15.2 beside KatSmithy, installed NRO `3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11`: KatSmithy's four guarded probes all logged `guard OK` and `installed`, and its smithy window probe fired from inside Wishlist's mapping for all 2339 calls of 49 smithy sessions, with the tester's unitemized "wishlist r10 works well". Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be wishlist paths.
-- R3 inside KatSmithy's weapon tree is not built. The bridge that does it takes **no hook**: it asks for the node,
-  so r11 is planned to publish one (`wishlist_smithy_node`) from the smithy window's own row, at
-  `+0x28d4 + cursor(+0x1f71)*0x30`, where `+2` is the number, `+9` the level and `+0x10` a pointer to a
-  source record whose type is not verified; the writers are `main+0x70091c` (the selected row: number from `+0x2ebc`, level byte,
-  availability from the slot count `main+0xdb5c4`) and `main+0x6f5570`..`main+0x6f56bc` (the list rows, from the
-  per-class container `+0x1f04 + type*4`, whose `{count +0x64, data +0x6c}` array is indexed by the number). The
-  per-class container is keyed by the game's number, and KatSmithy's `FULL layout type=N` names the weapon table N,
-  not the equip type. r11 also carries `weaponPath.bin`, the cumulative craft-to-level cost of every weapon line
-  from `weaponCreateW*.wcd` and `weaponProcessW*.wpd`; the highest owned level from `sEquipBox` (slot layout in the
-  mhgu-understanding equipment reference), **with the weapon in hand counted as owned**, the tester's rule. The game
-  keeps that weapon as a box index at `param + 8 + slot*2` plus a 44-byte copy at `param + 0x18 + slot*44`
-  (`param` = `uPlayerBase + 0x13c4`, weapon = slot 0 by the table at `main+0x159fd28`; written by `main+0x26eaa8` →
-  `main+0x26f024`, read by `uPlayerBase::calculateSharpnessType` `main+0x29cdfc`; the smithy's own equip calls take the
-  `+0x7c` block of the object at slot `main+0x1838d80`, through `main+0x277454`). The byte at `param + 0x4d4` says
-  which array that index means: it is the equipped record's type minus 7 — the store after an equip sends the record's
-  type bits through the table at `main+0x159fdcc` (accessor `main+0xdaea4`, types 7..22 → 0..15) — and the equip
-  action takes kind 1 only when it is 15, the 16th category, whose param carries 3 gear entries at slots 0, 1, 2
-  (`main+0x276610`) where a hunter param carries 7 (`main+0x276478`). A hunter's byte is 0..14 and its indices mean the
-  2000-record array r11 scans, which the hunter status loader also resolves with kind 0 (`main+0x275670`); 15 means
-  the 1000-record array at `sEquipBox + 0x157dc`. The name of the 15 category (Prowler, equip type 22) is inference;
-  the numbers, the slots and the 3-entry pack are bytes, every address in
-  `work/wishlist-katsmithy-bridge/FINDINGS.md`, "The equipment box". The chain is a need: what the player has
-  stays the pouch plus the box (`main+0x54ff2c`), as the pins already count it, the Wishlist list is never an
-  ownership signal, and existing entries keep the materials of the row the game showed. The window factory
-  `0x55e4f8` is a site KatSmithy guards and stays untouched. Plan and findings:
-  `work/wishlist-katsmithy-bridge/PLAN.md`, `FINDINGS.md`.
+- r11 and the r1 bridge are built, host-tested and packaged as candidates; neither has run. What the run has to show
+  is in `TESTING.md` for both mods and in the plan's P1 exit evidence: KatSmithy's four guarded probes at
+  `guard OK` and no `GUARD MISMATCH`, the node's category equal to KatSmithy's own `5C` low half, its number and level
+  equal to its `sel(id*100+lv)` split, each step's materials equal to KatSmithy's `RISE mat` groups for that level,
+  `owned` equal to what the tester sees including the weapon in hand, and the tree still steering, zooming and showing
+  owned icons. Whether a smithy row's three piece slots ever add to what the Smithy charges is settled by the same
+  comparison against the game's upgrade screen.
+- `mods/wishlist-mwt-bridge` r6 checks `wishlist_api_version() == 1`, so it refuses Wishlist r11 and logs
+  `Wishlist bridge: unsupported Wishlist API version`. It needs its own version that accepts 2.
+- The My Weapon Tree bridge (option B) and the refresh button are unfinished phases; phase 3 (smithy menu row) is not
+  started. Research is in `work/wishlist/PLAN.md`.

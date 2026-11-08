@@ -1,8 +1,9 @@
 # Wishlist API for other mods
 
-Wishlist r7 and later export five C functions. Another Forge plugin can use them to
-put items on the player's wishlist, keep its own items there, or ask what is listed.
-Quest icons and material totals then include those items like any other.
+Wishlist r7 and later export nine C functions. Another Forge plugin can use them to
+put items on the player's wishlist, keep its own items there, ask what is listed, or
+read the Smithy screen the player is standing on. Quest icons and material totals then
+include those items like any other.
 
 Your mod does not link against Wishlist. Look each function up by name at run time,
 so your mod still loads when Wishlist is missing, and the order the plugins load in
@@ -21,15 +22,33 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishlistEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishlist_api_version(void);  // 1
+uint32_t wishlist_api_version(void);  // 2
 bool wishlist_add(const WishlistEntry *entry);
 bool wishlist_remove(uint32_t key);
 bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
 bool wishlist_search(uint32_t owner, uint32_t key);
+
+// version 2: reading the Smithy, added in Wishlist r11
+typedef struct {
+    uint32_t state;      // uUIBlackSmith +4, the whole state word
+    uint16_t category;   // +0x5c, the equipment type: weapon table + 7
+    uint16_t number;     // the selected row's weapon number, 0 for an empty row
+    uint8_t level;       // the selected row's level
+    uint8_t row_valid;   // the row held a weapon
+    uint16_t frame;      // counts every fill since Wishlist loaded
+    uint8_t reserved[4]; // always zero
+} WishlistSmithyNode;    // 16 bytes, 4-byte aligned
+
+bool wishlist_smithy_node(WishlistSmithyNode *out);
+uint8_t wishlist_weapon_owned(uint32_t category, uint16_t number);
+bool wishlist_weapon_step(uint32_t category, uint16_t number, uint8_t level,
+                          WishlistEntry *out);
+bool wishlist_smithy_sound(uint8_t kind);  // 0 accept, 1 cancel, 2 deny
 ```
 
-Check `wishlist_api_version() == 1` before calling anything else. A later version may
-change the entry layout.
+Check `wishlist_api_version() >= 1` before the version 1 calls: version 2 only adds the
+four functions above, and the entry layout is unchanged. An older Wishlist exports no
+version 2 names at all, so look each name up and check the version rather than assuming.
 
 ## Two ways to list items
 
@@ -54,6 +73,40 @@ with the full list.
 **Asking: `wishlist_search`.** `wishlist_search(0, key)` is true when the player's own
 list has `key`; with your tag it asks about your synced entries.
 
+## Reading the Smithy (version 2)
+
+**Where the player is: `wishlist_smithy_node`.** Which weapon row the player stands on,
+even when another mod draws that list. Wishlist fills it from the same hook that takes
+the right stick, before it decides whose screen it is, and answers false once the Smithy
+is closed or its weapon list stopped changing more than two Wishlist updates ago. Read
+it twice in a row: equal `frame` and equal fields mean the row has settled, which is what
+a preview or a menu wants before it acts on it. `state` is filled even for an empty row
+(`row_valid` 0), so an empty row is told apart from no answer. Only the weapon and armor
+list of the game's own smithy object fills the node: `state` low bytes `03 00` (Decorations
+is `05 00`, the upgrade list `07 19`) and a `category` that is a weapon table (7..21,
+never 12).
+
+**What is already owned: `wishlist_weapon_owned(category, number)`.** The highest level
+of that weapon the player owns, 0 for none. It reads the equipment box and the weapon in
+hand, never the wishlist. 0 is also the answer when the equipment box cannot be read, so
+treat it as "nothing owned".
+
+**One step: `wishlist_weapon_step`.** Fills one `WishlistEntry` with what the game charges
+for one step of a chain: level 1 is the craft of that number, and every level above it is
+its own upgrade step. `key` is the smithy key for that step (`kind` 0 for the craft, 1
+above), so crafting it takes it off the list. The four slots hold exactly what that
+level's row in the game's own smithy tables lists, sorted by item ID, with the unused
+slots zeroed and counts never above 255. False means those tables carry no row for that
+level, `category`/`number`/`level` is not a weapon step, or the entry pointer is unaligned
+or not writable.
+
+The game's rows also have three piece slots, and they are left out on purpose: they hold
+Ore Scrap (2158), Bone Scrap (2164) and Velociprey Scrap+ (2187), which the Smithy screen
+does not list either. A level with no row is a refusal, never a free craft.
+
+**The Smithy's own tone: `wishlist_smithy_sound`.** `0` accept, `1` cancel, `2` deny: the
+same three sounds a right-stick press makes there. False for any other kind.
+
 ## Return values and threads
 
 `wishlist_add`, `wishlist_remove` and `wishlist_sync` hand the request to Wishlist's next
@@ -62,6 +115,10 @@ changed; use `wishlist_search` on a later frame to see the result. False means i
 not taken: the hand-off was full (up to eight add or remove requests and two syncs wait
 at a time), or the arguments were refused (owner 0, more than 64 entries, or an entry
 pointer that is unaligned or not readable). Try again on a later frame.
+
+`wishlist_smithy_node`, `wishlist_weapon_owned`, `wishlist_weapon_step` and
+`wishlist_smithy_sound` answer on the spot: nothing is queued, and a later frame is not
+needed to see the result.
 
 Nothing locks, reads files or waits, so you may call from any thread, including from
 inside a hook. Materials with an item ID above the game's last item (2990) or a count of
@@ -124,7 +181,7 @@ template <class F> F wishlist_fn(const char* name); // address from Wishlist's e
 // In forge_onUpdate, after the plugins are loaded:
 auto version = wishlist_fn<uint32_t (*)()>("wishlist_api_version");
 auto add = wishlist_fn<bool (*)(const WishlistEntry*)>("wishlist_add");
-if (version && add && version() == 1) {
+if (version && add && version() >= 1) {
     WishlistEntry e{};
     e.key = wishlist_key(0, 14, 59, 1);
     e.items[0] = 1300; e.counts[0] = 5;
@@ -149,7 +206,7 @@ let owner = u32::from_le_bytes(*b"MWT\0");
 if let (Some(v), Some(s)) = (find(b"wishlist_api_version"), find(b"wishlist_sync")) {
     let version: unsafe extern "C" fn() -> u32 = unsafe { core::mem::transmute(v as usize) };
     let sync: Sync = unsafe { core::mem::transmute(s as usize) };
-    if unsafe { version() } == 1 {
+    if unsafe { version() } >= 1 {
         unsafe { sync(owner, entries.as_ptr(), entries.len() as u32) };
     }
 }

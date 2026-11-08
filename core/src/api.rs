@@ -1,8 +1,9 @@
-//! The C API other plugins call, version 1: types and conversion. The contract for
-//! callers, with keys and examples, is `API.md`.
+//! The C API other plugins call, version 2: types and conversion. The contract for callers, with
+//! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 adds the
+//! smithy node read, the weapon-step table read, the equipment-level read and the sound.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +14,32 @@ pub struct ApiEntry {
     pub name: [u8; 48],
 }
 const _: () = assert!(core::mem::size_of::<ApiEntry>() == 64 && core::mem::align_of::<ApiEntry>() == 4);
+
+/// The row the player stands on the Smithy's weapon list, as `wishlist_smithy_node` hands it out.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SmithyNode {
+    /// `uUIBlackSmith` +4, the whole state word.
+    pub state: u32,
+    /// +0x5c, the equipment type: the weapon table plus 7.
+    pub category: u16,
+    /// The selected row's number.
+    pub number: u16,
+    /// The selected row's level, bits 0..6 of its +8.
+    pub level: u8,
+    /// The selected row held a weapon (its number was not 0).
+    pub row_valid: u8,
+    /// Counts every fill since the plugin loaded; a stable node keeps it equal between reads.
+    pub frame: u16,
+    /// Always zero: keeps the record the 16 bytes `API.md` states, with room for a later field.
+    pub reserved: [u8; 4],
+}
+const _: () = assert!(core::mem::size_of::<SmithyNode>() == 16 && core::mem::align_of::<SmithyNode>() == 4);
+
+/// The sounds `wishlist_smithy_sound` plays, which the Smithy itself plays for these results.
+pub const SOUND_ACCEPT: u8 = 0;
+pub const SOUND_CANCEL: u8 = 1;
+pub const SOUND_DENY: u8 = 2;
 
 /// Highest item ID the game's item table holds.
 pub const ITEM_MAX: u16 = 0xbae;
@@ -45,6 +72,11 @@ pub struct Batch {
 }
 pub const fn valid_owner(owner: u32) -> bool {
     owner != OWN
+}
+/// The equipment type of a weapon table: the table plus 7, with 12 unused. Everything the version 2
+/// calls take is keyed by one of these.
+pub const fn weapon_category(category: u32) -> bool {
+    category >= 7 && category <= 21 && category != 12
 }
 /// The panel label for an owner tag: its printable ASCII bytes, up to the first zero.
 pub fn owner_label(owner: u32, out: &mut [u8; 4]) -> &str {

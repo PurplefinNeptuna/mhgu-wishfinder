@@ -296,5 +296,21 @@
     "itemized": false,
     "open": "The tester's words cover the session as seen; no item-by-item report, so the smithy pins, the quest icons and the upgrade-screen R3 stay at r2's and r4's acceptance for the itemised detail, and the list file shows no add in this session. The `katsmithy.ini` probe-off path (the 90-update install) did not run, because the probe was on. No run beside My Weapon Tree.",
     "save_list_file": "~/.local/share/MHGURecomp/save/save_0/wishlist.ini has mtime 2026-11-07 18:40, while this session ran from 22:20 (the mods sync line) to 22:57 (the save copied back as 20261107-225759): the list file was not rewritten, so no add, remove or finish ran in this session. It holds five entries from an earlier one, `41140052 Sage Rod`, `46140009 Full Bolt Chamber`, `4614000C General's Bayonet`, `80060AE6 Evasion Jwl 2`, `80060A91 Fencer Jwl 3`. The `4614000C` entry decodes through API.md to kind 1, level 6, category 20, number 12, which is KatSmithy's `sel(id*100+lv)=1206 'General's Bayonet 6'` in this same log, so the upgrade-screen capture and the Kat-node-to-key mapping are proven by an earlier session and not by this run."
+  },
+  "static_r11": {
+    "date": "2026-11-08",
+    "commands": "./build.sh build, ./build.sh test, ./build.sh verify in mods/wishlist",
+    "nro_sha256": "a2496a5f3ebe48ade5ead37de033d09160c08ca120b186cda4875d54f49204b8",
+    "payloads": {
+      "romfs/nativeNX/plugins/wishlist.nro": "a2496a5f3ebe48ade5ead37de033d09160c08ca120b186cda4875d54f49204b8",
+      "romfs/nativeNX/plugins/wishlist/quests.bin": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
+      "romfs/nativeNX/plugins/wishlist/weaponPath.bin": "633721b3906aaee156e989f6504f0026ceeb93cc31fd19f03cde4db6b1b3964c"
+    },
+    "host": "34 core host tests pass, six of them the weaponPath reader: a hand-built table read step by step, a missing row, a wrong magic, a wrong version, a truncated file with a bad header offset and a bad row count, and a damaged row",
+    "tables": "quests.bin 384,108 bytes, 1,849 quests, 171,709 pairs. weaponPath.bin 181,863 bytes, 14 classes, 1,592 weapon numbers, 10,875 one-step rows, at most four items in a row, levels to 15, and no Scrap id in any row. Measured from the same two table kinds: the three piece slots hold 337 distinct item IDs and the four item slots 1,733, with none in common.",
+    "arm": "64 typed detour cases over four hooks; no GE-affecting instruction; the four API and version handshake checks pass",
+    "adapter": "23 cases running the compiled NRO over real game code. New ones fill the node at state 3 of our own smithy object and refuse state 5, state 7 and the upgrade subscreen, another mod's vtable and category 12; go stale after two updates with no fill; read owned from the equipment box, from the gear copy alone with an empty box, and refuse when the singletons are missing; four step reads through the shipped reader; and map the three sound kinds",
+    "verify": "PASS with nine wishlist exports including the four version 2 names, three payload files, imports all resolving against main/sdk/forge, and no text relocations",
+    "runtime": "NOT RUN"
   }
 }

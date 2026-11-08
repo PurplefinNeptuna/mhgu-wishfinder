@@ -9,6 +9,7 @@ use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
 use wishlist_core::{
     mailbox::Mailbox,
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, shape},
+    weapon_path,
     store::{
         Entry, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material, OWN, key,
         name_from,
@@ -25,6 +26,26 @@ const EQUIP_CELL: u32 = 0x1856b18;
 const ITEM_CELL: u32 = 0x18583a8;
 const ITEM_TEXT_CELL: u32 = 0x18583ac;
 const ITEM_MAX: u32 = 0xbae;
+// The gear pack the diagnostic logs read: the main player's, found the way the game's
+// `sPlayer::getMainPlayer` (main+0x276278) does, and the loaded hunter's, which sits inside the
+// sPlayer instance the game's own cell holds. `param + 0x4d4` is the kind byte (the equipped
+// record's equipment type minus 7), `param + 8` seven u16 indices and `param + 0x18` three 44-byte
+// gear entries. Bytes: work/wishlist-katsmithy-bridge/FINDINGS.md, "The equipment box".
+const SESSION_CELL: u32 = 0x1838bb4; // getMainPlayer's session; its first member holds the index.
+const PLAYER_ARRAY: u32 = 0x1c; // sPlayer member: the player-pointer array getMainPlayer indexes.
+const PLAYER_INDEX: u32 = 0x30; // the session member's player index, read by main+0x3f8398.
+const PLAYER_PARAM: u32 = 0x13c4; // uPlayerBase member mpPlParam.
+const STATUS_CELL: u32 = 0x1838d80; // sPlayer::Instance, the loaded hunter's status pack.
+const STATUS_PARAM: u32 = 0x7c;
+// shortcut: the sPlayer player array's length is unread; 16 bounds the index it is applied to.
+const PLAYER_SLOTS: u32 = 16;
+const PARAM_INDEX: u32 = 0x8;
+const PARAM_GEAR: u32 = 0x18;
+const PARAM_KIND: u32 = 0x4d4;
+const BOX_RECORDS: u32 = 2000;
+const BOX_RECORD_BYTES: u32 = 44;
+const BOX_RECORDS_PER_READ: u32 = 64;
+const BOX_KIND_LEVEL: u32 = 0x1c; // sEquipBox member: the 2000 kind-0 records start here.
 const ROWS: u32 = 0x28d4; // Eight rows of 0x30 bytes on the smithy object.
 const ROW_BYTES: u32 = 0x30;
 const SOUND_ACCEPT: u32 = 1;
@@ -65,6 +86,186 @@ static SHORT: [AtomicU32; BIT_WORDS] = [const { AtomicU32::new(0) }; BIT_WORDS];
 static SMITHY_SIGNATURE: AtomicU32 = AtomicU32::new(0);
 static SMITHY_CALLS: AtomicU32 = AtomicU32::new(0);
 static ERRORS: AtomicU32 = AtomicU32::new(0);
+// The weapon-list node, published for another plugin to read (`API.md`). The fill happens in the
+// smithy hook, before the R3 gate: under KatSmithy `our_screen` is false on that very screen.
+pub static WEAPON_TABLE: AtomicPtr<weapon_path::Table<'static>> = AtomicPtr::new(core::ptr::null_mut());
+pub static NODE_STATE: AtomicU32 = AtomicU32::new(0);
+pub static NODE_CATEGORY: AtomicU32 = AtomicU32::new(0);
+pub static NODE_NUMBER: AtomicU32 = AtomicU32::new(0);
+pub static NODE_LEVEL: AtomicU32 = AtomicU32::new(0);
+pub static NODE_ROW_VALID: AtomicU32 = AtomicU32::new(0);
+pub static NODE_FRAME: AtomicU32 = AtomicU32::new(0);
+// Update clock, started at 1 so a stamp of 0 means "never filled".
+pub static NODE_UPDATES: AtomicU32 = AtomicU32::new(1);
+pub static NODE_FILL_TICK: AtomicU32 = AtomicU32::new(0);
+static NODE_SESSION_FILLS: AtomicU32 = AtomicU32::new(0);
+static NODE_GEAR_LOGGED: AtomicU32 = AtomicU32::new(0);
+/// A node is fresh while a fill happened in this many of the last `node_update` ticks. Two covers
+/// the caller sampling the node on two consecutive updates.
+pub const NODE_FRESH_TICKS: u32 = 2;
+
+/// # Safety
+/// `name` is a NUL-terminated singleton class name that Forge only reads.
+unsafe fn singleton(name: &core::ffi::CStr) -> Option<u32> {
+    // Raw Forge lookup: no borrowed game object ever leaves here.
+    let address = unsafe { forge::sys::singleton::forge_singleton_getInstanceByName(name.as_ptr().cast()) } as u32;
+    (address != 0).then_some(address)
+}
+
+/// Publishes the row the player stands on the weapon list with. Called from the smithy hook before
+/// the R3 gate, so a plugin that owns the weapon list still gets the node; only the weapon-list
+/// screen of the game's own smithy object fills it, and an empty row still stores the state.
+fn node(this: u32, state: u32) {
+    if state & 0xffff != 3 {
+        return;
+    }
+    let category = memory::half(this + 0x5c).unwrap_or(0);
+    // The equipment type of a weapon table: 7..21, with 12 unused (the Prowler's category is 22 and
+    // never appears on this screen).
+    if !(7..=21).contains(&category) || category == 12 {
+        return;
+    }
+    let index = byte(this + 0x1f71).filter(|&index| index < ROWS_ON_PAGE as u8);
+    let row = index.and_then(|index| this.checked_add(ROWS + index as u32 * ROW_BYTES));
+    // The same reads `selected` makes; a zero number is an empty row, not a weapon.
+    let number = row.and_then(|row| memory::half(row + 2)).unwrap_or(0);
+    let level = row.and_then(|row| byte(row + 9)).unwrap_or(0) as u32;
+    NODE_STATE.store(state, Ordering::Relaxed);
+    NODE_CATEGORY.store(category as u32, Ordering::Relaxed);
+    NODE_NUMBER.store(number as u32, Ordering::Relaxed);
+    NODE_LEVEL.store(level, Ordering::Relaxed);
+    NODE_ROW_VALID.store(u32::from(number != 0), Ordering::Relaxed);
+    NODE_FRAME.fetch_add(1, Ordering::Relaxed);
+    NODE_SESSION_FILLS.fetch_add(1, Ordering::Relaxed);
+    NODE_FILL_TICK.store(NODE_UPDATES.load(Ordering::Relaxed), Ordering::Release);
+}
+
+/// True while the last fill is recent enough to hand out.
+pub fn node_fresh() -> bool {
+    let tick = NODE_FILL_TICK.load(Ordering::Acquire);
+    tick != 0 && NODE_UPDATES.load(Ordering::Relaxed).wrapping_sub(tick) <= NODE_FRESH_TICKS
+}
+
+/// The update clock, and the end of a smithy session: returns that session's fill count once, when
+/// its node has gone stale. Called from `forge_onUpdate`, never from a hook.
+pub fn node_update() -> Option<u32> {
+    let updates = NODE_UPDATES.fetch_add(1, Ordering::Relaxed) + 1;
+    let fills = NODE_SESSION_FILLS.load(Ordering::Relaxed);
+    if fills != 0 && updates.wrapping_sub(NODE_FILL_TICK.load(Ordering::Relaxed)) > NODE_FRESH_TICKS {
+        NODE_SESSION_FILLS.store(0, Ordering::Relaxed);
+        NODE_GEAR_LOGGED.store(0, Ordering::Relaxed);
+        return Some(fills);
+    }
+    None
+}
+
+/// One gear line per param block, on the first update of a smithy session that has a fresh node.
+/// Returns false when a fresh node is still waiting for its first update. Called from
+/// `forge_onUpdate`, never from a hook.
+pub fn node_gear_log() -> bool {
+    if !node_fresh() {
+        return false;
+    }
+    if NODE_GEAR_LOGGED.swap(1, Ordering::Relaxed) != 0 {
+        return true;
+    }
+    for (label, param) in [
+        ("player", main_player_param()),
+        (
+            "status",
+            cell(STATUS_CELL).and_then(|object| object.checked_add(STATUS_PARAM)),
+        ),
+    ] {
+        let Some(param) = param else {
+            log::error!("Wishlist gear src={label}: unreadable");
+            continue;
+        };
+        let kind = byte(param + PARAM_KIND).unwrap_or(0);
+        let index =
+            core::array::from_fn(|slot| memory::half(param + PARAM_INDEX + slot as u32 * 2).unwrap_or(0));
+        let raw = memory::half(param + PARAM_GEAR + 4).unwrap_or(0);
+        let number = memory::half(param + PARAM_GEAR + 6).unwrap_or(0);
+        let [a, b, c, d, e, f, g] = index;
+        log::info!(
+            "Wishlist gear src={label} kind={kind} idx={a:04X},{b:04X},{c:04X},{d:04X},{e:04X},{f:04X},{g:04X} wep={raw:04X}/{}/{}",
+            (raw >> 5) & 0x1f,
+            number
+        );
+    }
+    true
+}
+
+/// The main player's gear pack, read the way the game's `sPlayer::getMainPlayer` (main+0x276278)
+/// does: the session cell, the player index at +0x30 of the member it points at (the function's
+/// only call, main+0x3f8398, is that one load), then the player pointer at `PLAYER_ARRAY +
+/// index*4 + 0x1c` and its gear member.
+fn main_player_param() -> Option<u32> {
+    let players = unsafe { singleton(c"sPlayer")? };
+    let session = cell(SESSION_CELL)?;
+    let member = memory::word(session)?;
+    let index = memory::word(member.checked_add(PLAYER_INDEX)?)?;
+    if index >= PLAYER_SLOTS {
+        return None;
+    }
+    let player = memory::word(players.checked_add(index * 4 + PLAYER_ARRAY)?)?;
+    player.checked_add(PLAYER_PARAM)
+}
+
+/// The highest level of `category`/`number` the player owns: the 2000 equipment-box records and the
+/// weapon in hand, never the Wishlist list. `0` means none, and is also the answer when a read
+/// fails, which is the safe side of the start rule.
+pub fn weapon_owned(category: u32, number: u16) -> u8 {
+    let mut best = 0u8;
+    if let Some(param) = main_player_param() {
+        // Slot 0's copy of the weapon in hand: owned even if the box keeps no record for it, which
+        // is unread. It counts only when it is this weapon.
+        if let Some((kind, level, found)) = gear_entry(param + PARAM_GEAR)
+            && kind == category
+            && found == number as u32
+        {
+            best = level;
+        }
+    }
+    let Some(equip_box) = (unsafe { singleton(c"sEquipBox") }) else {
+        return best;
+    };
+    let base = equip_box + BOX_KIND_LEVEL;
+    let mut records = [0u8; BOX_RECORD_BYTES as usize * BOX_RECORDS_PER_READ as usize];
+    let mut chunk = 0;
+    while chunk < BOX_RECORDS {
+        let count = BOX_RECORDS_PER_READ.min(BOX_RECORDS - chunk);
+        let size = (count * BOX_RECORD_BYTES) as usize;
+        if !memory::copy(base + chunk * BOX_RECORD_BYTES, &mut records[..size]) {
+            return best; // A box that cannot be read keeps the hand's level, never a guess.
+        }
+        for record in records[..size].chunks_exact(BOX_RECORD_BYTES as usize) {
+            if let Some((kind, level, found)) = record_entry(record)
+                && kind == category
+                && found == number as u32
+                && level > best
+            {
+                best = level;
+            }
+        }
+        chunk += count;
+    }
+    best
+}
+
+/// One 44-byte gear entry: equipment type in bits 0..4 of the u16 at +4, level in bits 5..9 of it,
+/// number in the u16 at +6.
+fn gear_entry(entry: u32) -> Option<(u32, u8, u32)> {
+    let raw = memory::half(entry + 4)?;
+    let number = memory::half(entry + 6)?;
+    Some((u32::from(raw & 0x1f), ((raw >> 5) & 0x1f) as u8, u32::from(number)))
+}
+
+/// The same three fields of a record already copied out of the box.
+fn record_entry(record: &[u8]) -> Option<(u32, u8, u32)> {
+    let raw = u16::from_le_bytes([*record.get(4)?, *record.get(5)?]);
+    let number = u16::from_le_bytes([*record.get(6)?, *record.get(7)?]);
+    Some((u32::from(raw & 0x1f), ((raw >> 5) & 0x1f) as u8, u32::from(number)))
+}
 
 pub fn take_errors() -> u32 {
     ERRORS.swap(0, Ordering::Relaxed)
@@ -82,7 +283,7 @@ fn byte(address: u32) -> Option<u8> {
     let mut out = [0];
     memory::copy(address, &mut out).then_some(out[0])
 }
-fn sound(code: u32) {
+pub fn sound(code: u32) {
     let f: unsafe extern "C" fn(u32, u32) =
         unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
     unsafe { f(0, code) };
@@ -124,7 +325,7 @@ pub fn item_name(item: u16) -> Option<[u8; wishlist_core::store::NAME_BYTES]> {
     (pointer != 0).then(|| name_at(pointer))
 }
 /// Equipment name as the list row shows it: table object, then its virtual +0xbc.
-fn equipment_name(
+pub fn equipment_name(
     category: u16,
     number: u16,
     level: u8,
@@ -186,15 +387,22 @@ fn our_screen(this: u32, state: u8) -> bool {
 }
 /// Called before the smithy's update, which copies the same pad word into +0x6c.
 pub fn smithy(this: u32) {
+    // The node goes out first: under KatSmithy `our_screen` is false on the weapon list, and that
+    // is exactly the screen the bridge needs. It costs three reads on every other screen.
+    let ours = memory::word(this) == Some(base() + SMITHY_VTABLE);
+    let state = memory::word(this + 4);
+    if ours {
+        if let Some(state) = state {
+            node(this, state);
+        }
+    }
     let Some(pad) = cell(PAD_CELL) else {
         return;
     };
-    if memory::word(pad + PAD_PRESSED).unwrap_or(0) & R3 == 0
-        || memory::word(this) != Some(base() + SMITHY_VTABLE)
-    {
+    if memory::word(pad + PAD_PRESSED).unwrap_or(0) & R3 == 0 || !ours {
         return;
     }
-    let Some(state) = memory::word(this + 4) else {
+    let Some(state) = state else {
         return;
     };
     // Only the list screens, while the cursor is on the rows.

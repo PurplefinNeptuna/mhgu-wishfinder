@@ -15,6 +15,7 @@ from build import record,digest
 from gui_layout import Gui
 from mhgu_assets import read_arc
 from generate_quests import pack
+from generate_weapon_path import pack as steps_pack
 import unicorn
 from unicorn import arm_const as arm
 MODULE,ENGINE,RETURN,STACK,GAME,DATA=0x31000000,0x32000000,0x32000100,0x41010000,0x33000000,0x34000000
@@ -38,6 +39,10 @@ FOREIGN=DATA+0x82000
 INSTANCE_ARRAY=DATA+0x27000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
+# Equipment box and the two gear packs the API reads, plus the caller's node record.
+EQUIP_BOX,PLAYER,PLAYER_BASE,SESSION,MEMBER,STATUS,NODE,ENTRY=(DATA+0x1b0000,DATA+0x1d0000,DATA+0x1d1000,
+                                                              DATA+0x1d5000,DATA+0x1d5100,DATA+0x1d6000,DATA+0x1d7000,DATA+0x1d8000)
+PARAM=PLAYER_BASE+0x13c4
 REGS=[getattr(arm,'UC_ARM_REG_R'+str(i))for i in range(13)]
 SHADOW_ID,PIN_ID,FOREIGN_ID=0x574c5331,0x574c5032,0x4b514d33
 STYLE=[0xa4dc24,0xa4a9f4,0xa47a94,0xa4dca0,0xa47a04,0xa4aa24,0xa4aa5c,0xa4aa94,0xa4aac8,0xa4aafc,0xa4dc54,0xa4fa5c]
@@ -55,7 +60,8 @@ CASES=0
 FREQUENCY=19200000
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
-              table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True):
+              table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
+              weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -218,6 +224,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             if fs_ready and fs_fail!='mount':mounted+=1
             ret(cpu,int(fs_ready and fs_fail!='mount'));return
         if imported=='forge_fs_unmountSaveData':assert mounted>0;mounted-=1;ret(cpu);return
+        if imported=='forge_singleton_getInstanceByName':
+            name=text(cpu,r[0]);assert name in ['sEquipBox','sPlayer'],name
+            ret(cpu,0 if not singletons else (EQUIP_BOX if name=='sEquipBox' else PLAYER));return
         if imported=='_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev':word(r[0],0x123);contexts+=1;ret(cpu);return
         if imported=='_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE':assert r[0]==0x123;contexts-=1;ret(cpu);return
         if imported=='_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci':
@@ -225,6 +234,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             if path=='app:/nativeNX/plugins/wishlist/quests.bin':
                 if table_bytes is None:ret(cpu,0x202);return
                 assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='table';word(r[0],handle);ret(cpu);return
+            if path=='app:/nativeNX/plugins/wishlist/weaponPath.bin':
+                if weapon_bytes is None:ret(cpu,0x202);return
+                assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='weapon';word(r[0],handle);ret(cpu);return
             assert path=='savedata:/wishlist.ini' and mounted>0
             if disk is None or fs_fail=='open':ret(cpu,0x202);return
             handle=next_handle;next_handle+=1;handles[handle]=r[2];word(r[0],handle);ret(cpu);return
@@ -232,7 +244,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs11GetFileSizeEPxNS0_10FileHandleE':
             assert r[1] in handles
             if fs_fail=='size':ret(cpu,1);return
-            cpu.mem_write(r[0],struct.pack('<q',len(table_bytes if handles[r[1]]=='table' else disk)));ret(cpu);return
+            cpu.mem_write(r[0],struct.pack('<q',len(payload(handles[r[1]]))));ret(cpu);return
         if imported=='_ZN2nn2fs10CreateFileEPKcx':
             if disk is not None or fs_fail=='create':ret(cpu,1);return
             disk=b'';ret(cpu);return
@@ -245,7 +257,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             buffer,length=struct.unpack('<2I',cpu.mem_read(sp,8))
             if 'ReadFile' in imported:
                 if fs_fail=='read':ret(cpu,1);return
-                content=(table_bytes if handles[r[0]]=='table' else disk)[:length]
+                content=payload(handles[r[0]])[:length]
                 if fs_fail=='verify':content=b'!'+content[1:]
                 cpu.mem_write(buffer,content);ret(cpu);return
             assert read(read(sp+8))==1
@@ -325,7 +337,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x199048:assert r[0]==BOX;ret(cpu,box.get(r[1],0));return
         if address==GAME+0x13c208:
             assert r[0]==EQUIP;lookups.append((r[1],r[2]));ret(cpu,EQUIP_OBJECT if r[1] else 0);return
-        if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and r[1] in (1,4);ret(cpu,NAME);return
+        # The getter takes the row's level; the double answers with one name for any level.
+        if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<r[1]<=15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
         if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
         if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
         if address==GAME+0x546f28:assert r[0]==HOLDER;ret(cpu,gui_identity);return
@@ -399,16 +412,32 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             else:ret(cpu);return
         if ENGINE+0x300<=address<ENGINE+4096:raise AssertionError(('unexpected import',import_by_address.get(address),hex(address)))
     u.hook_add(unicorn.UC_HOOK_CODE,trace)
-    def call(address,a=0,b=0,c=0):
-        u.reg_write(arm.UC_ARM_REG_SP,STACK);u.reg_write(arm.UC_ARM_REG_LR,RETURN);u.reg_write(arm.UC_ARM_REG_R0,a);u.reg_write(arm.UC_ARM_REG_R1,b);u.reg_write(arm.UC_ARM_REG_R2,c)
+    def call(address,a=0,b=0,c=0,d=0):
+        u.reg_write(arm.UC_ARM_REG_SP,STACK);u.reg_write(arm.UC_ARM_REG_LR,RETURN);u.reg_write(arm.UC_ARM_REG_R0,a);u.reg_write(arm.UC_ARM_REG_R1,b);u.reg_write(arm.UC_ARM_REG_R2,c);u.reg_write(arm.UC_ARM_REG_R3,d)
         try:u.emu_start(address,RETURN+4,count=1000000)
         except unicorn.UcError as error:
             raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
     table_bytes=TABLE if table_ok else (None if table_ok is None else b'WLQT'+b'\0'*20)
+    weapon_bytes={'ok':STEPS,'missing':None,'magic':b'WLQT'+b'\0'*20,
+                  'version':b'WLWP'+struct.pack('<II',1,1)+b'\0'*8}[weapon]
+    def payload(handle):
+        return weapon_bytes if handle=='weapon' else (table_bytes if handle=='table' else disk)
     disk=saved;picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
     pouch={};box={}
     word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP)
+    word(GAME+0x1838bb4,SESSION);word(GAME+0x1838d80,STATUS)
+    word(SESSION,MEMBER);word(MEMBER+0x30,0);word(PLAYER+0x1c,PLAYER_BASE)
+    if not gear:word(GAME+0x1838bb4,0);word(GAME+0x1838d80,0)
+    if gear:
+        # The kind byte, the seven indices and slot 0's copy of the weapon in hand, both packs.
+        for pack in (PARAM,STATUS+0x7c):
+            u.mem_write(pack+0x4d4,bytes([gear_kind-7]))
+            for slot in range(7):half(pack+0x8+slot*2,0x100+slot)
+            half(pack+0x18+4,gear_kind|(gear_level<<5));half(pack+0x18+6,gear_number)
+    else:word(GAME+0x1838bb4,0);word(GAME+0x1838d80,0)
+    for i,(kind,level,number) in enumerate(owned):
+        half(EQUIP_BOX+0x1c+i*44+4,kind|(level<<5));half(EQUIP_BOX+0x1c+i*44+6,number)
     word(GAME+0x18583a8,ITEMS);word(GAME+0x18583ac,ITEM_TEXT)
     word(EQUIP_OBJECT,VFT+0xb00);word(VFT+0xb00+0xbc,GAME+0x1090)
     u.mem_write(NAME,b"Giant's Tower\0");u.mem_write(ITEM_NAME,b'Crisis Jwl 1\0')
@@ -514,10 +543,87 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY)
         assert sounds==([1,1] if mwt else [1,1,1]),'My Weapon Tree keeps weapon upgrades, KatSmithy does not'
         press(0);tick();assert disk.count(b'entry =')==(2 if mwt else 3),disk
+    if bridge:
+        # The version 2 calls a smithy bridge makes. KatSmithy owns the weapon list here, so the
+        # node only exists because the chained hook publishes it.
+        ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
+        def node_read():
+            ok=ret_of('wishlist_smithy_node',NODE)
+            return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
+        assert ret_of('wishlist_api_version')==2,'the node, step and ownership reads are version 2'
+        # One line per gear pack: the read values, or the pack that could not be read at all.
+        want=[]
+        for src,ok in (('player',gear and singletons),('status',gear)):
+            if ok and log_level<=1:
+                want.append(f'Wishlist gear src={src} kind={gear_kind-7} idx=0100,0101,0102,0103,0104,0105,0106 '
+                            f'wep={gear_kind|(gear_level<<5):04X}/{gear_level}/{gear_number}')
+            elif not ok:
+                want.append(f'Wishlist gear src={src}: unreadable')
+        assert [m for m in startup_logs if m.startswith('Wishlist gear src=')]==want,startup_logs[-4:]
+        ok,fields=node_read()
+        assert ok and fields[:5]==(3,7,59,1,1) and fields[6]==b'\0'*4,fields
+        frame=fields[5]
+        # The weapon-list row the bridge samples, read twice as the hook leaves it.
+        smithy_row(0x03,index=1,number=6,level=2,category=14)
+        call(MODULE+names['wl_smithy'],SMITHY)
+        ok,fields=node_read();assert ok and fields[:6]==(3,14,6,2,1,frame+1),fields
+        call(MODULE+names['wl_smithy'],SMITHY)
+        assert node_read()[1][5]==frame+2,'every fill counts a frame'
+        tick(2);assert node_read()[0],'two updates still hand the node out'
+        tick(1);assert not node_read()[0],'the third update without a fill closes the session'
+        if log_level<=1:  # an INFO line: filtered out of the quieter cases
+            assert sum(m=='Wishlist smithy node: 3 fills in that session' for m in startup_logs)==1,startup_logs[-4:]
+        # A weapon-list row of an unwritten number still stores the state and says the row is empty.
+        smithy_row(0x03,index=2,number=0,level=0,category=14)
+        call(MODULE+names['wl_smithy'],SMITHY)
+        assert node_read()[1][:5]==(3,14,0,0,0),'an empty row is not a weapon'
+        # Another screen, another mod's object and an unused category leave the node alone: it is
+        # still the empty row from the update above, at the same frame.
+        kept=node_read()[1]
+        for state,vtable,category in [(0x05,0x177d988,14),(0x001907,0x177d988,14),(0x03,0x177d988,12),(0x03,0x178fcc8,14)]:
+            word(SMITHY,GAME+vtable);smithy_row(state,index=1,number=6,level=2,category=category)
+            call(MODULE+names['wl_smithy'],SMITHY)
+            ok,fields=node_read();assert ok and fields==kept,f'state {state:08X} vtable {vtable:X} category {category}'
+        word(SMITHY,GAME+0x177d988)
+        # The level owned: the equipment box and the weapon in hand, never the Wishlist list.
+        want=max([level for kind,level,number in owned if kind==14 and number==6]
+                 +([gear_level] if gear and singletons and gear_kind==14 and gear_number==6 else [0]))
+        assert ret_of('wishlist_weapon_owned',14,6)==want and ret_of('wishlist_weapon_owned',14,7)==0
+        assert ret_of('wishlist_weapon_owned',12,6)==0 and ret_of('wishlist_weapon_owned',22,6)==0
+        # One step of the chain per entry, with the game's own materials for that level.
+        def step(category,number,level):
+            ok=ret_of('wishlist_weapon_step',category,number,level,ENTRY)
+            return bool(ok),struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
+        if steps_ok:
+            ok,entry=step(14,6,2)
+            assert ok and entry[0]==(1<<30)|(2<<24)|(14<<16)|6,'an upgrade step of that weapon'
+            assert entry[1:9]==(414,1409,0,0,3,4,0,0),entry
+            assert entry[9].startswith(b"Giant's Tower"),entry[9]
+            ok,entry=step(14,6,1)
+            assert ok and entry[0]==(1<<24)|(14<<16)|6 and entry[1:9]==(413,1403,1409,1412,3,6,4,2),entry
+            ok,entry=step(20,12,3)
+            assert ok and entry[0]==(1<<30)|(3<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
+        else:
+            # No table: one line says what went wrong, and no step reads.
+            line={'missing':'weaponPath.bin not found; weapon steps are off',
+                  'version':'weaponPath.bin is the wrong version; weapon steps are off',
+                  'magic':'weaponPath.bin is not a Wishlist weapon table; weapon steps are off'}[weapon]
+            tick(30)  # a missing file is retried until the mod gives up on it
+            assert sum(line in m for m in startup_logs)==1,startup_logs[-3:]
+        for category,number,level,why in [(14,6,3,'no row for that level'),(20,6,2,'no row of that number'),
+                                          (12,6,1,'not a weapon table'),(22,6,1,'not a weapon table'),
+                                          (14,0,1,'a step needs a number'),(14,6,0,'a step needs a level')]:
+            assert not step(category,number,level)[0],why
+        assert not ret_of('wishlist_weapon_step',14,6,2,ENTRY+1) and not ret_of('wishlist_smithy_node',NODE+1)
+        sounds.clear()
+        for kind in (0,1,2):assert ret_of('wishlist_smithy_sound',kind)
+        assert sounds==[1,2,3] and not ret_of('wishlist_smithy_sound',3),sounds
+        CASES+=1;return {'case':label,'bridge_api':True,'node_frames':frame+2,'owned':want,
+                         'steps':3 if steps_ok else 0,'table':weapon,'gear':gear,'singletons':singletons}
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-        assert ret_of('wishlist_api_version')==1
+        assert ret_of('wishlist_api_version')==2,'the version 1 calls and entry are unchanged; only the new reads need 2'
         owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
         def api(key,items,name):
             items=list(items)+[(0,0)]*(4-len(items))
@@ -726,6 +832,9 @@ def lists(g=(),r=(),l=(),s=(),c=(),a=(),f=()):return [set(g),set(r),set(l),set(s
 TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,lists(a=[1303])),
             (202,lists(r=[2],c=[537],a=[375])),(402,lists(f=[375]))])
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
+# One class per weapon table the cases stand on: table 7 (category 14) and table 13 (category 20).
+STEPS=steps_pack([(7,{(6,1):{413:3,1403:6,1409:4,1412:2},(6,2):{414:3,1409:4},(7,1):{420:4}}),
+                  (13,{(12,2):{599:4,409:2},(12,3):{710:3,602:1}})])
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
@@ -739,6 +848,13 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),
           test_case('KatSmithy installed: hook chained, crafting left to it, upgrades ours',kat=True,log_level=1),
           test_case('KatSmithy probe off in its ini: the smithy hook arrives after the wait',kat=True,probe=False,log_level=1),
+         test_case('Kat bridge API: node, one step per entry, level owned and tones',kat=True,bridge=True,
+                   owned=[(14,2,6),(14,12,6)],log_level=1),
+         test_case('Kat bridge API: an empty equipment box falls back to the weapon in hand',kat=True,bridge=True,log_level=1),
+         test_case('Kat bridge API: both gear packs are unreadable',kat=True,bridge=True,gear=False,owned=[(14,3,6)]),
+         test_case('Kat bridge API: no equipment box is registered',kat=True,bridge=True,singletons=False),
+         test_case('Kat bridge API: a version 1 weapon table is refused',kat=True,bridge=True,weapon='version',steps_ok=False),
+         test_case('Kat bridge API: no weapon table at all',kat=True,bridge=True,weapon='missing',steps_ok=False),
          test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all four',fail_hook=4)]
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
        'gpu_commands':'doubles','runtime_test':'NOT RUN'})

@@ -25,7 +25,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(nro_path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from staged NRO/current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishlist_api_version','wishlist_sync','wishlist_search','wishlist_add','wishlist_remove'}:raise ValueError('Unexpected plugin exports: '+str(exports))
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishlist_api_version','wishlist_sync','wishlist_search','wishlist_add','wishlist_remove','wishlist_smithy_node','wishlist_weapon_owned','wishlist_weapon_step','wishlist_smithy_sound'}:raise ValueError('Unexpected plugin exports: '+str(exports))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
     if imports-available:raise ValueError('Unresolved native imports: '+str(imports-available))
@@ -64,12 +64,18 @@ def verify():
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
         raise ValueError('Settings/config integration imports missing')
     if 'forge_onImGuiFreeRender' in exports: raise ValueError('Native pins must not use free rendering')
-    expected={'romfs/nativeNX/plugins/wishlist.nro','romfs/nativeNX/plugins/wishlist/quests.bin'}
+    expected={'romfs/nativeNX/plugins/wishlist.nro','romfs/nativeNX/plugins/wishlist/quests.bin',
+              'romfs/nativeNX/plugins/wishlist/weaponPath.bin'}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
     if actual!=expected:raise ValueError('Unexpected runtime payload files')
     resources=json.loads((BUILD_ROOT/'resource.json').read_text())
     if resources['archive_replacements']!=0:
         raise ValueError('Unexpected archive replacement')
+    # The version the reader accepts, and the exact file it ships beside the NRO.
+    if resources.get('weapon_table_version')!=2 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
+        raise ValueError('weaponPath.bin version or fingerprint differs')
+    if digest(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist/weaponPath.bin')!=digest(input_path('weaponPath.bin')):
+        raise ValueError('Staged weaponPath.bin differs from the pinned input')
     record('verify.json',{'status':'PASSED','nro_sha256':digest(nro_path),'elf_sha256':digest(elf),
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':windows,'hook_abi_bytes':24,
         'ordinary_hook_slots':4,'texture_constructor':'0xa4f60c','texture_dti_placement_virtual':False,'forge_trampoline_bytes':32,'forge_pool_chunk_bytes':16384,

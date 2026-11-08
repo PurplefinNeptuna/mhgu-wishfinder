@@ -95,6 +95,15 @@ pub fn read_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
         out,
     )
 }
+/// The smithy's craft and upgrade steps, beside `quests.bin`.
+pub fn read_weapon_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
+    let _storage = Storage::new();
+    read_file(
+        c"app:/nativeNX/plugins/wishlist/weaponPath.bin".as_ptr(),
+        TABLE_BYTES_MAX,
+        out,
+    )
+}
 impl Files for Storage {
     fn mount(&mut self) -> bool {
         forge::fs::savedata::mount()

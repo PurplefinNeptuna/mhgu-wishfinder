@@ -106,6 +106,12 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         }
     }
     settings::update();
+    // The plugin API's node clock, and the two diagnostic lines that go with it. Both log at most
+    // once per visit to the Smithy, and never from a hook.
+    if let Some(fills) = native::node_update() {
+        log::info!("Wishlist smithy node: {fills} fills in that session");
+    }
+    native::node_gear_log();
     let errors = native::take_errors();
     let old = REPORTED.fetch_or(errors, Ordering::Relaxed);
     for (bit, message) in [

@@ -6,6 +6,7 @@ pub mod mailbox;
 pub mod quests;
 pub mod store;
 pub mod text;
+pub mod weapon_path;
 
 /// Hook-window check: exact bytes, or another plugin's Forge hook over the first
 /// eight (`ldr pc,[pc,#-4]` plus its literal). Everything after them must match.

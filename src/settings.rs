@@ -10,6 +10,7 @@ use core::{
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishlist_core::{
     quests::{SOURCES, Table},
+    weapon_path,
     store::{KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
     text::{self, Settings},
 };
@@ -31,6 +32,7 @@ struct State {
     cycle: f32,
     last_tick: u64,
     table_tries: u32,
+    weapon_tries: u32,
     feedback: &'static str,
     reported: &'static str,
 }
@@ -58,6 +60,7 @@ pub fn init() {
             cycle: 0.0,
             last_tick: 0,
             table_tries: 0,
+            weapon_tries: 0,
             feedback: "",
             reported: "",
         }),
@@ -133,6 +136,52 @@ fn load_table(state: &mut State) {
         _ => {}
     }
 }
+fn load_weapon_table(state: &mut State) {
+    if !native::WEAPON_TABLE.load(Ordering::Relaxed).is_null() || state.weapon_tries >= TABLE_TRIES {
+        return;
+    }
+    state.weapon_tries += 1;
+    let mut bytes = Vec::new();
+    let result = config::read_weapon_table(&mut bytes);
+    let give_up = state.weapon_tries >= TABLE_TRIES;
+    match result {
+        Ok(true) => {
+            // The bytes live for the process: the step lookup reads them through the pointer.
+            let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+            match weapon_path::Table::load(bytes) {
+                Ok(table) => {
+                    log::info!(
+                        "Wishlist weaponPath v{} rows={} classes={}",
+                        weapon_path::VERSION,
+                        table.rows(),
+                        table.len()
+                    );
+                    native::WEAPON_TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
+                }
+                Err(reason) => {
+                    state.weapon_tries = TABLE_TRIES;
+                    report(
+                        state,
+                        match reason {
+                            weapon_path::Error::Magic => {
+                                "weaponPath.bin is not a Wishlist weapon table; weapon steps are off"
+                            }
+                            weapon_path::Error::Version => {
+                                "weaponPath.bin is the wrong version; weapon steps are off"
+                            }
+                            weapon_path::Error::Damaged => {
+                                "weaponPath.bin is damaged; weapon steps are off"
+                            }
+                        },
+                    );
+                }
+            }
+        }
+        Ok(false) if give_up => report(state, "weaponPath.bin not found; weapon steps are off"),
+        Err(reason) if give_up => report(state, reason),
+        _ => {}
+    }
+}
 fn load_list(state: &mut State) {
     match text::load(&mut config::Storage::new()) {
         Ok(found) => {
@@ -203,6 +252,7 @@ pub fn update() {
         if tick {
             state.retry = RETRY_SECONDS;
             load_table(state);
+            load_weapon_table(state);
             if !state.loaded {
                 load_list(state);
             }
