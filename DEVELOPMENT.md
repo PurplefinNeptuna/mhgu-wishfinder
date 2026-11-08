@@ -233,8 +233,11 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
   per-class container is keyed by the game's number, and KatSmithy's `FULL layout type=N` names the weapon table N,
   not the equip type. r11 also carries `weaponPath.bin`, the cumulative craft-to-level cost of every weapon line
   from `weaponCreateW*.wcd` and `weaponProcessW*.wpd`; the highest owned level from `sEquipBox` (slot layout in the
-  mhgu-understanding equipment reference), **with the weapon in hand counted as owned**, the tester's rule; where
-  the game keeps the equipped weapon is not verified, so r11 reads it only once the code that equips a weapon is read. The chain is a need: what the player has
+  mhgu-understanding equipment reference), **with the weapon in hand counted as owned**, the tester's rule. The game
+  keeps that weapon as a box index at `param + 8 + slot*2` plus a 44-byte copy at `param + 0x18 + slot*44`
+  (`param` = `uPlayerBase + 0x13c4`, weapon = slot 0 by the table at `main+0x159fd28`; written by `main+0x26eaa8` →
+  `main+0x26f024`, read by `uPlayerBase::calculateSharpnessType` `main+0x29cdfc`); whether that index means the
+  2000-record array r11 scans or the 1000-record second one is the open r11-diag item. The chain is a need: what the player has
   stays the pouch plus the box (`main+0x54ff2c`), as the pins already count it, the Wishlist list is never an
   ownership signal, and existing entries keep the materials of the row the game showed. The window factory
   `0x55e4f8` is a site KatSmithy guards and stays untouched. Plan and findings:
