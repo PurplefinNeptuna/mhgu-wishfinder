@@ -236,8 +236,16 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
   mhgu-understanding equipment reference), **with the weapon in hand counted as owned**, the tester's rule. The game
   keeps that weapon as a box index at `param + 8 + slot*2` plus a 44-byte copy at `param + 0x18 + slot*44`
   (`param` = `uPlayerBase + 0x13c4`, weapon = slot 0 by the table at `main+0x159fd28`; written by `main+0x26eaa8` →
-  `main+0x26f024`, read by `uPlayerBase::calculateSharpnessType` `main+0x29cdfc`); whether that index means the
-  2000-record array r11 scans or the 1000-record second one is the open r11-diag item. The chain is a need: what the player has
+  `main+0x26f024`, read by `uPlayerBase::calculateSharpnessType` `main+0x29cdfc`; the smithy's own equip calls take the
+  `+0x7c` block of the object at slot `main+0x1838d84`, through `main+0x277454`). The byte at `param + 0x4d4` says
+  which array that index means: it is the equipped record's type minus 7 — the store after an equip sends the record's
+  type bits through the table at `main+0x159fdcc` (accessor `main+0xdaea4`, types 7..22 → 0..15) — and the equip
+  action takes kind 1 only when it is 15, the 16th category, whose param carries 3 gear entries at slots 0, 1, 2
+  (`main+0x276610`) where a hunter param carries 7 (`main+0x276478`). A hunter's byte is 0..14 and its indices mean the
+  2000-record array r11 scans, which the hunter status loader also resolves with kind 0 (`main+0x275670`); 15 means
+  the 1000-record array at `sEquipBox + 0x157dc`. The name of the 15 category (Prowler, equip type 22) is inference;
+  the numbers, the slots and the 3-entry pack are bytes, every address in
+  `work/wishlist-katsmithy-bridge/FINDINGS.md`, "The equipment box". The chain is a need: what the player has
   stays the pouch plus the box (`main+0x54ff2c`), as the pins already count it, the Wishlist list is never an
   ownership signal, and existing entries keep the materials of the row the game showed. The window factory
   `0x55e4f8` is a site KatSmithy guards and stays untouched. Plan and findings:
