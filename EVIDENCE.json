@@ -438,5 +438,11 @@
   },
   "runtime_r18_r9_2026_11_09": {
     "see": "mods/wishlist-katsmithy-bridge/EVIDENCE.json runtime_r18_r9_2026_11_09, the same run"
+  },
+  "runtime_r19_2026_11_09": {
+    "date": "2026-11-09",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r19-decoration-recipes-2026-11-09.txt (sha256 2635aaf413de57cb...); installed wishlist.nro 143dcdb641075f01... (r19); `Wishlist r19 loaded`, `Kat bridge r12: Wishlist API version 7`",
+    "report": "The tester, on the two Antidote Jwl 2 recipes: \"ok, its working perfectly\". Decoration presses write no log line, so this rests on the tester's report."
   }
 }
