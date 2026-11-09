@@ -57,6 +57,10 @@ pub fn to_entry(owner: u32, api: &ApiEntry) -> Entry {
     Entry { key: api.key, owner, materials, name: name_from(&api.name) }
 }
 
+/// Requests one update can carry: the player's whole list, so one caller can add or remove a full
+/// weapon line in a single update.
+pub const REQUEST_SLOTS: usize = crate::store::MAX_ENTRIES;
+
 /// A request for the player's own list, carried to `forge_onUpdate`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Request {

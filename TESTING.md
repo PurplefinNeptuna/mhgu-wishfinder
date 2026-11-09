@@ -1,7 +1,7 @@
-# Testing Wishlist r12
+# Testing Wishlist r13
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r12 installed. Send the emulator's log afterwards
+`wishlist` r13 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -65,7 +65,7 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
 ## What Wishlist reads for the KatSmithy bridge
 
-These steps need KatSmithy with KatLib, Wishlist r12 and the bridge r2; the bridge's own
+These steps need KatSmithy with KatLib, Wishlist r13 and the bridge r3; the bridge's own
 `TESTING.md` has the R3 walk over the weapon tree. Wishlist's part is that the numbers it
 answers with match what you see on screen.
 
@@ -80,11 +80,13 @@ answers with match what you see on screen.
 19. **Owned levels.** Equip a weapon whose box copies are a lower level than the weapon in hand.
     The bridge's `owned=` figure should be the higher one, the weapon you are carrying.
 
+20. **Finished steps.** With a step of the bridge on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list, and the log should show `Wishlist finish key=` for it. Send those lines, since a craft inside KatSmithy's tree is the case no run has covered.
+
 ## What each log line means
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r12 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r13 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |
@@ -95,11 +97,12 @@ answers with match what you see on screen.
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so Wishlist deferred. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. Wishlist should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |
 | `Wishlist smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
-| `Wishlist weaponPath v2 rows=10875 classes=14` | The smithy step table loaded: 10,875 one-step rows over 14 weapon classes. Forge's default filter hides this one. |
+| `Wishlist weaponPath v3 rows=10911 classes=14` | The smithy step table loaded: 10,911 one-step rows over 14 weapon classes. Forge's default filter hides this one. |
 | `Wishlist: weaponPath.bin not found; weapon steps are off` | The file is not in the package or not readable; the bridge's step lookups then all fail. |
 | `Wishlist: weaponPath.bin is the wrong version; weapon steps are off` | A file from another build is in place; nothing is read from it. |
 | `Wishlist: weaponPath.bin is damaged; weapon steps are off` | The file is cut short or its rows do not add up; nothing is read from it. |
 | `Wishlist smithy node: N fills in that session` | One line per visit to the Smithy: how many updates the weapon-row read ran in. Forge's default filter hides this one. |
 | `Wishlist gear kind=K idx=…,…,… wep=REC/LEVEL/NUMBER` | Your equipped items as the game stores them in the player's own parameter block: `kind` is the equipped weapon's category minus 7, the seven `idx` are the box copies of the seven gear slots, `wep` is the weapon's box record word, its level and its number. Forge's default filter hides this one. |
+| `Wishlist finish key=KKKKKKKK` | A craft or upgrade finished on the Smithy, and the key the game's row gave it, whether or not it was listed. The top two bits are the kind and the next six the level counted from 0. Forge's default filter hides this one. |
 | `Wishlist gear: the main player's pack is unreadable` | The chain from the player singleton to that block did not resolve, so the weapon in hand counts as unowned. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

@@ -16,6 +16,7 @@ pub const KIND_DECORATION: u8 = 2;
 
 /// kind:2, level:6, category:8, equipment or item number:16. One word, so hooks
 /// can compare it against the published list without touching the list itself.
+/// `level` is the smithy row's byte at +9, which counts from 0: the shown level minus one.
 pub const fn key(kind: u8, category: u16, number: u16, level: u8) -> u32 {
     (kind as u32 & 3) << 30
         | (level as u32 & 0x3f) << 24

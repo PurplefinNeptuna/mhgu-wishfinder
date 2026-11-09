@@ -61,8 +61,11 @@ assert all(level in classes[0][1] for level in range(1,12)),classes[0][1]
 assert all(not set(m)&SCRAPS for rows in classes.values() for levels in rows.values() for m in levels.values())
 # Every step fits one Wishlist entry: both row kinds have four item slots.
 assert all(len(m)<=4 for rows in classes.values() for levels in rows.values() for m in levels.values())
-# The step of a level the create file lists is the create row, never the process row of that level:
+# Level 1 of a number the create file lists is the create row, never the process row of that level:
 # the craft row of table 07 number 4 holds no 320, which only its .wpd row carries.
 assert 320 not in classes[7][4][1],classes[7][4][1]
+# Above level 1 a chain pays the upgrade: table 00 number 8 has a create row at level 6 (329 x20 ...),
+# which is a separate shortcut to that level, and its process row stays the step.
+assert classes[0][8][6]=={1774:1,332:2,324:5},classes[0][8][6]
 print('weaponPath.bin:',len(data),'bytes,',sum(len(v) for v in classes.values()),'weapon numbers,',
       sum(len(l) for v in classes.values() for l in v.values()),'step rows')

@@ -22,7 +22,7 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishlistEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishlist_api_version(void);  // 2
+uint32_t wishlist_api_version(void); // 3
 bool wishlist_add(const WishlistEntry *entry);
 bool wishlist_remove(uint32_t key);
 bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
@@ -33,7 +33,7 @@ bool wishlist_search(uint32_t owner, uint32_t key);
 typedef struct {
     uint32_t state;      // uUIBlackSmith +4, the whole state word
     uint16_t category;   // +0x5c, the equipment type: weapon table + 7
-    uint16_t number;     // +0x5e: the selected weapon number, 0 for an empty row
+    uint16_t number; // the cursor row's number (row +2), 0 for an empty row
     uint8_t reserved[2]; // always zero: the game carries no selected level here
     uint16_t frame;      // counts every fill since Wishlist loaded
     uint8_t reserved_tail[4]; // always zero
@@ -61,7 +61,7 @@ what the right stick does in the smithy: the item joins the player's own list, i
 in `wishlist.ini`, has a Remove button in the panel, and leaves the list when the player
 crafts it, as long as its key is the smithy's (see "Keys"). Adding a key already listed
 changes nothing, and so does removing one that isn't. The player's own list holds 64
-items.
+items. `wishlist_add` answers false when the list has no room, counting what is already queued this update; one update carries a whole list of requests, and each call's answer is the only report, so check it.
 
 **For your mod: `wishlist_sync`.** Use this when your mod keeps a list of its own and
 Wishlist should mirror it. Each call replaces everything your mod listed before with
@@ -84,23 +84,19 @@ the right stick, before it decides whose screen it is, and answers false once th
 is closed or its weapon list stopped changing more than two Wishlist updates ago. Read
 it twice in a row: equal `frame` and equal fields mean the row has settled, which is what
 a preview or a menu wants before it acts on it. `state` is filled even for an empty row
-(`row_valid` 0), so an empty row is told apart from no answer. Only the weapon and armor
+(`number` 0), so an empty row is told apart from no answer. Only the weapon and armor
 list of the game's own smithy object fills the node: `state` low bytes `03 00` (Decorations
 is `05 00`, the upgrade list `07 19`) and a `category` that is a weapon table (7..21,
 never 12).
 
-**What is already owned: `wishlist_weapon_owned(category, number)`.** The highest level
-of that weapon the player owns, 0 for none. It reads the equipment box and the weapon in
+**What is already owned: `wishlist_weapon_owned(category, number)`.** The highest level of that weapon the player owns, as the player sees it (1 for a new weapon), 0 for none. It reads the equipment box and the weapon in
 hand, never the wishlist. 0 is also the answer when the equipment box cannot be read, so
 treat it as "nothing owned".
 
 **One step: `wishlist_weapon_step`.** Fills one `WishlistEntry` with what the Smithy's weapon
-list charges to reach one level of one weapon number. `key` is the key the Smithy's own finish
-record reports for that step, kind 0 at every level, so making it takes it off the list. The
-four slots hold exactly what the game's tables list for that level: the create row wherever the
-create file prices that level, the process row where it does not, sorted by item ID, with the
-unused slots zeroed and counts never above 255. A step the game charges nothing for, which the
-first levels of every weapon line are, comes back with four empty slots. False means the tables
+list charges to reach one level of one weapon number. `level` counts from 1, as the tables and the player do. `key` holds kind 0 and the game's 0-based row level, `level - 1`: a craft reports exactly that key, and an upgrade's kind 1 report clears it too, so making the step takes it off the list. The
+four slots hold exactly what the game's tables list for that level: the create row at a level 1 the create file prices, the process row at every other level that has one, sorted by item ID, with the
+unused slots zeroed and counts never above 255. A step the game charges nothing for comes back with four empty slots. False means the tables
 carry no row for that level, `category`/`number`/`level` is not a weapon step, or the entry
 pointer is unaligned or not writable.
 
@@ -166,10 +162,10 @@ The category is the game's equipment type, the same number the equipment box sto
 
 | Screen | kind | category | number | level |
 | --- | --- | --- | --- | --- |
-| Forge Weapons | 0 | weapon type | weapon number | the row's level |
-| Forge Armor | 0 | armor type | armor (series) number | the row's level |
+| Forge Weapons | 0 | weapon type | weapon number | the row's level, counted from 0 |
+| Forge Armor | 0 | armor type | armor (series) number | the row's level, counted from 0 |
 | Decorations | 2 | 6 | decoration's item ID | 0 |
-| Upgrade Equipment | 1 | the piece's type | weapon or armor number | level after the upgrade |
+| Upgrade Equipment | 1 | the piece's type | weapon or armor number | level after the upgrade, counted from 0 |
 
 Where these come from in the game (MHGU 1.4.0, main-relative):
 

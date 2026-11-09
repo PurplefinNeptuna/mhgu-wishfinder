@@ -7,6 +7,7 @@ use crate::{
 };
 use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
 use wishlist_core::{
+    api::weapon_category,
     mailbox::Mailbox,
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, shape},
     weapon_path,
@@ -56,7 +57,11 @@ pub const OWNED_UNKNOWN: u32 = u32::MAX;
 
 pub static CAPTURED: Mailbox<Entry, 4> = Mailbox::new();
 pub static SYNC: Mailbox<wishlist_core::api::Batch, 2> = Mailbox::new();
-pub static REQUESTS: Mailbox<wishlist_core::api::Request, 8> = Mailbox::new();
+pub static REQUESTS: Mailbox<wishlist_core::api::Request, { wishlist_core::api::REQUEST_SLOTS }> = Mailbox::new();
+/// `wishlist_add` requests not yet applied, so a batch cannot promise more than the list has room for.
+pub static ADDS_QUEUED: AtomicU32 = AtomicU32::new(0);
+/// The last finish key the smithy reported, for `forge_onUpdate` to log. Zero means none waiting.
+pub static FINISH_KEY: AtomicU32 = AtomicU32::new(0);
 /// Which mod owns the smithy's lists, taken from the NRO it is installed as. The two
 /// conflict with each other and are never both installed, so one value carries them.
 pub const OWNER_NONE: u32 = 0;
@@ -175,7 +180,7 @@ pub fn node_gear_log() -> bool {
         let [a, b, c, d, e, f, g] = index;
         log::info!(
             "Wishlist gear kind={kind} idx={a:04X},{b:04X},{c:04X},{d:04X},{e:04X},{f:04X},{g:04X} wep={raw:04X}/{}/{}",
-            (raw >> 5) & 0x1f,
+            ((raw >> 5) & 0x1f) + 1,
             number
         );
         }
@@ -242,19 +247,19 @@ pub fn weapon_owned(category: u32, number: u16) -> u8 {
     best
 }
 
-/// One 44-byte gear entry: equipment type in bits 0..4 of the u16 at +4, level in bits 5..9 of it,
-/// number in the u16 at +6.
+/// One 44-byte gear entry at `entry`, read the same way as a box record.
 fn gear_entry(entry: u32) -> Option<(u32, u8, u32)> {
-    let raw = memory::half(entry + 4)?;
-    let number = memory::half(entry + 6)?;
-    Some((u32::from(raw & 0x1f), ((raw >> 5) & 0x1f) as u8, u32::from(number)))
+    let mut record = [0u8; 8];
+    memory::copy(entry, &mut record).then(|| record_entry(&record)).flatten()
 }
 
-/// The same three fields of a record already copied out of the box.
+/// A gear record's type (bits 0..4 of the u16 at +4), level and number (u16 at +6). Bits 5..9 hold
+/// the level minus one, written straight from the smithy row's byte at main+0x6f9f00, so the level
+/// returned is the one the player sees and the tables' `mLevel` counts.
 fn record_entry(record: &[u8]) -> Option<(u32, u8, u32)> {
     let raw = u16::from_le_bytes([*record.get(4)?, *record.get(5)?]);
     let number = u16::from_le_bytes([*record.get(6)?, *record.get(7)?]);
-    Some((u32::from(raw & 0x1f), ((raw >> 5) & 0x1f) as u8, u32::from(number)))
+    Some((u32::from(raw & 0x1f), ((raw >> 5) & 0x1f) as u8 + 1, u32::from(number)))
 }
 
 pub fn take_errors() -> u32 {
@@ -525,10 +530,17 @@ pub fn finished(this: u32, decoration: bool) {
     let Some(index) = byte(this + 0x44) else {
         return;
     };
-    if let Some(row) = selected(this, kind, index)
-        && listed(row.key)
-    {
+    let Some(row) = selected(this, kind, index) else {
+        return;
+    };
+    FINISH_KEY.store(row.key, Ordering::Relaxed);
+    if listed(row.key) {
         FINISHED.push(row.key);
+    }
+    // A weapon step from the API is keyed as a craft whichever screen makes it.
+    let craft = key(KIND_CRAFT, row.category, row.number, row.level);
+    if kind == KIND_UPGRADE && weapon_category(row.category as u32) && listed(craft) {
+        FINISHED.push(craft);
     }
 }
 

@@ -6,8 +6,7 @@
 //! `{u16 number, u16 level, u8 items, u8 parent_table, u8 parent_number, u8 parent_level,
 //! items x {u16 item, u16 count}}`. One row is one step of one chain: what the Smithy's weapon list
 //! charges to reach that level, never a running sum, and never the Scraps a craft row's piece slots
-//! hold. A step the game charges nothing for, the free first levels of every weapon line, holds no
-//! items at all. The three parent bytes name the weapon a level-1 step derives from, from the game's own
+//! hold. A step the game charges nothing for holds no items at all. The three parent bytes name the weapon a level-1 step derives from, from the game's own
 //! `weaponNNBaseData` derive pairs, and are all zero for a level above 1 or for a number the list
 //! offers with no parent.
 //!
@@ -289,7 +288,7 @@ mod tests {
         assert_eq!(Table::load(&bad).err(), Some(Error::Damaged), "five items do not fit an entry");
         let mut bad = good.clone();
         bad[row + 4] = 0;
-        assert_eq!(Table::load(&bad).err(), Some(Error::Damaged), "a row with no materials is a free craft");
+        assert_eq!(Table::load(&bad).err(), Some(Error::Damaged), "a wrong item count misaligns the rows after it");
         // Rows out of order would break the lookup.
         let mut bad = good.clone();
         bad[row + 2..row + 4].copy_from_slice(&9u16.to_le_bytes());

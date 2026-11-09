@@ -339,7 +339,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x13c208:
             assert r[0]==EQUIP;lookups.append((r[1],r[2]));ret(cpu,EQUIP_OBJECT if r[1] else 0);return
         # The getter takes the row's level; the double answers with one name for any level.
-        if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<r[1]<=15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
+        if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
         if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
         if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
         if address==GAME+0x546f28:assert r[0]==HOLDER;ret(cpu,gui_identity);return
@@ -557,7 +557,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if gear and singletons:
             if log_level<=1:
                 want.append(f'Wishlist gear kind={gear_kind-7} idx=0100,0101,0102,0103,0104,0105,0106 '
-                            f'wep={gear_kind|(gear_level<<5):04X}/{gear_level}/{gear_number}')
+                            f'wep={gear_kind|(gear_level<<5):04X}/{gear_level+1}/{gear_number}')
         else:
             want.append("Wishlist gear: the main player's pack is unreadable")
         assert [m for m in startup_logs if m.startswith('Wishlist gear')]==want,startup_logs[-4:]
@@ -587,8 +587,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             ok,fields=node_read();assert ok and fields==kept,f'state {state:08X} vtable {vtable:X} category {category}'
         word(SMITHY,GAME+0x177d988)
         # The level owned: the equipment box and the weapon in hand, never the Wishlist list.
-        want=max([level for kind,level,number in owned if kind==14 and number==6]
-                 +([gear_level] if gear and singletons and gear_kind==14 and gear_number==6 else [0]))
+        # The fixtures store the game's bits, which count from 0, so the player's level is one more.
+        want=max([level+1 for kind,level,number in owned if kind==14 and number==6]
+                 +([gear_level+1] if gear and singletons and gear_kind==14 and gear_number==6 else [0]))
         assert ret_of('wishlist_weapon_owned',14,6)==want and ret_of('wishlist_weapon_owned',14,7)==0
         assert ret_of('wishlist_weapon_owned',12,6)==0 and ret_of('wishlist_weapon_owned',22,6)==0
         # One step of the chain per entry, with the game's own materials for that level.
@@ -597,13 +598,22 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             return bool(ok),struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
         if steps_ok:
             ok,entry=step(14,6,2)
-            assert ok and entry[0]==(2<<24)|(14<<16)|6,'a weapon-list step, keyed as the Smithy reports it'
+            # Level 2 of the tables is row byte 1, which is what the game's finish reports.
+            assert ok and entry[0]==(1<<24)|(14<<16)|6,'a weapon-list step, keyed as the Smithy reports it'
             assert entry[1:9]==(414,1409,0,0,3,4,0,0),entry
             assert entry[9].startswith(b"Giant's Tower"),entry[9]
             ok,entry=step(14,6,1)
-            assert ok and entry[0]==(1<<24)|(14<<16)|6 and entry[1:9]==(413,1403,1409,1412,3,6,4,2),entry
+            assert ok and entry[0]==(14<<16)|6 and entry[1:9]==(413,1403,1409,1412,3,6,4,2),entry
             ok,entry=step(20,12,3)
-            assert ok and entry[0]==(3<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
+            assert ok and entry[0]==(2<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
+            # A step made on the upgrade screen reports kind 1 and still leaves the list.
+            ok,entry=step(14,6,2);assert ok
+            assert ret_of('wishlist_add',ENTRY);tick()
+            assert ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'the step is listed'
+            smithy_row(0x07,index=1,number=6,level=1,category=14,selected=1)
+            call(MODULE+names['wl_equipment_done'],SMITHY);tick()
+            assert not ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'an upgrade clears the kind 0 step'
+            assert sum(m==f'Wishlist finish key={(1<<30)|(1<<24)|(14<<16)|6:08X}' for m in startup_logs)==(log_level<=1),startup_logs[-3:]
         else:
             # No table: one line says what went wrong, and no step reads.
             line={'missing':'weaponPath.bin not found; weapon steps are off',
@@ -655,6 +665,15 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert ret_of('wishlist_add',buf);tick();assert disk.count(b'41000008')==1,'adding a listed key changes nothing'
         assert ret_of('wishlist_remove',0x41000008);tick()
         assert not ret_of('wishlist_search',0,0x41000008) and b'41000008' not in disk
+        # One update carries a whole list each way, and the 65th add is refused rather than lost.
+        saved=disk.count(b'entry =');room=64-saved
+        for i in range(room):
+            u.mem_write(buf,api(0x42000000+i,[(318,1)],'Filler'));assert ret_of('wishlist_add',buf),i
+        u.mem_write(buf,api(0x420000ff,[(318,1)],'Filler'));assert not ret_of('wishlist_add',buf),'no room left'
+        tick();assert disk.count(b'entry =')==64,disk.count(b'entry =')
+        assert not ret_of('wishlist_add',buf),'a full list refuses at once'
+        assert all(ret_of('wishlist_remove',0x42000000+i) for i in range(room));tick()
+        assert disk.count(b'entry =')==saved,disk.count(b'entry =')
         CASES+=1;return {'case':label,'mwt':True,'api':True}
     if kat:
         # KatSmithy's own screens stay its own; nothing here is saved beyond the two rows.

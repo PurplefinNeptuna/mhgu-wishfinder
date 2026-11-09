@@ -1,4 +1,4 @@
-//! Exported C API, version 2; the contract is in `wishlist_core::api` and `API.md`. Callers may be
+//! Exported C API, version 3; the contract is in `wishlist_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
@@ -6,7 +6,7 @@ use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishlist_core::{
     api::{ApiEntry, Batch, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
-    store::{Entry, KIND_CRAFT, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
+    store::{Entry, KIND_CRAFT, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
 };
 
 #[unsafe(no_mangle)]
@@ -47,7 +47,12 @@ pub unsafe extern "C" fn wishlist_add(entry: *const ApiEntry) -> bool {
     }
     // SAFETY: the record was checked readable and aligned above.
     let api = unsafe { core::ptr::read_volatile(entry) };
-    native::REQUESTS.push(Request::Add(to_entry(OWN, &api)))
+    let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
+    if listed as usize >= MAX_ENTRIES || !native::REQUESTS.push(Request::Add(to_entry(OWN, &api))) {
+        return false;
+    }
+    native::ADDS_QUEUED.fetch_add(1, Ordering::Relaxed);
+    true
 }
 
 #[unsafe(no_mangle)]
@@ -125,13 +130,13 @@ pub unsafe extern "C" fn wishlist_weapon_step(
     let Some(step) = (unsafe { &*table }).step(category as u16 - 7, number, level as u16) else {
         return false;
     };
-    // The Smithy's weapon list charges one step per row, and the record its own finish screen
-    // leaves behind names that step as a craft, so the entry a step table row describes carries the
-    // same key the finish will report, whatever level it is.
-    let kind = KIND_CRAFT;
-    let name = native::equipment_name(category as u16, number, level).unwrap_or([0; NAME_BYTES]);
+    // `level` counts from 1 like the tables; a key and the name call take the game's row byte, which
+    // counts from 0. The upgrade screen's finish reports kind 1, and `native::finished` also clears
+    // this kind 0 key for it.
+    let row_level = level - 1;
+    let name = native::equipment_name(category as u16, number, row_level).unwrap_or([0; NAME_BYTES]);
     let filled = ApiEntry {
-        key: key(kind, category as u16, number, level),
+        key: key(KIND_CRAFT, category as u16, number, row_level),
         items: step.items,
         counts: step.counts,
         name,

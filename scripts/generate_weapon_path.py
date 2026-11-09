@@ -2,17 +2,17 @@
 """Build weaponPath.bin from a dumped RomFS: the Smithy's own weapon steps.
 
 One row per `(number, level)` per weapon class, holding **that step's** items and nothing else: no
-running sum over the chain and no piece slots. A level that `weaponCreateW<table>.wcd` lists
-(`rWeaponCreateData`, 38 bytes, key `mLevel, mNo`, items at +6 as four interleaved {u16 item,
-u8 count, u8 key}, pieces at +26 as three {u16 piece, u16 count}) is **crafted**, and its create row
-is what the Smithy's weapon list charges there; every other level takes its `weaponProcessW<table>.wpd`
-row (`rWeaponProcessData`, 32 bytes, key `mNo, mLevel`, items at +4 as four interleaved {u16 item,
-u8 count, u8 key}, pieces at +20 as three {u16 piece, u16 count}) as its upgrade or derive step. Both
-sizes are exact for all 14 classes, `8 + 38*entries` and `8 + 32*entries`, and the rule is measured:
-all 700 material groups of one KatSmithy log and 22 of the 25 distinct groups of another equal the
-create row wherever the create file prices that level, and the process row where it does not. A create
-row can sit above level 1 (table 00 number 8 'Defender' at level 6): the list offers that craft with no
-step below it. A level with neither row is absent, which the mod reads as a refusal, never a free craft.
+running sum over the chain and no piece slots. Level 1 of a number that `weaponCreateW<table>.wcd`
+lists (`rWeaponCreateData`, 38 bytes, key `mLevel, mNo`, items at +6 as four {u16 item, u8 count,
+u8 key}, pieces at +26 as three {u16 piece, u16 count}) is **crafted** and takes its create row; every
+other level takes its `weaponProcessW<table>.wpd` row (`rWeaponProcessData`, 32 bytes, key `mNo, mLevel`,
+items at +4 as four {u16 item, u8 count} of three bytes each, u16 mCategory and u16 mRank at +16, pieces
+at +20 as three {u16 piece, u16 count}) as its upgrade or derive step. Both sizes are exact for all 14
+classes, `8 + 38*entries` and `8 + 32*entries`. All 127 create rows above level 1 (table 00 number 8
+'Defender' at level 6) also have a priced process row: the create row is a separate shortcut to that
+level and a chain walking up from level 1 pays the upgrade, so the process row stays. A create row
+counts for a level above 1 only where no process row exists. A level with neither row is absent, which
+the mod reads as a refusal, never a free craft.
 
 A level-1 row the create file does not price carries the weapon that step derives from, from
 `weaponNNBaseData.wNNd`
@@ -33,7 +33,7 @@ Velociprey Scrap+) appear only in piece slots. The game's own runtime row carrie
 piece slots, and 22 of the 25 distinct material groups KatSmithy logged equal the row this script
 builds for the same number and level (work/wishlist-katsmithy-bridge/FINDINGS.md, "The smithy
 tables"). One step per row because the game shows one step per screen and a Wishlist entry holds four
-materials, so a row is its eight-byte head plus two bytes per item, and the four-item limit per row is
+materials, so a row is its eight-byte head plus four bytes per item, and the four-item limit per row is
 checked here and in tests/weapon_path.py.
 Field names come from the DTI classes; layouts and the rules are in DEVELOPMENT.md.
 """
@@ -57,16 +57,17 @@ def steps(table, dir):
         o = 8 + 32 * i
         number, level = struct.unpack_from('<HH', data, o)
         step = {}
-        for item, cnt in struct.iter_unpack('<HB', data[o + 4:o + 16]):  # u16 item, u8 count, u8 key
+        for item, cnt in struct.iter_unpack('<HB', data[o + 4:o + 16]):  # u16 item, u8 count
             if item and cnt:
                 step[item] = step.get(item, 0) + cnt
-        # A row the game gives no materials is a real step the player still performs: the first
-        # levels of every weapon line, 807 rows, are free. Only a level no file lists is absent.
+        # A row the game gives no materials is a real step the player still performs, and stays
+        # unless a create row prices its level. Only a level no file lists is absent.
         if len(step) > MAX_ITEMS:
             raise ValueError(f'{path.name} {number} level {level}: {len(step)} items')
         out[(number, level)] = (step, 1, (0, 0, 0))
     for (number, level), step in create.items():
-        out[(number, level)] = (step, 0, (0, 0, 0))  # a level the create file prices is crafted
+        if level == 1 or (number, level) not in out:  # a chain reaches a higher level by its upgrade row
+            out[(number, level)] = (step, 0, (0, 0, 0))
     for number, parent in parents(table, dir).items():
         row = out.get((number, 1))
         if row is None:
