@@ -37,12 +37,20 @@ builds for the same number and level (work/wishlist-katsmithy-bridge/FINDINGS.md
 tables"). One step per row because the game shows one step per screen and a Wishlist entry holds four
 materials, so a row is its eight-byte head plus four bytes per item, and the four-item limit per row is
 checked here and in tests/weapon_path.py.
+Armor pieces follow as five more classes, `ARMOR_CLASS + type` for types 1..5 (head to legs), from
+`armorCreateA00..04.acrd` (42-byte records after the 8-byte header: u16 number at +0, four
+{u16 item, u8 count, u8} at +10, piece slots after them, left out like the weapons'). A piece has one
+step, its level-1 craft, flagged as a create row. Number 1 of types 1 and 2 hold 527 x1, 318 x1
+(Leather Headgear) and 519 x1, 407 x1 (Leather Vest), which the game's own forge rows showed in the
+2026-11-09 MHGURecomp run.
 Field names come from the DTI classes; layouts and the rules are in DEVELOPMENT.md.
 """
 import argparse, struct
 from pathlib import Path
 TABLES = ['00', '01', '02', '03', '04', '06', '07', '08', '09', '10', '11', '12', '13', '14']
 MAX_ITEMS = 4  # both rows have four item slots, and a Wishlist entry holds four materials.
+ARMOR_CLASS = 0x100  # class id of armor type t is ARMOR_CLASS + t, clear of the weapon tables 0..14
+VERSION = 5
 
 def steps(table, dir):
     """Return {(number, level): ({item: count}, (parent_table, parent_number, parent_level))}."""
@@ -122,8 +130,31 @@ def parents(table, dir):
                 best[target] = (level, i)
     return {target: (number, level) for target, (level, number) in best.items()}
 
+def armor(piece, dir):
+    """{(number, 1): ({item: count}, 0, (0, 0, 0))} of armorCreateA0<piece>: one craft per armor piece."""
+    path = dir / f'armorCreateA0{piece}.acrd'
+    if not path.exists():
+        raise ValueError(f'Missing {path.name} in {dir}')
+    data = path.read_bytes()
+    _, count = struct.unpack_from('<fI', data, 0)
+    if len(data) != 8 + 42 * count:
+        raise ValueError(f'{path.name}: {len(data)} bytes, {count} rows of 42 claimed')
+    out = {}
+    for i in range(count):
+        o = 8 + 42 * i
+        number, = struct.unpack_from('<H', data, o)
+        step = {}
+        for item, cnt, _ in struct.iter_unpack('<HBB', data[o + 10:o + 26]):
+            if item and cnt:
+                step[item] = step.get(item, 0) + cnt
+        if (number, 1) in out:
+            raise ValueError(f'{path.name}: number {number} twice')
+        if number and step:
+            out[(number, 1)] = (step, 0, (0, 0, 0))
+    return out
+
 def pack(classes):
-    head = bytearray(b'WLWP') + struct.pack('<II', 4, len(classes))
+    head = bytearray(b'WLWP') + struct.pack('<II', VERSION, len(classes))
     body, index = bytearray(), []
     for table, steps_of_class in classes:
         start, rows = 12 + 16 * len(classes) + len(body), 0
@@ -140,9 +171,10 @@ def pack(classes):
 def build(romfs):
     dir = Path(romfs) / 'nativeNX' / 'table'
     classes = [(int(table), steps(table, dir)) for table in TABLES]
+    classes += [(ARMOR_CLASS + 1 + piece, armor(piece, dir)) for piece in range(5)]
     for table, steps_of_class in classes:
         if not steps_of_class:
-            raise ValueError(f'weaponProcessW{table} carries no rows')
+            raise ValueError(f'class {table} carries no rows')
     return pack(classes)
 
 if __name__ == '__main__':

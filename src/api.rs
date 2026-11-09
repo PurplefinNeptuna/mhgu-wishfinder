@@ -1,10 +1,11 @@
-//! Exported C API, version 6; the contract is in `wishlist_core::api` and `API.md`. Callers may be
+//! Exported C API, version 7; the contract is in `wishlist_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
 use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishlist_core::{
+    weapon_path,
     api::{ApiEntry, Batch, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
     store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
 };
@@ -146,6 +147,36 @@ pub unsafe extern "C" fn wishlist_smithy_entry(entry: *mut ApiEntry) -> bool {
     }
     let (category, number, level) = (((key >> 16) & 0xff) as u16, key as u16, ((key >> 24) & 0x3f) as u8);
     filled.name = native::equipment_name(category, number, level).unwrap_or([0; NAME_BYTES]);
+    // SAFETY: the record was checked writable and aligned above; the caller owns it.
+    unsafe { core::ptr::write_volatile(entry, filled) };
+    true
+}
+
+/// Fills `entry` with the craft of armor piece `number` of armor type `category` (1..5), from the
+/// shipped table: keyed as the forge's finish reports it (kind 0, row level 0), its four materials and
+/// its name. False when the table carries no such piece or is not loaded.
+/// # Safety
+/// `entry` points at one writable, 4-aligned `WishlistEntry`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishlist_armor_piece(category: u32, number: u16, entry: *mut ApiEntry) -> bool {
+    let address = entry as u32;
+    if address & 3 != 0 || !memory::writable(address, size_of::<ApiEntry>()) || !(1..=5).contains(&category) || number == 0 {
+        return false;
+    }
+    let table = native::WEAPON_TABLE.load(Ordering::Acquire);
+    if table.is_null() {
+        return false;
+    }
+    // SAFETY: published by `settings::update` from bytes leaked for the whole process.
+    let Some(step) = (unsafe { &*table }).step(weapon_path::ARMOR_CLASS + category as u16, number, 1) else {
+        return false;
+    };
+    let filled = ApiEntry {
+        key: key(KIND_CRAFT, category as u16, number, 0),
+        items: step.items,
+        counts: step.counts,
+        name: native::equipment_name(category as u16, number, 0).unwrap_or([0; NAME_BYTES]),
+    };
     // SAFETY: the record was checked writable and aligned above; the caller owns it.
     unsafe { core::ptr::write_volatile(entry, filled) };
     true

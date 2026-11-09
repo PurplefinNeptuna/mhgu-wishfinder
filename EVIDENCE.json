@@ -418,5 +418,22 @@
     "adapter": "23 cases passed; the bridge case covers the armor node and entry, a mismatched +0x5e and a weapon row",
     "verify": "PASSED: 20 exports",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r17_r8_2026_11_09": {
+    "date": "2026-11-09",
+    "target": "MHGU Recomp beside KatSmithy and KatLib",
+    "files": "recomplog.txt copied to work/wishlist-katsmithy-bridge/runs/r17-r8-armor-2026-11-09.txt (sha256 53bdb599bd378c03...); installed wishlist.nro 9a0022c8ffca2358... (r17), wishlist_katsmithy_bridge.nro cc68564e28d0d695... (r8); `Wishlist r17 loaded`, `Kat bridge r8: Wishlist API version 6`",
+    "report": "The tester: \"i add leather headgear and leather vest / i then craft the headgear / i remove vest from wishlist / then add/remove the leather set (it shown as headgear only in wishlist because the last item seen before set is the leather headgear)\" and \"i want it just simple wishlist all 5 parts one by one, which can be unwishlisted one by one too (no chain/protection)\"",
+    "armor": "`Kat bridge armor cat=1 number=1 key=00010001 mats=527:1,318:1,0:0,0:0 name=Leather Headgear` and `cat=2 number=1 key=00020001 mats=519:1,407:1,0:0,0:0 name=Leather Vest`, each `queued` then `removed` on a second press; after `[KatSmithy] ... ARMUI A: forge id 1 piece 0`, `Wishlist finish key=00010001`, and the next headgear press logged `queued` again.",
+    "set_cell": "Moving onto the set cell logged `ARMUI type switch -> 1` and `ARMUI synced id 1 piece 0`: the game stays on the head type, so the press listed Leather Headgear alone.",
+    "chain": "Iron Sword (category 7 number 11): target 5 queued `5 of 5 missing steps, chain target set`; a level 4 press logged `that level is a step of a chain on the wishlist; it stays`; a level 5 press logged `removed 1 of 1 steps, 4 kept for other chains` and the next level 6 press found `0 of 6 steps`, so the target took its four steps with it (the log line's wording was wrong and r9 corrects it)."
+  },
+  "static_r18": {
+    "date": "2026-11-09",
+    "weapon_path": "version 5, 276,892 bytes, sha256 1faa964186db70d03138d9d860cb1fabb03cfbf1e00a9e5b84bbeecc49978bc5, 2,720 armor pieces (563+554+538+517+548 create rows), weapon rows unchanged",
+    "core_host_tests": "37 passed",
+    "adapter": "23 cases passed; wishlist_armor_piece(2, 1172) gives 00020494 with the fixture's items, and refuses a missing piece, type 6 and number 0",
+    "verify": "PASSED: 21 exports, weaponPath.bin version 5",
+    "runtime_test": "NOT RUN"
   }
 }

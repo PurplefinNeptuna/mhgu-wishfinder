@@ -13,7 +13,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import CONFIG, input_path
 SCRAPS={2158,2164,2187}  # Ore Scrap, Bone Scrap, Velociprey Scrap+ (Item-IDs.md), which sit only in the rows' piece slots: the four item slots of both files hold no ID any piece slot holds.
 data=input_path('weaponPath.bin').read_bytes()
-assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==4
+assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==5
 classes, parent_rows, crafted_rows = {}, {}, {}
 for i in range(struct.unpack_from('<I',data,8)[0]):
     table,_,count,at=struct.unpack_from('<HHII',data,12+i*16)
@@ -27,7 +27,13 @@ for i in range(struct.unpack_from('<I',data,8)[0]):
         rows.setdefault(number,{})[level]={pairs[i]:pairs[i+1] for i in range(0,len(pairs),2)}
         if parent!=(b'\0'*3): parents[(number,level)]=tuple(parent)
     classes[table]=rows; parent_rows[table]=parents
-assert sorted(classes)==[0,1,2,3,4,6,7,8,9,10,11,12,13,14],sorted(classes)
+assert sorted(classes)==[0,1,2,3,4,6,7,8,9,10,11,12,13,14,0x101,0x102,0x103,0x104,0x105],sorted(classes)
+# Armor: one level-1 craft per piece, its armorCreateA0N item slots. Number 1 of types 1 and 2 is
+# Leather Headgear (527 x1, 318 x1) and Leather Vest (519 x1, 407 x1), which the game's own forge rows
+# showed in the 2026-11-09 MHGURecomp run.
+assert classes[0x101][1]=={1:{527:1,318:1}} and classes[0x102][1]=={1:{519:1,407:1}},(classes[0x101][1],classes[0x102][1])
+assert all(list(levels)==[1] and (n,1) in crafted_rows[t] for t in range(0x101,0x106) for n,levels in classes[t].items())
+assert all(len(classes[t])>500 for t in range(0x101,0x106)),[len(classes[t]) for t in range(0x101,0x106)]
 # The rows of a class are written in (number, level) order.
 for table,rows in classes.items():
     assert list(rows)==sorted(rows),table
@@ -91,5 +97,7 @@ assert (1,2) not in crafted_rows[0], "its level 2 is the upgrade screen's step"
 assert classes[0][1][2]=={} and (1,2) not in crafted_rows[0], "the free step keeps its process row and reads as an upgrade"
 assert (8,1) not in crafted_rows[0], "Defender 1 derives, so the panel calls it an upgrade"
 assert (8,6) not in crafted_rows[0], "and its level 6 keeps the upgrade row the chain pays"
-print('weaponPath.bin:',len(data),'bytes,',sum(len(v) for v in classes.values()),'weapon numbers,',
-      sum(len(l) for v in classes.values() for l in v.values()),'step rows')
+weapons={t:v for t,v in classes.items() if t<0x100}
+print('weaponPath.bin:',len(data),'bytes,',sum(len(v) for v in weapons.values()),'weapon numbers,',
+      sum(len(l) for v in weapons.values() for l in v.values()),'weapon step rows,',
+      sum(len(v) for t,v in classes.items() if t>=0x100),'armor pieces')

@@ -25,7 +25,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(nro_path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from staged NRO/current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishlist_api_version','wishlist_sync','wishlist_search','wishlist_add','wishlist_remove','wishlist_smithy_node','wishlist_weapon_owned','wishlist_weapon_step','wishlist_weapon_parent','wishlist_smithy_sound','wishlist_target','wishlist_protected','wishlist_smithy_entry'}:raise ValueError('Unexpected plugin exports: '+str(exports))
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishlist_api_version','wishlist_sync','wishlist_search','wishlist_add','wishlist_remove','wishlist_smithy_node','wishlist_weapon_owned','wishlist_weapon_step','wishlist_weapon_parent','wishlist_smithy_sound','wishlist_target','wishlist_protected','wishlist_smithy_entry','wishlist_armor_piece'}:raise ValueError('Unexpected plugin exports: '+str(exports))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
     if imports-available:raise ValueError('Unresolved native imports: '+str(imports-available))
@@ -72,7 +72,7 @@ def verify():
     if resources['archive_replacements']!=0:
         raise ValueError('Unexpected archive replacement')
     # The version the reader accepts, and the exact file it ships beside the NRO.
-    if resources.get('weapon_table_version')!=4 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
+    if resources.get('weapon_table_version')!=5 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
         raise ValueError('weaponPath.bin version or fingerprint differs')
     if digest(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist/weaponPath.bin')!=digest(input_path('weaponPath.bin')):
         raise ValueError('Staged weaponPath.bin differs from the pinned input')

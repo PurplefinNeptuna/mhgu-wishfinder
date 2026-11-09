@@ -551,7 +551,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         def node_read():
             ok=ret_of('wishlist_smithy_node',NODE)
             return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-        assert ret_of('wishlist_api_version')==6,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor'
+        assert ret_of('wishlist_api_version')==7,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor'
         # One line for the main player's pack: the read values, or the read that failed.
         want=[]
         if gear and singletons:
@@ -680,6 +680,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         smithy_row(0x03,index=2,number=6,level=0,category=14);half(SMITHY+0x5e,6);call(MODULE+names['wl_smithy'],SMITHY)
         assert not smithy_entry()[0],'a weapon row is a display slot, never an entry'
         assert not ret_of('wishlist_smithy_entry',ENTRY+1)
+        # Any piece of a set, from the shipped table: the chest of set 1172, keyed as its forge row is.
+        if steps_ok:
+            ok=ret_of('wishlist_armor_piece',2,1172,ENTRY);piece=struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
+            assert ok and piece[:9]==((2<<16)|1172,1300,1303,0,0,2,3,0,0),piece
+            for bad in (1,1172),(2,1173),(6,1172),(2,0):
+                assert not ret_of('wishlist_armor_piece',*bad,ENTRY),bad
+        assert not ret_of('wishlist_armor_piece',2,1172,ENTRY+1)
         for kind in (0,1,2):assert ret_of('wishlist_smithy_sound',kind)
         assert sounds==[1,2,3] and not ret_of('wishlist_smithy_sound',3),sounds
         CASES+=1;return {'case':label,'bridge_api':True,'node_frames':frame+2,'owned':want,
@@ -687,7 +694,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-        assert ret_of('wishlist_api_version')==6,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
+        assert ret_of('wishlist_api_version')==7,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
         owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
         def api(key,items,name):
             items=list(items)+[(0,0)]*(4-len(items))
@@ -920,7 +927,8 @@ SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
 # One class per weapon table the cases stand on: table 7 (category 14) and table 13 (category 20).
 STEPS=steps_pack([(7,{(6,1):({413:3,1403:6,1409:4,1412:2},1,(7,1,3)),(6,2):({414:3,1409:4},1,(0,0,0)),
                        (7,1):({420:4},0,(0,0,0))}),
-                  (13,{(12,2):({599:4,409:2},1,(0,0,0)),(12,3):({710:3,602:1},1,(0,0,0))})])
+                  (13,{(12,2):({599:4,409:2},1,(0,0,0)),(12,3):({710:3,602:1},1,(0,0,0))}),
+                  (0x102,{(1172,1):({1300:2,1303:3},0,(0,0,0))})])
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),

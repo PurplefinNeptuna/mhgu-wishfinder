@@ -5,11 +5,12 @@
 //! weapon each such level-1 step derives from; version 4 keys each step as the Smithy makes it, a
 //! craft where a create row prices the level and an upgrade for every process step; version 5 adds
 //! chain targets, whose steps the player cannot remove while the target is listed; version 6 adds
-//! the armor node and the armor piece under the forge-list cursor. The smithy node
+//! the armor node and the armor piece under the forge-list cursor; version 7 adds any armor piece's
+//! craft from the shipped table. The smithy node
 //! reports no level, because the game carries none on that screen.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
-pub const VERSION: u32 = 6;
+pub const VERSION: u32 = 7;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

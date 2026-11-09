@@ -1,4 +1,4 @@
-//! Read-only view of `weaponPath.bin`: the smithy's own craft and upgrade steps.
+//! Read-only view of `weaponPath.bin`: the smithy's own craft and upgrade steps, weapons and armor.
 //!
 //! Little-endian. Header `WLWP`, u32 version, u32 class count; then that many class headers of
 //! `{u16 table, u16 zero, u32 rows, u32 row offset, 4 zero}`, the rows starting after them. Each
@@ -10,7 +10,8 @@
 //! never the Scraps a craft row's piece slots hold. A step the game charges nothing for holds no
 //! items at all. The three parent bytes name the weapon a level-1 step derives from, from the game's
 //! own `weaponNNBaseData` derive pairs, and are all zero for a level above 1 or for a number the list
-//! offers with no parent.
+//! offers with no parent. Armor follows as classes `ARMOR_CLASS + type` (types 1..5, head to legs),
+//! one level-1 create row per piece.
 //!
 //! `parse` walks every row once, so a row cut short, a row offset past the end, a row out of order,
 //! a half-written parent and a count that does not fit a material count all fail the whole table
@@ -20,7 +21,9 @@
 pub const MAX_ITEMS: usize = 4;
 /// Both Smithy table kinds have four item slots, and a Wishlist entry holds four materials.
 pub const MAGIC: &[u8; 4] = b"WLWP";
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
+/// The class of armor type `t` (1..5) is `ARMOR_CLASS + t`, clear of the weapon tables 0..14.
+pub const ARMOR_CLASS: u16 = 0x100;
 /// The row head's level word carries this bit when a `weaponCreateW*` row prices that step.
 const CRAFTED: u16 = 0x8000;
 /// Levels count from 1 and the tables reach 15, so the level word's high bit is free for `CRAFTED`.
