@@ -1,12 +1,13 @@
-//! The C API other plugins call, version 3: types and conversion. The contract for callers, with
+//! The C API other plugins call, version 4: types and conversion. The contract for callers, with
 //! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 added the
 //! smithy node read, the weapon-step table read, the equipment-level read and the sound; version 3
 //! rebuilt the weapon steps as the Smithy's own weapon-list steps, one per level, and added the
-//! weapon each such level-1 step derives from. The smithy node no longer reports a level, because
-//! the game carries none on that screen.
+//! weapon each such level-1 step derives from; version 4 keys each step as the Smithy makes it, a
+//! craft where a create row prices the level and an upgrade for every process step. The smithy node
+//! reports no level, because the game carries none on that screen.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

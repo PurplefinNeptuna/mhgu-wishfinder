@@ -537,7 +537,8 @@ pub fn finished(this: u32, decoration: bool) {
     if listed(row.key) {
         FINISHED.push(row.key);
     }
-    // A weapon step from the API is keyed as a craft whichever screen makes it.
+    // An upgrade also clears the kind 0 twin at the same row level: a shortcut craft of that level
+    // reports it, and lists saved by an older Wishlist keyed every weapon step kind 0.
     let craft = key(KIND_CRAFT, row.category, row.number, row.level);
     if kind == KIND_UPGRADE && weapon_category(row.category as u32) && listed(craft) {
         FINISHED.push(craft);

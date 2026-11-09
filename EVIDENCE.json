@@ -380,5 +380,16 @@
     "not_shown": [
       "That weapon was not on the list, so an entry leaving the list when made was not seen."
     ]
+  },
+  "static_r14": {
+    "date": "2026-11-09",
+    "nro_sha256": "27ff3b2ca3786535fa658d0ec8fab477ef7486e60e5c2266b6fe056254fdcdbf",
+    "weapon_path": "version 4, 213,996 bytes, sha256 1551cd5455dfdd6241f77e46d42d2a19ad4b0dbf9bf0f4192530b8fd33402c3d, pinned in dependencies.lock.json",
+    "core_host_tests": "34 tests, including the version 4 reader: the create-price bit read as a flag not a level, a flagged level 0 and level 16 refused, Step.crafted per row",
+    "weapon_path_check": "PASS over the shipped file: 213,996 bytes, 1,592 weapon numbers, 10,911 step rows; every row's 0x8000 flag equals the game's create-file pricing (table 00 number 1 level 1 flagged, its level 2 not and empty, number 8 level 1 and level 6 not), levels 1..15 only",
+    "adapter": "23 cases over real game code, including wishlist_weapon_step keys 41070006 (14/6/2), 40070006 (14/6/1) and 4114000c (20/12/3); an upgrade finish at row level 1 clearing 41070006 and 01070006 and nothing else; an upgrade capture shown as Upgrade: Giant's Tower lv2 in the panel; and a craft finish clearing no kind 1 twin",
+    "arm": "64 typed detour cases, 4 hooks",
+    "verify": "PASSED: no game import, 17 exports, three payload files, weaponPath.bin version 4",
+    "runtime_test": "NOT RUN"
   }
 }

@@ -72,7 +72,7 @@ def verify():
     if resources['archive_replacements']!=0:
         raise ValueError('Unexpected archive replacement')
     # The version the reader accepts, and the exact file it ships beside the NRO.
-    if resources.get('weapon_table_version')!=3 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
+    if resources.get('weapon_table_version')!=4 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
         raise ValueError('weaponPath.bin version or fingerprint differs')
     if digest(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist/weaponPath.bin')!=digest(input_path('weaponPath.bin')):
         raise ValueError('Staged weaponPath.bin differs from the pinned input')

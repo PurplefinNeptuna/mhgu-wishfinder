@@ -551,7 +551,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         def node_read():
             ok=ret_of('wishlist_smithy_node',NODE)
             return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-        assert ret_of('wishlist_api_version')==3,'the v3 node, step, parent, ownership and sound reads'
+        assert ret_of('wishlist_api_version')==4,'the v4 node, step, parent, ownership and sound reads'
         # One line for the main player's pack: the read values, or the read that failed.
         want=[]
         if gear and singletons:
@@ -598,21 +598,26 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             return bool(ok),struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
         if steps_ok:
             ok,entry=step(14,6,2)
-            # Level 2 of the tables is row byte 1, which is what the game's finish reports.
-            assert ok and entry[0]==(1<<24)|(14<<16)|6,'a weapon-list step, keyed as the Smithy reports it'
+            # Level 2 of the tables is row byte 1, the key the Upgrade Equipment screen reports.
+            assert ok and entry[0]==(1<<30)|(1<<24)|(14<<16)|6,'a process step, keyed as an upgrade'
             assert entry[1:9]==(414,1409,0,0,3,4,0,0),entry
             assert entry[9].startswith(b"Giant's Tower"),entry[9]
             ok,entry=step(14,6,1)
-            assert ok and entry[0]==(14<<16)|6 and entry[1:9]==(413,1403,1409,1412,3,6,4,2),entry
+            assert ok and entry[0]==(1<<30)|(14<<16)|6 and entry[1:9]==(413,1403,1409,1412,3,6,4,2),(entry,'a derive the create file does not price')
             ok,entry=step(20,12,3)
-            assert ok and entry[0]==(2<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
+            assert ok and entry[0]==(1<<30)|(2<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
             # A step made on the upgrade screen reports kind 1 and still leaves the list.
             ok,entry=step(14,6,2);assert ok
             assert ret_of('wishlist_add',ENTRY);tick()
-            assert ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'the step is listed'
+            assert ret_of('wishlist_search',0,(1<<30)|(1<<24)|(14<<16)|6),'the step is listed'
+            # The kind 0 twin of the same row level, as a list saved by an older Wishlist holds it.
+            u.mem_write(ENTRY,struct.pack('<I4H4B48s',(1<<24)|(14<<16)|6,*(entry[1:9]),entry[9]))
+            assert ret_of('wishlist_add',ENTRY);tick()
+            assert ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'the twin is listed'
             smithy_row(0x07,index=1,number=6,level=1,category=14,selected=1)
             call(MODULE+names['wl_equipment_done'],SMITHY);tick()
-            assert not ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'an upgrade clears the kind 0 step'
+            assert not ret_of('wishlist_search',0,(1<<30)|(1<<24)|(14<<16)|6),'an upgrade clears the kind 1 step'
+            assert not ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'and its kind 0 twin'
             assert sum(m==f'Wishlist finish key={(1<<30)|(1<<24)|(14<<16)|6:08X}' for m in startup_logs)==(log_level<=1),startup_logs[-3:]
         else:
             # No table: one line says what went wrong, and no step reads.
@@ -645,7 +650,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-        assert ret_of('wishlist_api_version')==3,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 3'
+        assert ret_of('wishlist_api_version')==4,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
         owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
         def api(key,items,name):
             items=list(items)+[(0,0)]*(4-len(items))
@@ -814,13 +819,24 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     panel_text.clear();call(MODULE+names['forge_onImGuiRender'])
     joined='\n'.join(panel_text)
     assert "Craft: Giant's Tower" in joined and 'Wishlist (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
+    # A craft capture of the level 1 row, keyed kind 0 at row byte 0, and an upgrade-screen
+    # capture of the next row level, which shows its kind and the level its key names (the row
+    # byte, shown one higher).
+    press();smithy_row(0x03,index=1,number=59,level=0,category=7,selected=1);call(MODULE+names['wl_smithy'],SMITHY);tick()
+    press();smithy_row(0x001907,index=1,number=59,level=1,category=7,selected=1);call(MODULE+names['wl_smithy'],SMITHY);tick()
+    panel_text.clear();call(MODULE+names['forge_onImGuiRender'])
+    assert "Upgrade: Giant's Tower lv2" in '\n'.join(panel_text) and 'Wishlist (3/64)' in '\n'.join(panel_text),panel_text
+    # The upgrade made at that row level clears the capture and the craft twin of the same level;
+    # the level 1 craft entry stays.
+    smithy_row(0x001907,index=1,number=59,level=1,category=7,selected=1);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
+    assert b'entry = 4107003B ' not in disk and b'entry = 0107003B ' not in disk and b'entry = 0007003B ' in disk,disk
     # R3 on a listed row removes it, with the cancel sound.
-    press();smithy_row(0x03);sounds.clear();call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[2];tick()
+    press();smithy_row(0x03,index=1,number=59,level=0,selected=1);sounds.clear();call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[2];tick()
     assert b'entry =' not in disk,disk;press(0)
     # Each list screen captures under its own kind, and finishing removes only its own.
     press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick()
     smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),(396,2)));call(MODULE+names['wl_smithy'],SMITHY);tick()
-    assert lookups.count((7,59))==3 and sounds[-1]==1
+    assert lookups.count((7,59))==5 and sounds[-1]==1
     smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick()
     press(0)
     assert b'entry = 0107003B ' in disk and b'entry = 80000B09 ' in disk and b'entry = 44120006 ' in disk,disk
@@ -830,7 +846,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert disk.count(b'entry =')==3
     smithy_row(0x09,index=0,number=59);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
     assert disk.count(b'entry =')==3
-    assert calls.count('equipment-original')==2
+    assert calls.count('equipment-original')==3
     smithy_row(0x03,index=0,number=59,selected=0);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
     assert b'entry = 0107003B ' not in disk and disk.count(b'entry =')==2,disk
     smithy_row(0x07,index=2,number=6,level=4,category=18,selected=2);call(MODULE+names['wl_equipment_done'],SMITHY);tick()

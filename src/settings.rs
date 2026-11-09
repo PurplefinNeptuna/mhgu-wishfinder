@@ -11,7 +11,7 @@ use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishlist_core::{
     quests::{SOURCES, Table},
     weapon_path,
-    store::{KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
+    store::{KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
     text::{self, Settings},
 };
 
@@ -332,6 +332,16 @@ fn kind_label(key: u32) -> &'static str {
         _ => "Craft",
     }
 }
+/// The level a weapon key names, as the Smithy shows it (the key holds the row byte, which counts
+/// from 0). Armor row levels are unverified and decoration keys hold none, so only weapon-category
+/// keys above level 0 get a level in the panel line.
+fn level_label(key: u32) -> String {
+    let (kind, level, category) = ((key >> 30) as u8, (key >> 24) & 0x3f, (key >> 16) & 0xff);
+    match (kind, level, category) {
+        (KIND_UPGRADE | KIND_CRAFT, 1..=0x3f, 7..=21) => format!(" lv{}", level + 1),
+        _ => String::new(),
+    }
+}
 const REMOVE_LABELS: usize = MAX_ENTRIES;
 /// Invoked inside Forge's Plugin UI. The paired guard preserves TreePop on every
 /// opened path; closing this tree never disables capture or pins.
@@ -348,7 +358,7 @@ pub fn panel() {
         let mut removed = None;
         ui::text(&format!("Wishlist ({}/{})", state.store.own().count(), REMOVE_LABELS));
         for (i, entry) in state.store.entries.iter().enumerate() {
-            let what = format!("{}: {}", kind_label(entry.key), entry.name_str());
+            let what = format!("{}: {}{}", kind_label(entry.key), entry.name_str(), level_label(entry.key));
             if entry.owner != OWN {
                 // Another mod's entry: it changes only through that mod.
                 let mut tag = [0; 4];

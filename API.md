@@ -22,14 +22,15 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishlistEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishlist_api_version(void); // 3
+uint32_t wishlist_api_version(void); // 4
 bool wishlist_add(const WishlistEntry *entry);
 bool wishlist_remove(uint32_t key);
 bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
 bool wishlist_search(uint32_t owner, uint32_t key);
 
 // version 3: reading the Smithy. Version 2 (Wishlist r11) added these four calls and the
-// node below; version 3 (r12) rebuilt the weapon steps and added wishlist_weapon_parent.
+// node below; version 3 (r12) rebuilt the weapon steps and added wishlist_weapon_parent;
+// version 4 (r14) keys each step as the Smithy makes it.
 typedef struct {
     uint32_t state;      // uUIBlackSmith +4, the whole state word
     uint16_t category;   // +0x5c, the equipment type: weapon table + 7
@@ -48,10 +49,11 @@ bool wishlist_weapon_parent(uint32_t category, uint16_t number, uint8_t level,
 bool wishlist_smithy_sound(uint8_t kind);  // 0 accept, 1 cancel, 2 deny
 ```
 
-Check `wishlist_api_version() >= 1` before the version 1 calls, and `>= 3` before the Smithy
-reads: the entry layout is unchanged across all three. An older Wishlist exports no
+Check `wishlist_api_version() >= 1` before the version 1 calls, and `>= 4` before the Smithy
+reads: the entry layout is unchanged across all four. An older Wishlist exports no
 version 3 names, and version 2 published a level in the node where version 3 keeps two
-reserved bytes, so look each name up and check the version rather than assuming.
+reserved bytes, so look each name up and check the version rather than assuming. Version 3 keys
+every weapon step as a craft; version 4 keys each one as the Smithy makes it.
 
 ## Two ways to list items
 
@@ -94,7 +96,12 @@ hand, never the wishlist. 0 is also the answer when the equipment box cannot be 
 treat it as "nothing owned".
 
 **One step: `wishlist_weapon_step`.** Fills one `WishlistEntry` with what the Smithy's weapon
-list charges to reach one level of one weapon number. `level` counts from 1, as the tables and the player do. `key` holds kind 0 and the game's 0-based row level, `level - 1`: a craft reports exactly that key, and an upgrade's kind 1 report clears it too, so making the step takes it off the list. The
+list charges to reach one level of one weapon number. `level` counts from 1, as the tables and the player do. `key` holds the step's own kind and the game's 0-based row level, `level - 1`:
+kind 0 where the create file prices that level (the Forge Weapons screen makes it, and its finish
+reports exactly that key), kind 1 for a process step, whether the upgrade above the previous level
+or the derive of another weapon (the Upgrade Equipment screen makes those, and its finish reports
+kind 1 with the same row level). A step made on either screen also clears the other kind's twin at
+the same level, so a list saved by an older Wishlist still empties. The
 four slots hold exactly what the game's tables list for that level: the create row at a level 1 the create file prices, the process row at every other level that has one, sorted by item ID, with the
 unused slots zeroed and counts never above 255. A step the game charges nothing for comes back with four empty slots. False means the tables
 carry no row for that level, `category`/`number`/`level` is not a weapon step, or the entry
@@ -176,6 +183,10 @@ Where these come from in the game (MHGU 1.4.0, main-relative):
 - Armor types: the five armor classes' type getters return 1..5, and their name methods
   read text `10 * number + 0..4`, head first (`armorSeriesData`).
 - Seen in play: long sword crafts 14, an insect glaive upgrade 20, a decoration 6.
+
+A weapon step from `wishlist_weapon_step` uses these rows: the Forge Weapons kind for a step the
+create file prices, and the Upgrade Equipment kind for a process step, always with that step's own
+`level - 1`. The panel shows the same kind, and the level for a weapon key.
 
 Weapon and armor numbers are the game's own, as in `arc/facility/blacksmith.arc`
 (`weaponProcessW*`, `armorCreateA*`) and the equipment box. The row's level for an

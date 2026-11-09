@@ -1,7 +1,7 @@
-# Testing Wishlist r13
+# Testing Wishlist r14
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r13 installed. Send the emulator's log afterwards
+`wishlist` r14 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -10,10 +10,12 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 
 1. **Smithy, weapons.** Forge Weapons, highlight an item, click the right stick.
    Expect a confirm sound. Open **Plugin UI > Wishlist**: the entry reads
-   `Craft: <name>`, its materials match the screen with the real owned count, and
+   `Craft: <name>`, or `Craft: <name> lvN` if the row sits above level 1, its
+   materials match the screen with the real owned count, and
    the item's icon gets a pin.
 2. **Upgrade and decorations.** Upgrade Equipment, pick a piece, click the right
-   stick on the Level Up row: the entry reads `Upgrade: <name>`. A decoration reads
+   stick on the Level Up row: the entry reads `Upgrade: <name> lvN` for a weapon
+   (the level the step reaches) and `Upgrade: <name>` for armor. A decoration reads
    `Decoration: <name>`. Craft and upgrade of the same weapon are two entries.
 3. **Remove.** Click the right stick on a listed row. Expect a cancel sound and the
    entry gone.

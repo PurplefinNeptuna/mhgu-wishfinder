@@ -1,4 +1,4 @@
-//! Exported C API, version 3; the contract is in `wishlist_core::api` and `API.md`. Callers may be
+//! Exported C API, version 4; the contract is in `wishlist_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
@@ -6,7 +6,7 @@ use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishlist_core::{
     api::{ApiEntry, Batch, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
-    store::{Entry, KIND_CRAFT, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
+    store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
 };
 
 #[unsafe(no_mangle)]
@@ -131,12 +131,18 @@ pub unsafe extern "C" fn wishlist_weapon_step(
         return false;
     };
     // `level` counts from 1 like the tables; a key and the name call take the game's row byte, which
-    // counts from 0. The upgrade screen's finish reports kind 1, and `native::finished` also clears
-    // this kind 0 key for it.
+    // counts from 0. Kind is what prices the step: a create row makes it a craft the Forge screen
+    // reports, a process row makes it the upgrade the Upgrade Equipment screen reports, and
+    // `native::finished` clears both for either report.
     let row_level = level - 1;
     let name = native::equipment_name(category as u16, number, row_level).unwrap_or([0; NAME_BYTES]);
     let filled = ApiEntry {
-        key: key(KIND_CRAFT, category as u16, number, row_level),
+        key: key(
+            if step.crafted { KIND_CRAFT } else { KIND_UPGRADE },
+            category as u16,
+            number,
+            row_level,
+        ),
         items: step.items,
         counts: step.counts,
         name,

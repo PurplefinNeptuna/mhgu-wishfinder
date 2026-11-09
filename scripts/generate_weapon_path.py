@@ -12,7 +12,9 @@ classes, `8 + 38*entries` and `8 + 32*entries`. All 127 create rows above level 
 'Defender' at level 6) also have a priced process row: the create row is a separate shortcut to that
 level and a chain walking up from level 1 pays the upgrade, so the process row stays. A create row
 counts for a level above 1 only where no process row exists. A level with neither row is absent, which
-the mod reads as a refusal, never a free craft.
+the mod reads as a refusal, never a free craft. The row head's level word carries bit 15 for a step a
+create row prices and 0 for a process step, which is what decides whether `wishlist_weapon_step` keys
+it as a craft or as the upgrade the game's Upgrade Equipment screen reports.
 
 A level-1 row the create file does not price carries the weapon that step derives from, from
 `weaponNNBaseData.wNNd`
@@ -121,13 +123,13 @@ def parents(table, dir):
     return {target: (number, level) for target, (level, number) in best.items()}
 
 def pack(classes):
-    head = bytearray(b'WLWP') + struct.pack('<II', 3, len(classes))
+    head = bytearray(b'WLWP') + struct.pack('<II', 4, len(classes))
     body, index = bytearray(), []
     for table, steps_of_class in classes:
         start, rows = 12 + 16 * len(classes) + len(body), 0
         for (number, level) in sorted(steps_of_class):
-            items, _, parent = steps_of_class[(number, level)]  # the kind only decides the parent
-            body += struct.pack('<HHB', number, level, len(items)) + bytes(parent)
+            items, kind, parent = steps_of_class[(number, level)]  # kind: 0 a create row prices it, 1 a process row
+            body += struct.pack('<HHB', number, level | (0x8000 if kind == 0 else 0), len(items)) + bytes(parent)
             body += b''.join(struct.pack('<HH', item, count) for item, count in sorted(items.items()))
             rows += 1
         index.append((table, rows, start))

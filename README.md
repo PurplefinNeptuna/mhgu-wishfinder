@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r13-candidate.zip`.
+2. Extract `wishlist-r14-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -56,7 +56,8 @@ more than one way switches between those icons once a second.
 Open **Plugin UI > Wishlist** in Forge's overlay. It lists your items, with a
 **Remove** button for each, and every material as owned / needed.
 
-Each item shows whether it is a craft, an upgrade or a decoration.
+Each item shows whether it is a craft or an upgrade, the level a weapon step
+reaches, or that it is a decoration.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -87,8 +88,15 @@ large_monster_chance = on B060FF
 gathering = on 40C8D8
 fishing = on 5080FF
 [Wishlist]
-entry = 0107003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
+entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
+entry = 40070008 318:5 320:2 321:5 | Defender
 ```
+
+The first key is a craft (kind `0`) at level 1 (`00` means the row's level 0, which the
+Smithy shows as 1), of equipment type `07` and number `003B`; the second is an upgrade
+step (kind `4` is kind 1 in the top two bits) reaching level 1 of number `0008` of type
+`07`, and the panel shows it as `Upgrade: Defender lv1`. A step with no materials has no
+`item:count` pairs.
 
 A missing or damaged file uses defaults. A file from an older version keeps its
 settings and gets the default for any setting it lacks.
@@ -121,8 +129,9 @@ KatSmithy to take its hook and then takes its own a few seconds after the game s
 which keeps KatSmithy working.
 
 A separate bridge mod, wishlist-katsmithy-bridge, reads the smithy row through this version of
-Wishlist so a right-stick press inside KatSmithy's weapon tree can be answered. It needs Wishlist r13 or later: that API is version 3, which adds the weapon each smithy step derives
-from, and the bridge queues whole weapon lines with it.
+Wishlist so a right-stick press inside KatSmithy's weapon tree can be answered. It needs Wishlist r14 or later: that API is version 4, which names the weapon each smithy step derives
+from and whether the game makes each step as a craft or an upgrade, and the bridge queues whole
+weapon lines with it.
 
 Other mods can add items to the list. An item a mod adds for you, as if you had
 pressed the right stick, joins your own list. A mod can also keep its own items on the

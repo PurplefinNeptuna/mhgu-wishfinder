@@ -3,22 +3,26 @@
 
 One row per weapon-list step: the craft rows of the create files, the upgrade and derive rows of the
 process files, that a create row is never merged with the base-weapon process row of the same level,
-that a level-1 step names the weapon it derives from only when nothing crafts it directly, that no
-row lists a Scrap piece, and that every row fits a Wishlist entry's four material slots.
+that a level-1 step names the weapon it derives from only when nothing crafts it directly, the
+0x8000 flag naming the rows that are the create file's own step, that no row lists a Scrap piece, and
+that every row fits a Wishlist entry's four material slots.
 """
 import struct,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from paths import input_path
+from paths import CONFIG, input_path
 SCRAPS={2158,2164,2187}  # Ore Scrap, Bone Scrap, Velociprey Scrap+ (Item-IDs.md), which sit only in the rows' piece slots: the four item slots of both files hold no ID any piece slot holds.
 data=input_path('weaponPath.bin').read_bytes()
-assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==3
-classes, parent_rows = {}, {}
+assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==4
+classes, parent_rows, crafted_rows = {}, {}, {}
 for i in range(struct.unpack_from('<I',data,8)[0]):
     table,_,count,at=struct.unpack_from('<HHII',data,12+i*16)
-    rows,parents={},{}
+    rows,parents,crafted={},{},set()
     for _ in range(count):
-        number,level,n=struct.unpack_from('<HHB',data,at); parent=data[at+5:at+8]; at+=8+4*n
+        number,row_level,n=struct.unpack_from('<HHB',data,at); parent=data[at+5:at+8]; at+=8+4*n
+        level=row_level&0x7fff
+        assert 0<level<=15,(table,number,row_level)
+        if row_level&0x8000: crafted_rows.setdefault(table,set()).add((number,level))
         pairs=struct.unpack_from('<%dH'%(2*n),data,at-4*n) if n else ()
         rows.setdefault(number,{})[level]={pairs[i]:pairs[i+1] for i in range(0,len(pairs),2)}
         if parent!=(b'\0'*3): parents[(number,level)]=tuple(parent)
@@ -67,5 +71,25 @@ assert 320 not in classes[7][4][1],classes[7][4][1]
 # Above level 1 a chain pays the upgrade: table 00 number 8 has a create row at level 6 (329 x20 ...),
 # which is a separate shortcut to that level, and its process row stays the step.
 assert classes[0][8][6]=={1774:1,332:2,324:5},classes[0][8][6]
+# The level word's 0x8000 flag says the shipped row is the create file's own, which is what
+# `wishlist_weapon_step` keys as a craft and the panel shows as one. A level above 1 whose create
+# row loses to its priced process row keeps that process row and no flag: table 00 number 8
+# 'Defender' level 6.
+from generate_weapon_path import TABLES, crafts
+from paths import CONFIG
+romfs=Path(CONFIG['romfs'])/'nativeNX'/'table'
+priced={int(table):crafts(table,romfs) for table in TABLES}
+for table,rows in priced.items():
+    for (number,level),step in rows.items():
+        shipped=classes[table].get(number,{}).get(level)
+        flagged=(number,level) in crafted_rows.get(table,set())
+        assert shipped is not None or level==1,(table,number,level)
+        if shipped is not None:
+            assert flagged==(shipped==step),(table,number,level,sorted(step.items()))
+assert (1,1) in crafted_rows[0], "Petrified Blade 1 is priced by the create file"
+assert (1,2) not in crafted_rows[0], "its level 2 is the upgrade screen's step"
+assert classes[0][1][2]=={} and (1,2) not in crafted_rows[0], "the free step keeps its process row and reads as an upgrade"
+assert (8,1) not in crafted_rows[0], "Defender 1 derives, so the panel calls it an upgrade"
+assert (8,6) not in crafted_rows[0], "and its level 6 keeps the upgrade row the chain pays"
 print('weaponPath.bin:',len(data),'bytes,',sum(len(v) for v in classes.values()),'weapon numbers,',
       sum(len(l) for v in classes.values() for l in v.values()),'step rows')
