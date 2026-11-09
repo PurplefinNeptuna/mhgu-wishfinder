@@ -98,6 +98,10 @@ pub static NODE_STATE: AtomicU32 = AtomicU32::new(0);
 pub static NODE_CATEGORY: AtomicU32 = AtomicU32::new(0);
 pub static NODE_NUMBER: AtomicU32 = AtomicU32::new(0);
 pub static NODE_FRAME: AtomicU32 = AtomicU32::new(0);
+/// An armor row's craft, as the R3 capture and the finish key build it: its key (0 for none) and its
+/// four materials as `item << 8 | count`. Filled with the node.
+pub static NODE_KEY: AtomicU32 = AtomicU32::new(0);
+pub static NODE_ITEMS: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
 // Update clock, started at 1 so a stamp of 0 means "never filled".
 pub static NODE_UPDATES: AtomicU32 = AtomicU32::new(1);
 pub static NODE_FILL_TICK: AtomicU32 = AtomicU32::new(0);
@@ -115,17 +119,18 @@ unsafe fn singleton(name: &core::ffi::CStr) -> Option<u32> {
     (address != 0).then_some(address)
 }
 
-/// Publishes the row the player stands on the weapon list with. Called from the smithy hook before
-/// the R3 gate, so a plugin that owns the weapon list still gets the node; only the weapon-list
-/// screen of the game's own smithy object fills it, and an empty row still stores the state.
+/// Publishes the row the player stands on the forge list with. Called from the smithy hook before
+/// the R3 gate, so a plugin that owns the list still gets the node; only the forge-list screen of
+/// the game's own smithy object fills it, and an empty row still stores the state.
 fn node(this: u32, state: u32) {
     if state & 0xffff != 3 {
         return;
     }
     let category = memory::half(this + 0x5c).unwrap_or(0);
     // The equipment type of a weapon table: 7..21, with 12 unused (the Prowler's category is 22 and
-    // never appears on this screen).
-    if !(7..=21).contains(&category) || category == 12 {
+    // never appears on this screen); or an armor type, 1..5 head to legs.
+    let armor = (1..=5).contains(&category);
+    if !armor && (!(7..=21).contains(&category) || category == 12) {
         return;
     }
     let index = byte(this + 0x1f71).filter(|&index| index < ROWS_ON_PAGE as u8);
@@ -134,6 +139,20 @@ fn node(this: u32, state: u32) {
     // level to read: the window holds only the category and number, and the row's own level byte
     // belongs to whatever a list mod drew there.
     let number = row.and_then(|row| memory::half(row + 2)).unwrap_or(0);
+    // KatSmithy moves the game's own cursor onto an armor piece's real row and forges through the
+    // game's list handler on it (its `ARMUI synced … idx … page … row` and `ARMUI A: forge` lines), so
+    // that row is the piece; a weapon row is a display slot it rewrites. The row must also name the
+    // window's own number (+0x5e), or it is not the piece.
+    let craft = index
+        .filter(|_| armor && number != 0 && memory::half(this + 0x5e) == Some(number))
+        .and_then(|index| selected(this, KIND_CRAFT, index));
+    for (i, slot) in NODE_ITEMS.iter().enumerate() {
+        let at = craft.as_ref().map(|c| c.row + 0x14 + i as u32 * 4);
+        let pair = at.and_then(|at| Some((memory::half(at)?, byte(at + 2)?)));
+        let (item, count) = pair.filter(|&(item, count)| item != 0 && item as u32 <= ITEM_MAX && count != 0).unwrap_or((0, 0));
+        slot.store((item as u32) << 8 | count as u32, Ordering::Relaxed);
+    }
+    NODE_KEY.store(craft.map_or(0, |c| c.key), Ordering::Relaxed);
     NODE_STATE.store(state, Ordering::Relaxed);
     NODE_CATEGORY.store(category as u32, Ordering::Relaxed);
     NODE_NUMBER.store(number as u32, Ordering::Relaxed);

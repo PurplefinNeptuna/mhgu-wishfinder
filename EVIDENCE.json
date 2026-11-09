@@ -409,5 +409,14 @@
     "adapter": "23 cases passed, the bridge case covering the chain calls, a refused R3 with sound 3, the panel lines and the chain's removal",
     "verify": "PASSED: 19 exports, weaponPath.bin version 4 unchanged",
     "runtime_test": "NOT RUN"
+  },
+  "static_r17": {
+    "date": "2026-11-09",
+    "request": "The tester: \"make it possible to wishlist katsmithy armor page too. other than the UI overhaul, katsmithy also add possibility to craft whole set\"",
+    "premise": "recomplog.txt of the r15 run: KatSmithy logs `ARMUI type switch -> 1 (0x6F2C90)` then `-> 2` with the same `ARMUI synced id 1172 piece 0/1 idx 272/276 page 34 row 0/4 5E=1172`, so it moves the game's cursor to the real row (idx = page*8 + row); its `ARMUI A: forge id %d piece %d (W+0x6C |= 0x2000 in the list handler)` string says it forges through the game's list handler. The bridge logged `Kat bridge: no node` on that page, because r15 filled the node for weapon types only.",
+    "core_host_tests": "37 passed",
+    "adapter": "23 cases passed; the bridge case covers the armor node and entry, a mismatched +0x5e and a weapon row",
+    "verify": "PASSED: 20 exports",
+    "runtime_test": "NOT RUN"
   }
 }

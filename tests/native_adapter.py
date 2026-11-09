@@ -551,7 +551,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         def node_read():
             ok=ret_of('wishlist_smithy_node',NODE)
             return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-        assert ret_of('wishlist_api_version')==5,'the v4 node, step, parent, ownership and sound reads, and v5 chain targets'
+        assert ret_of('wishlist_api_version')==6,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor'
         # One line for the main player's pack: the read values, or the read that failed.
         want=[]
         if gear and singletons:
@@ -665,6 +665,21 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert not step(category,number,level)[0],why
         assert not ret_of('wishlist_weapon_step',14,6,2,ENTRY+1) and not ret_of('wishlist_smithy_node',NODE+1)
         sounds.clear()
+        # KatSmithy's armor page: the game's cursor sits on the piece's own row, so the node carries
+        # the armor type and the entry is that row's craft, keyed as the forge's finish reports it.
+        def smithy_entry():
+            ok=ret_of('wishlist_smithy_entry',ENTRY)
+            return bool(ok),struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
+        smithy_row(0x03,index=2,number=1172,level=0,category=1,materials=((1300,2),(1303,3),(4000,1)))
+        half(SMITHY+0x5e,1172);call(MODULE+names['wl_smithy'],SMITHY)
+        ok,node=node_read();assert ok and node[1:3]==(1,1172),node
+        ok,armor=smithy_entry();assert ok and armor[0]==(1<<16)|1172,(ok,armor)
+        assert armor[1:9]==(1300,1303,0,0,2,3,0,0),'the row\'s own materials; an item past the table is dropped'
+        half(SMITHY+0x5e,1173);call(MODULE+names['wl_smithy'],SMITHY)
+        assert not smithy_entry()[0],'a row that does not name the window\'s number is not the piece'
+        smithy_row(0x03,index=2,number=6,level=0,category=14);half(SMITHY+0x5e,6);call(MODULE+names['wl_smithy'],SMITHY)
+        assert not smithy_entry()[0],'a weapon row is a display slot, never an entry'
+        assert not ret_of('wishlist_smithy_entry',ENTRY+1)
         for kind in (0,1,2):assert ret_of('wishlist_smithy_sound',kind)
         assert sounds==[1,2,3] and not ret_of('wishlist_smithy_sound',3),sounds
         CASES+=1;return {'case':label,'bridge_api':True,'node_frames':frame+2,'owned':want,
@@ -672,7 +687,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-        assert ret_of('wishlist_api_version')==5,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
+        assert ret_of('wishlist_api_version')==6,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
         owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
         def api(key,items,name):
             items=list(items)+[(0,0)]*(4-len(items))

@@ -1,4 +1,4 @@
-//! Exported C API, version 5; the contract is in `wishlist_core::api` and `API.md`. Callers may be
+//! Exported C API, version 6; the contract is in `wishlist_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
@@ -124,6 +124,30 @@ pub unsafe extern "C" fn wishlist_smithy_node(node: *mut SmithyNode) -> bool {
     };
     // SAFETY: the record was checked writable and aligned above; the caller owns it.
     unsafe { core::ptr::write_volatile(node, filled) };
+    true
+}
+
+/// The armor piece under the Smithy's forge-list cursor, keyed and priced as the game's own row has
+/// it, which is the key the forge's finish reports. False when the node is stale, the row is not an
+/// armor piece, or the row does not name the window's own number.
+/// # Safety
+/// `entry` points at one writable, 4-aligned `WishlistEntry`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishlist_smithy_entry(entry: *mut ApiEntry) -> bool {
+    let address = entry as u32;
+    let key = native::NODE_KEY.load(Ordering::Relaxed);
+    if address & 3 != 0 || !memory::writable(address, size_of::<ApiEntry>()) || !native::node_fresh() || key == 0 {
+        return false;
+    }
+    let mut filled = ApiEntry { key, items: [0; 4], counts: [0; 4], name: [0; NAME_BYTES] };
+    for (i, slot) in native::NODE_ITEMS.iter().enumerate() {
+        let pair = slot.load(Ordering::Relaxed);
+        (filled.items[i], filled.counts[i]) = ((pair >> 8) as u16, pair as u8);
+    }
+    let (category, number, level) = (((key >> 16) & 0xff) as u16, key as u16, ((key >> 24) & 0x3f) as u8);
+    filled.name = native::equipment_name(category, number, level).unwrap_or([0; NAME_BYTES]);
+    // SAFETY: the record was checked writable and aligned above; the caller owns it.
+    unsafe { core::ptr::write_volatile(entry, filled) };
     true
 }
 

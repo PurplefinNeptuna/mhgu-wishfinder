@@ -1,7 +1,7 @@
-# Testing Wishlist r16
+# Testing Wishlist r17
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r16 installed. Send the emulator's log afterwards
+`wishlist` r17 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -67,7 +67,7 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
 ## What Wishlist reads for the KatSmithy bridge
 
-These steps need KatSmithy with KatLib, Wishlist r16 and the bridge r7; the bridge's own
+These steps need KatSmithy with KatLib, Wishlist r17 and the bridge r8; the bridge's own
 `TESTING.md` has the R3 walk over the weapon tree. Wishlist's part is that the numbers it
 answers with match what you see on screen.
 
@@ -94,7 +94,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r16 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r17 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |

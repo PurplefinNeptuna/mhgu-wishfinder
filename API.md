@@ -1,6 +1,6 @@
 # Wishlist API for other mods
 
-Wishlist exports thirteen C functions (r7 the first five, r16 all of them). Another Forge plugin can use them to
+Wishlist exports fourteen C functions (r7 the first five, r17 all of them). Another Forge plugin can use them to
 put items on the player's wishlist, keep its own items there, ask what is listed, or
 read the Smithy screen the player is standing on. Quest icons and material totals then
 include those items like any other.
@@ -22,7 +22,7 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishlistEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishlist_api_version(void); // 5
+uint32_t wishlist_api_version(void); // 6
 bool wishlist_add(const WishlistEntry *entry);
 bool wishlist_remove(uint32_t key);
 bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
@@ -51,10 +51,13 @@ bool wishlist_smithy_sound(uint8_t kind);  // 0 accept, 1 cancel, 2 deny
 // version 5 (r16): chain targets.
 bool wishlist_target(const WishlistEntry *entry);
 bool wishlist_protected(uint32_t key);
+
+// version 6 (r17): the armor piece under the forge-list cursor.
+bool wishlist_smithy_entry(WishlistEntry *out);
 ```
 
 Check `wishlist_api_version() >= 1` before the version 1 calls, `>= 4` before the Smithy
-reads, and `>= 5` before the chain calls: the entry layout is unchanged across all four. An older Wishlist exports no
+reads, `>= 5` before the chain calls, and `>= 6` before `wishlist_smithy_entry` or an armor node: the entry layout is unchanged across all four. An older Wishlist exports no
 version 3 names, and version 2 published a level in the node where version 3 keeps two
 reserved bytes, so look each name up and check the version rather than assuming. Version 3 keys
 every weapon step as a craft; version 4 keys each one as the Smithy makes it.
@@ -116,7 +119,15 @@ a preview or a menu wants before it acts on it. `state` is filled even for an em
 (`number` 0), so an empty row is told apart from no answer. Only the weapon and armor
 list of the game's own smithy object fills the node: `state` low bytes `03 00` (Decorations
 is `05 00`, the upgrade list `07 19`) and a `category` that is a weapon table (7..21,
-never 12).
+never 12) or, from version 6, an armor type (1..5, head to legs).
+
+**The armor piece there: `wishlist_smithy_entry` (version 6).** On an armor row of that list, fills
+one `WishlistEntry` from the game's own row under the cursor: the craft key the forge's finish
+reports for it (kind 0, the armor type, the number and the row's level byte), its four materials and
+its name. A mod that steers the game's armor list onto a piece, as KatSmithy's armor page does, can
+list that piece with `wishlist_add`. False on a weapon row (another mod may have drawn it, so its
+bytes are not the weapon), when the row's number is not the window's own (`uUIBlackSmith+0x5e`),
+or under the same conditions as `wishlist_smithy_node`.
 
 **What is already owned: `wishlist_weapon_owned(category, number)`.** The highest level of that weapon the player owns, as the player sees it (1 for a new weapon), 0 for none. It reads the equipment box and the weapon in
 hand, never the wishlist. 0 is also the answer when the equipment box cannot be read, so
@@ -157,7 +168,7 @@ not taken: the hand-off was full (up to 64 add, target or remove requests and tw
 at a time), or the arguments were refused (owner 0, more than 64 entries, or an entry
 pointer that is unaligned or not readable). Try again on a later frame.
 
-`wishlist_smithy_node`, `wishlist_weapon_owned`, `wishlist_weapon_step`, `wishlist_protected` and
+`wishlist_smithy_node`, `wishlist_smithy_entry`, `wishlist_weapon_owned`, `wishlist_weapon_step`, `wishlist_protected` and
 `wishlist_smithy_sound` answer on the spot: nothing is queued, and a later frame is not
 needed to see the result.
 
