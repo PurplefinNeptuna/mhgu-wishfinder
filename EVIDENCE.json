@@ -435,5 +435,8 @@
     "adapter": "23 cases passed; wishlist_armor_piece(2, 1172) gives 00020494 with the fixture's items, and refuses a missing piece, type 6 and number 0",
     "verify": "PASSED: 21 exports, weaponPath.bin version 5",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r18_r9_2026_11_09": {
+    "see": "mods/wishlist-katsmithy-bridge/EVIDENCE.json runtime_r18_r9_2026_11_09, the same run"
   }
 }
