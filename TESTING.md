@@ -1,10 +1,25 @@
-# Testing Wishlist r19
+# Testing Wishlist r20
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r19 installed. Send the emulator's log afterwards
+`wishlist` r20 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
+
+## Hunter's Notes
+
+These run anywhere, KatSmithy or not.
+
+1. **The row.** In the village, open the menu, then Hunter's Notes. Expect seven rows, the last one "Wishlist" under
+   Manual. Its help line at the bottom may stay empty or keep the previous row's text.
+2. **The page.** Pick Wishlist. Expect a dark panel on the right titled "Wishlist", the number of entries on your list
+   and "B: Back". Say whether the game's own menu panels disappear or stay behind it. B closes it with the cancel
+   sound and the cursor is back on the Wishlist row.
+3. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,
+   Weapon Controls, Manual). Each opens its own page as before.
+4. **In a quest.** Repeat 1 and 2 from the menu during a quest.
+5. **Log.** Expect `Wishlist Hunter's Notes: rows=7 help=7` once. If help is below 7 the row stays hidden on purpose;
+   send the line.
 
 ## Steps
 
@@ -95,7 +110,8 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r18 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r20 loaded` | All ten hooks installed at start-up. With My Weapon Tree or KatSmithy nine do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |

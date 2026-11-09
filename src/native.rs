@@ -664,3 +664,111 @@ pub fn rows(ui: u32, quests: u32) {
         }
     }
 }
+
+// Hunter's Notes: a seventh submenu row and the page it opens. `work/wishlist/PLAN.md` has the
+// static research; the field names below come from the start menu's own code.
+const LOBBY_MENU_VTABLE: u32 = 0x177e424;
+const QUEST_MENU_VTABLE: u32 = 0x177aeb8;
+const NOTES: u32 = 5; // top menu index (+0x4c) of Hunter's Notes
+const NOTES_ROW: u32 = 6; // after the game's six rows
+const NOTES_LABEL: &[u8] = b"Wishlist\0";
+const B: u32 = 0x4000;
+/// Update tick of the last page frame; the free render draws while it is fresh.
+static NOTES_SEEN: AtomicU32 = AtomicU32::new(0);
+/// Row and help array counts, `rows << 16 | helps`, kept for one log line.
+pub static NOTES_COUNTS: AtomicU32 = AtomicU32::new(0);
+
+fn notes_menu(this: u32) -> bool {
+    let vtable = memory::word(this).map(|v| v.wrapping_sub(base()));
+    matches!(vtable, Some(LOBBY_MENU_VTABLE | QUEST_MENU_VTABLE)) && memory::word(this + 0x4c) == Some(NOTES)
+}
+fn write_byte(address: u32, value: u8) -> bool {
+    memory::writable(address, 1) && {
+        unsafe { core::ptr::write_volatile(address as *mut u8, value) };
+        true
+    }
+}
+fn write_word(address: u32, value: u32) -> bool {
+    address & 3 == 0
+        && memory::writable(address, 4)
+        && {
+            unsafe { core::ptr::write_volatile(address as *mut u32, value) };
+            true
+        }
+}
+/// The row entry Wishlist owns, when this menu shows it: the rows array at +0xb0 holds 8-byte
+/// {u8 enabled, u32 text at +4} entries and Wishlist's text pointer is its own label.
+fn notes_entry(this: u32) -> Option<u32> {
+    let rows = memory::word(this + 0xb0).filter(|&r| r != 0)?;
+    let entry = rows + NOTES_ROW * 8;
+    (memory::word(entry + 4) == Some(NOTES_LABEL.as_ptr() as u32)).then_some(entry)
+}
+/// After slot 0x9c filled the rows. The fill first copies one default entry over all seven, so in
+/// six-row mode rows 5 and 6 differ; the in-quest tutorial mode writes only two rows. The help
+/// reader 0x66fd7c indexes the help array by the cursor row with no bound and the array's
+/// allocation is unread, so the row needs both arrays to hold seven.
+pub fn notes_fill(this: u32) {
+    if !notes_menu(this) {
+        return;
+    }
+    let (Some(rows), Some(count), Some(help), Some(helps)) = (
+        memory::word(this + 0xb0),
+        memory::word(this + 0xb4),
+        memory::word(this + 0xc8),
+        memory::word(this + 0xcc),
+    ) else {
+        return;
+    };
+    NOTES_COUNTS.store((count.min(0xffff) << 16) | helps.min(0xffff), Ordering::Relaxed);
+    if rows == 0 || help == 0 || count <= NOTES_ROW || helps <= NOTES_ROW {
+        return;
+    }
+    let row = rows + NOTES_ROW * 8;
+    let (Some(fifth), Some(default)) = (memory::word(rows + 5 * 8 + 4), memory::word(row + 4)) else {
+        return;
+    };
+    if fifth == default {
+        return;
+    }
+    // Help entry +4 = 0xff is the reader's "no help line" (`cmp r1,#255; bxeq lr`).
+    let _ = write_byte(row, 1)
+        && write_word(row + 4, NOTES_LABEL.as_ptr() as u32)
+        && write_byte(help + NOTES_ROW * 12 + 4, 0xff);
+}
+/// After slot 0xb0 sized the submenu cursor (+0xfc) for a top index: six rows become seven when
+/// the fill added Wishlist's, through the same setter the game calls, 0x670098(menu, rows, 1).
+pub fn notes_count(this: u32, index: u32) {
+    if index != NOTES || !notes_menu(this) || memory::half(this + 0xfc + 0x14) != Some(NOTES_ROW as u16) {
+        return;
+    }
+    let (Some(count), Some(helps)) = (memory::word(this + 0xb4), memory::word(this + 0xcc)) else {
+        return;
+    };
+    if count <= NOTES_ROW || helps <= NOTES_ROW {
+        return;
+    }
+    let size: unsafe extern "C" fn(u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x670098) as usize) };
+    unsafe { size(this, NOTES_ROW + 1, 1) };
+}
+/// Slot 0x68 for the row Wishlist added: 0 keeps the page open, 2 returns to the submenu. `None`
+/// leaves every other page to the game. +0x58 is the page step the menu clears before opening.
+pub fn notes_page(this: u32) -> Option<u32> {
+    if !notes_menu(this) || memory::word(this + 0x50) != Some(NOTES_ROW) || notes_entry(this).is_none() {
+        return None;
+    }
+    if memory::word(this + 0x58) == Some(0) {
+        write_word(this + 0x58, 1);
+    } else if cell(PAD_CELL).and_then(|pad| memory::word(pad + PAD_PRESSED)).unwrap_or(0) & B != 0 {
+        sound(SOUND_CANCEL);
+        NOTES_SEEN.store(0, Ordering::Relaxed);
+        return Some(2);
+    }
+    NOTES_SEEN.store(NODE_UPDATES.load(Ordering::Relaxed), Ordering::Relaxed);
+    Some(0)
+}
+/// Whether the page ran in the last two updates. A menu closed under it stops calling the
+/// runner, so the page disappears with it.
+pub fn notes_open() -> bool {
+    let seen = NOTES_SEEN.load(Ordering::Relaxed);
+    seen != 0 && NODE_UPDATES.load(Ordering::Relaxed).wrapping_sub(seen) <= NODE_FRESH_TICKS
+}

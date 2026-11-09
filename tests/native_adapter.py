@@ -71,7 +71,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     for first,last in [(0xa494a0,0xa4964c),(0xa48668,0xa486fc),(0xa475e0,0xa47648),
                        (0xa38828,0xa38944),(0xa38bc0,0xa38e50),(0xa49b28,0xa49bac),(0xa4844c,0xa48470),(0x540c08,0x540c64),
                        (0xa4d0d8,0xa4d32c),(0xa4f60c,0xa4f840),
-                       (0x54af8c,0x54b0d4),(0x3b9870,0x3b98a4),(0xa42374,0xa423cc),(0xa449c0,0xa44e0c),(0xa38b58,0xa38bc0),(0xa38ffc,0xa39020),(0x5456e4,0x545930)]:
+                       (0x54af8c,0x54b0d4),(0x3b9870,0x3b98a4),(0xa42374,0xa423cc),(0xa449c0,0xa44e0c),(0xa38b58,0xa38bc0),(0xa38ffc,0xa39020),(0x5456e4,0x545930),
+                       (0x54edec,0x54ee34)]: # the start menu's cursor setter, which the Hunter's Notes count hook calls
         u.mem_write(GAME+first,native_image[first:last])
     # Exercise the actual texture setters too, including their dirty propagation.
     u.mem_write(GAME+0xa47000,native_image[0xa47000:0xa57000])
@@ -176,6 +177,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
+    continuations={};menu_rows=[6];notes_text=[];NOTES_IO=DATA+0x2ff000
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -286,6 +288,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             label=text(cpu,r[0])
             hit=(label.startswith('Save & apply') and save_clicked) or (label.startswith('Reset') and reset_clicked) or (label.startswith('Remove') and remove_clicked)
             ret(cpu,int(hit));return
+        if imported=='igGetIO_Nil':cpu.mem_write(NOTES_IO+8,struct.pack('<2f',1920.0,1080.0));ret(cpu,NOTES_IO);return
+        if imported=='igGetForegroundDrawList_Nil':ret(cpu,1);return
+        if imported=='ImDrawList_AddRectFilled':ret(cpu);return
+        if imported=='ImDrawList_AddText_Vec2':
+            sp=cpu.reg_read(arm.UC_ARM_REG_SP);begin,end=struct.unpack('<2I',cpu.mem_read(sp,8))
+            notes_text.append(bytes(cpu.mem_read(begin,end-begin)).decode());ret(cpu);return
         if imported=='igTextUnformatted':panel_text.append(bytes(cpu.mem_read(r[0],r[1]-r[0])).decode());ret(cpu);return
         if imported in ['igPushID_Int','igPopID','igSameLine','igSeparator']:ret(cpu);return
         if address==imports.get('nnosAllocateTlsSlot'):word(r[0],1);ret(cpu);return
@@ -320,19 +328,32 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             continuation=ENGINE+0x800+(hook_count-1)*16
             code=bytes(cpu.mem_read(target,8))+struct.pack('<II',0xe51ff004,target+8)
             if hook_count==fail_hook:code=b'\0'*4+code[4:]
-            cpu.mem_write(continuation,code);word(original_out,continuation)
+            cpu.mem_write(continuation,code);word(original_out,continuation);continuations[continuation]=target-GAME
             cpu.mem_write(target,struct.pack('<II',0xe51ff004,detour))
             cpu.mem_write(out,struct.pack('<6I',target,detour,continuation,0,0,0));ret(cpu,out);return
+        site=continuations.get(address)
+        if site in (0x7918d8,0x6793d0):
+            # The fill copies one default over all seven entries, then writes its rows.
+            rows=read(r[0]+0xb0)
+            for i in range(7):word(rows+i*8,0);word(rows+i*8+4,DATA+0x2fe000)
+            if read(r[0]+0x4c)==5:
+                for i in range(menu_rows[0]):word(rows+i*8,1);word(rows+i*8+4,DATA+0x2fe100+i*16)
+            calls.append('notes-fill');ret(cpu);return
+        if site in (0x792490,0x6786d0):
+            # 0x670098(menu, rows, 1) stores the cursor's row count at +0xfc+0x14.
+            if r[1]==5:half(r[0]+0xfc+0x14,menu_rows[0])
+            calls.append('notes-count');ret(cpu,int(r[1]==5));return
+        if site in (0x790414,0x677ee0):calls.append('notes-game-page');ret(cpu,0);return
         if address==MODULE+names['mwc_svc_query']:
             region,size=(ENGINE,4096) if ENGINE<=r[2]<ENGINE+4096 else (GAME,0x2000000)
             cpu.mem_write(r[0],struct.pack('<QQ6I',region,size,0,0,7,0,0,0));word(r[1],0);ret(cpu);return
         if address==imports.get('forge_mem_getMainTextAddr'):ret(cpu,GAME);return
-        if address==ENGINE+0x800:
+        if site==0x616cb0:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert r+list(struct.unpack('<3I',cpu.mem_read(sp,12)))==[UI,0,2,0,0,0,ROWS]
             calls.append('row-original');ret(cpu);return
-        if address==ENGINE+0x810:assert r[0]==SMITHY;calls.append('smithy-original');ret(cpu);return
-        if address==ENGINE+0x820:assert r[0]==SMITHY;calls.append('equipment-original');ret(cpu);return
-        if address==ENGINE+0x830:assert r[0]==SMITHY;calls.append('decoration-original');ret(cpu);return
+        if site==0x6f1ae8:assert r[0]==SMITHY;calls.append('smithy-original');ret(cpu);return
+        if site==0x6fbcfc:assert r[0]==SMITHY;calls.append('equipment-original');ret(cpu);return
+        if site==0x6fdf14:assert r[0]==SMITHY;calls.append('decoration-original');ret(cpu);return
         if address==GAME+0x54f260:assert r[0]==0;sounds.append(r[1]);ret(cpu);return
         if address==GAME+0x19c21c:assert r[0]==POUCH;ret(cpu,pouch.get(r[1],0));return
         if address==GAME+0x199048:assert r[0]==BOX;ret(cpu,box.get(r[1],0));return
@@ -469,9 +490,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(3 if mwt or kat else 4) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(9 if mwt or kat else 10) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -481,12 +502,42 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
             assert bytes(u.mem_read(GAME+offset,8))==expected;continue
         assert bytes(u.mem_read(GAME+offset,8))==struct.pack('<II',0xe51ff004,MODULE+names[address])
+    # Hunter's Notes, in the village menu and the in-quest one: the seventh row, its cursor and its page.
+    MENU=DATA+0x300000;ROWS_AT=MENU+0x800;HELP_AT=MENU+0x900
+    def menu_call(symbol,*args):call(MODULE+names[symbol],MENU,*args);return u.reg_read(arm.UC_ARM_REG_R0)
+    for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
+        u.mem_write(MENU,bytes(0x1000));word(MENU,GAME+vtable);word(MENU+0x4c,5)
+        word(MENU+0xb0,ROWS_AT);word(MENU+0xb4,7);word(MENU+0xc8,HELP_AT);word(MENU+0xcc,7);menu_rows[0]=6
+        menu_call('wl_notes_fill_'+where)
+        assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='Wishlist' and read(HELP_AT+76)&255==0xff,where
+        # The count hook resizes through the game's own cursor setter: rows and rows per page.
+        assert menu_call('wl_notes_count_'+where,5)==1
+        assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==7 and read(MENU+0xfc+0xe)&255==7,where
+        # Row 6 runs Wishlist's page: open, stay, draw, and go back on B with the cancel tone.
+        word(MENU+0x50,6);word(MENU+0x58,0);press(0)
+        assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1
+        assert menu_call('wl_notes_page_'+where)==0 and 'notes-game-page' not in calls
+        notes_text.clear();call(MODULE+names['forge_onImGuiFreeRender'])
+        assert notes_text[0]=='Wishlist' and notes_text[-1]=='B: Back' and notes_text[1].endswith(('entry','entries')),notes_text
+        sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2];press(0)
+        notes_text.clear();call(MODULE+names['forge_onImGuiFreeRender']);assert notes_text==[],'the page outlives its runner'
+        # Every other row is the game's page.
+        word(MENU+0x50,2);assert menu_call('wl_notes_page_'+where)==0 and calls.count('notes-game-page')==1;calls.remove('notes-game-page')
+        # The quest tutorial's two rows, and a help array too short for a seventh row, leave the menu as the game made it.
+        menu_rows[0]=2;menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+        menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==2
+        menu_rows[0]=6;word(MENU+0xcc,6);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+        word(MENU+0xfc+0x14,6);menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==6
+        # Another top menu is never touched.
+        word(MENU+0xcc,7);word(MENU+0x4c,4);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+    calls[:]=[c for c in calls if not c.startswith('notes-')]
+    sounds.clear();press(0)
     # Run both real ARM constructor functions. a38828 supplies the GUI owner;
     # a38bc0 writes each object's owner/resource and links the original ARC tree.
     for i in range(8):
@@ -528,14 +579,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # Wishlist installs last, and its trampoline runs their hook before ours.
-            assert hook_count==4 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+3*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==10 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+9*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so Wishlist takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==3 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==3,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==4 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==9 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==9,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==10 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
@@ -965,7 +1016,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('Kat bridge API: no equipment box is registered',kat=True,bridge=True,singletons=False),
          test_case('Kat bridge API: a version 1 weapon table is refused',kat=True,bridge=True,weapon='version',steps_ok=False),
          test_case('Kat bridge API: no weapon table at all',kat=True,bridge=True,weapon='missing',steps_ok=False),
-         test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all four',fail_hook=4)]
+         test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all ten',fail_hook=10)]
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
        'gpu_commands':'doubles','runtime_test':'NOT RUN'})
 print('PASS: compiled capture, pins, draw walker, cleanup and persistence:',CASES,'cases')

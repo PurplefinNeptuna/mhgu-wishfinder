@@ -7,6 +7,7 @@ mod gui;
 mod hooks;
 mod memory;
 mod native;
+mod notes;
 mod settings;
 mod signatures;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -19,6 +20,7 @@ static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
 /// little over three seconds of the game's 30 fps.
 const SMITHY_WAIT_UPDATES: u32 = 90;
 static SMITHY_WAITS: AtomicU32 = AtomicU32::new(0);
+static NOTES_LOGGED: AtomicBool = AtomicBool::new(false);
 const MWT_FILE: &str = "app:/nativeNX/plugins/my_weapon_tree.nro";
 /// KatSmithy draws its own smithy lists over the game's and hooks the smithy update
 /// through KatLib, refusing a site whose first two words are not the game's own.
@@ -74,7 +76,7 @@ pub extern "C" fn forge_onInit() {
     };
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
     let smithy_theirs = owner != native::OWNER_NONE;
-    let set: &[usize] = if smithy_theirs { &[0, 2, 3] } else { &[0, 1, 2, 3] };
+    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
@@ -112,6 +114,11 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         log::info!("Wishlist smithy node: {fills} fills in that session");
     }
     native::node_gear_log();
+    // Hunter's Notes: the menu's row and help array sizes, once. Seven or more each is the row's gate.
+    let counts = native::NOTES_COUNTS.load(Ordering::Relaxed);
+    if counts != 0 && !NOTES_LOGGED.swap(true, Ordering::Relaxed) {
+        log::info!("Wishlist Hunter's Notes: rows={} help={}", counts >> 16, counts & 0xffff);
+    }
     let errors = native::take_errors();
     let old = REPORTED.fetch_or(errors, Ordering::Relaxed);
     for (bit, message) in [
@@ -152,4 +159,12 @@ pub unsafe extern "C" fn forge_onImGuiInit(
 #[forge::imgui_render]
 fn panel() {
     settings::panel();
+}
+/// The Hunter's Notes page, drawn over the game while its runner hook keeps it open.
+/// `forge_onImGuiRender` would only run inside Forge's Plugin UI window.
+#[unsafe(no_mangle)]
+pub extern "C" fn forge_onImGuiFreeRender() {
+    if native::notes_open() {
+        notes::draw();
+    }
 }

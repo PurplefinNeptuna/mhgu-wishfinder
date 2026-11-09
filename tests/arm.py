@@ -39,8 +39,11 @@ def machine():
 checks=0
 # Every detour, in every GE pattern: its arguments reach the original once, and
 # callee-saved state and the caller's stack survive. active=0 keeps game calls out.
-for symbol,original,args in [('wl_row','wl_row_original',7),('wl_smithy','wl_smithy_original',1),
-                             ('wl_equipment_done','wl_equipment_original',1),('wl_decoration_done','wl_decoration_original',1)]:
+notes=[('wl_notes_fill_lobby',0,1,False),('wl_notes_fill_quest',1,1,False),('wl_notes_count_lobby',2,2,True),
+       ('wl_notes_count_quest',3,2,True),('wl_notes_page_lobby',4,1,True),('wl_notes_page_quest',5,1,True)]
+for symbol,original,args,returns in [('wl_row','wl_row_original',7,False),('wl_smithy','wl_smithy_original',1,False),
+                             ('wl_equipment_done','wl_equipment_original',1,False),('wl_decoration_done','wl_decoration_original',1,False)]+\
+                            [(name,('wl_notes_originals',4*i),args,returns) for name,i,args,returns in notes]:
   for ge in range(16):
     u=machine();values=[0x11220000+i*257 for i in range(args)]
     for i,r in enumerate(regs):u.reg_write(r,0x22440000+i*257)
@@ -49,7 +52,8 @@ for symbol,original,args in [('wl_row','wl_row_original',7),('wl_smithy','wl_smi
     for i in range(min(args,4)):u.reg_write(regs[i],values[i])
     u.reg_write(arm.UC_ARM_REG_CPSR,0xa8000013|(ge<<16))
     stack=struct.pack('<3I',*(values[4:] or [0,0,0]))+bytes(range(52));u.mem_write(STACK,stack)
-    u.mem_write(MODULE+names[original],struct.pack('<I',ENGINE))
+    slot=names[original] if isinstance(original,str) else names[original[0]]+original[1]
+    u.mem_write(MODULE+slot,struct.pack('<I',ENGINE))
     u.mem_write(MODULE+names['wl_active'],b'\0')
     calls=[]
     def trace(cpu,address,size,_):
@@ -66,6 +70,7 @@ for symbol,original,args in [('wl_row','wl_row_original',7),('wl_smithy','wl_smi
     u.hook_add(unicorn.UC_HOOK_CODE,trace)
     u.emu_start(MODULE+names[symbol],RETURN+4,count=1500)
     assert len(calls)==1 and u.reg_read(arm.UC_ARM_REG_SP)==STACK,symbol
+    if returns:assert u.reg_read(arm.UC_ARM_REG_R0)==0xdeadbeef,symbol
     assert bytes(u.mem_read(STACK,64))==stack
     assert [u.reg_read(r) for r in regs[4:12]]==initial_regs[4:12]
     assert [u.reg_read(r) for r in ds[8:16]]==initial_d[8:16]
@@ -94,11 +99,12 @@ for at,size in [(0x616c00,48),(0x618bc0,40),(0x618cbc,28),(0x6f4f44,32),(0x6fb00
     assert '\tsel\t' not in text;windows[hex(at)]=text.split('Disassembly of section .data:')[-1].strip()
 # No GE reader in any hooked function body: SEL, or MRS/MSR of the flags.
 ge_readers=[]
-for start,end in [(0x616cb0,0x618000),(0x6f1ae8,0x6f2948),(0x6fbcfc,0x6fbf30),(0x6fdf14,0x6fe0e8)]:
+for start,end in [(0x616cb0,0x618000),(0x6f1ae8,0x6f2948),(0x6fbcfc,0x6fbf30),(0x6fdf14,0x6fe0e8),
+                  (0x7918d8,0x792084),(0x6793d0,0x6796d8),(0x792490,0x792510),(0x6786d0,0x678734),(0x790414,0x790ca8),(0x677ee0,0x678290)]:
     for at in range(start,end,4):
         word=struct.unpack_from('<I',image,at)[0]
         if word&0x0ff00ff0==0x06800fb0 or word&0x0fbf0fff==0x010f0000 or word&0x0fb0fff0==0x0120f000:ge_readers.append(hex(at))
 assert not ge_readers,ge_readers
-record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':4,'registered_name':'Wishlist '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
+record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':10,'registered_name':'Wishlist '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
         'preserved':['r4-r11','d8-d15','sp','incoming stack words'],'direct_caller_windows':windows,'ge_readers_in_hooked_bodies':ge_readers,'runtime_test':'NOT RUN'})
 print('PASS: compiled detour forwarding in all GE patterns, callee-saved state, version handshake and native Hook ABI')

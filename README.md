@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r19-candidate.zip`.
+2. Extract `wishlist-r20-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -50,6 +50,9 @@ The icon's shape says how the quest gives the material, and its colour how sure 
 
 Each icon shows the surest colour of its kind. A quest that can give the material
 more than one way switches between those icons once a second.
+
+The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
+quests. For now its page only shows how many items are on your list; B closes it.
 
 ### Settings
 
