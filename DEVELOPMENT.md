@@ -260,5 +260,5 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
   are also still to compare.
 - `mods/wishlist-mwt-bridge` r6 checks `wishlist_api_version() == 1`, so it refuses this Wishlist and logs
   `Wishlist bridge: unsupported Wishlist API version`. It needs its own version that accepts 3.
-- The My Weapon Tree bridge (option B) and the refresh button are unfinished phases; phase 3 (smithy menu row) is not
-  started. Research is in `work/wishlist/PLAN.md`.
+- Not built: the My Weapon Tree bridge (option B) and the refresh button. Next: a Hunter's Notes wishlist screen, then a
+  smithy menu row; plan in `work/wishlist/PLAN.md`.
