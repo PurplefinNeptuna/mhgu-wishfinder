@@ -366,5 +366,19 @@
     "create_rows": "All 127 create rows above level 1 have a priced process row at that level; the process row now stands. Empty process rows: 807; a level-1 create row replaces 771; 36 free steps stay (22 level 1, 14 level 2).",
     "chain_sizes": "Of 1592 weapon lines, 645 have more than eight steps when nothing is owned; the longest has 15; parent depth reaches 5.",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r13_2026_11_09": {
+    "date": "2026-11-09",
+    "target": "MHGU Recomp beside KatSmithy and KatLib",
+    "files": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt written 17:01; bridge-test-data.txt was not updated for this run (08:05), and the log follows the same 30 weapons in its order",
+    "installed_nro_sha256": "3e9eb9487c4ad933ae34334a2d46053547966aebca7f8684bec724536211e104",
+    "passed": [
+      "Wishlist weaponPath v3 rows=10911 classes=14, all four KatSmithy probes guard OK and installed, 0 GUARD MISMATCH.",
+      "wishlist_weapon_owned equalled the tester's list for all 7 weapons it marks as owned: 7/1 is 1, 14/4 is 6, 14/2 is 5, 14/9 is 5, 18/6 is 3, 18/25 is 2, 18/10 is 4.",
+      "Finish keys for Bone Staff (type 20, number 18): craft in KatSmithy 00140012, upgrade in KatSmithy 01140012, upgrade on the game's own screen 42140012."
+    ],
+    "not_shown": [
+      "That weapon was not on the list, so an entry leaving the list when made was not seen."
+    ]
   }
 }
