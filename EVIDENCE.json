@@ -312,5 +312,28 @@
     "adapter": "23 cases running the compiled NRO over real game code. New ones fill the node at state 3 of our own smithy object and refuse state 5, state 7 and the upgrade subscreen, another mod's vtable and category 12; go stale after two updates with no fill; read owned from the equipment box, from the gear copy alone with an empty box, and refuse when the singletons are missing; four step reads through the shipped reader; and map the three sound kinds",
     "verify": "PASS with nine wishlist exports including the four version 2 names, three payload files, imports all resolving against main/sdk/forge, and no text relocations",
     "runtime": "NOT RUN"
+  },
+  "runtime_r11_2026_11_09": {
+    "date": "2026-11-09",
+    "target": "MHGU Recomp 0.15.4, beside KatSmithy and KatLib (00_KatLib, KatSmithy, KatSmithy_MenuText enabled)",
+    "installed_nro_sha256": "a2496a5f3ebe48ade5ead37de033d09160c08ca120b186cda4875d54f49204b8",
+    "installed_payloads": {
+      "quests.bin": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
+      "weaponPath.bin": "633721b3906aaee156e989f6504f0026ceeb93cc31fd19f03cde4db6b1b3964c"
+    },
+    "files": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt (8500 lines, 7765 of them KatSmithy) and bridge-test-data.txt",
+    "what_ran": "38 right-stick presses: 30 weapon nodes over three classes (great sword, long sword, dual blades), 8 on the decoration screen; one craft and two upgrades on Insect Glaive, one of those through the game's own upgrade screen.",
+    "passed": [
+      "KatSmithy f=1 hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018), and hook[1] 0x6f31d8, hook[2] 0x55e4f8, hook[3] 0x2831e0 likewise: all guard OK and installed, no GUARD MISMATCH anywhere in the log, after the KatSmithy update that changed how its tree drives the smithy list.",
+      "`Wishlist weaponPath v2 rows=10875 classes=14` once at load; five smithy visits logged `Wishlist smithy node: 17675 fills in that session` and the like.",
+      "The node answered in all 30 weapon presses with the right category and number: 22 chains (`Kat bridge node: state=00000003 category=7 number=8 level=5 frame=441 owned=0 start=1 steps=5`), 20 `Kat bridge: not a weapon row \u2026` and 2 `that level is already owned \u2026`, and the 8 decoration-screen presses answered `no node` while Wishlist kept adding and removing there.",
+      "Materials: of the 25 distinct `RISE mat` groups in the log, 22 equal weaponPath.bin rows for the same number and level, 2 equal another level of the same number (that number's own craft row), and 1 is KatSmithy dropping an item of four (`Clero Blade 1`, 582x4) where the game's `.wcd` row confirms ours."
+    ],
+    "failed": [
+      "The node's level: `level` matched KatSmithy's `sel % 100` in none of the 30 presses (0 twenty times, 4 nine times, 5 once, against tree levels 1 to 6). The smithy window object carries category and number only; the updated KatSmithy rewrites the displayed rows (`DIRECT rows(+2) before: 0001 000B 001A \u2026 m2 after 6F53E4: 005B 0086 0085 0084 0008 0051 0000 0000 cur=4 page=4 5E=8`), so the row byte at +9 belongs to another weapon. r1 read it as the selected level: `Kat bridge: not a weapon row state=00000003 category=7 number=1 level=0` for the tree node `Petrified Blade 1`.",
+      "Ownership came out one level low in the three cases the tester named: `Type 51 Macerators 1` owned=2 where they own 3, `Khezu Daggers 3` owned=1 where they own 2, `Obsidian Saber 1` owned=4 (the equality refusal) where they own 5. `wishlist_weapon_owned` read `uPlayerBase + 0x13c4` as the gear block, and that word is a pointer, so the copy of the weapon in hand was never read.",
+      "The two diagnostics proved it: `Wishlist gear src=player kind=150 idx=0001,0000,0003,0000,0401,0064,0064 wep=0000/0/17430` and `Wishlist gear src=status kind=255 idx=8080,FF91,C0C0,FFD9,0021,FF55,00FF wep=4040/2/65344`: no kind in 0..15, no FFFF empty slots, no weapon number in range."
+    ],
+    "unchanged": "R3 on decorations still adds and removes (tester: \"works normally\"); armor and decoration rows are refused; the tester's other mods ran normally."
   }
 }

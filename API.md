@@ -32,9 +32,9 @@ bool wishlist_search(uint32_t owner, uint32_t key);
 typedef struct {
     uint32_t state;      // uUIBlackSmith +4, the whole state word
     uint16_t category;   // +0x5c, the equipment type: weapon table + 7
-    uint16_t number;     // the selected row's weapon number, 0 for an empty row
-    uint8_t level;       // the selected row's level
-    uint8_t row_valid;   // the row held a weapon
+    uint16_t number;     // +0x5e: the selected weapon number, 0 for an empty row
+    uint8_t level;       // always 0 in r11: see below
+    uint8_t row_valid;   // always 0 in r11: see below
     uint16_t frame;      // counts every fill since Wishlist loaded
     uint8_t reserved[4]; // always zero
 } WishlistSmithyNode;    // 16 bytes, 4-byte aligned
@@ -132,6 +132,12 @@ uint32_t wishlist_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t l
          | (uint32_t)category << 16 | number;
 }
 ```
+
+`wishlist_smithy_node` answers `state`, `category`, `number` and `frame`. The game carries no
+selected level on the smithy's weapon list: it holds the equipment type and the weapon number, and the
+list rows are display slots another plugin can rewrite, so their level byte belongs to a row the game
+built for something else. A mod that needs a level takes it from the tables with
+`wishlist_weapon_step`, or asks the player.
 
 With `wishlist_sync`, any key that is unique within your own entries works.
 

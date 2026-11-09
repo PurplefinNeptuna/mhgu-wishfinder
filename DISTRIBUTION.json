@@ -14,7 +14,7 @@
   "archive": "wishlist-r11-candidate.zip",
   "candidate": "build/wishlist/candidates/r11/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "NOT RUN",
+  "runtime_test": "r11 ran on MHGU Recomp 0.15.4 beside the updated KatSmithy (installed NRO a2496a5f\u2026): all four KatSmithy probes guard OK with no GUARD MISMATCH, the table and the node's category and number held over 30 right-stick presses, and the materials cross-checked against KatSmithy's own cost groups; but the node's level is not a game field (its row byte belongs to another weapon once a tree mod rewrites the list) and owned read one level low because the in-hand copy was skipped. EVIDENCE.json runtime_r11_2026_11_09. r10 ran there too, unitemized (\"wishlist r10 works well\").",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -63,7 +63,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp; My Weapon Tree 0.50 or KatSmithy with KatLib, never both.",
   "limitations": [
-    "r11 gameplay NOT RUN: the weaponPath reader, the published node, the ownership read and the two smithy diagnostics are host-tested only",
+    "r11 ran and showed two defects to fix in r12: the node's level byte is not the selected level once another plugin rewrites the smithy list, and the weapon in hand is not read (`uPlayerBase + 0x13c4` is a pointer), so `owned` is one level low",
     "wishlist_weapon_owned answers 0 both for nothing owned and for an equipment box that could not be read",
     "A smithy row's three piece slots are left out of a step: the item slots hold no ID any piece slot holds, and the game's own row carries four items; the run compares the sum with the game's upgrade screen",
     "r10's run beside KatSmithy is the tester's unitemized \"wishlist r10 works well\": the smithy pins, the quest icons and R3 on the weapon upgrade screen are not itemized beyond r2's and r4's acceptance",
