@@ -121,8 +121,7 @@ Weapon Tree, `app:/nativeNX/plugins/katsmithy.nro`, whose name has already chang
 Its tree is drawn through the ImGui foreground draw list with the game's icons registered
 as textures, so its nodes are draw calls and not native GUI rows: Wishlist's smithy pins
 have nothing to attach to there. It exports nothing of its own — its NRO symbol table
-defines only the Forge entry points — and its mutable state is bss (`0x2ba000`), so its
-selection cannot be read from the file. What it publishes is its log: `FULL sel(id*100+lv)=%d
+defines only the Forge entry points — and its mutable state is bss (`0x2ba000`), so its selection cannot be read from the file; at run time the bridge reads it from the loaded bss of one pinned build. What it publishes is its log: `FULL sel(id*100+lv)=%d
 '%s' ...` with `id` = the game's weapon number at window `+0x5e` and `lv` = the row level,
 `ARM-WIN W+4=%08X 4C=%u 4D=%u 5C=%08X 5E=%u mode=%d cursor=%u page=%u` (the `5C` low half
 is the category), `DIRECT rows(+2) ... cur=%u page=%u 5E=%u` (the eight row `+2` numbers of
@@ -235,8 +234,7 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - **Read a weapon step as kind 0 at level 1 and kind 1 above.** Kind is whether that level has a `weaponCreateW*`
   row, which sits at the level the number is craftable at (table 0 number 8 at level 6) and is missing for numbers
   such as table 11 numbers 6 and 25, whose levels 1..8 all upgrade from a different number.
-- **Read KatSmithy's state from its NRO.** Its symbol table defines only the Forge entry points, and its
-  mutable state is bss, which has no file bytes.
+- **Read KatSmithy's state in Wishlist.** Its bss moves with each build. The KatSmithy bridge alone reads two pinned words of it, with a check that rejects any other build.
 - **Key behaviour off KatSmithy's file name, ini keys, log lines or hook list.** The shipped name moved
   from `smithyrise.nro` to `katsmithy.nro`, the hook set moved with it, and the ini is user-editable.
 - **Take the smithy node from inside a hook when a Kat-style mod is installed.** It borrows a weapon id
