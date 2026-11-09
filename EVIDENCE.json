@@ -450,5 +450,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r20-notes-row-2026-11-10.txt (sha256 453e38b8f2871636...); installed wishlist.nro 00ad909a5edfee5a... (r20); `Wishlist r20 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
     "report": "The tester: \"test ran, menu disappeared, and wishlist shown but why using imgui??\": the Wishlist row opened the placeholder page and the game's own menu panels hid while it was open."
+  },
+  "runtime_r21_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r21-pouch-screen-2026-11-10.txt (sha256 9cc56282f9c68944...); installed wishlist.nro 8d2e5b4e2b2dc75f... (r21); `Wishlist r21 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
+    "report": "The tester: \"it show all my wishlist and all material needed for them but: weapon/armor item has potion desc at bottom; for deco/materials it has yes/no choice at bottom; bottom left text is same as item pouch; bottom right still have the prompt for item pouch sorting; in quest, weapon/armor item become invisible; in quest, it now have foreign confim delivery window on left\". Screenshots: entries (General's Bayonet, five Vespoid GX pieces, Evasion Jwl 2, Fencer Jwl 3) and materials page 2/3 with red 0 counts and normal 14 and 18."
   }
 }

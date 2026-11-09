@@ -759,8 +759,16 @@ const POUCH_TITLE: u32 = 0xb8; // char* title, the game's own text when 0
 const ROW_INSTANCES: u32 = 0x1770bb0; // the screen's 8 row instance ids
 const ROW_NAME_PART: u32 = 2;
 const ROW_COUNT_PART: u32 = 3;
-const COLOUR_NORMAL: u32 = 0xb; // the palette indices 0x550388 picks for an unselected count
-const COLOUR_RED: u32 = 0xc;
+// The palette indices 0x550388 picks for a usable row's count (row flag +0x66 set), as the game's fill
+// sets it for a usable item; with the flag clear the row's name and count take the "disabled" colours.
+const COLOUR_NORMAL: u32 = 0;
+const COLOUR_RED: u32 = 3;
+const DESCRIPTION: u32 = 0x9c; // the item description window; the fill shows it through slot 0x18
+const DESCRIPTION_MODE: u32 = 2; // the mode the village pouch fill passes to 0x5ba1b4
+const HELP: [&[u8]; 2] = [
+    b"See the equipment and decorations on your wishlist. Press L or R to see the materials they need.\0",
+    b"See the materials your wishlist needs. A red number means you have fewer than it needs.\0",
+];
 const ROWS_PER_PAGE: u32 = 8;
 const TITLES: [&[u8]; 2] = [b"Wishlist\0", b"Wishlist Materials\0"];
 /// Which list the page shows: 0 entries, 1 materials. Game thread only (the runner and draw hooks).
@@ -840,7 +848,8 @@ fn fill(pouch: u32, cursor: u32) {
         unsafe {
             core::ptr::write_volatile(at as *mut u16, item);
             core::ptr::write_volatile((at + 2) as *mut i16, count.min(9999) as i16);
-            core::ptr::write_volatile((at + 4) as *mut u8, 0);
+            // +0x66: a usable row, as the game marks a usable item, so the name keeps its normal colour.
+            core::ptr::write_volatile((at + 4) as *mut u8, (entry.is_some()) as u8);
             core::ptr::write_volatile((at + 5) as *mut u8, 0);
         }
         ROW_ITEMS[row as usize].store((item as u32) << 16 | need.min(0xffff), Ordering::Relaxed);
@@ -854,15 +863,26 @@ fn fill(pouch: u32, cursor: u32) {
     }
     select(pouch, cursor);
 }
-/// The description box follows the selected row: an item (material or decoration) shows its own
-/// description; an equipment row has none.
+/// The description window follows the selected row as the game's fill drives it: shown (slot 0x18) with
+/// the item through 0x5ba1b4 for a material or decoration, hidden (slot 0x1c) for equipment, which has no
+/// item. Its byte +0x18 says whether it is shown.
 fn select(pouch: u32, cursor: u32) {
     let row = byte(cursor + 0xd).unwrap_or(0) as usize;
     let item = ROW_ITEMS.get(row).map(|r| r.load(Ordering::Relaxed) >> 16).unwrap_or(0);
+    let Some(window) = memory::word(pouch + DESCRIPTION).filter(|&w| w != 0) else {
+        return;
+    };
+    let shown = byte(window + 0x18).unwrap_or(0) != 0;
+    let slot = |offset: u32| memory::word(window).and_then(|vt| memory::word(vt + offset));
     if item != 0 {
-        call2(0x5bc4a0, pouch, item);
-    } else {
-        call1(0x5bc490, pouch);
+        if !shown && let Some(show) = slot(0x18) {
+            let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(show as usize) };
+            unsafe { f(window) };
+        }
+        call4(0x5ba1b4, window, item, DESCRIPTION_MODE, 0);
+    } else if shown && let Some(hide) = slot(0x1c) {
+        let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(hide as usize) };
+        unsafe { f(window) };
     }
 }
 /// Size the cursor for the list: 8 rows a page, its own page count, page and row 0.
@@ -870,6 +890,10 @@ fn show_list(pouch: u32, cursor: u32, list: u32) {
     NOTES_LIST.store(list, Ordering::Relaxed);
     let title = TITLES[list as usize & 1].as_ptr() as u32;
     let _ = write_word(pouch + POUCH_TITLE, title);
+    // The help bar's text: CommonMsg 14 is "%s", formatted with Wishlist's line, as 0x65e67c does.
+    let help: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
+    unsafe { help(4, 0, 1, 14, 0, 1, HELP[list as usize & 1].as_ptr() as u32) };
     call4(0x54edec, cursor, ROWS_PER_PAGE, 1, 0);
     call4(0x54ee34, cursor, list_len(list).max(1), 3, 0);
     fill(pouch, cursor);
@@ -911,6 +935,11 @@ pub fn notes_page(this: u32) -> Option<u32> {
         }
         NOTES_POUCH.store(pouch, Ordering::Relaxed);
         write_word(this + 0x58, 1);
+        // What the pouch page's open shows that this page has no use for: the discard Yes/No (0x5bc490),
+        // the quest delivery window (0x5bc304 with 0) and the Sort button guide (0x65e7e4(3, 0)).
+        call1(0x5bc490, pouch);
+        call2(0x5bc304, pouch, 0);
+        call2(0x65e7e4, 3, 0);
         show_list(pouch, cursor, 0);
         return Some(0);
     }
