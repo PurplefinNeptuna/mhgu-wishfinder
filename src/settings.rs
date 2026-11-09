@@ -100,8 +100,13 @@ fn publish_list(state: &mut State) {
         .own()
         .filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?)))
         .collect();
-    for ((slot, protected), entry) in native::KEYS.iter().zip(&native::PROTECTED).zip(state.store.own()) {
+    for (((slot, protected), items), entry) in
+        native::KEYS.iter().zip(&native::PROTECTED).zip(&native::KEY_ITEMS).zip(state.store.own())
+    {
         slot.store(entry.key, Ordering::Relaxed);
+        for (out, m) in items.iter().zip(&entry.materials) {
+            out.store((m.item as u32) << 8 | m.count as u32, Ordering::Relaxed);
+        }
         protected.store(state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
     }
     let plugins = state.store.entries.iter().filter(|e| e.owner != OWN);

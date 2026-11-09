@@ -73,6 +73,8 @@ pub static FINISHED: Mailbox<u32, 8> = Mailbox::new();
 pub static KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
 pub static KEY_COUNT: AtomicU32 = AtomicU32::new(0);
 /// Beside `KEYS`: the entry is a step a chain target needs, so the player cannot remove it.
+/// Each own entry's four materials, `item << 8 | count`, published beside `KEYS`.
+pub static KEY_ITEMS: [[AtomicU32; 4]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 4] }; MAX_ENTRIES];
 pub static PROTECTED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
 pub static EXT_KEYS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
 pub static EXT_OWNERS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
@@ -766,9 +768,14 @@ const COLOUR_RED: u32 = 3;
 const DESCRIPTION: u32 = 0x9c; // the item description window; the fill shows it through slot 0x18
 const DESCRIPTION_MODE: u32 = 2; // the mode the village pouch fill passes to 0x5ba1b4
 const HELP: [&[u8]; 2] = [
-    b"See the equipment and decorations on your wishlist. Press L or R to see the materials they need.\0",
-    b"See the materials your wishlist needs. A red number means you have fewer than it needs.\0",
+    b"The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet. Press L or R for materials.\0",
+    b"The materials your wishlist needs and how many you own.\r\nA red number means you need more. Press L or R to go back.\0",
 ];
+/// A row's equipment as a `cFestaEquip` for the game's equipment icon setter `0x56ea38`, which reads
+/// only +4 (type, level counted from 0 in bits 5..9), +6 (number) and +8 (variant, 0 for none).
+#[repr(C, align(4))]
+struct Gear([u8; 44]);
+static mut ROW_GEAR: [Gear; 8] = [const { Gear([0; 44]) }; 8];
 const ROWS_PER_PAGE: u32 = 8;
 const TITLES: [&[u8]; 2] = [b"Wishlist\0", b"Wishlist Materials\0"];
 /// Which list the page shows: 0 entries, 1 materials. Game thread only (the runner and draw hooks).
@@ -802,6 +809,14 @@ fn owned(item: u16) -> u32 {
     };
     let total = (call2(0x19c21c, pouch, item as u32) as i32).wrapping_add(call2(0x199048, storage, item as u32) as i32);
     total.max(0) as u32
+}
+/// Whether entry `i` can be made now on its own: its pouch plus box covers each of its materials.
+fn craftable(i: usize) -> bool {
+    KEY_ITEMS[i].iter().all(|m| {
+        let m = m.load(Ordering::Relaxed);
+        let (item, count) = ((m >> 8) as u16, m & 0xff);
+        item == 0 || count == 0 || owned(item) >= count
+    })
 }
 /// Row `i` of the current list: its item for the icon (0 for equipment, which has no item icon), the
 /// count shown, the count needed (0: no colour rule) and its name.
@@ -839,7 +854,8 @@ fn fill(pouch: u32, cursor: u32) {
     let page = memory::half(cursor + 0x10).unwrap_or(0) as u32;
     let first = page * ROWS_PER_PAGE;
     for row in 0..ROWS_PER_PAGE {
-        let entry = list_row(list, (first + row) as usize);
+        let index = (first + row) as usize;
+        let entry = list_row(list, index);
         let (item, count, need, name) = entry.unwrap_or((0, 0, 0, [0; wishlist_core::store::NAME_BYTES]));
         let at = pouch + POUCH_ROWS + row * 6;
         if !memory::writable(at, 6) {
@@ -848,11 +864,22 @@ fn fill(pouch: u32, cursor: u32) {
         unsafe {
             core::ptr::write_volatile(at as *mut u16, item);
             core::ptr::write_volatile((at + 2) as *mut i16, count.min(9999) as i16);
-            // +0x66: a usable row, as the game marks a usable item, so the name keeps its normal colour.
-            core::ptr::write_volatile((at + 4) as *mut u8, (entry.is_some()) as u8);
+            // +0x66 is the game's "usable" flag: normal colours when set, grey when clear. A material row is
+            // always usable; an entry is usable when it can be crafted now on its own.
+            let usable = entry.is_some() && (list == 1 || craftable(index));
+            core::ptr::write_volatile((at + 4) as *mut u8, usable as u8);
             core::ptr::write_volatile((at + 5) as *mut u8, 0);
         }
         ROW_ITEMS[row as usize].store((item as u32) << 16 | need.min(0xffff), Ordering::Relaxed);
+        // Equipment rows keep a record for their icon: type and level at +4, number at +6.
+        let gear = unsafe { &mut *core::ptr::addr_of_mut!(ROW_GEAR[row as usize]) };
+        gear.0 = [0; 44];
+        if list == 0 && entry.is_some() && item == 0 {
+            let key = KEYS[index].load(Ordering::Relaxed);
+            let (level, category, number) = (key >> 24 & 0x3f, key >> 16 & 0x1f, key & 0xffff);
+            gear.0[4..6].copy_from_slice(&((category | level << 5) as u16).to_le_bytes());
+            gear.0[6..8].copy_from_slice(&(number as u16).to_le_bytes());
+        }
         let text = unsafe { &mut *core::ptr::addr_of_mut!(ROW_NAMES[row as usize]) };
         let len = name.iter().position(|&b| b == 0).unwrap_or(name.len());
         text[..len].copy_from_slice(&name[..len]);
@@ -902,6 +929,9 @@ fn show_list(pouch: u32, cursor: u32, list: u32) {
 /// fill (which sets a row's name only when its item changes) starts from blank rows.
 fn release(pouch: u32) {
     let _ = write_word(pouch + POUCH_TITLE, 0);
+    for gear in unsafe { &mut *core::ptr::addr_of_mut!(ROW_GEAR) } {
+        gear.0 = [0; 44];
+    }
     for row in 0..ROWS_PER_PAGE {
         let at = pouch + POUCH_ROWS + row * 6;
         if memory::writable(at, 6) {
@@ -935,11 +965,12 @@ pub fn notes_page(this: u32) -> Option<u32> {
         }
         NOTES_POUCH.store(pouch, Ordering::Relaxed);
         write_word(this + 0x58, 1);
-        // What the pouch page's open shows that this page has no use for: the discard Yes/No (0x5bc490),
-        // the quest delivery window (0x5bc304 with 0) and the Sort button guide (0x65e7e4(3, 0)).
+        // What the pouch page's open shows that this page has no use for: the discard Yes/No (0x5bc490)
+        // and the quest delivery window (0x5bc304 with 0). The open pushes the pouch's button guide (preset
+        // 0xb, with Sort); preset 2 is the one the start menu sets for itself (0x65e794(2, 1)).
         call1(0x5bc490, pouch);
         call2(0x5bc304, pouch, 0);
-        call2(0x65e7e4, 3, 0);
+        call2(0x65e794, 2, 1);
         show_list(pouch, cursor, 0);
         return Some(0);
     }
@@ -987,6 +1018,17 @@ pub fn notes_pouch_drawn(pouch: u32) {
         return;
     }
     for row in 0..ROWS_PER_PAGE {
+        // An equipment row: the draw hid its icon part for having no item; show it with the equipment's
+        // own icon, as the game's equipment list sets it (0x56ea38(screen, instance, 1, record, 0, 1)).
+        let gear = unsafe { &*core::ptr::addr_of!(ROW_GEAR[row as usize]) };
+        if gear.0[4] != 0
+            && let Some(instance) = row_instance(row)
+        {
+            call4(0x56e530, pouch, instance, 1, 1);
+            let icon: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) =
+                unsafe { core::mem::transmute((base() + 0x56ea38) as usize) };
+            unsafe { icon(pouch, instance, 1, gear.0.as_ptr() as u32, 0, 1) };
+        }
         let packed = ROW_ITEMS[row as usize].load(Ordering::Relaxed);
         let (item, need) = (packed >> 16, packed & 0xffff);
         if item == 0 || need == 0 {

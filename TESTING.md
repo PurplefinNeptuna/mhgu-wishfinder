@@ -1,7 +1,7 @@
-# Testing Wishlist r22
+# Testing Wishlist r23
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r22 installed. Send the emulator's log afterwards
+`wishlist` r23 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -14,9 +14,10 @@ These run anywhere, KatSmithy or not.
    Manual. Its help line at the bottom may stay empty or keep the previous row's text.
 2. **Entries.** Pick Wishlist. Expect the game's Item Pouch screen titled "Wishlist", your list's entries as its rows:
    weapons and armor by name without an icon, decorations with their icon, a number (how many you own) and their
-   description in the box below. Names are as bright as in the real pouch. On a weapon or armor row the box below is
-   empty. No Yes/No, no Sort guide at the bottom right, and the help line at the bottom left reads "See the equipment
-   and decorations on your wishlist…". Up/down moves, left/right turns 8-row pages (`1 / N` in the header), with the game's
+   description in the box below. Weapons and armor show their own equipment icon. An entry's name is white when you can
+   craft it now, grey when not. On a weapon or armor row the box below is empty. No Yes/No, no Sort guide at the
+   bottom right, and the help line at the bottom left has two lines, starting "The equipment and decorations you want
+   to craft.". Up/down moves, left/right turns 8-row pages (`1 / N` in the header), with the game's
    own sounds.
 3. **Materials.** Press R (or L). The title becomes "Wishlist Materials" and the rows are every material your list
    needs, with how many you own (pouch plus box): red when that is below what the list needs, white otherwise. The box
@@ -119,7 +120,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r22 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r23 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |

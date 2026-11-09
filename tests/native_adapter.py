@@ -180,7 +180,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[]
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={}
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -351,7 +351,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x560e90:ret(cpu,0x7000+r[1]);return
         if address==GAME+0x5bc490:assert r[0]==POUCH_OBJECT;calls.append('pouch-no-confirm');ret(cpu);return
         if address==GAME+0x5bc304:assert (r[0],r[1])==(POUCH_OBJECT,0);calls.append('pouch-no-delivery');ret(cpu);return
-        if address==GAME+0x65e7e4:guides.append((r[0],r[1]));ret(cpu);return
+        if address==GAME+0x65e794:guides.append((r[0],r[1]));ret(cpu);return
+        if address==GAME+0x56e530:icons[(r[0],r[1],r[2],'shown')]=r[3];ret(cpu);return
+        if address==GAME+0x56ea38:
+            sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert struct.unpack('<2I',cpu.mem_read(sp,8))==(0,1) and r[2]==1
+            icons[(r[0],r[1])]=struct.unpack('<HH',cpu.mem_read(r[3]+4,4));ret(cpu);return
         if address==GAME+0x65e5bc:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);e,va,line=struct.unpack('<3I',cpu.mem_read(sp,12))
             assert (r[0],r[1],r[2],r[3],e,va)==(4,0,1,14,0,1);help_lines.append(text(cpu,line));ret(cpu);return
@@ -951,26 +955,32 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert menu_call('wl_notes_count_'+where,5)==1
         assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==7 and read(MENU+0xfc+0xe)&255==7,where
         # Opening row 6 opens the pouch screen with the entries: equipment rows have no item, the decoration does.
-        word(MENU+0x50,6);word(MENU+0x58,0);press(0);pouch_texts.clear();described.clear()
+        word(MENU+0x50,6);word(MENU+0x58,0);press(0);pouch_texts.clear();described.clear();box[341]=1;box[396]=2
         assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
-        assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(3,0)
-        assert help_lines[-1].startswith('See the equipment and decorations') and help_lines[-1].endswith('materials they need.')
-        assert [read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]==[1,1,1,0],'usable rows keep their normal colour'
+        assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(2,1)
+        assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet. Press L or R for materials."
+        # White when the entry can be crafted now on its own (the decoration's 341 and 396 are in the box), grey otherwise.
+        assert [read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]==[0,1,0,0],[read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]
+        # After the screen's draw, equipment rows show the equipment's own icon from a record: type | level << 5, number.
+        icons.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
+        assert icons[(POUCH_OBJECT,rows[0])]==(7|1<<5,59) and icons[(POUCH_OBJECT,rows[2])]==(18|4<<5,6),icons
+        assert icons[(POUCH_OBJECT,rows[0],1,'shown')]==1 and (POUCH_OBJECT,rows[1]) not in icons and (POUCH_OBJECT,rows[3]) not in icons
         assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['Giant\'s Tower','Crisis Jwl 1','Giant\'s Tower',''],[row_text(i) for i in range(4)]
         assert described==['hide'],'an equipment row has no item description'
         # Down to the decoration: the window comes back with its description.
         press(0x40);menu_call('wl_notes_page_'+where);assert read(CURSOR+0xd)&255==1 and described[-2:]==['show',2825],described
         # R switches to the materials, with what is owned and the colour rule: short is red, enough is normal.
-        pouch[341]=0;box[396]=5;press(0x200);sounds.clear();menu_call('wl_notes_page_'+where)
+        pouch[341]=0;box[341]=0;box[396]=5;press(0x200);sounds.clear();menu_call('wl_notes_page_'+where)
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
-        assert help_lines[-1].startswith('See the materials your wishlist needs')
+        assert help_lines[-1].startswith('The materials your wishlist needs and how many you own.\r\n')
+        assert all(read(POUCH_OBJECT+0x62+i*6+4)&255==1 for i in range(8) if row_item(i)[0]),'material rows are usable'
         items=[row_item(i) for i in range(8)];names_shown=[row_text(i) for i in range(8)]
         assert items[0][0]!=0 and all(t=='Crisis Jwl 1' for t,(item,_) in zip(names_shown,items) if item),(items,names_shown)
         assert described[-1]==items[0][0]
-        press(0);pouch_colours.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
-        assert calls.count('pouch-drawn')==1
+        press(0);pouch_colours.clear();drawn_before=calls.count('pouch-drawn');call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
+        assert calls.count('pouch-drawn')==drawn_before+1
         coloured={i:pouch_colours[(POUCH_OBJECT,rows[i],3)] for i in range(8) if (POUCH_OBJECT,rows[i],3) in pouch_colours}
         assert coloured and set(coloured.values())<={0x7000,0x7000+3},coloured
         for i,c in coloured.items():
