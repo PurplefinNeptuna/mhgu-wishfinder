@@ -9,6 +9,7 @@ use core::{
 };
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishlist_core::{
+    api::weapon_category,
     quests::{SOURCES, Table},
     weapon_path,
     store::{KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
@@ -333,13 +334,14 @@ fn kind_label(key: u32) -> &'static str {
     }
 }
 /// The level a weapon key names, as the Smithy shows it (the key holds the row byte, which counts
-/// from 0). Armor row levels are unverified and decoration keys hold none, so only weapon-category
-/// keys above level 0 get a level in the panel line.
+/// from 0, so row 0 is lv1). Armor row levels are unverified and decoration keys hold none, so only
+/// weapon-category keys get a level in the panel line.
 fn level_label(key: u32) -> String {
     let (kind, level, category) = ((key >> 30) as u8, (key >> 24) & 0x3f, (key >> 16) & 0xff);
-    match (kind, level, category) {
-        (KIND_UPGRADE | KIND_CRAFT, 1..=0x3f, 7..=21) => format!(" lv{}", level + 1),
-        _ => String::new(),
+    if matches!(kind, KIND_UPGRADE | KIND_CRAFT) && weapon_category(category) {
+        format!(" lv{}", level + 1)
+    } else {
+        String::new()
     }
 }
 const REMOVE_LABELS: usize = MAX_ENTRIES;

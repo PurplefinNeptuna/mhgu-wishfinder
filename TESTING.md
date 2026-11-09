@@ -1,7 +1,7 @@
-# Testing Wishlist r14
+# Testing Wishlist r15
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r14 installed. Send the emulator's log afterwards
+`wishlist` r15 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -10,7 +10,7 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 
 1. **Smithy, weapons.** Forge Weapons, highlight an item, click the right stick.
    Expect a confirm sound. Open **Plugin UI > Wishlist**: the entry reads
-   `Craft: <name>`, or `Craft: <name> lvN` if the row sits above level 1, its
+   `Craft: <name> lvN`, `N` being the level the row makes (`lv1` for a new weapon), its
    materials match the screen with the real owned count, and
    the item's icon gets a pin.
 2. **Upgrade and decorations.** Upgrade Equipment, pick a piece, click the right
@@ -67,7 +67,7 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
 ## What Wishlist reads for the KatSmithy bridge
 
-These steps need KatSmithy with KatLib, Wishlist r13 and the bridge r3; the bridge's own
+These steps need KatSmithy with KatLib, Wishlist r15 and the bridge r6; the bridge's own
 `TESTING.md` has the R3 walk over the weapon tree. Wishlist's part is that the numbers it
 answers with match what you see on screen.
 
@@ -88,7 +88,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r13 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r15 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |

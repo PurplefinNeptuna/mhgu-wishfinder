@@ -391,5 +391,15 @@
     "arm": "64 typed detour cases, 4 hooks",
     "verify": "PASSED: no game import, 17 exports, three payload files, weaponPath.bin version 4",
     "runtime_test": "NOT RUN"
+  },
+  "static_r15": {
+    "date": "2026-11-09",
+    "nro_sha256": "20a22a3d98e497d78dcf3ea41c537c9dd913f16cb5abaa9e142d19f5b18c4648",
+    "archive_sha256": "3a5ee8fc3355453fe3bcdb03eb328e1efa19016e052c3b22b0eb850d1469c764",
+    "change": "level_label prints lvN for every weapon-category key, row level 0 included as lv1",
+    "core_host_tests": "34 passed",
+    "adapter": "23 cases passed, including 'Craft: Giant's Tower lv1' for a level 1 craft capture and 'Upgrade: Giant's Tower lv2'",
+    "verify": "PASSED: 17 exports, three payload files, weaponPath.bin version 4 unchanged (1551cd54...)",
+    "runtime_test": "NOT RUN"
   }
 }
