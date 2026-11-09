@@ -444,5 +444,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r19-decoration-recipes-2026-11-09.txt (sha256 2635aaf413de57cb...); installed wishlist.nro 143dcdb641075f01... (r19); `Wishlist r19 loaded`, `Kat bridge r12: Wishlist API version 7`",
     "report": "The tester, on the two Antidote Jwl 2 recipes: \"ok, its working perfectly\". Decoration presses write no log line, so this rests on the tester's report."
+  },
+  "runtime_r20_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r20-notes-row-2026-11-10.txt (sha256 453e38b8f2871636...); installed wishlist.nro 00ad909a5edfee5a... (r20); `Wishlist r20 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
+    "report": "The tester: \"test ran, menu disappeared, and wishlist shown but why using imgui??\": the Wishlist row opened the placeholder page and the game's own menu panels hid while it was open."
   }
 }
