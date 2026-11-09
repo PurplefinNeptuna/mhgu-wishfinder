@@ -5,7 +5,7 @@ use crate::{
     gui,
     memory::{self, BASE},
 };
-use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use wishlist_core::{
     api::weapon_category,
     mailbox::Mailbox,
@@ -72,6 +72,8 @@ pub static FINISHED: Mailbox<u32, 8> = Mailbox::new();
 // Published by forge_onUpdate, read here: the player's keys, plugins' keys and summed needs.
 pub static KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
 pub static KEY_COUNT: AtomicU32 = AtomicU32::new(0);
+/// Beside `KEYS`: the entry is a step a chain target needs, so the player cannot remove it.
+pub static PROTECTED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
 pub static EXT_KEYS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
 pub static EXT_OWNERS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
 pub static EXT_COUNT: AtomicU32 = AtomicU32::new(0);
@@ -283,11 +285,18 @@ pub fn sound(code: u32) {
         unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
     unsafe { f(0, code) };
 }
-fn listed(entry: u32) -> bool {
+pub fn listed(entry: u32) -> bool {
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
     KEYS[..count]
         .iter()
         .any(|k| k.load(Ordering::Relaxed) == entry)
+}
+pub fn protected(entry: u32) -> bool {
+    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
+    KEYS[..count]
+        .iter()
+        .zip(&PROTECTED)
+        .any(|(k, p)| k.load(Ordering::Relaxed) == entry && p.load(Ordering::Relaxed))
 }
 /// Copy a bounded native string one byte at a time, so a string ending at the
 /// edge of its mapping cannot fault.
@@ -431,7 +440,8 @@ pub fn smithy(this: u32) {
         }
     }
     let was_listed = listed(row.key);
-    if !any || (!was_listed && KEY_COUNT.load(Ordering::Acquire) as usize >= MAX_ENTRIES) {
+    // A step a chain target needs stays until the target goes or the step is made.
+    if !any || (!was_listed && KEY_COUNT.load(Ordering::Acquire) as usize >= MAX_ENTRIES) || protected(row.key) {
         sound(SOUND_DENY);
         return;
     }

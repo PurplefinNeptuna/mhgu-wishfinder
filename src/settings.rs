@@ -22,6 +22,8 @@ const TABLE_TRIES: u32 = 30;
 
 struct State {
     store: Store,
+    /// (entry, the chain target that needs it), worked out when the list is published.
+    needed: Vec<(u32, u32)>,
     needs: Vec<Need>,
     names: Vec<(u16, String)>,
     applied: Settings,
@@ -50,6 +52,7 @@ pub fn init() {
         lock: Mutex::new(),
         value: UnsafeCell::new(State {
             store: Store::default(),
+            needed: Vec::new(),
             needs: Vec::new(),
             names: Vec::new(),
             applied: Settings::DEFAULT,
@@ -80,14 +83,26 @@ fn publish_settings(settings: &Settings) {
         slot.store(text::native_color(color), Ordering::Release);
     }
 }
+/// The weapon table as the chain rules read it, once loaded.
+fn chains() -> Option<&'static weapon_path::Table<'static>> {
+    // SAFETY: published by `load_weapon_table` from bytes leaked for the whole process.
+    unsafe { native::WEAPON_TABLE.load(Ordering::Acquire).as_ref() }
+}
 /// Hide the counts while they change, so a hook sees the old list or the new one.
 fn publish_list(state: &mut State) {
     state.needs = state.store.needs();
     native::KEY_COUNT.store(0, Ordering::Release);
     native::EXT_COUNT.store(0, Ordering::Release);
     native::NEED_COUNT.store(0, Ordering::Release);
-    for (slot, entry) in native::KEYS.iter().zip(state.store.own()) {
+    let chains = chains();
+    state.needed = state
+        .store
+        .own()
+        .filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?)))
+        .collect();
+    for ((slot, protected), entry) in native::KEYS.iter().zip(&native::PROTECTED).zip(state.store.own()) {
         slot.store(entry.key, Ordering::Relaxed);
+        protected.store(state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
     }
     let plugins = state.store.entries.iter().filter(|e| e.owner != OWN);
     for ((key, owner), entry) in native::EXT_KEYS.iter().zip(&native::EXT_OWNERS).zip(plugins.clone()) {
@@ -158,6 +173,10 @@ fn load_weapon_table(state: &mut State) {
                         table.len()
                     );
                     native::WEAPON_TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
+                    // Chain targets loaded before the table protect their steps from now on.
+                    if state.loaded {
+                        publish_list(state);
+                    }
                 }
                 Err(reason) => {
                     state.weapon_tries = TABLE_TRIES;
@@ -186,10 +205,11 @@ fn load_weapon_table(state: &mut State) {
 fn load_list(state: &mut State) {
     match text::load(&mut config::Storage::new()) {
         Ok(found) => {
-            if let Some((settings, entries)) = found {
+            if let Some((settings, entries, targets)) = found {
                 state.applied = settings;
                 state.draft = settings;
                 state.store.entries = entries;
+                state.store.targets = targets;
             }
             state.loaded = true;
             publish_settings(&state.applied);
@@ -206,7 +226,7 @@ fn load_list(state: &mut State) {
     }
 }
 fn save(state: &mut State) {
-    let document = text::format(&state.applied, &state.store.entries);
+    let document = text::format(&state.applied, &state.store.entries, &state.store.targets);
     match text::save(&mut config::Storage::new(), &document) {
         Ok(()) => state.dirty = false,
         Err(text::UNAVAILABLE) => {}
@@ -262,8 +282,9 @@ pub fn update() {
             return;
         }
         let mut changed = core::mem::take(&mut state.list_changed);
+        let chains = chains();
         while let Some(entry) = native::CAPTURED.pop() {
-            changed |= state.store.toggle(entry) != Toggle::Full;
+            changed |= matches!(state.store.toggle(&chains, entry), Toggle::Added | Toggle::Removed);
         }
         while let Some(key) = native::FINISHED.pop() {
             changed |= state.store.remove(key);
@@ -271,7 +292,11 @@ pub fn update() {
         while let Some(request) = native::REQUESTS.pop() {
             changed |= match request {
                 wishlist_core::api::Request::Add(entry) => state.store.add(entry),
-                wishlist_core::api::Request::Remove(key) => state.store.remove(key),
+                wishlist_core::api::Request::Target(entry) => {
+                    let added = state.store.add(entry);
+                    state.store.target(entry.key) | added
+                }
+                wishlist_core::api::Request::Remove(key) => state.store.withdraw(&chains, key),
             };
         }
         while let Some(batch) = native::SYNC.pop() {
@@ -358,13 +383,23 @@ pub fn panel() {
     let _tree = Tree;
     with_state(|state| {
         let mut removed = None;
+        let chains = chains();
         ui::text(&format!("Wishlist ({}/{})", state.store.own().count(), REMOVE_LABELS));
         for (i, entry) in state.store.entries.iter().enumerate() {
-            let what = format!("{}: {}{}", kind_label(entry.key), entry.name_str(), level_label(entry.key));
+            let mut what = format!("{}: {}{}", kind_label(entry.key), entry.name_str(), level_label(entry.key));
+            if entry.owner == OWN && state.store.targets.contains(&entry.key) {
+                what.push_str(" (chain)");
+            }
             if entry.owner != OWN {
                 // Another mod's entry: it changes only through that mod.
                 let mut tag = [0; 4];
                 ui::text(&format!("[{}] {what}", wishlist_core::api::owner_label(entry.owner, &mut tag)));
+                continue;
+            }
+            // A step its chain target still needs has no Remove: it goes with the target.
+            if let Some(&(_, target)) = state.needed.iter().find(|(key, _)| *key == entry.key) {
+                let name = state.store.own().find(|e| e.key == target).map_or("", |e| e.name_str());
+                ui::text(&format!("{what} (needed for {name}{})", level_label(target)));
                 continue;
             }
             ui::push_id(ui::Id::Int(i as u32));
@@ -376,7 +411,7 @@ pub fn panel() {
             ui::text(&what);
         }
         if let Some(key) = removed {
-            state.store.remove(key);
+            state.store.withdraw(&chains, key);
             state.dirty = true;
             publish_list(state);
             state.retry = 0.0;

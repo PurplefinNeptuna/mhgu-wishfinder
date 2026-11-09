@@ -207,9 +207,54 @@ impl<'a> Table<'a> {
     }
 }
 
+/// The weapons a chain walks back through: its own line and up to this many lines it derives from.
+pub const MAX_PARENTS: usize = 6;
+
+impl crate::store::Chains for Table<'_> {
+    /// A step on the way to `target`: the same weapon below the target's level, or a weapon its line
+    /// derives from at or below the level that derive starts at. Both must be weapon step keys
+    /// (`store::key`, row level counting from 0); the kinds are not compared, so a list saved while
+    /// every weapon step was keyed as a craft still matches.
+    fn reaches(&self, target: u32, key: u32) -> bool {
+        let fields = |k: u32| (k >> 30, ((k >> 24) & 0x3f) as u16 + 1, ((k >> 16) & 0xff) as u16, k as u16);
+        let (target_kind, mut top, mut category, mut number) = fields(target);
+        let (key_kind, level, key_category, key_number) = fields(key);
+        if target_kind > 1 || key_kind > 1 || !crate::api::weapon_category(category as u32) {
+            return false;
+        }
+        let mut own_line = true;
+        for _ in 0..=MAX_PARENTS {
+            if key_category == category && key_number == number && (level < top || (!own_line && level == top)) {
+                return true;
+            }
+            let Some((table, parent, parent_level)) = self.parent(category - 7, number, 1) else {
+                return false;
+            };
+            (category, number, top, own_line) = (table + 7, parent, parent_level as u16, false);
+        }
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::store::{Chains, key};
+    #[test]
+    fn a_chain_reaches_down_its_line_and_into_the_line_it_derives_from() {
+        let bytes = table();
+        let t = Table::load(&bytes).unwrap();
+        // Table 7 is equipment type 14. Number 6 level 1 derives from number 1 at level 3.
+        let target = key(1, 14, 6, 1);
+        assert!(t.reaches(target, key(1, 14, 6, 0)), "its own level 1");
+        assert!(!t.reaches(target, target), "not the target itself");
+        assert!(!t.reaches(target, key(1, 14, 6, 2)), "a level above it");
+        assert!(t.reaches(target, key(1, 14, 1, 2)) && t.reaches(target, key(0, 14, 1, 0)), "the parent up to level 3");
+        assert!(!t.reaches(target, key(1, 14, 1, 3)), "the parent above the derive");
+        assert!(!t.reaches(key(0, 14, 7, 0), key(1, 14, 1, 0)), "a number with no parent");
+        assert!(!t.reaches(key(2, 14, 6, 1), key(1, 14, 6, 0)), "a decoration key");
+        assert!(!t.reaches(target, key(1, 15, 6, 0)), "another weapon type");
+    }
     /// One class, weapon table 7, with the real shape: number 6 level 1 is a process row that
     /// derives from number 1 level 3, its level 2 is the upgrade above it, and number 7 level 1 is
     /// priced by a create row. The counts and items are the game's own for table 13 numbers 6 and 7

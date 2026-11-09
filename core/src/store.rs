@@ -69,6 +69,25 @@ pub enum Toggle {
     Added,
     Removed,
     Full,
+    /// Listed, and a chain target still needs it, so it stays.
+    Kept,
+}
+
+/// Which listed steps a chain target needs: `reaches(target, key)` is true when `key` is a step on
+/// the way to `target`, the target itself excluded. Wishlist answers it from `weaponPath.bin`.
+pub trait Chains {
+    fn reaches(&self, target: u32, key: u32) -> bool;
+}
+/// No weapon table: no entry is part of a chain.
+impl Chains for () {
+    fn reaches(&self, _: u32, _: u32) -> bool {
+        false
+    }
+}
+impl<C: Chains> Chains for Option<&C> {
+    fn reaches(&self, target: u32, key: u32) -> bool {
+        self.is_some_and(|chains| chains.reaches(target, key))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +99,8 @@ pub struct Need {
 #[derive(Default)]
 pub struct Store {
     pub entries: Vec<Entry>,
+    /// The player's entries marked as chain targets, each one listed. Saved beside the entries.
+    pub targets: Vec<u32>,
 }
 impl Store {
     pub fn own(&self) -> impl Iterator<Item = &Entry> {
@@ -88,11 +109,11 @@ impl Store {
     pub fn contains(&self, key: u32) -> bool {
         self.own().any(|e| e.key == key)
     }
-    /// Adds or removes one of the player's own entries.
-    pub fn toggle(&mut self, mut entry: Entry) -> Toggle {
+    /// Adds one of the player's own entries, or withdraws it when it is listed.
+    pub fn toggle(&mut self, chains: &impl Chains, mut entry: Entry) -> Toggle {
         entry.owner = OWN;
-        if self.remove(entry.key) {
-            Toggle::Removed
+        if self.contains(entry.key) {
+            if self.withdraw(chains, entry.key) { Toggle::Removed } else { Toggle::Kept }
         } else if self.own().count() >= MAX_ENTRIES {
             Toggle::Full
         } else {
@@ -109,15 +130,51 @@ impl Store {
         self.entries.push(entry);
         true
     }
-    /// Removes one of the player's own entries; a plugin's entries change only by sync.
+    /// Removes one of the player's own entries whatever needs it, as a finished craft does; a
+    /// plugin's entries change only by sync.
     pub fn remove(&mut self, key: u32) -> bool {
         match self.entries.iter().position(|e| e.owner == OWN && e.key == key) {
             Some(index) => {
                 self.entries.remove(index);
+                self.targets.retain(|&t| t != key);
                 true
             }
             None => false,
         }
+    }
+    /// Marks a listed entry as a chain target. False when it is not listed or already one.
+    pub fn target(&mut self, key: u32) -> bool {
+        if !self.contains(key) || self.targets.contains(&key) {
+            return false;
+        }
+        self.targets.push(key);
+        true
+    }
+    /// The chain target that still needs `key`, if any.
+    pub fn needed_by(&self, chains: &impl Chains, key: u32) -> Option<u32> {
+        self.targets.iter().copied().find(|&target| target != key && chains.reaches(target, key))
+    }
+    /// The player taking an entry off: refused while a chain target needs it. A target takes with it
+    /// every step of its chain that is not a target itself and that no other target needs.
+    pub fn withdraw(&mut self, chains: &impl Chains, key: u32) -> bool {
+        if !self.contains(key) || self.needed_by(chains, key).is_some() {
+            return false;
+        }
+        let was_target = self.targets.contains(&key);
+        self.remove(key);
+        if was_target {
+            let steps: Vec<u32> = self
+                .own()
+                .map(|e| e.key)
+                .filter(|&k| {
+                    chains.reaches(key, k) && !self.targets.contains(&k) && self.needed_by(chains, k).is_none()
+                })
+                .collect();
+            for step in steps {
+                self.remove(step);
+            }
+        }
+        true
     }
     /// Replaces everything `owner` listed with `list`, in order, dropping repeated keys and
     /// whatever would pass the shared limit. True when the list changed.
@@ -193,13 +250,61 @@ mod tests {
     #[test]
     fn toggle_adds_removes_and_stops_at_the_limit() {
         let mut store = Store::default();
-        assert_eq!(store.toggle(entry(1, &[(10, 1)], "a")), Toggle::Added);
-        assert_eq!(store.toggle(entry(1, &[(10, 1)], "a")), Toggle::Removed);
+        assert_eq!(store.toggle(&(), entry(1, &[(10, 1)], "a")), Toggle::Added);
+        assert_eq!(store.toggle(&(), entry(1, &[(10, 1)], "a")), Toggle::Removed);
         for i in 0..MAX_ENTRIES as u32 {
-            assert_eq!(store.toggle(entry(i, &[], "x")), Toggle::Added);
+            assert_eq!(store.toggle(&(), entry(i, &[], "x")), Toggle::Added);
         }
-        assert_eq!(store.toggle(entry(9999, &[], "y")), Toggle::Full);
-        assert_eq!(store.toggle(entry(0, &[], "x")), Toggle::Removed);
+        assert_eq!(store.toggle(&(), entry(9999, &[], "y")), Toggle::Full);
+        assert_eq!(store.toggle(&(), entry(0, &[], "x")), Toggle::Removed);
+    }
+    /// Keys 1..=3 lead to 3 and 4 is a step of 3 too; 11 leads to 12; 20 leads to 21 through 3.
+    struct Lines;
+    impl Chains for Lines {
+        fn reaches(&self, target: u32, key: u32) -> bool {
+            match target {
+                3 => matches!(key, 1 | 2 | 4),
+                12 => key == 11,
+                21 => matches!(key, 1 | 2 | 3 | 20),
+                _ => false,
+            }
+        }
+    }
+    #[test]
+    fn a_chain_target_keeps_its_steps_and_takes_them_when_it_goes() {
+        let mut store = Store::default();
+        for key in [1, 2, 3, 4, 11, 12] {
+            assert!(store.add(entry(key, &[], "x")));
+        }
+        assert!(store.target(3) && !store.target(3) && !store.target(99), "listed once, unlisted never");
+        assert!(store.target(12));
+        assert_eq!(store.needed_by(&Lines, 2), Some(3));
+        assert_eq!(store.needed_by(&Lines, 3), None, "a target does not need itself");
+        assert!(!store.withdraw(&Lines, 2), "a step its target still needs");
+        assert_eq!(store.toggle(&Lines, entry(1, &[], "x")), Toggle::Kept);
+        assert!(store.contains(1) && store.contains(2));
+        // Removing the target takes 1, 2 and 4 with it and leaves the other chain alone.
+        assert_eq!(store.toggle(&Lines, entry(3, &[], "x")), Toggle::Removed);
+        let keys: Vec<u32> = store.own().map(|e| e.key).collect();
+        assert_eq!(keys, [11, 12]);
+        assert_eq!(store.targets, [12]);
+        // A finished step leaves whatever needed it; a finished target drops its mark.
+        assert!(store.remove(11) && store.remove(12) && store.targets.is_empty());
+    }
+    #[test]
+    fn a_target_inside_another_chain_stays_with_its_own_steps() {
+        let mut store = Store::default();
+        for key in [1, 2, 3, 20, 21] {
+            store.add(entry(key, &[], "x"));
+        }
+        store.target(3);
+        store.target(21);
+        assert!(!store.withdraw(&Lines, 3), "3 is a step of 21");
+        assert!(store.withdraw(&Lines, 21));
+        let keys: Vec<u32> = store.own().map(|e| e.key).collect();
+        assert_eq!(keys, [1, 2, 3], "20 goes; 3 is a target and keeps 1 and 2");
+        assert!(!store.withdraw(&Lines, 1) && store.withdraw(&Lines, 3) && store.own().count() == 0);
+        assert!(!store.withdraw(&(), 3), "an unlisted key");
     }
     fn owned(owner: u32, key: u32, item: u16) -> Entry {
         Entry { owner, ..entry(key, &[(item, 1)], "p") }
@@ -207,7 +312,7 @@ mod tests {
     #[test]
     fn sync_replaces_one_owners_entries_and_leaves_the_rest() {
         let mut store = Store::default();
-        store.toggle(entry(5, &[(10, 1)], "mine"));
+        store.toggle(&(), entry(5, &[(10, 1)], "mine"));
         assert!(store.sync(7, &[owned(0, 5, 20), owned(0, 6, 21), owned(0, 6, 22)]));
         assert_eq!(store.entries.len(), 3, "the repeated key 6 is dropped");
         assert!(store.entries[1..].iter().all(|e| e.owner == 7));
@@ -217,7 +322,7 @@ mod tests {
         let keys: Vec<_> = store.entries.iter().map(|e| (e.owner, e.key)).collect();
         assert_eq!(keys, [(OWN, 5), (8, 5), (7, 9)]);
         // A plugin's key never toggles or removes the player's entry, nor the reverse.
-        assert_eq!(store.toggle(entry(9, &[], "x")), Toggle::Added);
+        assert_eq!(store.toggle(&(), entry(9, &[], "x")), Toggle::Added);
         assert!(store.remove(9) && !store.remove(9));
         assert_eq!(store.entries.iter().filter(|e| e.owner == 7).count(), 1);
         assert!(!store.sync(OWN, &[owned(0, 1, 1)]), "owner 0 is the player's");
@@ -239,20 +344,20 @@ mod tests {
     fn plugins_share_one_limit_apart_from_the_players() {
         let mut store = Store::default();
         for i in 0..MAX_ENTRIES as u32 {
-            store.toggle(entry(i, &[], "x"));
+            store.toggle(&(), entry(i, &[], "x"));
         }
         let many: Vec<Entry> = (0..MAX_EXTERNAL as u32 + 9).map(|i| owned(0, i, 1)).collect();
         assert!(store.sync(1, &many[..40]));
         assert!(store.sync(2, &many));
         assert_eq!(store.entries.iter().filter(|e| e.owner == 2).count(), MAX_EXTERNAL - 40);
-        assert_eq!(store.toggle(entry(999, &[], "y")), Toggle::Full);
+        assert_eq!(store.toggle(&(), entry(999, &[], "y")), Toggle::Full);
         assert_eq!(store.needs(), [Need { item: 1, count: MAX_EXTERNAL as u16 }]);
     }
     #[test]
     fn needs_add_up_across_entries_and_skip_blanks() {
         let mut store = Store::default();
-        store.toggle(entry(1, &[(1300, 5), (537, 5), (0, 3)], "tower"));
-        store.toggle(entry(2, &[(537, 250), (1303, 0)], "other"));
+        store.toggle(&(), entry(1, &[(1300, 5), (537, 5), (0, 3)], "tower"));
+        store.toggle(&(), entry(2, &[(537, 250), (1303, 0)], "other"));
         assert_eq!(
             store.needs(),
             [

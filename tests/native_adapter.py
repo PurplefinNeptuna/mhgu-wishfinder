@@ -551,7 +551,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         def node_read():
             ok=ret_of('wishlist_smithy_node',NODE)
             return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-        assert ret_of('wishlist_api_version')==4,'the v4 node, step, parent, ownership and sound reads'
+        assert ret_of('wishlist_api_version')==5,'the v4 node, step, parent, ownership and sound reads, and v5 chain targets'
         # One line for the main player's pack: the read values, or the read that failed.
         want=[]
         if gear and singletons:
@@ -635,6 +635,28 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert parent(14,6,2)==(False,None),'an upgrade continues from the level below'
             assert parent(14,7,1)==(False,None),'a step the list crafts on its own'
             assert parent(14,8,1)==(False,None),'a number the fixture gives no row for'
+            # A chain target: 14/6 level 2 needs its own level 1, and the parent 14/1 up to level 3.
+            target,own_step,parent_step=(1<<30)|(1<<24)|(14<<16)|6,(1<<30)|(14<<16)|6,(2<<24)|(14<<16)|1
+            pack=lambda key:struct.pack('<I4H4B48s',key,413,0,0,0,3,0,0,0,b'Step')
+            for key in (own_step,parent_step):
+                u.mem_write(ENTRY,pack(key));assert ret_of('wishlist_add',ENTRY)
+            u.mem_write(ENTRY,pack(target));assert ret_of('wishlist_target',ENTRY);tick()
+            assert ret_of('wishlist_protected',own_step) and ret_of('wishlist_protected',parent_step)
+            assert not ret_of('wishlist_protected',target) and not ret_of('wishlist_protected',0x12345678)
+            assert f'target = {target:08X}'.encode() in disk,disk
+            panel_text.clear();call(MODULE+names['forge_onImGuiRender']);joined='\n'.join(panel_text)
+            assert 'Upgrade: Step lv2 (chain)' in joined and 'Upgrade: Step lv1 (needed for Step lv2)' in joined,joined
+            assert ret_of('wishlist_remove',own_step);tick()
+            assert ret_of('wishlist_search',0,own_step),'a step its target needs stays'
+            # R3 on the Upgrade Equipment screen is refused the same way, with the deny tone.
+            press();sounds.clear()
+            smithy_row(0x001907,index=1,number=6,level=0,category=14,materials=((413,3),))
+            call(MODULE+names['wl_smithy'],SMITHY);press(0);tick()
+            assert sounds==[3] and ret_of('wishlist_search',0,own_step),sounds
+            # Removing the target takes its whole chain.
+            assert ret_of('wishlist_remove',target);tick()
+            assert not any(ret_of('wishlist_search',0,k) for k in (target,own_step,parent_step))
+            assert b'target =' not in disk,disk
         for bad in (12,6,1),(14,6,0),(14,0,1):
             assert not ret_of('wishlist_weapon_parent',*bad,ENTRY),'not a weapon table, no level, no number'
         for category,number,level,why in [(14,6,3,'no row for that level'),(20,6,2,'no row of that number'),
@@ -650,7 +672,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-        assert ret_of('wishlist_api_version')==4,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
+        assert ret_of('wishlist_api_version')==5,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
         owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
         def api(key,items,name):
             items=list(items)+[(0,0)]*(4-len(items))

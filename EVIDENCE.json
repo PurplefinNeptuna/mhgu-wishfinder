@@ -401,5 +401,13 @@
     "adapter": "23 cases passed, including 'Craft: Giant's Tower lv1' for a level 1 craft capture and 'Upgrade: Giant's Tower lv2'",
     "verify": "PASSED: 17 exports, three payload files, weaponPath.bin version 4 unchanged (1551cd54...)",
     "runtime_test": "NOT RUN"
+  },
+  "static_r16": {
+    "date": "2026-11-09",
+    "request": "The tester: \"if i wishlist iron sword lv 6, i create those chain wishlist but in the smithy menu and this forge menu, i can remove wishlist from lv1 to lv5 and left lv6 alone which is wrong.\" Decisions taken with the user: removing the target removes the whole chain; removal is refused on every path, the native Upgrade Equipment R3 included.",
+    "core_host_tests": "37 passed",
+    "adapter": "23 cases passed, the bridge case covering the chain calls, a refused R3 with sound 3, the panel lines and the chain's removal",
+    "verify": "PASSED: 19 exports, weaponPath.bin version 4 unchanged",
+    "runtime_test": "NOT RUN"
   }
 }

@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r15-candidate.zip`.
+2. Extract `wishlist-r16-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -58,6 +58,12 @@ Open **Plugin UI > Wishlist** in Forge's overlay. It lists your items, with a
 
 Each item shows whether it is a craft or an upgrade, the level a weapon step
 reaches, or that it is a decoration.
+
+A weapon line queued from KatSmithy's tree through the bridge is a chain: its last
+level shows `(chain)`, and the levels below it show `(needed for ...)` with no
+**Remove** button. Those stay until you make them or take the chain's last level
+off, which removes the levels below it too. The right stick on the upgrade screen
+can't remove them either.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -129,9 +135,9 @@ KatSmithy to take its hook and then takes its own a few seconds after the game s
 which keeps KatSmithy working.
 
 A separate bridge mod, wishlist-katsmithy-bridge, reads the smithy row through this version of
-Wishlist so a right-stick press inside KatSmithy's weapon tree can be answered. It needs Wishlist r14 or later: that API is version 4, which names the weapon each smithy step derives
-from and whether the game makes each step as a craft or an upgrade, and the bridge queues whole
-weapon lines with it.
+Wishlist so a right-stick press inside KatSmithy's weapon tree can be answered. It needs Wishlist r16 or later: that API is version 5, which names the weapon each smithy step derives
+from, whether the game makes each step as a craft or an upgrade, and keeps a queued weapon line
+together as a chain.
 
 Other mods can add items to the list. An item a mod adds for you, as if you had
 pressed the right stick, joins your own list. A mod can also keep its own items on the

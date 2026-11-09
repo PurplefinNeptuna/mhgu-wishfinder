@@ -1,7 +1,7 @@
-# Testing Wishlist r15
+# Testing Wishlist r16
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r15 installed. Send the emulator's log afterwards
+`wishlist` r16 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -67,7 +67,7 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
 ## What Wishlist reads for the KatSmithy bridge
 
-These steps need KatSmithy with KatLib, Wishlist r15 and the bridge r6; the bridge's own
+These steps need KatSmithy with KatLib, Wishlist r16 and the bridge r7; the bridge's own
 `TESTING.md` has the R3 walk over the weapon tree. Wishlist's part is that the numbers it
 answers with match what you see on screen.
 
@@ -83,12 +83,18 @@ answers with match what you see on screen.
     The bridge's `owned=` figure should be the higher one, the weapon you are carrying.
 
 20. **Finished steps.** With a step of the bridge on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list, and the log should show `Wishlist finish key=` for it. Send those lines, since a craft inside KatSmithy's tree is the case no run has covered.
+21. **A chain stays together.** Queue a weapon at level 4 or above from KatSmithy's tree. In
+    **Plugin UI > Wishlist** the top level reads `(chain)` and every level below it reads
+    `(needed for <name> lvN)` with no **Remove** button. R3 on one of those lower levels on the
+    Upgrade Equipment screen should play the deny tone and leave it listed. **Remove** on the top
+    level should take the whole line off. Restart the game with a chain listed: it should still
+    show `(chain)`.
 
 ## What each log line means
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r15 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r16 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |

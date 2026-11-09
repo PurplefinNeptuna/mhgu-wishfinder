@@ -1,6 +1,6 @@
 # Wishlist API for other mods
 
-Wishlist r7 and later export nine C functions. Another Forge plugin can use them to
+Wishlist exports thirteen C functions (r7 the first five, r16 all of them). Another Forge plugin can use them to
 put items on the player's wishlist, keep its own items there, ask what is listed, or
 read the Smithy screen the player is standing on. Quest icons and material totals then
 include those items like any other.
@@ -22,7 +22,7 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishlistEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishlist_api_version(void); // 4
+uint32_t wishlist_api_version(void); // 5
 bool wishlist_add(const WishlistEntry *entry);
 bool wishlist_remove(uint32_t key);
 bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
@@ -47,10 +47,14 @@ bool wishlist_weapon_step(uint32_t category, uint16_t number, uint8_t level,
 bool wishlist_weapon_parent(uint32_t category, uint16_t number, uint8_t level,
                             uint32_t *out);  // version 3: (category << 16) | (number << 8) | level
 bool wishlist_smithy_sound(uint8_t kind);  // 0 accept, 1 cancel, 2 deny
+
+// version 5 (r16): chain targets.
+bool wishlist_target(const WishlistEntry *entry);
+bool wishlist_protected(uint32_t key);
 ```
 
-Check `wishlist_api_version() >= 1` before the version 1 calls, and `>= 4` before the Smithy
-reads: the entry layout is unchanged across all four. An older Wishlist exports no
+Check `wishlist_api_version() >= 1` before the version 1 calls, `>= 4` before the Smithy
+reads, and `>= 5` before the chain calls: the entry layout is unchanged across all four. An older Wishlist exports no
 version 3 names, and version 2 published a level in the node where version 3 keeps two
 reserved bytes, so look each name up and check the version rather than assuming. Version 3 keys
 every weapon step as a craft; version 4 keys each one as the Smithy makes it.
@@ -62,7 +66,8 @@ asks your mod to add or remove an item, as with a button in a crafting screen. T
 what the right stick does in the smithy: the item joins the player's own list, is saved
 in `wishlist.ini`, has a Remove button in the panel, and leaves the list when the player
 crafts it, as long as its key is the smithy's (see "Keys"). Adding a key already listed
-changes nothing, and so does removing one that isn't. The player's own list holds 64
+changes nothing, and so does removing one that isn't. Removing a step a chain target needs is
+refused, and removing a chain target takes its chain (see "Chain targets"). The player's own list holds 64
 items. `wishlist_add` answers false when the list has no room, counting what is already queued this update; one update carries a whole list of requests, and each call's answer is the only report, so check it.
 
 **For your mod: `wishlist_sync`.** Use this when your mod keeps a list of its own and
@@ -77,6 +82,28 @@ with the full list.
 
 **Asking: `wishlist_search`.** `wishlist_search(0, key)` is true when the player's own
 list has `key`; with your tag it asks about your synced entries.
+
+## Chain targets (version 5)
+
+**`wishlist_target(entry)`** adds `entry` to the player's list like `wishlist_add` when it is not
+listed yet, and marks it as a chain target. Use it for the last step of a weapon line the player
+asked for, after adding the steps below it. Its chain is every step on the way to it, worked out
+from Wishlist's weapon table: the same weapon number at lower levels, and, where its level 1 is a
+derive, the parent weapon up to the level the derive starts from, as far back as the derives go
+(six parents at most). Only weapon step keys (kind 0 or 1, a weapon category) have a chain, and the
+kinds are not compared, so a step saved with an older key still counts.
+
+While the target is listed, the player cannot remove a listed step of its chain: the panel shows no
+Remove button for it, the right stick on the Smithy plays the deny tone, and `wishlist_remove`
+leaves it. Removing the target itself, by any of those, also removes every step of its chain that
+is not a chain target itself and that no other target still needs. A target inside another
+target's chain is protected like any other step. Making an item at the Smithy still clears it, step
+or target. The marks are saved in `wishlist.ini` as `target = KEY` lines, which an older Wishlist
+skips.
+
+**`wishlist_protected(key)`** is true when `key` is on the player's list and a chain target still
+needs it. It reads the list as Wishlist's last update published it, so a target queued this frame
+protects its steps from the next one.
 
 ## Reading the Smithy (version 2)
 
@@ -123,14 +150,14 @@ same three sounds a right-stick press makes there. False for any other kind.
 
 ## Return values and threads
 
-`wishlist_add`, `wishlist_remove` and `wishlist_sync` hand the request to Wishlist's next
+`wishlist_add`, `wishlist_target`, `wishlist_remove` and `wishlist_sync` hand the request to Wishlist's next
 update and return at once. True means the request was queued, not that the list
 changed; use `wishlist_search` on a later frame to see the result. False means it was
-not taken: the hand-off was full (up to eight add or remove requests and two syncs wait
+not taken: the hand-off was full (up to 64 add, target or remove requests and two syncs wait
 at a time), or the arguments were refused (owner 0, more than 64 entries, or an entry
 pointer that is unaligned or not readable). Try again on a later frame.
 
-`wishlist_smithy_node`, `wishlist_weapon_owned`, `wishlist_weapon_step` and
+`wishlist_smithy_node`, `wishlist_weapon_owned`, `wishlist_weapon_step`, `wishlist_protected` and
 `wishlist_smithy_sound` answer on the spot: nothing is queued, and a later frame is not
 needed to see the result.
 

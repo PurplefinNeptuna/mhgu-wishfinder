@@ -1,4 +1,4 @@
-//! Exported C API, version 4; the contract is in `wishlist_core::api` and `API.md`. Callers may be
+//! Exported C API, version 5; the contract is in `wishlist_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
@@ -55,6 +55,38 @@ pub unsafe extern "C" fn wishlist_add(entry: *const ApiEntry) -> bool {
     true
 }
 
+/// Adds `entry` to the player's list when it is not there yet, and marks it as a chain target: while
+/// it is listed, every step on the way to it refuses removal by the player, and removing it takes
+/// those steps with it. The steps are worked out from `weaponPath.bin`, so this is for weapon steps.
+/// # Safety
+/// `entry` points at one readable `WishlistEntry`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishlist_target(entry: *const ApiEntry) -> bool {
+    let address = entry as u32;
+    if address & 3 != 0 || !memory::readable(address, size_of::<ApiEntry>()) {
+        return false;
+    }
+    // SAFETY: the record was checked readable and aligned above.
+    let api = unsafe { core::ptr::read_volatile(entry) };
+    let fresh = !native::listed(api.key);
+    let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
+    if (fresh && listed as usize >= MAX_ENTRIES) || !native::REQUESTS.push(Request::Target(to_entry(OWN, &api))) {
+        return false;
+    }
+    if fresh {
+        native::ADDS_QUEUED.fetch_add(1, Ordering::Relaxed);
+    }
+    true
+}
+
+/// True when `key` is on the player's list and a chain target still needs it, so the player's
+/// removal of it is refused. Read from the list as Wishlist's last update published it.
+#[unsafe(no_mangle)]
+pub extern "C" fn wishlist_protected(key: u32) -> bool {
+    native::protected(key)
+}
+
+/// The player's removal: refused for a step a chain target needs, and a target takes its chain.
 #[unsafe(no_mangle)]
 pub extern "C" fn wishlist_remove(key: u32) -> bool {
     native::REQUESTS.push(Request::Remove(key))

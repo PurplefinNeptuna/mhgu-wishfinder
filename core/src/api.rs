@@ -1,13 +1,14 @@
-//! The C API other plugins call, version 4: types and conversion. The contract for callers, with
+//! The C API other plugins call, version 5: types and conversion. The contract for callers, with
 //! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 added the
 //! smithy node read, the weapon-step table read, the equipment-level read and the sound; version 3
 //! rebuilt the weapon steps as the Smithy's own weapon-list steps, one per level, and added the
 //! weapon each such level-1 step derives from; version 4 keys each step as the Smithy makes it, a
-//! craft where a create row prices the level and an upgrade for every process step. The smithy node
+//! craft where a create row prices the level and an upgrade for every process step; version 5 adds
+//! chain targets, whose steps the player cannot remove while the target is listed. The smithy node
 //! reports no level, because the game carries none on that screen.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,6 +67,9 @@ pub const REQUEST_SLOTS: usize = crate::store::MAX_ENTRIES;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Request {
     Add(Entry),
+    /// Adds the entry when it is not listed and marks it as a chain target.
+    Target(Entry),
+    /// The player's removal: refused for a step a chain target needs.
     Remove(u32),
 }
 
