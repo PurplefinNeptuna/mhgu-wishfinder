@@ -25,7 +25,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(nro_path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from staged NRO/current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','forge_onImGuiFreeRender','init','fini','wishlist_api_version','wishlist_sync','wishlist_search','wishlist_add','wishlist_remove','wishlist_smithy_node','wishlist_weapon_owned','wishlist_weapon_step','wishlist_weapon_parent','wishlist_smithy_sound','wishlist_target','wishlist_protected','wishlist_smithy_entry','wishlist_armor_piece'}:raise ValueError('Unexpected plugin exports: '+str(exports))
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishlist_api_version','wishlist_sync','wishlist_search','wishlist_add','wishlist_remove','wishlist_smithy_node','wishlist_weapon_owned','wishlist_weapon_step','wishlist_weapon_parent','wishlist_smithy_sound','wishlist_target','wishlist_protected','wishlist_smithy_entry','wishlist_armor_piece'}:raise ValueError('Unexpected plugin exports: '+str(exports))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
     if imports-available:raise ValueError('Unresolved native imports: '+str(imports-available))
@@ -38,7 +38,7 @@ def verify():
         raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
     if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
         raise ValueError('Native object-map allocator DTI differs')
-    if len(windows)!=39:raise ValueError('Supporting signature windows missing')
+    if len(windows)!=53:raise ValueError('Supporting signature windows missing')
     assert image[0x616cb0:0x616cb8]==bytes.fromhex('f04f2de904d04de2')
     # What each native address is rests on these: GOT slots and the vtable slot.
     word=lambda at:struct.unpack_from('<I',image,at)[0]
@@ -47,9 +47,11 @@ def verify():
     # The start menu sites are the vtable slots the plan names: 0x9c fill, 0xb0 count, 0x68 page runner.
     for vtable,fill,count,page in [(0x177e424,0x7918d8,0x792490,0x790414),(0x177aeb8,0x6793d0,0x6786d0,0x677ee0)]:
         if (word(vtable+0x9c),word(vtable+0xb0),word(vtable+0x68))!=(fill,count,page):raise ValueError('Start menu slots differ')
+    # The page's screen: cUIOItemPouch's per-frame draw, and the pouch page controller's open.
+    if word(0x1770b50+0x4c)!=0x5bb5ac or word(0x173ee50+0x18)!=0x1869ec:raise ValueError('Item Pouch screen slots differ')
     if word(0x177d988+0x24)!=0x6f1ae8:raise ValueError('Smithy update is not at its vtable slot')
     # Displaced prologues must move: no PC-relative word in any hook's first eight bytes.
-    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0]:
+    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac]:
         for at in (site,site+4):
             if (word(at)>>16)&15==15:raise ValueError('PC-relative prologue: '+hex(at))
         disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
@@ -66,7 +68,7 @@ def verify():
         raise ValueError('Unrequested settings/overlay dependency')
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
         raise ValueError('Settings/config integration imports missing')
-    if 'forge_onImGuiFreeRender' not in exports: raise ValueError('Hunter\'s Notes page needs the free render callback')
+    if 'forge_onImGuiFreeRender' in exports: raise ValueError('Native pins and the Hunter\'s Notes page must not use free rendering')
     expected={'romfs/nativeNX/plugins/wishlist.nro','romfs/nativeNX/plugins/wishlist/quests.bin',
               'romfs/nativeNX/plugins/wishlist/weaponPath.bin'}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}

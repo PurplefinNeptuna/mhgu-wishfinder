@@ -37,6 +37,7 @@ MESSAGE_DTI=DATA+0x25700
 MAP_DTI,MAP_ALLOCATOR,ANIM_DTI,NULL_DTI=(DATA+x for x in [0x25300,0x25400,0x25500,0x25600])
 FOREIGN=DATA+0x82000
 INSTANCE_ARRAY=DATA+0x27000
+MENU,POUCH_OBJECT=DATA+0x300000,DATA+0x302000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -72,10 +73,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                        (0xa38828,0xa38944),(0xa38bc0,0xa38e50),(0xa49b28,0xa49bac),(0xa4844c,0xa48470),(0x540c08,0x540c64),
                        (0xa4d0d8,0xa4d32c),(0xa4f60c,0xa4f840),
                        (0x54af8c,0x54b0d4),(0x3b9870,0x3b98a4),(0xa42374,0xa423cc),(0xa449c0,0xa44e0c),(0xa38b58,0xa38bc0),(0xa38ffc,0xa39020),(0x5456e4,0x545930),
-                       (0x54edec,0x54ee34)]: # the start menu's cursor setter, which the Hunter's Notes count hook calls
+                       (0x54edec,0x54ee64)]: # the game's cursor setters, which the Hunter's Notes hooks call
         u.mem_write(GAME+first,native_image[first:last])
     # Exercise the actual texture setters too, including their dirty propagation.
     u.mem_write(GAME+0xa47000,native_image[0xa47000:0xa57000])
+    # The Item Pouch screen's eight row instance ids.
+    u.mem_write(GAME+0x1770bb0,native_image[0x1770bb0:0x1770bd0])
     # Copy every checked window, including non-hook constructor signatures first.
     for raw in re.findall(r'\(\s*0x([0-9a-f]+)',(MOD/'src/signatures.rs').read_text()):
         offset=int(raw,16);u.mem_write(GAME+offset,native_image[offset:offset+32])
@@ -177,7 +180,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];notes_text=[];NOTES_IO=DATA+0x2ff000
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[]
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -288,12 +291,6 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             label=text(cpu,r[0])
             hit=(label.startswith('Save & apply') and save_clicked) or (label.startswith('Reset') and reset_clicked) or (label.startswith('Remove') and remove_clicked)
             ret(cpu,int(hit));return
-        if imported=='igGetIO_Nil':cpu.mem_write(NOTES_IO+8,struct.pack('<2f',1920.0,1080.0));ret(cpu,NOTES_IO);return
-        if imported=='igGetForegroundDrawList_Nil':ret(cpu,1);return
-        if imported=='ImDrawList_AddRectFilled':ret(cpu);return
-        if imported=='ImDrawList_AddText_Vec2':
-            sp=cpu.reg_read(arm.UC_ARM_REG_SP);begin,end=struct.unpack('<2I',cpu.mem_read(sp,8))
-            notes_text.append(bytes(cpu.mem_read(begin,end-begin)).decode());ret(cpu);return
         if imported=='igTextUnformatted':panel_text.append(bytes(cpu.mem_read(r[0],r[1]-r[0])).decode());ret(cpu);return
         if imported in ['igPushID_Int','igPopID','igSameLine','igSeparator']:ret(cpu);return
         if address==imports.get('nnosAllocateTlsSlot'):word(r[0],1);ret(cpu);return
@@ -344,6 +341,26 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             if r[1]==5:half(r[0]+0xfc+0x14,menu_rows[0])
             calls.append('notes-count');ret(cpu,int(r[1]==5));return
         if site in (0x790414,0x677ee0):calls.append('notes-game-page');ret(cpu,0);return
+        if site==0x5bb5ac:calls.append('pouch-drawn');ret(cpu);return
+        # The Item Pouch screen's game side, as the page drives it.
+        if address==GAME+0x1869ec:assert r[0]==MENU+0x220;calls.append('pouch-open');ret(cpu);return
+        if address==GAME+0x188bec:assert r[0]==MENU+0x220;calls.append('pouch-close');ret(cpu);return
+        if address==GAME+0x65cb3c:ret(cpu,POUCH_OBJECT if (r[0],r[1])==(MENU,4) else 0);return
+        if address==GAME+0x56e808:pouch_texts[(r[0],r[1],r[2])]=text(cpu,r[3]);ret(cpu);return
+        if address==GAME+0x56e6fc:pouch_colours[(r[0],r[1],r[2])]=r[3];ret(cpu);return
+        if address==GAME+0x560e90:ret(cpu,0x7000+r[1]);return
+        if address==GAME+0x5bc4a0:assert r[0]==POUCH_OBJECT;described.append(r[1]);ret(cpu);return
+        if address==GAME+0x5bc490:assert r[0]==POUCH_OBJECT;described.append(0);ret(cpu);return
+        if address==GAME+0x65f8c4:ret(cpu,0x100);return
+        if address==GAME+0x65f914:ret(cpu,0x200);return
+        if address==GAME+0x54ee98:
+            # The game's cursor, rows mode 1 and pages mode 3: up/down wrap on the page, left/right turn it.
+            c,bits=r[0],r[1];row=read(c+0xd)&255;per=read(c+0xe)&255;page,pages=struct.unpack('<2H',u.mem_read(c+0x10,4))
+            if bits&0x40:row=(row+1)%per
+            if bits&0x10:row=(row-1)%per
+            if bits&0x20:page=(page+1)%pages
+            if bits&0x80:page=(page-1)%pages
+            u.mem_write(c+0xd,bytes([row]));u.mem_write(c+0x10,struct.pack('<H',page));ret(cpu,1);return
         if address==MODULE+names['mwc_svc_query']:
             region,size=(ENGINE,4096) if ENGINE<=r[2]<ENGINE+4096 else (GAME,0x2000000)
             cpu.mem_write(r[0],struct.pack('<QQ6I',region,size,0,0,7,0,0,0));word(r[1],0);ret(cpu);return
@@ -490,9 +507,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(9 if mwt or kat else 10) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(10 if mwt or kat else 11) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -502,42 +519,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
             assert bytes(u.mem_read(GAME+offset,8))==expected;continue
         assert bytes(u.mem_read(GAME+offset,8))==struct.pack('<II',0xe51ff004,MODULE+names[address])
-    # Hunter's Notes, in the village menu and the in-quest one: the seventh row, its cursor and its page.
-    MENU=DATA+0x300000;ROWS_AT=MENU+0x800;HELP_AT=MENU+0x900
-    def menu_call(symbol,*args):call(MODULE+names[symbol],MENU,*args);return u.reg_read(arm.UC_ARM_REG_R0)
-    for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
-        u.mem_write(MENU,bytes(0x1000));word(MENU,GAME+vtable);word(MENU+0x4c,5)
-        word(MENU+0xb0,ROWS_AT);word(MENU+0xb4,7);word(MENU+0xc8,HELP_AT);word(MENU+0xcc,7);menu_rows[0]=6
-        menu_call('wl_notes_fill_'+where)
-        assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='Wishlist' and read(HELP_AT+76)&255==0xff,where
-        # The count hook resizes through the game's own cursor setter: rows and rows per page.
-        assert menu_call('wl_notes_count_'+where,5)==1
-        assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==7 and read(MENU+0xfc+0xe)&255==7,where
-        # Row 6 runs Wishlist's page: open, stay, draw, and go back on B with the cancel tone.
-        word(MENU+0x50,6);word(MENU+0x58,0);press(0)
-        assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1
-        assert menu_call('wl_notes_page_'+where)==0 and 'notes-game-page' not in calls
-        notes_text.clear();call(MODULE+names['forge_onImGuiFreeRender'])
-        assert notes_text[0]=='Wishlist' and notes_text[-1]=='B: Back' and notes_text[1].endswith(('entry','entries')),notes_text
-        sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2];press(0)
-        notes_text.clear();call(MODULE+names['forge_onImGuiFreeRender']);assert notes_text==[],'the page outlives its runner'
-        # Every other row is the game's page.
-        word(MENU+0x50,2);assert menu_call('wl_notes_page_'+where)==0 and calls.count('notes-game-page')==1;calls.remove('notes-game-page')
-        # The quest tutorial's two rows, and a help array too short for a seventh row, leave the menu as the game made it.
-        menu_rows[0]=2;menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
-        menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==2
-        menu_rows[0]=6;word(MENU+0xcc,6);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
-        word(MENU+0xfc+0x14,6);menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==6
-        # Another top menu is never touched.
-        word(MENU+0xcc,7);word(MENU+0x4c,4);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
-    calls[:]=[c for c in calls if not c.startswith('notes-')]
-    sounds.clear();press(0)
     # Run both real ARM constructor functions. a38828 supplies the GUI owner;
     # a38bc0 writes each object's owner/resource and links the original ARC tree.
     for i in range(8):
@@ -579,14 +566,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # Wishlist installs last, and its trampoline runs their hook before ours.
-            assert hook_count==10 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+9*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==11 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+10*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so Wishlist takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==9 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==9,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==10 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==10 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==10,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==11 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
@@ -938,6 +925,67 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     press(0)
     assert b'entry = 0107003B ' in disk and b'entry = 80000B09 ' in disk and b'entry = 44120006 ' in disk,disk
     assert b'| Crisis Jwl 1\n' in disk
+    # Hunter's Notes, in the village menu and the in-quest one: the seventh row, its cursor, and its page on the
+    # game's own Item Pouch screen with the list's three entries and their materials.
+    ROWS_AT=MENU+0x800;HELP_AT=MENU+0x900;CURSOR=MENU+0x220+0xc
+    rows=[read(GAME+0x1770bb0+i*4) for i in range(8)]
+    def menu_call(symbol,*args):call(MODULE+names[symbol],MENU,*args);return u.reg_read(arm.UC_ARM_REG_R0)
+    def row_text(i):return pouch_texts.get((POUCH_OBJECT,rows[i],2))
+    def row_item(i):return struct.unpack('<Hh',u.mem_read(POUCH_OBJECT+0x62+i*6,4))
+    for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
+        u.mem_write(MENU,bytes(0x1000));word(MENU,GAME+vtable);word(MENU+0x4c,5);u.mem_write(POUCH_OBJECT,bytes(0x100))
+        word(MENU+0xb0,ROWS_AT);word(MENU+0xb4,7);word(MENU+0xc8,HELP_AT);word(MENU+0xcc,7);menu_rows[0]=6
+        menu_call('wl_notes_fill_'+where)
+        assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='Wishlist' and read(HELP_AT+76)&255==0xff,where
+        # The count hook resizes through the game's own cursor setter: rows and rows per page.
+        assert menu_call('wl_notes_count_'+where,5)==1
+        assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==7 and read(MENU+0xfc+0xe)&255==7,where
+        # Opening row 6 opens the pouch screen with the entries: equipment rows have no item, the decoration does.
+        word(MENU+0x50,6);word(MENU+0x58,0);press(0);pouch_texts.clear();described.clear()
+        assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
+        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
+        assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
+        assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['Giant\'s Tower','Crisis Jwl 1','Giant\'s Tower',''],[row_text(i) for i in range(4)]
+        assert described==[0],'an equipment row has no item description'
+        # Down to the decoration: its description.
+        press(0x40);menu_call('wl_notes_page_'+where);assert read(CURSOR+0xd)&255==1 and described[-1]==2825
+        # R switches to the materials, with what is owned and the colour rule: short is red, enough is normal.
+        pouch[341]=0;box[396]=5;press(0x200);sounds.clear();menu_call('wl_notes_page_'+where)
+        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
+        items=[row_item(i) for i in range(8)];names_shown=[row_text(i) for i in range(8)]
+        assert items[0][0]!=0 and all(t=='Crisis Jwl 1' for t,(item,_) in zip(names_shown,items) if item),(items,names_shown)
+        assert described[-1]==items[0][0]
+        press(0);pouch_colours.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
+        assert calls.count('pouch-drawn')==1
+        coloured={i:pouch_colours[(POUCH_OBJECT,rows[i],3)] for i in range(8) if (POUCH_OBJECT,rows[i],3) in pouch_colours}
+        assert coloured and set(coloured.values())<={0x7000+0xb,0x7000+0xc},coloured
+        for i,c in coloured.items():
+            owned=pouch.get(items[i][0],0)+box.get(items[i][0],0);assert items[i][1]==owned
+        # Short of 341 (need 1, own 0) is red; 396 (need 2, own 5 in the box) is normal. Turn pages to find both.
+        seen={}
+        for _ in range(read(CURSOR+0x12)&0xffff):
+            pouch_colours.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
+            for i in range(8):
+                if (POUCH_OBJECT,rows[i],3) in pouch_colours:seen[row_item(i)[0]]=pouch_colours[(POUCH_OBJECT,rows[i],3)]
+            press(0x20);menu_call('wl_notes_page_'+where);press(0)
+        assert seen.get(341)==0x7000+0xc and seen.get(396)==0x7000+0xb,seen
+        # B gives the screen back: the game's title and blank rows, and the cancel tone.
+        sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2] and calls.count('pouch-close')==1;press(0)
+        assert read(POUCH_OBJECT+0xb8)==0 and all(row_item(i)==(0,0) and row_text(i)=='' for i in range(8))
+        # The real Item Pouch drawing later is left alone; a screen still titled Wishlist's (the menu closed under the
+        # page) is given back on its next draw.
+        pouch_colours.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT);assert pouch_colours=={}
+        # Every other row is the game's page.
+        word(MENU+0x50,2);assert menu_call('wl_notes_page_'+where)==0 and calls.count('notes-game-page')==1
+        # The quest tutorial's two rows, and a help array too short for a seventh row, leave the menu as the game made it.
+        menu_rows[0]=2;menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+        menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==2
+        menu_rows[0]=6;word(MENU+0xcc,6);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+        word(MENU+0xfc+0x14,6);menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==6
+        # Another top menu is never touched.
+        word(MENU+0xcc,7);word(MENU+0x4c,4);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+        calls[:]=[c for c in calls if c not in ('pouch-open','pouch-close','pouch-drawn','notes-game-page') and not c.startswith('notes-')]
+    pouch.clear();box.clear();sounds.clear();press(0)
     # A craft of something unlisted, or under the wrong screen, changes nothing.
     smithy_row(0x03,index=3,number=60,selected=3);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
     assert disk.count(b'entry =')==3
@@ -1016,7 +1064,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('Kat bridge API: no equipment box is registered',kat=True,bridge=True,singletons=False),
          test_case('Kat bridge API: a version 1 weapon table is refused',kat=True,bridge=True,weapon='version',steps_ok=False),
          test_case('Kat bridge API: no weapon table at all',kat=True,bridge=True,weapon='missing',steps_ok=False),
-         test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all ten',fail_hook=10)]
+         test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all eleven',fail_hook=11)]
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
        'gpu_commands':'doubles','runtime_test':'NOT RUN'})
 print('PASS: compiled capture, pins, draw walker, cleanup and persistence:',CASES,'cases')

@@ -673,8 +673,6 @@ const NOTES: u32 = 5; // top menu index (+0x4c) of Hunter's Notes
 const NOTES_ROW: u32 = 6; // after the game's six rows
 const NOTES_LABEL: &[u8] = b"Wishlist\0";
 const B: u32 = 0x4000;
-/// Update tick of the last page frame; the free render draws while it is fresh.
-static NOTES_SEEN: AtomicU32 = AtomicU32::new(0);
 /// Row and help array counts, `rows << 16 | helps`, kept for one log line.
 pub static NOTES_COUNTS: AtomicU32 = AtomicU32::new(0);
 
@@ -750,25 +748,226 @@ pub fn notes_count(this: u32, index: u32) {
     let size: unsafe extern "C" fn(u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x670098) as usize) };
     unsafe { size(this, NOTES_ROW + 1, 1) };
 }
+/// The page shows the game's Item Pouch screen (start menu slot 4, `cUIOItemPouch`), opened with the
+/// pouch page's own open step on the controller embedded at menu+0x220 and never stepped, so nothing
+/// reads the pouch: Wishlist writes the eight rows. Field and function notes are in DEVELOPMENT.md.
+const POUCH_SLOT: u32 = 4;
+const CONTROLLER: u32 = 0x220;
+const CONTROLLER_CURSOR: u32 = 0xc; // the screen's cursor: rows mode 1 (up/down), pages mode 3 (left/right)
+const POUCH_ROWS: u32 = 0x62; // 8 x {u16 item, s16 count, u8, u8}
+const POUCH_TITLE: u32 = 0xb8; // char* title, the game's own text when 0
+const ROW_INSTANCES: u32 = 0x1770bb0; // the screen's 8 row instance ids
+const ROW_NAME_PART: u32 = 2;
+const ROW_COUNT_PART: u32 = 3;
+const COLOUR_NORMAL: u32 = 0xb; // the palette indices 0x550388 picks for an unselected count
+const COLOUR_RED: u32 = 0xc;
+const ROWS_PER_PAGE: u32 = 8;
+const TITLES: [&[u8]; 2] = [b"Wishlist\0", b"Wishlist Materials\0"];
+/// Which list the page shows: 0 entries, 1 materials. Game thread only (the runner and draw hooks).
+static NOTES_LIST: AtomicU32 = AtomicU32::new(0);
+/// The pouch screen object while Wishlist owns it, else 0.
+static NOTES_POUCH: AtomicU32 = AtomicU32::new(0);
+/// Row names handed to the screen's text setter, NUL-terminated.
+static mut ROW_NAMES: [[u8; wishlist_core::store::NAME_BYTES + 1]; 8] = [[0; wishlist_core::store::NAME_BYTES + 1]; 8];
+/// Per row: item (0 none), count shown, count needed (0 for no colour rule).
+static ROW_ITEMS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+
+fn call1(offset: u32, a: u32) -> u32 {
+    let f: unsafe extern "C" fn(u32) -> u32 = unsafe { core::mem::transmute((base() + offset) as usize) };
+    unsafe { f(a) }
+}
+fn call2(offset: u32, a: u32, b: u32) -> u32 {
+    let f: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute((base() + offset) as usize) };
+    unsafe { f(a, b) }
+}
+fn call4(offset: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
+    let f: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + offset) as usize) };
+    unsafe { f(a, b, c, d) }
+}
+fn row_instance(row: u32) -> Option<u32> {
+    memory::word(base() + ROW_INSTANCES + row * 4)
+}
+/// Pouch plus box, the same sum as `refresh_owned`.
+fn owned(item: u16) -> u32 {
+    let (Some(pouch), Some(storage)) = (cell(POUCH_CELL), cell(BOX_CELL)) else {
+        return 0;
+    };
+    let total = (call2(0x19c21c, pouch, item as u32) as i32).wrapping_add(call2(0x199048, storage, item as u32) as i32);
+    total.max(0) as u32
+}
+/// Row `i` of the current list: its item for the icon (0 for equipment, which has no item icon), the
+/// count shown, the count needed (0: no colour rule) and its name.
+fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishlist_core::store::NAME_BYTES])> {
+    if list == 1 {
+        let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
+        if i >= count {
+            return None;
+        }
+        let need = NEEDS[i].load(Ordering::Relaxed);
+        let item = (need >> 16) as u16;
+        return Some((item, owned(item), need & 0xffff, item_name(item).unwrap_or([0; wishlist_core::store::NAME_BYTES])));
+    }
+    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
+    if i >= count {
+        return None;
+    }
+    let key = KEYS[i].load(Ordering::Relaxed);
+    let (kind, level, category, number) = ((key >> 30) as u8, (key >> 24 & 0x3f) as u8, (key >> 16 & 0xff) as u16, key as u16);
+    if kind == KIND_DECORATION {
+        return Some((number, owned(number), 0, item_name(number).unwrap_or([0; wishlist_core::store::NAME_BYTES])));
+    }
+    Some((0, 0, 0, equipment_name(category, number, level).unwrap_or([0; wishlist_core::store::NAME_BYTES])))
+}
+fn list_len(list: u32) -> u32 {
+    if list == 1 {
+        NEED_COUNT.load(Ordering::Acquire).min(MAX_NEEDS as u32)
+    } else {
+        KEY_COUNT.load(Ordering::Acquire).min(MAX_ENTRIES as u32)
+    }
+}
+/// Write the eight rows of the cursor's page, and point the description box at the selected row.
+fn fill(pouch: u32, cursor: u32) {
+    let list = NOTES_LIST.load(Ordering::Relaxed);
+    let page = memory::half(cursor + 0x10).unwrap_or(0) as u32;
+    let first = page * ROWS_PER_PAGE;
+    for row in 0..ROWS_PER_PAGE {
+        let entry = list_row(list, (first + row) as usize);
+        let (item, count, need, name) = entry.unwrap_or((0, 0, 0, [0; wishlist_core::store::NAME_BYTES]));
+        let at = pouch + POUCH_ROWS + row * 6;
+        if !memory::writable(at, 6) {
+            return;
+        }
+        unsafe {
+            core::ptr::write_volatile(at as *mut u16, item);
+            core::ptr::write_volatile((at + 2) as *mut i16, count.min(9999) as i16);
+            core::ptr::write_volatile((at + 4) as *mut u8, 0);
+            core::ptr::write_volatile((at + 5) as *mut u8, 0);
+        }
+        ROW_ITEMS[row as usize].store((item as u32) << 16 | need.min(0xffff), Ordering::Relaxed);
+        let text = unsafe { &mut *core::ptr::addr_of_mut!(ROW_NAMES[row as usize]) };
+        let len = name.iter().position(|&b| b == 0).unwrap_or(name.len());
+        text[..len].copy_from_slice(&name[..len]);
+        text[len] = 0;
+        if let Some(instance) = row_instance(row) {
+            call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
+        }
+    }
+    select(pouch, cursor);
+}
+/// The description box follows the selected row: an item (material or decoration) shows its own
+/// description; an equipment row has none.
+fn select(pouch: u32, cursor: u32) {
+    let row = byte(cursor + 0xd).unwrap_or(0) as usize;
+    let item = ROW_ITEMS.get(row).map(|r| r.load(Ordering::Relaxed) >> 16).unwrap_or(0);
+    if item != 0 {
+        call2(0x5bc4a0, pouch, item);
+    } else {
+        call1(0x5bc490, pouch);
+    }
+}
+/// Size the cursor for the list: 8 rows a page, its own page count, page and row 0.
+fn show_list(pouch: u32, cursor: u32, list: u32) {
+    NOTES_LIST.store(list, Ordering::Relaxed);
+    let title = TITLES[list as usize & 1].as_ptr() as u32;
+    let _ = write_word(pouch + POUCH_TITLE, title);
+    call4(0x54edec, cursor, ROWS_PER_PAGE, 1, 0);
+    call4(0x54ee34, cursor, list_len(list).max(1), 3, 0);
+    fill(pouch, cursor);
+}
+/// Give the pouch screen back as the game left it: its own title and eight empty rows, so the game's
+/// fill (which sets a row's name only when its item changes) starts from blank rows.
+fn release(pouch: u32) {
+    let _ = write_word(pouch + POUCH_TITLE, 0);
+    for row in 0..ROWS_PER_PAGE {
+        let at = pouch + POUCH_ROWS + row * 6;
+        if memory::writable(at, 6) {
+            unsafe {
+                core::ptr::write_volatile(at as *mut u16, 0);
+                core::ptr::write_volatile((at + 2) as *mut i16, 0);
+            }
+        }
+        let text = unsafe { &mut *core::ptr::addr_of_mut!(ROW_NAMES[row as usize]) };
+        text[0] = 0;
+        if let Some(instance) = row_instance(row) {
+            call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
+        }
+    }
+    NOTES_POUCH.store(0, Ordering::Relaxed);
+}
 /// Slot 0x68 for the row Wishlist added: 0 keeps the page open, 2 returns to the submenu. `None`
 /// leaves every other page to the game. +0x58 is the page step the menu clears before opening.
 pub fn notes_page(this: u32) -> Option<u32> {
     if !notes_menu(this) || memory::word(this + 0x50) != Some(NOTES_ROW) || notes_entry(this).is_none() {
         return None;
     }
+    let controller = this + CONTROLLER;
+    let cursor = controller + CONTROLLER_CURSOR;
     if memory::word(this + 0x58) == Some(0) {
+        // The pouch page's open: cursors, the screen's links into the controller, shown.
+        call1(0x1869ec, controller);
+        let pouch = call2(0x65cb3c, this, POUCH_SLOT);
+        if pouch == 0 {
+            return Some(2);
+        }
+        NOTES_POUCH.store(pouch, Ordering::Relaxed);
         write_word(this + 0x58, 1);
-    } else if cell(PAD_CELL).and_then(|pad| memory::word(pad + PAD_PRESSED)).unwrap_or(0) & B != 0 {
-        sound(SOUND_CANCEL);
-        NOTES_SEEN.store(0, Ordering::Relaxed);
+        show_list(pouch, cursor, 0);
+        return Some(0);
+    }
+    let pouch = NOTES_POUCH.load(Ordering::Relaxed);
+    if pouch == 0 {
         return Some(2);
     }
-    NOTES_SEEN.store(NODE_UPDATES.load(Ordering::Relaxed), Ordering::Relaxed);
+    let pad = cell(PAD_CELL);
+    let pressed = pad.and_then(|p| memory::word(p + PAD_PRESSED)).unwrap_or(0);
+    let repeat = pad.and_then(|p| memory::word(p + 0x6c34)).unwrap_or(0);
+    if pressed & B != 0 {
+        sound(SOUND_CANCEL);
+        call1(0x188bec, controller);
+        release(pouch);
+        return Some(2);
+    }
+    // L and R (ZL and ZR when the game's L/R setting swaps them) switch lists.
+    let (left, right) = (call1(0x65f8c4, 0), call1(0x65f914, 0));
+    if pressed & (left | right) != 0 {
+        sound(SOUND_ACCEPT);
+        show_list(pouch, cursor, NOTES_LIST.load(Ordering::Relaxed) ^ 1);
+        return Some(0);
+    }
+    let (row, page) = (byte(cursor + 0xd), memory::half(cursor + 0x10));
+    // The game's cursor moves rows with up/down and pages with left/right, with its own sounds.
+    call2(0x54ee98, cursor, (repeat & 0xf0) | (pressed & !(left | right)));
+    if memory::half(cursor + 0x10) != page {
+        fill(pouch, cursor);
+    } else if byte(cursor + 0xd) != row {
+        select(pouch, cursor);
+    }
     Some(0)
 }
-/// Whether the page ran in the last two updates. A menu closed under it stops calling the
-/// runner, so the page disappears with it.
-pub fn notes_open() -> bool {
-    let seen = NOTES_SEEN.load(Ordering::Relaxed);
-    seen != 0 && NODE_UPDATES.load(Ordering::Relaxed).wrapping_sub(seen) <= NODE_FRESH_TICKS
+/// After the pouch screen's draw (`cUIOItemPouch` slot 0x4c, 0x5bb5ac), which colours a count red only
+/// at the carry limit: while Wishlist owns the screen, a material count is red below what the list
+/// needs and normal at or above it. Seen with Wishlist's title but not owned (the menu closed under
+/// the page), the screen is given back.
+pub fn notes_pouch_drawn(pouch: u32) {
+    let title = memory::word(pouch + POUCH_TITLE);
+    let ours = TITLES.iter().any(|t| title == Some(t.as_ptr() as u32));
+    if NOTES_POUCH.load(Ordering::Relaxed) != pouch {
+        if ours {
+            release(pouch);
+        }
+        return;
+    }
+    for row in 0..ROWS_PER_PAGE {
+        let packed = ROW_ITEMS[row as usize].load(Ordering::Relaxed);
+        let (item, need) = (packed >> 16, packed & 0xffff);
+        if item == 0 || need == 0 {
+            continue;
+        }
+        let count = memory::half(pouch + POUCH_ROWS + row * 6 + 2).unwrap_or(0) as u32;
+        let index = if count < need { COLOUR_RED } else { COLOUR_NORMAL };
+        if let Some(instance) = row_instance(row) {
+            let colour = call2(0x560e90, 0, index);
+            call4(0x56e6fc, pouch, instance, ROW_COUNT_PART, colour);
+        }
+    }
 }
