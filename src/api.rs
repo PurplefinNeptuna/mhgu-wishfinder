@@ -6,7 +6,7 @@ use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishlist_core::{
     api::{ApiEntry, Batch, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
-    store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
+    store::{Entry, KIND_CRAFT, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
 };
 
 #[unsafe(no_mangle)]
@@ -81,10 +81,9 @@ pub unsafe extern "C" fn wishlist_smithy_node(node: *mut SmithyNode) -> bool {
         state: native::NODE_STATE.load(Ordering::Relaxed),
         category: native::NODE_CATEGORY.load(Ordering::Relaxed) as u16,
         number: native::NODE_NUMBER.load(Ordering::Relaxed) as u16,
-        level: native::NODE_LEVEL.load(Ordering::Relaxed) as u8,
-        row_valid: native::NODE_ROW_VALID.load(Ordering::Relaxed) as u8,
+        reserved: [0; 2],
         frame: native::NODE_FRAME.load(Ordering::Relaxed) as u16,
-        reserved: [0; 4],
+        reserved_tail: [0; 4],
     };
     // SAFETY: the record was checked writable and aligned above; the caller owns it.
     unsafe { core::ptr::write_volatile(node, filled) };
@@ -126,8 +125,10 @@ pub unsafe extern "C" fn wishlist_weapon_step(
     let Some(step) = (unsafe { &*table }).step(category as u16 - 7, number, level as u16) else {
         return false;
     };
-    // Level 1 is the craft of that number; every level above it is its own upgrade step.
-    let kind = if level == 1 { KIND_CRAFT } else { KIND_UPGRADE };
+    // The Smithy's weapon list charges one step per row, and the record its own finish screen
+    // leaves behind names that step as a craft, so the entry a step table row describes carries the
+    // same key the finish will report, whatever level it is.
+    let kind = KIND_CRAFT;
     let name = native::equipment_name(category as u16, number, level).unwrap_or([0; NAME_BYTES]);
     let filled = ApiEntry {
         key: key(kind, category as u16, number, level),
@@ -137,6 +138,48 @@ pub unsafe extern "C" fn wishlist_weapon_step(
     };
     // SAFETY: the record was checked writable and aligned above; the caller owns it.
     unsafe { core::ptr::write_volatile(entry, filled) };
+    true
+}
+
+/// The weapon a level-1 step of `category`/`number` derives from, in the same shape the Smithy
+/// reports a weapon: `out` becomes `(parent category) << 16 | (parent number) << 8 | level`, which
+/// hands straight back to `wishlist_weapon_step`. False when the step is a craft the list prices on
+/// its own, when no table row names the level, or when the table is not loaded.
+/// # Safety
+/// `out` points at one writable, 4-aligned `uint32_t`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishlist_weapon_parent(
+    category: u32,
+    number: u16,
+    level: u8,
+    out: *mut u32,
+) -> bool {
+    let address = out as u32;
+    if address & 3 != 0
+        || !memory::writable(address, 4)
+        || !weapon_category(category)
+        || number == 0
+        || level == 0
+    {
+        return false;
+    }
+    let table = native::WEAPON_TABLE.load(Ordering::Acquire);
+    if table.is_null() {
+        return false;
+    }
+    // SAFETY: published by `settings::update` from bytes leaked for the whole process.
+    let Some((parent_table, parent_number, parent_level)) =
+        (unsafe { &*table }).parent(category as u16 - 7, number, level as u16)
+    else {
+        return false;
+    };
+    // SAFETY: the word was checked writable and aligned above; the caller owns it.
+    unsafe {
+        core::ptr::write_volatile(
+            out,
+            (u32::from(parent_table) + 7) << 16 | u32::from(parent_number) << 8 | u32::from(parent_level),
+        )
+    };
     true
 }
 

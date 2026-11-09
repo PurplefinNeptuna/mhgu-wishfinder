@@ -1,9 +1,12 @@
-//! The C API other plugins call, version 2: types and conversion. The contract for callers, with
-//! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 adds the
-//! smithy node read, the weapon-step table read, the equipment-level read and the sound.
+//! The C API other plugins call, version 3: types and conversion. The contract for callers, with
+//! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 added the
+//! smithy node read, the weapon-step table read, the equipment-level read and the sound; version 3
+//! rebuilt the weapon steps as the Smithy's own weapon-list steps, one per level, and added the
+//! weapon each such level-1 step derives from. The smithy node no longer reports a level, because
+//! the game carries none on that screen.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,14 +28,12 @@ pub struct SmithyNode {
     pub category: u16,
     /// The selected row's number.
     pub number: u16,
-    /// The selected row's level, bits 0..6 of its +8.
-    pub level: u8,
-    /// The selected row held a weapon (its number was not 0).
-    pub row_valid: u8,
+    /// Always zero: the Smithy's weapon list carries no selected level, see `API.md`.
+    pub reserved: [u8; 2],
     /// Counts every fill since the plugin loaded; a stable node keeps it equal between reads.
     pub frame: u16,
     /// Always zero: keeps the record the 16 bytes `API.md` states, with room for a later field.
-    pub reserved: [u8; 4],
+    pub reserved_tail: [u8; 4],
 }
 const _: () = assert!(core::mem::size_of::<SmithyNode>() == 16 && core::mem::align_of::<SmithyNode>() == 4);
 

@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r11 DEVELOPMENT candidate with two defects open for r12, one run recorded in `EVIDENCE.json`, at `build/wishlist/candidates/r11/`. r11 is the half of the KatSmithy bridge that owns the game knowledge (`work/wishlist-katsmithy-bridge/PLAN.md`): it ships `weaponPath.bin` version 2 and reads it (`core/src/weapon_path.rs`), publishes the weapon the Smithy points at (`wishlist_smithy_node`: state, equipment type, weapon number and a counter, filled inside the `0x6f1ae8` hook before the screen gate, so it answers while a Kat-style mod drives that list; its `level` and `row_valid` bytes are always 0, because the game has no selected level there: `API.md`), answers the highest level of a weapon the player owns (`wishlist_weapon_owned`: the `sEquipBox` records plus the weapon in hand, which r11 never reads: it uses `uPlayerBase + 0x13c4` as the gear block where the game loads the pointer stored there (`main+0x275d78`), so `owned` came out one level low. r12 loads the pointer first, fills one smithy step per call (`wishlist_weapon_step`, one entry per step of a chain), and plays the Smithy's own tone on request (`wishlist_smithy_sound`). `wishlist_api_version()` is 2; the version 1 calls and the 64-byte entry are unchanged, the contract being `API.md`. Two diagnostics log once per smithy visit: how many times the node was filled, and both gear packs (`Wishlist gear src=…`), which is how the equipment-box reads are checked against a real save. The smithy screen split by owner (state 5, state 7, `native::SMITHY_OWNER`) and the hook order are unchanged from r10: the smithy hook arrives when `hooks::smithy_covered` sees the other plugin's branch at `0x6f1ae8`, or after 90 updates if their probe is off. It needs Key Quest Markers r20 or later beside it; the bridge that reads all this is `mods/wishlist-katsmithy-bridge`. Earlier versions and their runs are in `EVIDENCE.json`. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
+**Current state.** r12 DEVELOPMENT candidate, not run yet, at `build/wishlist/candidates/r12/`; the r11 run and the two defects it found are in `EVIDENCE.json`. r12 is the half of the KatSmithy bridge that owns the game knowledge (`work/wishlist-katsmithy-bridge/PLAN.md`): it ships `weaponPath.bin` version 3 and reads it (`core/src/weapon_path.rs`); publishes the weapon the Smithy points at (`wishlist_smithy_node`: state, equipment type, weapon number and a fill counter, filled inside the `0x6f1ae8` hook before the screen gate, so it answers while a Kat-style mod drives that list, with the two bytes where version 2 published a level kept as reserved zero because the game has no selected level there); answers the highest level of a weapon the player owns (`wishlist_weapon_owned`: the `sEquipBox` records plus the weapon in hand, reached by loading the pointer the game keeps at `uPlayerBase + 0x13c4` (`main+0x275d78`), which r11 used as the block itself and so read one level low); answers one Smithy step per call (`wishlist_weapon_step`, keyed kind 0 at every level because that is the key the Smithy's own finish record reports); answers the weapon a derived first level comes out of (`wishlist_weapon_parent`); and plays the Smithy's tone on request (`wishlist_smithy_sound`). `wishlist_api_version()` is 3, the version 1 calls and the 64-byte entry are unchanged, and the contract is `API.md`. Two diagnostics log once per smithy visit: how many times the node was filled, and the main player's gear pack (`Wishlist gear …`), which is how the ownership reads are checked against a real save; the second line r11 printed for `sPlayer::Instance + 0x7c` is gone, because nothing verified what that member holds. The smithy screen split by owner (state 5, state 7, `native::SMITHY_OWNER`) and the hook order are unchanged from r10: the smithy hook arrives when `hooks::smithy_covered` sees the other plugin's branch at `0x6f1ae8`, or after 90 updates if their probe is off. It needs Key Quest Markers r20 or later beside it; the bridge that reads all this is `mods/wishlist-katsmithy-bridge`. Earlier versions and their runs are in `EVIDENCE.json`. DISTRIBUTION.json is authoritative, EVIDENCE.json holds exact results, and `TESTING.md` holds the tester steps.
 
 ## Build and validate
 
@@ -16,17 +16,25 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 ```
 
 `quests.bin` and `weaponPath.bin` hold game-derived IDs, so they are generated from the user's dump and stay out of
-Git. `weaponPath.bin` version 2 comes from the smithy's own RomFS tables, **one row per step**: a level listed in
-`weaponCreateW<table>.wcd` (`rWeaponCreateData`, 38-byte rows keyed `mLevel, mNo`, four items `{u16 item, u8 count,
-u8 key}` at +6) is that number's **craft** row, every other level takes its `weaponProcessW<table>.wpd` row
-(`rWeaponProcessData`, 32-byte rows keyed `mNo, mLevel`, four interleaved items `{u16 item, u8 count}` at +4) as its
-**upgrade** step, and the `.wpd` row of a level the create file also lists is skipped as a create-from-a-base-weapon
-path (inference), so nothing counts twice. A row holds only that step's items: no running sum over the chain, and
-none of the row's three piece slots, which hold no item ID any item slot holds (measured over all 14 classes in the
-mhgu-understanding equipment reference). The `.wpd` and `.wcd` shapes, both exact for all 14 classes, and the
-disjoint piece slots are in that reference too. r11 ships it at
-`app:/nativeNX/plugins/wishlist/weaponPath.bin`: 181,863 bytes, 14 classes, 1,592 weapon numbers, 10,875 step rows,
-levels to 15, at most four items in a row, and its header says version 2 so a wrong file is refused.
+Git. `weaponPath.bin` version 3 comes from the Smithy's own RomFS tables, **one row per step of the
+weapon list**, with an eight-byte head `{u16 number, u16 level, u8 items, 3 parent bytes}` and two bytes
+per item. A level the `weaponCreateW<table>.wcd` file prices (`rWeaponCreateData`, 38-byte rows keyed
+`mLevel, mNo`, four items `{u16 item, u8 count, u8 key}` at +6) is **crafted** and takes that row; every
+other level takes its `weaponProcessW<table>.wpd` row (`rWeaponProcessData`, 32-byte rows keyed
+`mNo, mLevel`, four interleaved items `{u16 item, u8 count, u8 key}` at +4) as its upgrade or derive
+step. That is what the Smithy's list was measured against rather than inferred: every material group of
+one KatSmithy log and 22 of the 25 distinct groups of another equal the create row wherever the create
+file prices that level, and the process row where it does not. A process row with no materials stays as a
+step with no items, which is how the first levels of every line read: 807 rows across the 14 classes. A
+level neither file lists is absent, and the mod reads that as a refusal. The three parent bytes name the
+weapon a level-1 process step derives from, and are zero where the create file prices that level itself;
+they come from the last ten bytes of each record of `weaponNNBaseData.wNNd`, five `{u8 deriveLv,
+u8 deriveID}` pairs read as the end of the record, inverted so each number knows the weapon it comes out
+of at the lowest level any weapon lists for it. The row's three piece slots are left out: they hold no
+item ID any item slot holds (measured over all 14 classes in the mhgu-understanding equipment reference).
+r12 ships it at `app:/nativeNX/plugins/wishlist/weaponPath.bin`: 214,776 bytes, 14 classes, 1,592 weapon
+numbers, 10,911 step rows, levels to 15, at most four items in a row, and its header says version 3 so a
+wrong file is refused.
 `tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` the craft rows, two upgrade
 steps, the no-double-count rule, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
 
@@ -219,6 +227,8 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
   and the four item slots hold 1,733, with none in common, and the game's own runtime row has no piece slots.
 - **Read a selected level from the smithy window or its rows.** The window holds the equipment type and the weapon
   number only, and another plugin replaces the display rows, leaving their level byte pointing at another weapon.
+- **Decode `weaponNNLevelData.wNNd` for the smithy tree.** Its records are per-level stats (`cWeaponLevelData`: `mNo`, `mLevel`, `mAttack`, `mDefense`, `mAffinity`), not a tree. The parent links come from the last ten bytes of each `weaponNNBaseData.wNNd` record.
+- **Read a gear pack at `sPlayer::Instance + 0x7c`.** Nothing verified what that member holds: r11's line printed `kind=255` for it, and the run's `owned` answers came from the box and the in-hand copy instead.
 - **Use `uPlayerBase + 0x13c4` as the gear block.** It is a pointer to a 1376-byte `cPlayerParam`
   (`base + 0x5bdc + player*1376` at `main+0x275d44`); reading it directly logs kinds of 150 and 255.
 - **Read a weapon step as kind 0 at level 1 and kind 1 above.** Kind is whether that level has a `weaponCreateW*`

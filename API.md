@@ -28,27 +28,30 @@ bool wishlist_remove(uint32_t key);
 bool wishlist_sync(uint32_t owner, const WishlistEntry *entries, uint32_t count);
 bool wishlist_search(uint32_t owner, uint32_t key);
 
-// version 2: reading the Smithy, added in Wishlist r11
+// version 3: reading the Smithy. Version 2 (Wishlist r11) added these four calls and the
+// node below; version 3 (r12) rebuilt the weapon steps and added wishlist_weapon_parent.
 typedef struct {
     uint32_t state;      // uUIBlackSmith +4, the whole state word
     uint16_t category;   // +0x5c, the equipment type: weapon table + 7
     uint16_t number;     // +0x5e: the selected weapon number, 0 for an empty row
-    uint8_t level;       // always 0 in r11: see below
-    uint8_t row_valid;   // always 0 in r11: see below
+    uint8_t reserved[2]; // always zero: the game carries no selected level here
     uint16_t frame;      // counts every fill since Wishlist loaded
-    uint8_t reserved[4]; // always zero
+    uint8_t reserved_tail[4]; // always zero
 } WishlistSmithyNode;    // 16 bytes, 4-byte aligned
 
 bool wishlist_smithy_node(WishlistSmithyNode *out);
 uint8_t wishlist_weapon_owned(uint32_t category, uint16_t number);
 bool wishlist_weapon_step(uint32_t category, uint16_t number, uint8_t level,
                           WishlistEntry *out);
+bool wishlist_weapon_parent(uint32_t category, uint16_t number, uint8_t level,
+                            uint32_t *out);  // version 3: (category << 16) | (number << 8) | level
 bool wishlist_smithy_sound(uint8_t kind);  // 0 accept, 1 cancel, 2 deny
 ```
 
-Check `wishlist_api_version() >= 1` before the version 1 calls: version 2 only adds the
-four functions above, and the entry layout is unchanged. An older Wishlist exports no
-version 2 names at all, so look each name up and check the version rather than assuming.
+Check `wishlist_api_version() >= 1` before the version 1 calls, and `>= 3` before the Smithy
+reads: the entry layout is unchanged across all three. An older Wishlist exports no
+version 3 names, and version 2 published a level in the node where version 3 keeps two
+reserved bytes, so look each name up and check the version rather than assuming.
 
 ## Two ways to list items
 
@@ -91,18 +94,26 @@ of that weapon the player owns, 0 for none. It reads the equipment box and the w
 hand, never the wishlist. 0 is also the answer when the equipment box cannot be read, so
 treat it as "nothing owned".
 
-**One step: `wishlist_weapon_step`.** Fills one `WishlistEntry` with what the game charges
-for one step of a chain: level 1 is the craft of that number, and every level above it is
-its own upgrade step. `key` is the smithy key for that step (`kind` 0 for the craft, 1
-above), so crafting it takes it off the list. The four slots hold exactly what that
-level's row in the game's own smithy tables lists, sorted by item ID, with the unused
-slots zeroed and counts never above 255. False means those tables carry no row for that
-level, `category`/`number`/`level` is not a weapon step, or the entry pointer is unaligned
-or not writable.
+**One step: `wishlist_weapon_step`.** Fills one `WishlistEntry` with what the Smithy's weapon
+list charges to reach one level of one weapon number. `key` is the key the Smithy's own finish
+record reports for that step, kind 0 at every level, so making it takes it off the list. The
+four slots hold exactly what the game's tables list for that level: the create row wherever the
+create file prices that level, the process row where it does not, sorted by item ID, with the
+unused slots zeroed and counts never above 255. A step the game charges nothing for, which the
+first levels of every weapon line are, comes back with four empty slots. False means the tables
+carry no row for that level, `category`/`number`/`level` is not a weapon step, or the entry
+pointer is unaligned or not writable.
 
 The game's rows also have three piece slots, and they are left out on purpose: they hold
 Ore Scrap (2158), Bone Scrap (2164) and Velociprey Scrap+ (2187), which the Smithy screen
 does not list either. A level with no row is a refusal, never a free craft.
+
+**The weapon a step comes out of: `wishlist_weapon_parent` (version 3).** A level-1 step the
+create file does not price is a derive: it comes out of another weapon at some level. `out`
+becomes `(parent category << 16) | (parent number << 8) | parent level`, which hands straight
+back to `wishlist_weapon_step` and `wishlist_weapon_owned`. The parent is the shortest derive the
+game lists for that number. False when that step is a craft the list prices on its own, when the
+tables name no level, or when the parent pointer is unaligned or not writable.
 
 **The Smithy's own tone: `wishlist_smithy_sound`.** `0` accept, `1` cancel, `2` deny: the
 same three sounds a right-stick press makes there. False for any other kind.
@@ -133,11 +144,11 @@ uint32_t wishlist_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t l
 }
 ```
 
-`wishlist_smithy_node` answers `state`, `category`, `number` and `frame`. The game carries no
-selected level on the smithy's weapon list: it holds the equipment type and the weapon number, and the
-list rows are display slots another plugin can rewrite, so their level byte belongs to a row the game
-built for something else. A mod that needs a level takes it from the tables with
-`wishlist_weapon_step`, or asks the player.
+`wishlist_smithy_node` answers `state`, `category`, `number` and `frame`, and keeps two reserved
+bytes where version 2 published a level. The game carries no selected level on the smithy's weapon
+list: it holds the equipment type and the weapon number, and the list rows are display slots another
+plugin can rewrite, so their level byte belongs to a row the game built for something else. A mod
+that needs a level takes it from the tables with `wishlist_weapon_step`, or asks the player.
 
 With `wishlist_sync`, any key that is unique within your own entries works.
 

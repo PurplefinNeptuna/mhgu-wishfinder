@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r11-candidate.zip`.
+2. Extract `wishlist-r12-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -121,8 +121,9 @@ KatSmithy to take its hook and then takes its own a few seconds after the game s
 which keeps KatSmithy working.
 
 A separate bridge mod, wishlist-katsmithy-bridge, reads the smithy row through this version of
-Wishlist so a right-stick press inside KatSmithy's weapon tree can be answered. r11 is the version
-that carries what it asks for; the bridge adds nothing to your list yet.
+Wishlist so a right-stick press inside KatSmithy's weapon tree can be answered. r12 is the version
+that carries what it asks for: its API is version 3, which adds the weapon each smithy step derives
+from, and the bridge queues whole weapon lines with it.
 
 Other mods can add items to the list. An item a mod adds for you, as if you had
 pressed the right stick, joins your own list. A mod can also keep its own items on the

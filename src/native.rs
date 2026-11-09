@@ -35,8 +35,6 @@ const SESSION_CELL: u32 = 0x1838bb4; // getMainPlayer's session; its first membe
 const PLAYER_ARRAY: u32 = 0x1c; // sPlayer member: the player-pointer array getMainPlayer indexes.
 const PLAYER_INDEX: u32 = 0x30; // the session member's player index, read by main+0x3f8398.
 const PLAYER_PARAM: u32 = 0x13c4; // uPlayerBase member mpPlParam.
-const STATUS_CELL: u32 = 0x1838d80; // sPlayer::Instance, the loaded hunter's status pack.
-const STATUS_PARAM: u32 = 0x7c;
 // shortcut: the sPlayer player array's length is unread; 16 bounds the index it is applied to.
 const PLAYER_SLOTS: u32 = 16;
 const PARAM_INDEX: u32 = 0x8;
@@ -92,8 +90,6 @@ pub static WEAPON_TABLE: AtomicPtr<weapon_path::Table<'static>> = AtomicPtr::new
 pub static NODE_STATE: AtomicU32 = AtomicU32::new(0);
 pub static NODE_CATEGORY: AtomicU32 = AtomicU32::new(0);
 pub static NODE_NUMBER: AtomicU32 = AtomicU32::new(0);
-pub static NODE_LEVEL: AtomicU32 = AtomicU32::new(0);
-pub static NODE_ROW_VALID: AtomicU32 = AtomicU32::new(0);
 pub static NODE_FRAME: AtomicU32 = AtomicU32::new(0);
 // Update clock, started at 1 so a stamp of 0 means "never filled".
 pub static NODE_UPDATES: AtomicU32 = AtomicU32::new(1);
@@ -127,14 +123,13 @@ fn node(this: u32, state: u32) {
     }
     let index = byte(this + 0x1f71).filter(|&index| index < ROWS_ON_PAGE as u8);
     let row = index.and_then(|index| this.checked_add(ROWS + index as u32 * ROW_BYTES));
-    // The same reads `selected` makes; a zero number is an empty row, not a weapon.
+    // The same reads `selected` makes; a zero number is an empty row, not a weapon. There is no
+    // level to read: the window holds only the category and number, and the row's own level byte
+    // belongs to whatever a list mod drew there.
     let number = row.and_then(|row| memory::half(row + 2)).unwrap_or(0);
-    let level = row.and_then(|row| byte(row + 9)).unwrap_or(0) as u32;
     NODE_STATE.store(state, Ordering::Relaxed);
     NODE_CATEGORY.store(category as u32, Ordering::Relaxed);
     NODE_NUMBER.store(number as u32, Ordering::Relaxed);
-    NODE_LEVEL.store(level, Ordering::Relaxed);
-    NODE_ROW_VALID.store(u32::from(number != 0), Ordering::Relaxed);
     NODE_FRAME.fetch_add(1, Ordering::Relaxed);
     NODE_SESSION_FILLS.fetch_add(1, Ordering::Relaxed);
     NODE_FILL_TICK.store(NODE_UPDATES.load(Ordering::Relaxed), Ordering::Release);
@@ -159,9 +154,9 @@ pub fn node_update() -> Option<u32> {
     None
 }
 
-/// One gear line per param block, on the first update of a smithy session that has a fresh node.
-/// Returns false when a fresh node is still waiting for its first update. Called from
-/// `forge_onUpdate`, never from a hook.
+/// One line for the main player's gear pack, on the first update of a smithy session that has a
+/// fresh node, so a wrong `owned` answer can be traced to the read behind it. Returns false when a
+/// fresh node is still waiting for its first update. Called from `forge_onUpdate`, never a hook.
 pub fn node_gear_log() -> bool {
     if !node_fresh() {
         return false;
@@ -169,17 +164,9 @@ pub fn node_gear_log() -> bool {
     if NODE_GEAR_LOGGED.swap(1, Ordering::Relaxed) != 0 {
         return true;
     }
-    for (label, param) in [
-        ("player", main_player_param()),
-        (
-            "status",
-            cell(STATUS_CELL).and_then(|object| object.checked_add(STATUS_PARAM)),
-        ),
-    ] {
-        let Some(param) = param else {
-            log::error!("Wishlist gear src={label}: unreadable");
-            continue;
-        };
+    match main_player_param() {
+        None => log::error!("Wishlist gear: the main player's pack is unreadable"),
+        Some(param) => {
         let kind = byte(param + PARAM_KIND).unwrap_or(0);
         let index =
             core::array::from_fn(|slot| memory::half(param + PARAM_INDEX + slot as u32 * 2).unwrap_or(0));
@@ -187,10 +174,11 @@ pub fn node_gear_log() -> bool {
         let number = memory::half(param + PARAM_GEAR + 6).unwrap_or(0);
         let [a, b, c, d, e, f, g] = index;
         log::info!(
-            "Wishlist gear src={label} kind={kind} idx={a:04X},{b:04X},{c:04X},{d:04X},{e:04X},{f:04X},{g:04X} wep={raw:04X}/{}/{}",
+            "Wishlist gear kind={kind} idx={a:04X},{b:04X},{c:04X},{d:04X},{e:04X},{f:04X},{g:04X} wep={raw:04X}/{}/{}",
             (raw >> 5) & 0x1f,
             number
         );
+        }
     }
     true
 }
@@ -208,7 +196,9 @@ fn main_player_param() -> Option<u32> {
         return None;
     }
     let player = memory::word(players.checked_add(index * 4 + PLAYER_ARRAY)?)?;
-    player.checked_add(PLAYER_PARAM)
+    // The member holds the address of the gear pack, not the pack: the factory at main+0x275d44
+    // computes `base + 0x5bdc + player * 1376` and stores it at `player + PLAYER_PARAM`.
+    memory::word(player.checked_add(PLAYER_PARAM)?)
 }
 
 /// The highest level of `category`/`number` the player owns: the 2000 equipment-box records and the

@@ -335,5 +335,19 @@
       "The two diagnostics proved it: `Wishlist gear src=player kind=150 idx=0001,0000,0003,0000,0401,0064,0064 wep=0000/0/17430` and `Wishlist gear src=status kind=255 idx=8080,FF91,C0C0,FFD9,0021,FF55,00FF wep=4040/2/65344`: no kind in 0..15, no FFFF empty slots, no weapon number in range."
     ],
     "unchanged": "R3 on decorations still adds and removes (tester: \"works normally\"); armor and decoration rows are refused; the tester's other mods ran normally."
+  },
+  "static_r12": {
+    "date": "2026-11-09",
+    "nro_sha256": "09570fa949f83d7654751a5a0e77dc38a429c3deb9b0faa6f8341db2f5062439",
+    "quests_bin_sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
+    "weapon_path_sha256": "0f0827339ffcebc1632cff5b2bba64d5684d2e1bcc23307002994bad1b27d25c",
+    "weapon_path": "version 3, 14 classes, 214776 bytes: weaponPath.bin: 214776 bytes, 1592 weapon numbers, 10911 step rows",
+    "core_host_tests": 34,
+    "typed_detour_cases": 64,
+    "hooks": 4,
+    "native_adapter_cases": 23,
+    "verify": "PASSED with 17 exports (wishlist_weapon_parent added) and three payload files",
+    "cross_check": "work/wishlist-katsmithy-bridge/rise_vs_path.py over the 2026-11-09 Recomp log against the r12 table: 90 groups, 22 match the named number and level, 2 match another level, 1 match no row. Kiranico agrees with three decoded rows: Defender LV1 318 Iron Ore x5, 320 Machalite Ore x2, 321 Disc Stone x5 from Petrified Blade LV2; Type 51 Macerators LV1 318 x4, 423 x4, 855 x4, 861 x2 from Petrified Daggers LV3; Khezu Daggers LV1 320 x10, 324 x3, 463 x2, 1109 x2 from Dual Piercers LV2.",
+    "runtime_test": "NOT RUN"
   }
 }

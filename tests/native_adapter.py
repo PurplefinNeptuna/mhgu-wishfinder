@@ -40,8 +40,9 @@ INSTANCE_ARRAY=DATA+0x27000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
-EQUIP_BOX,PLAYER,PLAYER_BASE,SESSION,MEMBER,STATUS,NODE,ENTRY=(DATA+0x1b0000,DATA+0x1d0000,DATA+0x1d1000,
-                                                              DATA+0x1d5000,DATA+0x1d5100,DATA+0x1d6000,DATA+0x1d7000,DATA+0x1d8000)
+EQUIP_BOX,PLAYER,PLAYER_BASE,SESSION,MEMBER,STATUS,NODE,ENTRY,PACK=(DATA+0x1b0000,DATA+0x1d0000,DATA+0x1d1000,
+                        DATA+0x1d5000,DATA+0x1d5100,DATA+0x1d6000,DATA+0x1d7000,DATA+0x1d8000,DATA+0x1da000)
+# The player's +0x13c4 member holds the address of the gear pack, not the pack itself.
 PARAM=PLAYER_BASE+0x13c4
 REGS=[getattr(arm,'UC_ARM_REG_R'+str(i))for i in range(13)]
 SHADOW_ID,PIN_ID,FOREIGN_ID=0x574c5331,0x574c5032,0x4b514d33
@@ -428,13 +429,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP)
     word(GAME+0x1838bb4,SESSION);word(GAME+0x1838d80,STATUS)
     word(SESSION,MEMBER);word(MEMBER+0x30,0);word(PLAYER+0x1c,PLAYER_BASE)
-    if not gear:word(GAME+0x1838bb4,0);word(GAME+0x1838d80,0)
     if gear:
-        # The kind byte, the seven indices and slot 0's copy of the weapon in hand, both packs.
-        for pack in (PARAM,STATUS+0x7c):
-            u.mem_write(pack+0x4d4,bytes([gear_kind-7]))
-            for slot in range(7):half(pack+0x8+slot*2,0x100+slot)
-            half(pack+0x18+4,gear_kind|(gear_level<<5));half(pack+0x18+6,gear_number)
+        # The gear member points at the pack, which holds the kind byte, the seven indices and slot
+        # 0's copy of the weapon in hand.
+        word(PARAM,PACK)
+        u.mem_write(PACK+0x4d4,bytes([gear_kind-7]))
+        for slot in range(7):half(PACK+0x8+slot*2,0x100+slot)
+        half(PACK+0x18+4,gear_kind|(gear_level<<5));half(PACK+0x18+6,gear_number)
     else:word(GAME+0x1838bb4,0);word(GAME+0x1838d80,0)
     for i,(kind,level,number) in enumerate(owned):
         half(EQUIP_BOX+0x1c+i*44+4,kind|(level<<5));half(EQUIP_BOX+0x1c+i*44+6,number)
@@ -550,23 +551,23 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         def node_read():
             ok=ret_of('wishlist_smithy_node',NODE)
             return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-        assert ret_of('wishlist_api_version')==2,'the node, step and ownership reads are version 2'
-        # One line per gear pack: the read values, or the pack that could not be read at all.
+        assert ret_of('wishlist_api_version')==3,'the v3 node, step, parent, ownership and sound reads'
+        # One line for the main player's pack: the read values, or the read that failed.
         want=[]
-        for src,ok in (('player',gear and singletons),('status',gear)):
-            if ok and log_level<=1:
-                want.append(f'Wishlist gear src={src} kind={gear_kind-7} idx=0100,0101,0102,0103,0104,0105,0106 '
+        if gear and singletons:
+            if log_level<=1:
+                want.append(f'Wishlist gear kind={gear_kind-7} idx=0100,0101,0102,0103,0104,0105,0106 '
                             f'wep={gear_kind|(gear_level<<5):04X}/{gear_level}/{gear_number}')
-            elif not ok:
-                want.append(f'Wishlist gear src={src}: unreadable')
-        assert [m for m in startup_logs if m.startswith('Wishlist gear src=')]==want,startup_logs[-4:]
+        else:
+            want.append("Wishlist gear: the main player's pack is unreadable")
+        assert [m for m in startup_logs if m.startswith('Wishlist gear')]==want,startup_logs[-4:]
         ok,fields=node_read()
-        assert ok and fields[:5]==(3,7,59,1,1) and fields[6]==b'\0'*4,fields
+        assert ok and fields[:3]==(3,7,59) and fields[3:5]==(0,0) and fields[6]==b'\0'*4,fields
         frame=fields[5]
         # The weapon-list row the bridge samples, read twice as the hook leaves it.
         smithy_row(0x03,index=1,number=6,level=2,category=14)
         call(MODULE+names['wl_smithy'],SMITHY)
-        ok,fields=node_read();assert ok and fields[:6]==(3,14,6,2,1,frame+1),fields
+        ok,fields=node_read();assert ok and fields[:6]==(3,14,6,0,0,frame+1),'the node carries no level: the game has none'
         call(MODULE+names['wl_smithy'],SMITHY)
         assert node_read()[1][5]==frame+2,'every fill counts a frame'
         tick(2);assert node_read()[0],'two updates still hand the node out'
@@ -576,7 +577,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # A weapon-list row of an unwritten number still stores the state and says the row is empty.
         smithy_row(0x03,index=2,number=0,level=0,category=14)
         call(MODULE+names['wl_smithy'],SMITHY)
-        assert node_read()[1][:5]==(3,14,0,0,0),'an empty row is not a weapon'
+        assert node_read()[1][:3]==(3,14,0),'an empty row is not a weapon'
         # Another screen, another mod's object and an unused category leave the node alone: it is
         # still the empty row from the update above, at the same frame.
         kept=node_read()[1]
@@ -596,13 +597,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             return bool(ok),struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
         if steps_ok:
             ok,entry=step(14,6,2)
-            assert ok and entry[0]==(1<<30)|(2<<24)|(14<<16)|6,'an upgrade step of that weapon'
+            assert ok and entry[0]==(2<<24)|(14<<16)|6,'a weapon-list step, keyed as the Smithy reports it'
             assert entry[1:9]==(414,1409,0,0,3,4,0,0),entry
             assert entry[9].startswith(b"Giant's Tower"),entry[9]
             ok,entry=step(14,6,1)
             assert ok and entry[0]==(1<<24)|(14<<16)|6 and entry[1:9]==(413,1403,1409,1412,3,6,4,2),entry
             ok,entry=step(20,12,3)
-            assert ok and entry[0]==(1<<30)|(3<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
+            assert ok and entry[0]==(3<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
         else:
             # No table: one line says what went wrong, and no step reads.
             line={'missing':'weaponPath.bin not found; weapon steps are off',
@@ -610,6 +611,17 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                   'magic':'weaponPath.bin is not a Wishlist weapon table; weapon steps are off'}[weapon]
             tick(30)  # a missing file is retried until the mod gives up on it
             assert sum(line in m for m in startup_logs)==1,startup_logs[-3:]
+        # The weapon a level-1 step derives from, and its absence for a craft the list prices.
+        def parent(category,number,level):
+            ok=ret_of('wishlist_weapon_parent',category,number,level,ENTRY)
+            return bool(ok),(struct.unpack('<I',bytes(u.mem_read(ENTRY,4)))[0] if ok else None)
+        if steps_ok:
+            assert parent(14,6,1)==(True,(14<<16)|(1<<8)|3),'the weapon its level-1 step derives from'
+            assert parent(14,6,2)==(False,None),'an upgrade continues from the level below'
+            assert parent(14,7,1)==(False,None),'a step the list crafts on its own'
+            assert parent(14,8,1)==(False,None),'a number the fixture gives no row for'
+        for bad in (12,6,1),(14,6,0),(14,0,1):
+            assert not ret_of('wishlist_weapon_parent',*bad,ENTRY),'not a weapon table, no level, no number'
         for category,number,level,why in [(14,6,3,'no row for that level'),(20,6,2,'no row of that number'),
                                           (12,6,1,'not a weapon table'),(22,6,1,'not a weapon table'),
                                           (14,0,1,'a step needs a number'),(14,6,0,'a step needs a level')]:
@@ -623,7 +635,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-        assert ret_of('wishlist_api_version')==2,'the version 1 calls and entry are unchanged; only the new reads need 2'
+        assert ret_of('wishlist_api_version')==3,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 3'
         owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
         def api(key,items,name):
             items=list(items)+[(0,0)]*(4-len(items))
@@ -833,8 +845,9 @@ TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=
             (202,lists(r=[2],c=[537],a=[375])),(402,lists(f=[375]))])
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
 # One class per weapon table the cases stand on: table 7 (category 14) and table 13 (category 20).
-STEPS=steps_pack([(7,{(6,1):{413:3,1403:6,1409:4,1412:2},(6,2):{414:3,1409:4},(7,1):{420:4}}),
-                  (13,{(12,2):{599:4,409:2},(12,3):{710:3,602:1}})])
+STEPS=steps_pack([(7,{(6,1):({413:3,1403:6,1409:4,1412:2},1,(7,1,3)),(6,2):({414:3,1409:4},1,(0,0,0)),
+                       (7,1):({420:4},0,(0,0,0))}),
+                  (13,{(12,2):({599:4,409:2},1,(0,0,0)),(12,3):({710:3,602:1},1,(0,0,0))})])
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),

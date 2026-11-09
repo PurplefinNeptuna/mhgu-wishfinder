@@ -1,7 +1,7 @@
-# Testing Wishlist r11
+# Testing Wishlist r12
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r11 installed. Send the emulator's log afterwards
+`wishlist` r12 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -63,20 +63,20 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 
-## r11: what it reads for the KatSmithy bridge
+## What Wishlist reads for the KatSmithy bridge
 
-These steps need KatSmithy with KatLib, Wishlist r11 and the bridge r1; the bridge's own
+These steps need KatSmithy with KatLib, Wishlist r12 and the bridge r2; the bridge's own
 `TESTING.md` has the R3 walk over the weapon tree. Wishlist's part is that the numbers it
 answers with match what you see on screen.
 
 17. **Open the Smithy and walk the weapon tree**, then leave it. The log should end the visit with
     `Wishlist smithy node: N fills in that session`, `N` being roughly the number of updates the
     weapon list was open, and never `0 fills`.
-18. **Your gear, as the game sees it.** At that same visit you should get two `Wishlist gear`
-    lines, one `src=player` and one `src=status`. Read them against your save: `kind` is your
-    equipped weapon's category minus 7, the seven `idx` values are the box copies of your seven gear
-    slots, an empty slot reading `FFFF`, and `wep` is the weapon in hand: its gear word, then its
-    level, then its number. Tell us if a line says `unreadable`.
+18. **Your gear, as the game sees it.** At that same visit you should get one `Wishlist gear` line
+    for the player's own parameter block. Read it against your save: `kind` is your equipped
+    weapon's category minus 7, the seven `idx` values are the box copies of your seven gear slots, an
+    empty slot reading `FFFF`, and `wep` is the weapon in hand: its gear word, then its level, then
+    its number. Tell us if it says `unreadable`.
 19. **Owned levels.** Equip a weapon whose box copies are a lower level than the weapon in hand.
     The bridge's `owned=` figure should be the higher one, the weapon you are carrying.
 
@@ -84,7 +84,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r11 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r12 loaded` | All four hooks installed at start-up. With My Weapon Tree or KatSmithy three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |
@@ -100,7 +100,6 @@ answers with match what you see on screen.
 | `Wishlist: weaponPath.bin is the wrong version; weapon steps are off` | A file from another build is in place; nothing is read from it. |
 | `Wishlist: weaponPath.bin is damaged; weapon steps are off` | The file is cut short or its rows do not add up; nothing is read from it. |
 | `Wishlist smithy node: N fills in that session` | One line per visit to the Smithy: how many updates the weapon-row read ran in. Forge's default filter hides this one. |
-| `Wishlist gear src=player kind=K idx=…,…,… wep=REC/LEVEL/NUMBER` | Your equipped items as the game stores them in the player's own parameter block: `kind` is the equipped weapon's category minus 7, the seven `idx` are the box copies of the seven gear slots, `wep` is the weapon's box record word, its level and its number. Forge's default filter hides this one. |
-| `Wishlist gear src=status …` | The same read of the parameter block the Smithy equips from, which is the one the weapon upgrade screen uses. |
-| `Wishlist gear src=player: unreadable` | The chain from the player to that block did not resolve. The weapon in hand then counts as unowned. |
+| `Wishlist gear kind=K idx=…,…,… wep=REC/LEVEL/NUMBER` | Your equipped items as the game stores them in the player's own parameter block: `kind` is the equipped weapon's category minus 7, the seven `idx` are the box copies of the seven gear slots, `wep` is the weapon's box record word, its level and its number. Forge's default filter hides this one. |
+| `Wishlist gear: the main player's pack is unreadable` | The chain from the player singleton to that block did not resolve, so the weapon in hand counts as unowned. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

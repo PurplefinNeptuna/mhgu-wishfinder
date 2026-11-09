@@ -3,24 +3,28 @@
 //! Little-endian. Header `WLWP`, u32 version, u32 class count; then that many class headers of
 //! `{u16 table, u16 zero, u32 rows, u32 row offset, 4 zero}`, the rows starting after them. Each
 //! class holds its rows in ascending `(number, level)` order, packed one after another:
-//! `{u16 number, u16 level, u8 items, items x {u16 item, u16 count}}`. One row is one step of one
-//! chain: what the game charges to craft a number (level 1) or to upgrade it to that level, never a
-//! running sum, and never the Scraps the row's piece slots hold.
+//! `{u16 number, u16 level, u8 items, u8 parent_table, u8 parent_number, u8 parent_level,
+//! items x {u16 item, u16 count}}`. One row is one step of one chain: what the Smithy's weapon list
+//! charges to reach that level, never a running sum, and never the Scraps a craft row's piece slots
+//! hold. A step the game charges nothing for, the free first levels of every weapon line, holds no
+//! items at all. The three parent bytes name the weapon a level-1 step derives from, from the game's own
+//! `weaponNNBaseData` derive pairs, and are all zero for a level above 1 or for a number the list
+//! offers with no parent.
 //!
-//! `parse` walks every row once, so a row cut short, a row offset past the end, a row out of order
-//! and a count that does not fit a material count all fail the whole table rather than turning into
-//! a wrong cost. A row with more than `MAX_ITEMS` items also fails it: an entry cannot hold it.
+//! `parse` walks every row once, so a row cut short, a row offset past the end, a row out of order,
+//! a half-written parent and a count that does not fit a material count all fail the whole table
+//! rather than turning into a wrong cost. A row with more than `MAX_ITEMS` items also fails it: an entry cannot hold it.
 
-/// The row kinds: an entry for level 1 is a craft, above it an upgrade.
+/// Every step row holds at most this many materials.
 pub const MAX_ITEMS: usize = 4;
 /// Both Smithy table kinds have four item slots, and a Wishlist entry holds four materials.
 pub const MAGIC: &[u8; 4] = b"WLWP";
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 const HEADER: usize = 12;
 const CLASS: usize = 16;
 const MAX_CLASSES: u32 = 64;
 const MAX_ROWS: u32 = 65_536;
-const ROW_HEAD: usize = 5;
+const ROW_HEAD: usize = 8;
 const ITEM: usize = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,7 +89,17 @@ impl<'a> Table<'a> {
                 let number = half(bytes, at).ok_or(Error::Damaged)?;
                 let level = half(bytes, at + 2).ok_or(Error::Damaged)?;
                 let items = *bytes.get(at + 4).ok_or(Error::Damaged)?;
-                if items == 0 || items as usize > MAX_ITEMS {
+                let (Some(parent_table), Some(parent_number), Some(parent_level)) =
+                    (bytes.get(at + 5).copied(), bytes.get(at + 6).copied(), bytes.get(at + 7).copied())
+                else {
+                    return Err(Error::Damaged);
+                };
+                // A parent is either absent, all zero, or a weapon table (0 is a real one), a
+                // number and a level. Half of it would send a chain to a weapon that is not there.
+                let absent = parent_table == 0 && parent_number == 0 && parent_level == 0;
+                if items as usize > MAX_ITEMS
+                    || (!absent && (parent_number == 0 || parent_level == 0))
+                {
                     return Err(Error::Damaged);
                 }
                 let row = at + ROW_HEAD + items as usize * ITEM;
@@ -123,6 +137,22 @@ impl<'a> Table<'a> {
     /// The step that reaches `level` of `number` in the class of weapon table `table`, which is
     /// the equipment type minus 7. `None` means the Smithy tables carry no row for it.
     pub fn step(&self, table: u16, number: u16, level: u16) -> Option<Step> {
+        let (items, counts, ..) = self.row(table, number, level)?;
+        Some(Step { items, counts })
+    }
+    /// The weapon a level-1 step of `number` derives from: weapon table, number and level of the
+    /// weapon the Smithy upgrades from. `None` for a level above 1, for a number the Smithy offers
+    /// on its own, and for a class or number the table does not carry.
+    pub fn parent(&self, table: u16, number: u16, level: u16) -> Option<(u16, u16, u8)> {
+        self.row(table, number, level)?.2
+    }
+    /// One row's materials and its parent, found by the one walk both readers need.
+    fn row(
+        &self,
+        table: u16,
+        number: u16,
+        level: u16,
+    ) -> Option<([u16; MAX_ITEMS], [u8; MAX_ITEMS], Option<(u16, u16, u8)>)> {
         let mut offset = None;
         let mut rows = 0;
         for i in 0..self.classes {
@@ -141,12 +171,21 @@ impl<'a> Table<'a> {
             let row = at + ROW_HEAD + items * ITEM;
             if found > number || (found == number && found_level >= level) {
                 if found == number && found_level == level {
-                    let mut step = Step::default();
+                    let mut items_out = [0u16; MAX_ITEMS];
+                    let mut counts_out = [0u8; MAX_ITEMS];
                     for slot in 0..items {
-                        step.items[slot] = half(self.bytes, at + ROW_HEAD + slot * ITEM)?;
-                        step.counts[slot] = half(self.bytes, at + ROW_HEAD + slot * ITEM + 2)? as u8;
+                        items_out[slot] = half(self.bytes, at + ROW_HEAD + slot * ITEM)?;
+                        counts_out[slot] = half(self.bytes, at + ROW_HEAD + slot * ITEM + 2)? as u8;
                     }
-                    return Some(step);
+                    let parent = match (
+                        *self.bytes.get(at + 5)?,
+                        *self.bytes.get(at + 6)?,
+                        *self.bytes.get(at + 7)?,
+                    ) {
+                        (0, 0, 0) => None,
+                        (t, n, l) => Some((u16::from(t), u16::from(n), l)),
+                    };
+                    return Some((items_out, counts_out, parent));
                 }
                 return None;
             }
@@ -160,12 +199,13 @@ impl<'a> Table<'a> {
 mod tests {
     use super::*;
     /// One class, weapon table 7, with the real shape: number 6 levels 1 and 2, and number 7 level
-    /// 1. The counts and items are the game's own for table 13 numbers 6 and 7 at their levels.
+    /// 1. The counts and items are the game's own for table 13 numbers 6 and 7 at their levels, and
+    /// number 6 level 1 derives from number 1 level 3, as the game's own BaseData pairs say.
     fn table() -> Vec<u8> {
-        let rows: Vec<(u16, u16, &[(u16, u16)])> = vec![
-            (6, 1, &[(413, 3), (1403, 6), (1409, 4), (1412, 2)]),
-            (6, 2, &[(414, 3), (1409, 4)]),
-            (7, 1, &[(420, 4)]),
+        let rows: Vec<(u16, u16, &[(u16, u16)], (u8, u8, u8))> = vec![
+            (6, 1, &[(413, 3), (1403, 6), (1409, 4), (1412, 2)], (7, 1, 3)),
+            (6, 2, &[(414, 3), (1409, 4)], (0, 0, 0)),
+            (7, 1, &[(420, 4)], (0, 0, 0)),
         ];
         let body = HEADER + CLASS;
         let mut out = b"WLWP".to_vec();
@@ -180,10 +220,11 @@ mod tests {
             .concat(),
         );
         out.resize(body, 0);
-        for (number, level, items) in rows {
+        for (number, level, items, parent) in rows {
             out.extend_from_slice(&number.to_le_bytes());
             out.extend_from_slice(&level.to_le_bytes());
             out.push(items.len() as u8);
+            out.extend_from_slice(&[parent.0, parent.1, parent.2]);
             for (item, count) in items {
                 out.extend_from_slice(&item.to_le_bytes());
                 out.extend_from_slice(&count.to_le_bytes());
@@ -201,6 +242,10 @@ mod tests {
         assert_eq!((step.items[2], step.counts[2]), (0, 0), "the empty slots stay empty");
         assert_eq!(t.step(7, 6, 1).unwrap().items[0], 413, "the craft row");
         assert_eq!(t.step(7, 7, 1).unwrap().items[0], 420, "the next number reads");
+        assert_eq!(t.parent(7, 6, 1), Some((7, 1, 3)), "the weapon its level-1 step derives from");
+        assert_eq!(t.parent(7, 6, 2), None, "an upgrade continues from the level below");
+        assert_eq!(t.parent(7, 7, 1), None, "a number the Smithy offers on its own");
+        assert_eq!(t.parent(7, 8, 1), None, "an unlisted number has no parent");
     }
     #[test]
     fn a_missing_row_gives_no_step() {
@@ -249,5 +294,12 @@ mod tests {
         let mut bad = good.clone();
         bad[row + 2..row + 4].copy_from_slice(&9u16.to_le_bytes());
         assert!(Table::parse(&bad).is_none());
+        // A parent with a level but no weapon, or the reverse, is a half-written row.
+        let mut bad = good.clone();
+        bad[row + 7] = 0;
+        assert_eq!(Table::load(&bad).err(), Some(Error::Damaged), "a parent with no weapon");
+        let mut bad = good.clone();
+        bad[row + 6] = 0;
+        assert_eq!(Table::load(&bad).err(), Some(Error::Damaged), "a parent with no level");
     }
 }

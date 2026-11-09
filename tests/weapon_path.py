@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Check weaponPath.bin against the game's own smithy rows.
 
-One row per craft or upgrade step. It proves the craft rows of the create files, the upgrade rows
-of the process files, that a create row is never merged with the base-weapon process row of the
-same level, that no row lists a Scrap piece, and that every row fits a Wishlist entry's four
-material slots.
+One row per weapon-list step: the craft rows of the create files, the upgrade and derive rows of the
+process files, that a create row is never merged with the base-weapon process row of the same level,
+that a level-1 step names the weapon it derives from only when nothing crafts it directly, that no
+row lists a Scrap piece, and that every row fits a Wishlist entry's four material slots.
 """
 import struct,sys
 from pathlib import Path
@@ -12,16 +12,17 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import input_path
 SCRAPS={2158,2164,2187}  # Ore Scrap, Bone Scrap, Velociprey Scrap+ (Item-IDs.md), which sit only in the rows' piece slots: the four item slots of both files hold no ID any piece slot holds.
 data=input_path('weaponPath.bin').read_bytes()
-assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==2
-classes={}
+assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==3
+classes, parent_rows = {}, {}
 for i in range(struct.unpack_from('<I',data,8)[0]):
     table,_,count,at=struct.unpack_from('<HHII',data,12+i*16)
-    rows={}
+    rows,parents={},{}
     for _ in range(count):
-        number,level,n=struct.unpack_from('<HHB',data,at); at+=5+4*n
+        number,level,n=struct.unpack_from('<HHB',data,at); parent=data[at+5:at+8]; at+=8+4*n
         pairs=struct.unpack_from('<%dH'%(2*n),data,at-4*n) if n else ()
         rows.setdefault(number,{})[level]={pairs[i]:pairs[i+1] for i in range(0,len(pairs),2)}
-    classes[table]=rows
+        if parent!=(b'\0'*3): parents[(number,level)]=tuple(parent)
+    classes[table]=rows; parent_rows[table]=parents
 assert sorted(classes)==[0,1,2,3,4,6,7,8,9,10,11,12,13,14],sorted(classes)
 # The rows of a class are written in (number, level) order.
 for table,rows in classes.items():
@@ -39,9 +40,25 @@ assert classes[7][4][1]=={325:5,324:2,318:15,392:10},classes[7][4][1]
 # table 13 number 12 level 2 is 599 x4, 409 x2 and level 3 is 710 x3, 602 x1.
 assert classes[13][12][2]=={599:4,409:2},classes[13][12][2]
 assert classes[13][12][3]=={710:3,602:1},classes[13][12][3]
-# No row holds a Scrap, and no row is empty: a level with no items is absent, so the mod reads
-# "no row" and refuses rather than offering a free craft.
-assert all(m and not set(m)&SCRAPS for rows in classes.values() for levels in rows.values() for m in levels.values())
+# A parent is a level-1 step only, of the same class, and the weapon it names has a step of its own:
+# Kiranico's tree agrees, 'Petrified Blade LV2 down to Defender LV1' and 'Petrified Daggers LV3 down
+# to Type 51 Macerators LV1', which are the two rows the game charges as derives rather than crafts.
+for table,parents in parent_rows.items():
+    for (number,level),(parent_table,parent_number,parent_level) in parents.items():
+        assert level==1 and parent_table==table,(table,number,level)
+        assert parent_number in classes[table] and parent_level in classes[table][parent_number],(table,number)
+        assert (parent_number,parent_level)!=(number,level),(table,number)
+assert (8,1) in parent_rows[0] and parent_rows[0][(8,1)][1:]==(1,2),parent_rows[0].get((8,1))
+assert parent_rows[11][(6,1)][1:]==(1,3),parent_rows[11].get((6,1))
+# A level-1 step that some weapon derives from has no parent of its own: the list prices its craft.
+assert (1,1) not in parent_rows[0] and (1,1) not in parent_rows[11]
+# A step the game charges nothing for is a row with no items, not an absent level: table 00 number 1
+# has an empty process row at LV2, and the line runs unbroken from its craft to LV11.
+assert classes[0][1][2]=={},classes[0][1]
+assert all(level in classes[0][1] for level in range(1,12)),classes[0][1]
+# No row holds a Scrap. A level neither file lists is absent, so the mod reads "no row" and refuses
+# it, while a row with no items at all is a step the game charges nothing for.
+assert all(not set(m)&SCRAPS for rows in classes.values() for levels in rows.values() for m in levels.values())
 # Every step fits one Wishlist entry: both row kinds have four item slots.
 assert all(len(m)<=4 for rows in classes.values() for levels in rows.values() for m in levels.values())
 # The step of a level the create file lists is the create row, never the process row of that level:
