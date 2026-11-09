@@ -378,7 +378,28 @@ struct Selected {
     level: u8,
     row: u32,
 }
-/// The row fields the native craft code reads: +2 number, +9 level.
+/// Whether a decoration row is its item's second recipe. The row builder `0x6fdb84` puts the
+/// recipe index at row+4 and looks it up in the table at window+0x1f18 (`0x4c0e60`: count +0x64,
+/// 20-byte objects at +0x6c, item from virtual +0x18). `decoCreate.dcd` is sorted by item and its
+/// 33 two-recipe decorations sit side by side, so the twin is the object before.
+fn second_recipe(this: u32, row: u32, item: u16) -> Option<bool> {
+    let id = memory::half(row + 4)? as u32;
+    if id == 0 {
+        return Some(false);
+    }
+    let table = memory::word(this + 0x1f18)?;
+    if id >= memory::word(table.checked_add(0x64)?)? {
+        return None;
+    }
+    let previous = memory::word(table + 0x6c)?.checked_add((id - 1) * 20)?;
+    let f = memory::word(memory::word(previous)?.checked_add(0x18)?)?;
+    if !memory::executable(f, 4) {
+        return None;
+    }
+    let item_of: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute(f as usize) };
+    Some(unsafe { item_of(previous, 0) } as u16 == item)
+}
+/// The row fields the native craft code reads: +2 number, +9 level (a decoration's is its recipe, above).
 fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
     if index >= 8 {
         return None;
@@ -386,7 +407,7 @@ fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
     let row = this.checked_add(ROWS + index as u32 * ROW_BYTES)?;
     let category = memory::half(this + 0x5c)?;
     let number = memory::half(row + 2)?;
-    let level = byte(row + 9)?;
+    let level = if kind == KIND_DECORATION { second_recipe(this, row, number)? as u8 } else { byte(row + 9)? };
     (number != 0).then_some(Selected {
         key: key(kind, category, number, level),
         kind,

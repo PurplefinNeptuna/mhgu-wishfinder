@@ -3,18 +3,18 @@
   "mod": "wishlist",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r18 adds the armor pieces of a whole set: weaponPath.bin version 5 carries the armor create rows (armorCreateA00..04, one level-1 craft per piece) and wishlist_armor_piece (API version 7) gives any piece's craft, keyed kind 0 at row level 0, the key r17's run saw the forge report for Leather Headgear. The tester asked for the set to list \"all 5 parts one by one, which can be unwishlisted one by one too (no chain/protection)\". It ran once on MHGU Recomp for the full-set cell.",
+  "reason": "r19 tells apart the two recipes of a decoration: a decoration key's level is 1 for the second recipe, read from the recipe index the Decorations row keeps at +4, so a listed recipe pins and clears only its own row. The tester saw both Antidote Jwl 2 rows pinned with only the second listed. r18 adds the armor pieces of a whole set: weaponPath.bin version 5 carries the armor create rows (armorCreateA00..04, one level-1 craft per piece) and wishlist_armor_piece (API version 7) gives any piece's craft, keyed kind 0 at row level 0. The tester asked for the set to list \"all 5 parts one by one, which can be unwishlisted one by one too (no chain/protection)\".",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r18",
+  "version": "r19",
   "package_name": "wishlist",
-  "archive": "wishlist-r18-candidate.zip",
-  "candidate": "build/wishlist/candidates/r18/delivery",
+  "archive": "wishlist-r19-candidate.zip",
+  "candidate": "build/wishlist/candidates/r19/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r18 ran on MHGU Recomp 2026-11-09 beside bridge r9: the full-set cell listed Leather's five pieces, re-added the one removed piece alone, and removed all five; the tester confirmed those three checks. EVIDENCE.json runtime_r18_r9_2026_11_09 (bridge). r17 ran on MHGU Recomp 2026-11-09 beside bridge r8 (installed NROs 9a0022c8\u2026 and cc68564e\u2026): Leather Headgear and Leather Vest listed from KatSmithy's armor page as 00010001 and 00020001, the forged headgear's finish key 00010001 equal to the listed key, and a weapon chain refusing a lower level and taking its steps with its target. EVIDENCE.json runtime_r17_r8_2026_11_09. r17 NOT RUN. r16 NOT RUN. r13 ran on MHGU Recomp beside KatSmithy and bridge r3 (installed NRO 3e9eb948\u2026): owned levels equal the tester's list for 7 of 7 weapons, finish keys for a craft and two upgrades have the expected shape, four KatSmithy probes guard OK. EVIDENCE.json runtime_r13_2026_11_09. r11 ran on MHGU Recomp 0.15.4 beside the updated KatSmithy (installed NRO a2496a5f\u2026): all four KatSmithy probes guard OK with no GUARD MISMATCH, the table and the node's category and number held over 30 right-stick presses, and the materials cross-checked against KatSmithy's own cost groups; but the node's level is not a game field (its row byte belongs to another weapon once a tree mod rewrites the list) and owned read one level low because the box level bits count from 0. EVIDENCE.json runtime_r11_2026_11_09. r10 ran there too, unitemized (\"wishlist r10 works well\").",
+  "runtime_test": "r19 NOT RUN. r18 ran on MHGU Recomp 2026-11-09 beside bridge r9: the full-set cell listed Leather's five pieces, re-added the one removed piece alone, and removed all five; the tester confirmed those three checks. EVIDENCE.json runtime_r18_r9_2026_11_09 (bridge). r17 ran on MHGU Recomp 2026-11-09 beside bridge r8 (installed NROs 9a0022c8\u2026 and cc68564e\u2026): Leather Headgear and Leather Vest listed from KatSmithy's armor page as 00010001 and 00020001, the forged headgear's finish key 00010001 equal to the listed key, and a weapon chain refusing a lower level and taking its steps with its target. EVIDENCE.json runtime_r17_r8_2026_11_09. r17 NOT RUN. r16 NOT RUN. r13 ran on MHGU Recomp beside KatSmithy and bridge r3 (installed NRO 3e9eb948\u2026): owned levels equal the tester's list for 7 of 7 weapons, finish keys for a craft and two upgrades have the expected shape, four KatSmithy probes guard OK. EVIDENCE.json runtime_r13_2026_11_09. r11 ran on MHGU Recomp 0.15.4 beside the updated KatSmithy (installed NRO a2496a5f\u2026): all four KatSmithy probes guard OK with no GUARD MISMATCH, the table and the node's category and number held over 30 right-stick presses, and the materials cross-checked against KatSmithy's own cost groups; but the node's level is not a game field (its row byte belongs to another weapon once a tree mod rewrites the list) and owned read one level low because the box level bits count from 0. EVIDENCE.json runtime_r11_2026_11_09. r10 ran there too, unitemized (\"wishlist r10 works well\").",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -114,15 +114,15 @@
   },
   "payloads": {
     "romfs/nativeNX/plugins/wishlist.nro": {
-      "source": "build/wishlist/candidates/r18/package/romfs/nativeNX/plugins/wishlist.nro",
-      "sha256": "1858b0f19d40c656bff3d7b4d6f6d650da0a2b4e82639051a81cfab395c381ae"
+      "source": "build/wishlist/candidates/r19/package/romfs/nativeNX/plugins/wishlist.nro",
+      "sha256": "143dcdb641075f0117bebbd47c3af1e2734acecffa30976ed4b5e12441ed505d"
     },
     "romfs/nativeNX/plugins/wishlist/quests.bin": {
-      "source": "build/wishlist/candidates/r18/package/romfs/nativeNX/plugins/wishlist/quests.bin",
+      "source": "build/wishlist/candidates/r19/package/romfs/nativeNX/plugins/wishlist/quests.bin",
       "sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329"
     },
     "romfs/nativeNX/plugins/wishlist/weaponPath.bin": {
-      "source": "build/wishlist/candidates/r18/package/romfs/nativeNX/plugins/wishlist/weaponPath.bin",
+      "source": "build/wishlist/candidates/r19/package/romfs/nativeNX/plugins/wishlist/weaponPath.bin",
       "sha256": "1faa964186db70d03138d9d860cb1fabb03cfbf1e00a9e5b84bbeecc49978bc5"
     }
   }

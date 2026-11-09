@@ -339,6 +339,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x13c208:
             assert r[0]==EQUIP;lookups.append((r[1],r[2]));ret(cpu,EQUIP_OBJECT if r[1] else 0);return
         # The getter takes the row's level; the double answers with one name for any level.
+        if address==GAME+0x10a0:assert r[1]==0;ret(cpu,read(r[0]+4));return
         if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
         if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
         if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
@@ -898,6 +899,21 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert disk.count(b'entry =')==1,disk
     smithy_row(0x05,index=1,number=2825,level=0,category=0,selected=1);call(MODULE+names['wl_decoration_done'],SMITHY);tick()
     assert b'entry =' not in disk and calls.count('decoration-original')==1,disk
+    # Two recipes of one decoration: the recipe index at row+4 marks the second with level 1, and only
+    # that row's pin, R3 and finish match it.
+    recipes=DATA+0x184000+0xfa00
+    word(SMITHY+0x1f18,recipes);word(recipes+0x64,3);word(recipes+0x6c,recipes+0x100);word(VFT+0xc00+0x18,GAME+0x10a0)
+    for i,item in enumerate([2824,2825,2825]):word(recipes+0x100+i*20,VFT+0xc00);word(recipes+0x104+i*20,item)
+    def recipe_row(index,recipe):
+        smithy_row(0x05,index=index,number=2825,level=0,category=6,materials=((341,1),(396,2)),selected=index)
+        half(SMITHY+0x28d4+index*0x30+4,recipe)
+    press();recipe_row(2,2);call(MODULE+names['wl_smithy'],SMITHY);tick();press(0)
+    assert b'entry = 81060B09 ' in disk and disk.count(b'entry =')==1,disk
+    recipe_row(1,1);call(MODULE+names['wl_decoration_done'],SMITHY);tick()
+    assert b'entry = 81060B09 ' in disk,disk
+    recipe_row(2,2);call(MODULE+names['wl_decoration_done'],SMITHY);tick()
+    assert b'entry =' not in disk,disk
+    word(SMITHY+0x1f18,0)
     # Failed saves keep the session, report once, and write when storage returns.
     press();smithy_row(0x03);fs_fail='write';call(MODULE+names['wl_smithy'],SMITHY);press(0);tick(2)
     assert sum('Could not write' in m for m in startup_logs)==1,startup_logs # Disk contents after a failed write are not guaranteed.
