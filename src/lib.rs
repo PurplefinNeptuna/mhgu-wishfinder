@@ -75,7 +75,7 @@ pub extern "C" fn forge_onInit() {
     };
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
     let smithy_theirs = owner != native::OWNER_NONE;
-    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] };
+    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
@@ -110,10 +110,6 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     // Arrival in the village or hub: one popup line per entry that can be made now.
     if let Some(lines) = native::notices_update() {
         log::info!("Wishlist arrival: {lines} ready lines queued");
-    }
-    // Each add to the pouch in a quest: the item, the amount, and whether the list still needed it.
-    while let Some((item, amount, needed)) = native::ADD_LOG.pop() {
-        log::info!("Wishlist add item={item} amount={amount} needed={needed}");
     }
     // The plugin API's node clock, and the two diagnostic lines that go with it. Both log at most
     // once per visit to the Smithy, and never from a hook.

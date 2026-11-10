@@ -1312,10 +1312,31 @@ fn select(pouch: u32, cursor: u32) {
         } else {
             equipment_description(window, row, key);
         }
+        place_description(pouch, window);
     } else if shown && let Some(hide) = slot(0x1c) {
         let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(hide as usize) };
         unsafe { f(window) };
     }
+}
+/// Put the description window where the pouch screen's fill puts it (`0x5bb938` at `0x5bbdf4`): the sum
+/// of the screen's GUI node positions 0 and 39 (`0x545a04(screen +0x24, node)`, four floats each), set
+/// through `0x5ba2b8`. The window is shared, so without this it stays where its last user left it (the
+/// tester saw it mid-screen after a quest).
+fn place_description(pouch: u32, window: u32) {
+    let Some(gui) = memory::word(pouch + 0x24).filter(|&g| g != 0) else {
+        return;
+    };
+    let (first, second) = (call2(0x545a04, gui, 0), call2(0x545a04, gui, 39));
+    let (mut a, mut b) = ([0u8; 16], [0u8; 16]);
+    if first == 0 || second == 0 || !memory::copy(first, &mut a) || !memory::copy(second, &mut b) {
+        return;
+    }
+    let mut rect = [0f32; 4];
+    for (i, out) in rect.iter_mut().enumerate() {
+        let f = |v: &[u8; 16]| f32::from_le_bytes([v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]]);
+        *out = f(&a) + f(&b);
+    }
+    call2(0x5ba2b8, window, rect.as_ptr() as u32);
 }
 /// The description window for a weapon or armor row, filled part by part as its own draw fills them for an
 /// item (`0x5ba1e0`, instance 0): part 2 the icon (the equipment icon setter instead of the item one),
@@ -1673,33 +1694,4 @@ pub fn notices_update() -> Option<u32> {
     }
     NOTICE_NEXT.store(next, Ordering::Relaxed);
     queued
-}
-
-/// Needed pickups: in a quest, when the shared pouch add `0x19b7fc` puts an item in the main hunter's pouch
-/// (the cell at `POUCH_CELL`) and pouch plus box was below the list's total for it before the add
-/// (`still_needed`), Wishlist plays the menu sound `NEEDED_SOUND` on top of the game's own pickup jingle,
-/// which the motion plays itself (`work/wishlist/NOTICES.md`). One sound per add, whatever the amount.
-/// `snd_sys_com` request 43 is `lb_sys_chat_reception`; that `0x54f260(0, n)` plays request n is inference.
-const NEEDED_SOUND: u32 = 43;
-/// Each add in a quest for the log: item, amount, and whether the list still needed it.
-pub static ADD_LOG: Mailbox<(u32, i32, bool), 16> = Mailbox::new();
-fn still_needed(item: u16) -> bool {
-    let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
-    NEEDS[..count]
-        .iter()
-        .map(|n| n.load(Ordering::Relaxed))
-        .find(|n| (n >> 16) as u16 == item)
-        .is_some_and(|n| owned(item) < n & 0xffff)
-}
-/// Before `0x19b7fc` adds `amount` of `item` to `pouch`.
-pub fn pouch_added(pouch: u32, item: u32, amount: i32) {
-    let item = item & 0xffff;
-    if hunter_kind() != Some(QUEST_ADD_ITEM) || cell(POUCH_CELL) != Some(pouch) || item == 0 || item > ITEM_MAX {
-        return;
-    }
-    let needed = amount > 0 && still_needed(item as u16);
-    let _ = ADD_LOG.push((item, amount, needed));
-    if needed {
-        sound(NEEDED_SOUND);
-    }
 }

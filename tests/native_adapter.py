@@ -43,6 +43,8 @@ MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,D
 GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
 # Hunter vtables with only slot 0x360, the add-item that tells the village hunter from the quest one.
 TOWN_VT,QUEST_VT=DATA+0x304000,DATA+0x304400
+# The pouch screen's GUI holder, with node 0 and node 39 positions at +0x100 and +0x110.
+POUCH_GUI=DATA+0x305000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -190,7 +192,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];popup_refuse=[0];pouch_adds=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -365,7 +367,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             # The popup's type-2 request: refused (-1) while popup_refuse counts down, as while the game loads.
             if popup_refuse[0]:popup_refuse[0]-=1;ret(cpu,0xffffffff);return
             popups.append((r[0],r[1],text(cpu,r[2]),r[3]));ret(cpu,len(popups));return
-        if site==0x19b7fc:pouch_adds.append((r[0],r[1],r[2]));ret(cpu,0);return
+        if address==GAME+0x545a04:
+            # The pouch screen's GUI node positions: node 0 and node 39, four floats each.
+            assert r[0]==POUCH_GUI and r[1] in (0,39);ret(cpu,POUCH_GUI+0x100+(16 if r[1] else 0));return
+        if address==GAME+0x5ba2b8:assert r[0]==DESC_WINDOW;placed.append(struct.unpack('<4f',cpu.mem_read(r[1],16)));ret(cpu);return
         if address==GAME+0x56e808:pouch_texts[(r[0],r[1],r[2])]=text(cpu,r[3]);ret(cpu);return
         if address==GAME+0x56e6fc:pouch_colours[(r[0],r[1],r[2])]=r[3];ret(cpu);return
         if address==GAME+0x560e90:ret(cpu,0x7000+r[1]);return
@@ -553,9 +558,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x19b7fc]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(14 if mwt or kat else 15) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(13 if mwt or kat else 14) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -565,7 +570,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest'),(0x19b7fc,'wl_pouch_add')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
@@ -612,14 +617,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # Wishlist installs last, and its trampoline runs their hook before ours.
-            assert hook_count==15 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+14*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+13*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so Wishlist takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==14,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==15 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==13 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==13,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
@@ -838,23 +843,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # Leaving before the game takes the lines drops them.
         word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();popup_refuse[0]=1000;tick(90);word(PLAYER_BASE,QUEST_VT);popup_refuse[0]=0;tick(3)
         assert popups==[],'no lines carried into a quest'
-        # Needed pickups: in a quest, an add to the hunter's pouch of a material the list still needs (Giant's Tower's
-        # 1300: none owned, 5 needed) plays menu sound 43 on top of the game's jingle, once per add; every add logs.
-        word(PLAYER_BASE,QUEST_VT);tick()
-        def add(pouch,item,amount=1):
-            sounds.clear();call(MODULE+names['wl_pouch_add'],pouch,item,amount,0);return u.reg_read(arm.UC_ARM_REG_R0),list(sounds)
-        assert add(POUCH,1300,3)==(0,[43]) and pouch_adds[-1]==(POUCH,1300,3)
-        assert add(POUCH,999)==(0,[]),'not on the list'
-        assert add(POUCH+0x100,1300)==(0,[]),'another pouch'
-        assert add(POUCH,1300,-1)==(0,[]),'a removal'
-        box[1300]=5;assert add(POUCH,1300)==(0,[]),'enough owned already';box[1300]=0
-        word(PLAYER_BASE,TOWN_VT);assert add(POUCH,1300)==(0,[]),'not in a quest'
-        tick()
-        if log_level<=1:
-            assert 'Wishlist add item=1300 amount=3 needed=true' in startup_logs and 'Wishlist add item=999 amount=1 needed=false' in startup_logs,startup_logs[-12:]
-            # One line for the add with enough owned; none for the other pouch or the add in town.
-            assert startup_logs.count('Wishlist add item=1300 amount=1 needed=false')==1 and startup_logs.count('Wishlist add item=1300 amount=-1 needed=false')==1,startup_logs[-12:]
-        word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':len(want),'pouch_adds':len(pouch_adds)}
+        word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':len(want)}
     if flow=='reload':
         # A saved list comes back: pins show without any capture this session.
         row7();assert len(created)==2*7,len(created)
@@ -1033,6 +1022,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         u.mem_write(MENU,bytes(0x1000));word(MENU,GAME+vtable);word(MENU+0x4c,5);u.mem_write(POUCH_OBJECT,bytes(0x100))
         # The description window, shown as the pouch page's open leaves it, with show/hide at slots 0x18/0x1c.
         word(POUCH_OBJECT+0x9c,DESC_WINDOW);word(DESC_WINDOW,DESC_VTABLE);u.mem_write(DESC_WINDOW+0x18,b'\1')
+        word(POUCH_OBJECT+0x24,POUCH_GUI);u.mem_write(POUCH_GUI+0x100,struct.pack('<8f',100,200,0,1,25,-50,0,0))
         word(DESC_VTABLE+0x18,GAME+0x1f80);word(DESC_VTABLE+0x1c,GAME+0x1f84)
         # The side menu list and its entries' enabled bytes, as the pouch open links them.
         word(POUCH_OBJECT+0xa4,SIDE_LIST);word(MENU+0x588,SIDE_ENABLED);u.mem_write(SIDE_ENABLED,bytes(8))
@@ -1087,7 +1077,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.' and rarities[(DESC_WINDOW,0,6)]==5,(pouch_texts,rarities)
         assert icons[(DESC_WINDOW,0)][1]==59 and icons[(DESC_WINDOW,0,3,'shown')]==0 and icons[(DESC_WINDOW,0,4,'shown')]==0
         # Down to the decoration: the window comes back with its description.
-        press(0x40);menu_call('wl_notes_page_'+where);assert read(CURSOR+0xd)&255==1 and described[-1]==2825 and read(DESC_WINDOW+0x18)&255==1,described
+        placed.clear();press(0x40);menu_call('wl_notes_page_'+where);assert read(CURSOR+0xd)&255==1 and described[-1]==2825 and read(DESC_WINDOW+0x18)&255==1,described
+        # The window goes where the pouch's own fill puts it: GUI node 0 plus node 39, as 0x5bb938 does.
+        assert placed==[(125.0,150.0,0.0,1.0)],placed
         # R switches to the materials, with what is owned and the colour rule: short is red, enough is normal.
         pouch[341]=0;box[341]=0;box[396]=5;press(0x200);sounds.clear();menu_call('wl_notes_page_'+where)
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
@@ -1239,7 +1231,7 @@ NOTICES=(b"[Sources]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\nentry
          b"entry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\nentry = 000E0006 413:3 0:0 0:0 0:0 | Step\n"
          b"entry = 410E0006 414:3 0:0 0:0 0:0 | Step\ntarget = 410E0006\n")
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
-         test_case('arrival popups and the needed-pickup sound',saved=NOTICES,flow='notices',log_level=1),
+         test_case('arrival popups',saved=NOTICES,flow='notices',log_level=1),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
          test_case('secondary table',primary_count=16),test_case('both tables',primary_count=20),

@@ -1,12 +1,12 @@
-# Testing Wishlist r40
+# Testing Wishlist r41
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r40 installed. Send the emulator's log afterwards
+`wishlist` r41 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
 
-## Ready popups and the needed-pickup sound
+## Ready popups
 
 New in r37; r38 shows the popup only after loading a save and after a quest. The log lines below show on MHGU Recomp; Eden's log leaves them out.
 
@@ -20,11 +20,6 @@ New in r37; r38 shows the popup only after loading a save and after a quest. The
    gets a line, and only when you can make the whole chain; the levels below it never do.
 3. **Back from a quest.** Return to the village or hub: the same lines show again, every time. Moving between
    areas of the village or hub, or between the village and the hub, shows nothing.
-4. **The needed-pickup sound.** Run this on MHGU Recomp. In a quest, gather, mine or carve a material your list
-   still needs more of (red on the materials page): on top of the usual pickup jingle you should hear the chat
-   chime, `lb_sys_chat_reception`. Picking up something the list doesn't need, or a material you already have
-   enough of, plays only the usual jingle. Each add to the pouch logs `Wishlist add item=I amount=A needed=B`:
-   send those lines with what you picked up, and say which sound you heard. Try a needed fish too.
 
 ## Hunter's Notes
 
@@ -50,7 +45,8 @@ These run anywhere, KatSmithy or not.
 6. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,
    Weapon Controls, Manual). Each opens its own page as before.
 7. **In a quest.** Repeat 1 to 5 from the menu during a quest. Weapon and armor names show, and no delivery window
-   appears on the left.
+   appears on the left. Back in the village after the quest, the description box still sits at the bottom of the Wishlist
+   screen, not in the middle of the screen.
 8. **Another language.** With the Switch (emulator) system language set to French, Spanish, German, Italian or
    Chinese, the row, titles, help lines and Remove are in that language.
 9. **Gunner armor.** In KatSmithy's armor page, a gunner set's cell (and its pieces) can be added like a blademaster
@@ -150,7 +146,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r40 loaded` | All fifteen hooks installed at start-up. With My Weapon Tree or KatSmithy fourteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r41 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
@@ -172,5 +168,4 @@ answers with match what you see on screen.
 | `Wishlist finish key=KKKKKKKK` | A craft or upgrade finished on the Smithy, and the key the game's row gave it, whether or not it was listed. The top two bits are the kind and the next six the level counted from 0. Forge's default filter hides this one. |
 | `Wishlist gear: the main player's pack is unreadable` | The chain from the player singleton to that block did not resolve, so the weapon in hand counts as unowned. |
 | `Wishlist arrival: N ready lines queued` | You stood in the village or hub for about three seconds, the first time after loading or after a quest; N items on your list (not chain steps) can be made now and went to the popup. Forge's default filter hides this one. |
-| `Wishlist add item=I amount=A needed=B` | In a quest: A of item I went into your pouch; B says whether your list still needed it, and the chat chime played when it did. Forge's default filter hides this one. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

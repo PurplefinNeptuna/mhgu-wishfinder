@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r40-candidate.zip`.
+2. Extract `wishlist-r41-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -57,9 +57,6 @@ more than one way switches between those icons once a second.
 When you load your save, and each time you come back from a quest, a popup lists every item on
 your list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to upgrade." A weapon line
 queued as a chain shows only its last level, once you can make the whole line.
-
-In a quest, picking up a material your list still needs more of plays a chat chime on top of the usual
-pickup jingle.
 
 The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
