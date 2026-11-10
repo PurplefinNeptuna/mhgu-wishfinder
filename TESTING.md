@@ -1,7 +1,7 @@
-# Testing Wishlist r30
+# Testing Wishlist r31
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r30 installed. Send the emulator's log afterwards
+`wishlist` r31 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -31,7 +31,11 @@ These run anywhere, KatSmithy or not.
    Weapon Controls, Manual). Each opens its own page as before.
 7. **In a quest.** Repeat 1 to 5 from the menu during a quest. Weapon and armor names show, and no delivery window
    appears on the left.
-8. **Log.** Expect `Wishlist Hunter's Notes: rows=7 help=7` once. If help is below 7 the row stays hidden on purpose;
+8. **Another language.** With the Switch (emulator) system language set to French, Spanish, German, Italian or
+   Chinese, the row, titles, help lines and Remove are in that language.
+9. **Gunner armor.** In KatSmithy's armor page, a gunner set's cell (and its pieces) can be added like a blademaster
+   one.
+10. **Log.** Expect `Wishlist Hunter's Notes: rows=7 help=7` once. If help is below 7 the row stays hidden on purpose;
    send the line.
 
 ## Steps
@@ -123,7 +127,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r30 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r31 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

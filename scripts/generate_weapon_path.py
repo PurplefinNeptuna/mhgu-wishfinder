@@ -142,15 +142,18 @@ def armor(piece, dir):
     out = {}
     for i in range(count):
         o = 8 + 42 * i
-        number, = struct.unpack_from('<H', data, o)
+        # A record lists up to four series that share its recipe: a blademaster set and its gunner
+        # twin (798, 799 for Bnahabra X), each crafted under its own number.
+        numbers = [n for n in struct.unpack_from('<4H', data, o) if n]
         step = {}
         for item, cnt, _ in struct.iter_unpack('<HBB', data[o + 10:o + 26]):
             if item and cnt:
                 step[item] = step.get(item, 0) + cnt
-        if (number, 1) in out:
-            raise ValueError(f'{path.name}: number {number} twice')
-        if number and step:
-            out[(number, 1)] = (step, 0, (0, 0, 0))
+        for number in numbers:
+            if (number, 1) in out:
+                raise ValueError(f'{path.name}: number {number} twice')
+            if step:
+                out[(number, 1)] = (step, 0, (0, 0, 0))
     return out
 
 def pack(classes):

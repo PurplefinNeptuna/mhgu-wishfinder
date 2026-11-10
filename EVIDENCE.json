@@ -498,5 +498,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r28-remove-menu-2026-11-10.txt (sha256 3288e68e80389d02...); installed wishlist.nro 9f5c222a4057ac4b... (r28); `Wishlist r28 loaded`; all four KatSmithy hooks `guard OK`; KatSmithy `PV-DIAG unmapped list entry` for weaponId 125, 11, 9 and 75 (duplicates in its lists)",
     "report": "The tester asked for [U]/[C] prefixes and levels on entries, and said a chain's white/grey must be cumulative (screenshot: Petrified and Obsidian Daggers steps, first grey and later white). Also: \"there are a case where the katsmithy weapon preview got missing, maybe we hit a guard in the bridge?\"; the log shows no failed guard."
+  },
+  "runtime_r30_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r30-accepted-2026-11-10.txt (sha256 d0d79241d737b76f...); installed wishlist.nro 3bd6835980f72ae5... (r30); `Wishlist r30 loaded`; `Kat bridge: that set has no pieces in Wishlist's table state=00000003 category=1 number=799` (gunner Bnahabra X)",
+    "report": "The tester: \"okay, its working well for the wishlist\"; left: translation of the help line, and \"the katsmithy bridge refuse to wishlist gunner armor set (maybe because im playing as blademaster?)\"."
   }
 }

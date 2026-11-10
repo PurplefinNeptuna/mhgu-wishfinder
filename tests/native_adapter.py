@@ -1042,6 +1042,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(MENU+0xfc+0x14,6);menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==6
         # Another top menu is never touched.
         word(MENU+0xcc,7);word(MENU+0x4c,4);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+        if where=='lobby':
+            # The game's language (the session's byte +0xa5, 4 German): the row, title, help and Remove follow it.
+            u.mem_write(MEMBER+0xa5,b'\x04');word(MENU+0x4c,5);word(MENU+0xcc,7);menu_rows[0]=6;menu_call('wl_notes_fill_'+where)
+            assert text(u,read(ROWS_AT+52))=='Wunschliste'
+            word(MENU+0x50,6);word(MENU+0x58,0);press(0);side_texts.clear();menu_call('wl_notes_page_'+where)
+            assert text(u,read(POUCH_OBJECT+0xb8))=='Wunschliste' and help_lines[-1].startswith('Ausrüstung und Dekorationen')
+            press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0x4000);menu_call('wl_notes_page_'+where)
+            press(0x4000);menu_call('wl_notes_page_'+where);press(0)
+            assert side_texts=={0:'Entfernen'} and read(POUCH_OBJECT+0xb8)==0,side_texts
+            u.mem_write(MEMBER+0xa5,b'\x00')
         if where=='quest':
             # A on an entry opens the side menu with one entry, Remove; A there removes it, and the page refills
             # once the list is published, the next entry moving up.

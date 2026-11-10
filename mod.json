@@ -2,7 +2,7 @@
   "schema_version": 1,
   "mod": "wishlist",
   "kind": "plugin",
-  "version": "r30",
+  "version": "r31",
   "runtime_platform": "forge-switch",
   "package_name": "wishlist"
 }

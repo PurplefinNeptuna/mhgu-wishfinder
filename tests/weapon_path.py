@@ -34,6 +34,9 @@ assert sorted(classes)==[0,1,2,3,4,6,7,8,9,10,11,12,13,14,0x101,0x102,0x103,0x10
 assert classes[0x101][1]=={1:{527:1,318:1}} and classes[0x102][1]=={1:{519:1,407:1}},(classes[0x101][1],classes[0x102][1])
 assert all(list(levels)==[1] and (n,1) in crafted_rows[t] for t in range(0x101,0x106) for n,levels in classes[t].items())
 assert all(len(classes[t])>500 for t in range(0x101,0x106)),[len(classes[t]) for t in range(0x101,0x106)]
+# A craft record lists every series that shares its recipe: Bnahabra X blademaster 798 and its gunner
+# twin 799 (armorSeriesData: Bnahabra Hat X / Headpiece X) both craft from record (798, 799, 0, 0).
+assert all(classes[t][798]==classes[t][799] and classes[t][799] for t in range(0x101,0x106)),[classes[t].get(799) for t in range(0x101,0x106)]
 # The rows of a class are written in (number, level) order.
 for table,rows in classes.items():
     assert list(rows)==sorted(rows),table

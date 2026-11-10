@@ -732,11 +732,97 @@ const LOBBY_MENU_VTABLE: u32 = 0x177e424;
 const QUEST_MENU_VTABLE: u32 = 0x177aeb8;
 const NOTES: u32 = 5; // top menu index (+0x4c) of Hunter's Notes
 const NOTES_ROW: u32 = 6; // after the game's six rows
-const NOTES_LABEL: &[u8] = b"Wishlist\0";
 const B: u32 = 0x4000;
 /// Row and help array counts, `rows << 16 | helps`, kept for one log line.
 pub static NOTES_COUNTS: AtomicU32 = AtomicU32::new(0);
 
+/// The page's words in the game's language: the session's language byte (+0xa5 of the object behind
+/// `SESSION_CELL`), as `cQuestData::getMessage` 0x37a2e4 reads it: 2 French, 3 Spanish, 4 German,
+/// 5 Italian, 7 Traditional Chinese, 8 Simplified Chinese, anything else English. Game text is UTF-8.
+/// The translations are Wishlist's own; the Chinese use the game's word for decorations.
+struct Words {
+    label: &'static str,
+    titles: [&'static str; 2],
+    help: [&'static str; 2],
+    remove: &'static str,
+}
+const WORDS: [Words; 7] = [
+    Words {
+        label: "Wishlist\0",
+        titles: ["Wishlist\0", "Wishlist Materials\0"],
+        help: [
+            "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet. Press L or R for materials.\0",
+            "The materials your wishlist needs and how many you own.\r\nA red number means you need more. Press L or R to go back.\0",
+        ],
+        remove: "Remove\0",
+    },
+    Words {
+        label: "Liste de souhaits\0",
+        titles: ["Liste de souhaits\0", "Matériaux nécessaires\0"],
+        help: [
+            "L'équipement et les joyaux que vous voulez fabriquer.\r\nGris : pas encore fabricable. L ou R : matériaux.\0",
+            "Les matériaux nécessaires et ceux que vous possédez.\r\nUn nombre rouge signifie qu'il en manque. L ou R : retour.\0",
+        ],
+        remove: "Retirer\0",
+    },
+    Words {
+        label: "Lista de deseos\0",
+        titles: ["Lista de deseos\0", "Materiales necesarios\0"],
+        help: [
+            "El equipo y las joyas que quieres fabricar.\r\nGris: aún no se puede fabricar. L o R: materiales.\0",
+            "Los materiales que necesita tu lista y cuántos tienes.\r\nUn número rojo indica que te faltan. L o R: volver.\0",
+        ],
+        remove: "Quitar\0",
+    },
+    Words {
+        label: "Wunschliste\0",
+        titles: ["Wunschliste\0", "Benötigte Materialien\0"],
+        help: [
+            "Ausrüstung und Dekorationen, die du schmieden willst.\r\nGrau: noch nicht schmiedbar. L oder R: Materialien.\0",
+            "Die benötigten Materialien und wie viele du hast.\r\nEine rote Zahl heißt, dass dir welche fehlen. L oder R: zurück.\0",
+        ],
+        remove: "Entfernen\0",
+    },
+    Words {
+        label: "Lista dei desideri\0",
+        titles: ["Lista dei desideri\0", "Materiali necessari\0"],
+        help: [
+            "L'equipaggiamento e le decorazioni che vuoi creare.\r\nGrigio: non ancora creabile. L o R: materiali.\0",
+            "I materiali necessari e quanti ne possiedi.\r\nUn numero rosso indica che ne mancano. L o R: indietro.\0",
+        ],
+        remove: "Rimuovi\0",
+    },
+    Words {
+        label: "願望清單\0",
+        titles: ["願望清單\0", "所需素材\0"],
+        help: [
+            "想製作的裝備與裝飾品。\r\n灰色表示目前還無法製作。按L或R查看素材。\0",
+            "願望清單所需的素材與持有數量。\r\n紅色數字表示數量不足。按L或R返回。\0",
+        ],
+        remove: "移除\0",
+    },
+    Words {
+        label: "愿望清单\0",
+        titles: ["愿望清单\0", "所需素材\0"],
+        help: [
+            "想制作的装备与装饰品。\r\n灰色表示目前还无法制作。按L或R查看素材。\0",
+            "愿望清单所需的素材与持有数量。\r\n红色数字表示数量不足。按L或R返回。\0",
+        ],
+        remove: "移除\0",
+    },
+];
+fn words() -> &'static Words {
+    let language = cell(SESSION_CELL).and_then(memory::word).and_then(|session| byte(session.checked_add(0xa5)?));
+    &WORDS[match language {
+        Some(2) => 1,
+        Some(3) => 2,
+        Some(4) => 3,
+        Some(5) => 4,
+        Some(7) => 5,
+        Some(8) => 6,
+        _ => 0,
+    }]
+}
 fn notes_menu(this: u32) -> bool {
     let vtable = memory::word(this).map(|v| v.wrapping_sub(base()));
     matches!(vtable, Some(LOBBY_MENU_VTABLE | QUEST_MENU_VTABLE)) && memory::word(this + 0x4c) == Some(NOTES)
@@ -760,7 +846,8 @@ fn write_word(address: u32, value: u32) -> bool {
 fn notes_entry(this: u32) -> Option<u32> {
     let rows = memory::word(this + 0xb0).filter(|&r| r != 0)?;
     let entry = rows + NOTES_ROW * 8;
-    (memory::word(entry + 4) == Some(NOTES_LABEL.as_ptr() as u32)).then_some(entry)
+    let text = memory::word(entry + 4)?;
+    WORDS.iter().any(|w| w.label.as_ptr() as u32 == text).then_some(entry)
 }
 /// After slot 0x9c filled the rows. The fill first copies one default entry over all seven, so in
 /// six-row mode rows 5 and 6 differ; the in-quest tutorial mode writes only two rows. The help
@@ -791,7 +878,7 @@ pub fn notes_fill(this: u32) {
     }
     // Help entry +4 = 0xff is the reader's "no help line" (`cmp r1,#255; bxeq lr`).
     let _ = write_byte(row, 1)
-        && write_word(row + 4, NOTES_LABEL.as_ptr() as u32)
+        && write_word(row + 4, words().label.as_ptr() as u32)
         && write_byte(help + NOTES_ROW * 12 + 4, 0xff);
 }
 /// After slot 0xb0 sized the submenu cursor (+0xfc) for a top index: six rows become seven when
@@ -826,10 +913,6 @@ const COLOUR_NORMAL: u32 = 0;
 const COLOUR_RED: u32 = 3;
 const DESCRIPTION: u32 = 0x9c; // the item description window; the fill shows it through slot 0x18
 const DESCRIPTION_MODE: u32 = 2; // the mode the village pouch fill passes to 0x5ba1b4
-const HELP: [&[u8]; 2] = [
-    b"The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet. Press L or R for materials.\0",
-    b"The materials your wishlist needs and how many you own.\r\nA red number means you need more. Press L or R to go back.\0",
-];
 /// A row's equipment as a `cFestaEquip` for the game's equipment icon setter `0x56ea38`, which reads
 /// only +4 (type, level counted from 0 in bits 5..9), +6 (number) and +8 (variant, 0 for none).
 #[repr(C, align(4))]
@@ -839,7 +922,6 @@ static mut ROW_GEAR: [Gear; 8] = [const { Gear([0; 44]) }; 8];
 pub static NOTES_NAMES: AtomicU32 = AtomicU32::new(0);
 pub static NOTES_EMPTY_KEY: AtomicU32 = AtomicU32::new(0);
 const ROWS_PER_PAGE: u32 = 8;
-const TITLES: [&[u8]; 2] = [b"Wishlist\0", b"Wishlist Materials\0"];
 /// Which list the page shows: 0 entries, 1 materials. Game thread only (the runner and draw hooks).
 static NOTES_LIST: AtomicU32 = AtomicU32::new(0);
 /// The pouch screen object while Wishlist owns it, else 0.
@@ -1067,12 +1149,12 @@ fn equipment_description(window: u32, row: usize, key: u32) {
 /// Size the cursor for the list: 8 rows a page, its own page count, page and row 0.
 fn show_list(pouch: u32, cursor: u32, list: u32) {
     NOTES_LIST.store(list, Ordering::Relaxed);
-    let title = TITLES[list as usize & 1].as_ptr() as u32;
+    let title = words().titles[list as usize & 1].as_ptr() as u32;
     let _ = write_word(pouch + POUCH_TITLE, title);
     // The help bar's text: CommonMsg 14 is "%s", formatted with Wishlist's line, as 0x65e67c does.
     let help: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
         unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
-    unsafe { help(4, 0, 1, 14, 0, 1, HELP[list as usize & 1].as_ptr() as u32) };
+    unsafe { help(4, 0, 1, 14, 0, 1, words().help[list as usize & 1].as_ptr() as u32) };
     call4(0x54edec, cursor, ROWS_PER_PAGE, 1, 0);
     call4(0x54ee34, cursor, list_len(list).max(1), 3, 0);
     fill(pouch, cursor);
@@ -1108,7 +1190,6 @@ const MENU_CURSOR: u32 = 0x30;
 const MENU_LIST: u32 = 0xa4;
 const MENU_ENABLED: u32 = 0x588;
 const A: u32 = 0x2000;
-const REMOVE: &[u8] = b"Remove\0";
 /// Whether the side menu is open, and the list generation the page last filled from.
 static NOTES_MENU_OPEN: AtomicBool = AtomicBool::new(false);
 static NOTES_GENERATION: AtomicU32 = AtomicU32::new(0);
@@ -1129,7 +1210,7 @@ fn side_menu(menu: u32, pouch: u32, open: bool) {
         return;
     };
     call2(0x5c5500, list, 1);
-    call4(0x5c55b0, list, 0, REMOVE.as_ptr() as u32, 0);
+    call4(0x5c55b0, list, 0, words().remove.as_ptr() as u32, 0);
     if let Some(entry) = memory::word(menu + MENU_ENABLED).filter(|&e| e != 0) {
         let _ = write_byte(entry + 4, 0) && write_byte(entry + 5, 1);
     }
@@ -1245,7 +1326,7 @@ pub fn notes_page(this: u32) -> Option<u32> {
 /// the page), the screen is given back.
 pub fn notes_pouch_drawn(pouch: u32) {
     let title = memory::word(pouch + POUCH_TITLE);
-    let ours = TITLES.iter().any(|t| title == Some(t.as_ptr() as u32));
+    let ours = WORDS.iter().flat_map(|w| w.titles).any(|t| title == Some(t.as_ptr() as u32));
     if NOTES_POUCH.load(Ordering::Relaxed) != pouch {
         if ours {
             release(pouch);
