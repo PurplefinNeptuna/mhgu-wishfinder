@@ -998,7 +998,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         pouch_texts.pop((DESC_WINDOW,0,5),None);tick();press(0x40);menu_call('wl_notes_page_'+where);press(0x10);menu_call('wl_notes_page_'+where);press(0)
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.','the copy outlives the unloaded text'
         quest_names[0]=False;word(GAME+0x1856b1c,DATA+0x2fd000)
-        assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['[C] Giant\'s Tower lv2','Crisis Jwl 1','[U] Giant\'s Tower lv5',''],[row_text(i) for i in range(4)]
+        assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['[C] Giant\'s Tower lv2','[C] Crisis Jwl 1','[U] Giant\'s Tower lv5',''],[row_text(i) for i in range(4)]
         # An equipment row's description: its icon, stored rarity and the description copied while the text was loaded.
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.' and rarities[(DESC_WINDOW,0,6)]==5,(pouch_texts,rarities)
         assert icons[(DESC_WINDOW,0)][1]==59 and icons[(DESC_WINDOW,0,3,'shown')]==0 and icons[(DESC_WINDOW,0,4,'shown')]==0
@@ -1047,14 +1047,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             # once the list is published, the next entry moving up.
             word(MENU+0x4c,5);word(MENU+0xcc,7);menu_rows[0]=6;menu_call('wl_notes_fill_'+where)
             word(MENU+0x50,6);word(MENU+0x58,0);press(0);side.clear();side_texts.clear()
-            menu_call('wl_notes_page_'+where);assert row_text(0)=="[C] Giant's Tower lv2" and row_text(1)=='Crisis Jwl 1'
+            menu_call('wl_notes_page_'+where);assert row_text(0)=="[C] Giant's Tower lv2" and row_text(1)=='[C] Crisis Jwl 1'
             sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
             assert side==[('shown',0),('count',1)] and side_texts=={0:'Remove'} and sounds==[1] and read(SIDE_ENABLED+5)&255==1,(side,side_texts)
             assert read(MENU+0x220+0x30+4)==0,'the menu cursor is active'
             sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
             assert sounds==[1] and side[-1]==('hidden',0) and read(MENU+0x220+0x30+4)==2
             tick();menu_call('wl_notes_page_'+where)
-            assert b'entry = 0107003B ' not in disk and disk.count(b'entry =')==2 and row_text(0)=='Crisis Jwl 1',(disk,row_text(0))
+            assert b'entry = 0107003B ' not in disk and disk.count(b'entry =')==2 and row_text(0)=='[C] Crisis Jwl 1',(disk,row_text(0))
             # B closes the side menu without removing anything, and the page stays.
             press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0x4000);sounds.clear();assert menu_call('wl_notes_page_'+where)==0
             press(0);assert sounds==[2] and side[-1]==('hidden',0) and disk.count(b'entry =')==2

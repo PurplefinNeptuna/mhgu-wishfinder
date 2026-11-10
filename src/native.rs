@@ -938,7 +938,7 @@ fn list_len(list: u32) -> u32 {
         KEY_COUNT.load(Ordering::Acquire).min(MAX_ENTRIES as u32)
     }
 }
-/// A row's text: an equipment entry (key != 0) reads "[C] name" for a craft and "[U] name" for an upgrade,
+/// A row's text: an entry (key != 0) reads "[C] name" for a craft or a decoration and "[U] name" for an upgrade,
 /// with " lvN" for a weapon and for any upgrade, N counted from 1 as the game shows it.
 fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32) {
     let mut len = 0;
@@ -1007,7 +1007,7 @@ fn fill(pouch: u32, cursor: u32) {
             gear.0[6..8].copy_from_slice(&(number as u16).to_le_bytes());
         }
         let text = unsafe { &mut *core::ptr::addr_of_mut!(ROW_NAMES[row as usize]) };
-        label(text, &name, if list == 0 && entry.is_some() && item == 0 { KEYS[index].load(Ordering::Relaxed) } else { 0 });
+        label(text, &name, if list == 0 && entry.is_some() { KEYS[index].load(Ordering::Relaxed) } else { 0 });
         if let Some(instance) = row_instance(row) {
             call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
         }
