@@ -522,5 +522,11 @@
     "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy and bridge r14)",
     "files": "eden_log.txt copied to work/wishlist/runs/r35-eden-2026-11-10.txt and recomplog.txt to work/wishlist/runs/r35-recomp-2026-11-10.txt; installed wishlist.nro 48f81ebeacce28ab... (the r35 delivery) in both; recomplog has 'Wishlist r35 loaded' and 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades'",
     "report": "Six screenshots: 'Toggle Wishlist' with the R3 glyph on weapon craft (under Toggle Display and Skills, above Help), armor craft (under Skills and Resort), decoration craft (under Show Skills) and weapon upgrade; the page's 'R1 Wishlist Materials' over 'L1 Wishlist', and the Italian 'Materiali necessari' over 'Lista dei desideri'. The tester: \"helper button missing in weapon upgrade, armor upgrade, and deco crafting, even though katsmithy does not touch that\"; \"when in wishlist page, hide hint for wishlist page, same with wishlist materials page, also shorten the name into \"wishlist\" and \"material\" only, it was too long for english, check for other language too, like chinese one is enough characters\"; \"some said its better for toggle wishlist to be at top, so it will be naturally grouped with toggle display\"."
+  },
+  "runtime_r36_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy and bridge r14)",
+    "files": "eden_log.txt copied to work/wishlist/runs/r36-eden-2026-11-10.txt (sha256 057579faad811d69...), recomplog.txt to work/wishlist/runs/r36-recomp-2026-11-10.txt (sha256 c860a7f00189f822...); installed wishlist.nro bbe45225a97efed5... (the r36 delivery) in both; recomplog has 'Wishlist r36 loaded', 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', 0 GUARD MISMATCH or 'too many ImGui' lines",
+    "report": "The tester: \"ok, r36 acceptable, ran on eden and mhgurecomp, working perfectly at both\"."
   }
 }
