@@ -359,6 +359,13 @@ pub fn equipment_name(
     number: u16,
     level: u8,
 ) -> Option<[u8; wishlist_core::store::NAME_BYTES]> {
+    let pointer = equipment_virtual(category, number, 0xbc, level as u32)?;
+    (pointer != 0).then(|| name_at(pointer))
+}
+/// One virtual of the equipment table object for a type and number: +0x1c stored rarity (shown minus
+/// one), +0xbc(level) name, +0xc0(level) description. Names and descriptions read the message table at
+/// cell `0x1856b1c`, which is 0 in a quest.
+fn equipment_virtual(category: u16, number: u16, slot: u32, argument: u32) -> Option<u32> {
     let equip = cell(EQUIP_CELL)?;
     let find: unsafe extern "C" fn(u32, u32, u32) -> u32 =
         unsafe { core::mem::transmute((base() + 0x13c208) as usize) };
@@ -367,13 +374,59 @@ pub fn equipment_name(
         return None;
     }
     let vft = memory::word(object)?;
-    let f = memory::word(vft.checked_add(0xbc)?)?;
+    let f = memory::word(vft.checked_add(slot)?)?;
     if !memory::executable(f, 4) {
         return None;
     }
-    let name: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute(f as usize) };
-    let pointer = unsafe { name(object, level as u32) };
-    (pointer != 0).then(|| name_at(pointer))
+    let call: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute(f as usize) };
+    Some(unsafe { call(object, argument) })
+}
+const DESCRIPTION_BYTES: usize = 384;
+/// Each own entry's equipment description, copied while the game's equipment text is loaded (not in a
+/// quest), with the key it belongs to. Written and read on the game's main thread only.
+static DESCRIPTION_KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
+static mut DESCRIPTIONS: [[u8; DESCRIPTION_BYTES]; MAX_ENTRIES] = [[0; DESCRIPTION_BYTES]; MAX_ENTRIES];
+static DESCRIPTION_GENERATION: AtomicU32 = AtomicU32::new(u32::MAX);
+/// From `forge_onUpdate`: copy the descriptions of the list's weapons and armor once per list change,
+/// whenever the equipment text table is loaded. A quest keeps the copies made before it.
+pub fn cache_descriptions() {
+    let generation = GENERATION.load(Ordering::Acquire);
+    if DESCRIPTION_GENERATION.load(Ordering::Relaxed) == generation || cell(0x1856b1c).is_none() {
+        return;
+    }
+    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
+    for i in 0..count {
+        let key = KEYS[i].load(Ordering::Relaxed);
+        if (key >> 30) as u8 == KIND_DECORATION || DESCRIPTION_KEYS.iter().any(|k| k.load(Ordering::Relaxed) == key) {
+            continue;
+        }
+        let Some(pointer) = equipment_virtual((key >> 16 & 0xff) as u16, key as u16, 0xc0, key >> 24 & 0x3f) else {
+            continue;
+        };
+        // A free slot: one whose key is no longer listed.
+        let listed_now = |k: u32| KEYS[..count].iter().any(|x| x.load(Ordering::Relaxed) == k);
+        let Some(slot) = DESCRIPTION_KEYS.iter().position(|k| {
+            let k = k.load(Ordering::Relaxed);
+            k == 0 || !listed_now(k)
+        }) else {
+            continue;
+        };
+        let text = unsafe { &mut *core::ptr::addr_of_mut!(DESCRIPTIONS[slot]) };
+        *text = [0; DESCRIPTION_BYTES];
+        for (i, out) in text[..DESCRIPTION_BYTES - 1].iter_mut().enumerate() {
+            match byte(pointer.wrapping_add(i as u32)) {
+                Some(0) | None => break,
+                Some(value) => *out = value,
+            }
+        }
+        DESCRIPTION_KEYS[slot].store(key, Ordering::Relaxed);
+    }
+    DESCRIPTION_GENERATION.store(generation, Ordering::Relaxed);
+}
+fn description(key: u32) -> Option<u32> {
+    let slot = DESCRIPTION_KEYS.iter().position(|k| k.load(Ordering::Relaxed) == key)?;
+    let text = unsafe { &*core::ptr::addr_of!(DESCRIPTIONS[slot]) };
+    (text[0] != 0).then_some(text.as_ptr() as u32)
 }
 
 struct Selected {
@@ -793,6 +846,8 @@ static NOTES_POUCH: AtomicU32 = AtomicU32::new(0);
 static mut ROW_NAMES: [[u8; wishlist_core::store::NAME_BYTES + 1]; 8] = [[0; wishlist_core::store::NAME_BYTES + 1]; 8];
 /// Per row: item (0 none), count shown, count needed (0 for no colour rule).
 static ROW_ITEMS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+/// Per row on the entries list: its key (0 for none).
+static ROW_KEYS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 
 fn call1(offset: u32, a: u32) -> u32 {
     let f: unsafe extern "C" fn(u32) -> u32 = unsafe { core::mem::transmute((base() + offset) as usize) };
@@ -886,6 +941,8 @@ fn fill(pouch: u32, cursor: u32) {
             core::ptr::write_volatile((at + 5) as *mut u8, 0);
         }
         ROW_ITEMS[row as usize].store((item as u32) << 16 | need.min(0xffff), Ordering::Relaxed);
+        let key = if list == 0 && entry.is_some() { KEYS[index].load(Ordering::Relaxed) } else { 0 };
+        ROW_KEYS[row as usize].store(key, Ordering::Relaxed);
         // Equipment rows keep a record for their icon: type and level at +4, number at +6.
         let gear = unsafe { &mut *core::ptr::addr_of_mut!(ROW_GEAR[row as usize]) };
         gear.0 = [0; 44];
@@ -927,16 +984,40 @@ fn select(pouch: u32, cursor: u32) {
     };
     let shown = byte(window + 0x18).unwrap_or(0) != 0;
     let slot = |offset: u32| memory::word(window).and_then(|vt| memory::word(vt + offset));
-    if item != 0 {
+    let key = ROW_KEYS.get(row).map(|r| r.load(Ordering::Relaxed)).unwrap_or(0);
+    if item != 0 || key != 0 {
         if !shown && let Some(show) = slot(0x18) {
             let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(show as usize) };
             unsafe { f(window) };
         }
-        call4(0x5ba1b4, window, item, DESCRIPTION_MODE, 0);
+        if item != 0 {
+            call4(0x5ba1b4, window, item, DESCRIPTION_MODE, 0);
+        } else {
+            equipment_description(window, row, key);
+        }
     } else if shown && let Some(hide) = slot(0x1c) {
         let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(hide as usize) };
         unsafe { f(window) };
     }
+}
+/// The description window for a weapon or armor row, filled part by part as its own draw fills them for an
+/// item (`0x5ba1e0`, instance 0): part 2 the icon (the equipment icon setter instead of the item one),
+/// part 6 the rarity (`0x56e704`, stored value), part 5 the text; parts 3 and 4 hidden. Its pending
+/// item redraw (+0x52) is cleared so it cannot paint over these.
+fn equipment_description(window: u32, row: usize, key: u32) {
+    let _ = write_byte(window + 0x52, 0);
+    let gear = unsafe { &*core::ptr::addr_of!(ROW_GEAR[row]) };
+    let icon: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x56ea38) as usize) };
+    unsafe { icon(window, 0, 2, gear.0.as_ptr() as u32, 0, 1) };
+    call4(0x56e530, window, 0, 3, 0);
+    call4(0x56e530, window, 0, 4, 0);
+    let (category, number) = ((key >> 16 & 0xff) as u16, key as u16);
+    if let Some(rarity) = equipment_virtual(category, number, 0x1c, 0) {
+        call4(0x56e704, window, 0, 6, rarity & 0xff);
+    }
+    static EMPTY: [u8; 1] = [0];
+    call4(0x56e808, window, 0, 5, description(key).unwrap_or(EMPTY.as_ptr() as u32));
 }
 /// Size the cursor for the list: 8 rows a page, its own page count, page and row 0.
 fn show_list(pouch: u32, cursor: u32, list: u32) {

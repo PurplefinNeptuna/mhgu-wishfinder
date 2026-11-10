@@ -113,6 +113,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         log::info!("Wishlist smithy node: {fills} fills in that session");
     }
     native::node_gear_log();
+    native::cache_descriptions();
     // Hunter's Notes: how many equipment names of the last page came back empty, once per fill.
     let names = native::NOTES_NAMES.swap(0, Ordering::Relaxed);
     if names != 0 {

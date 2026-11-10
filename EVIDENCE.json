@@ -480,5 +480,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r25-stored-names-2026-11-10.txt (sha256 6c7145af21897789...); installed wishlist.nro c06f97a9ec697bfe... (r25); `Wishlist r25 loaded`, `Wishlist Hunter's Notes: equipment rows=4 empty names=0 first empty key=00000000` on every fill",
     "report": "The tester: \"ok, working well now, but the decoration has 0 in the right side, also can the wishlist have item description removed so it can fit 10 items per page?\""
+  },
+  "runtime_r26_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r26-deco-count-2026-11-10.txt (sha256 37a244fe4d90aa57...); installed wishlist.nro be2feccb59b6fb53... (r26); `Wishlist r26 loaded`",
+    "report": "The tester, with screenshots of the entries list in a quest (decorations without counts, all names shown, a Fencer Jwl 3 description) and the Equipment Box detail panel: \"then i need something to fill the empty descriptions for weapon/armor, maybe get it from the description on left?\""
   }
 }

@@ -180,7 +180,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={};quest_names=[False]
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={};quest_names=[False];rarities={}
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -354,7 +354,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x65e794:guides.append((r[0],r[1]));ret(cpu);return
         if address==GAME+0x56e530:icons[(r[0],r[1],r[2],'shown')]=r[3];ret(cpu);return
         if address==GAME+0x56ea38:
-            sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert struct.unpack('<2I',cpu.mem_read(sp,8))==(0,1) and r[2]==1
+            sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert struct.unpack('<2I',cpu.mem_read(sp,8))==(0,1) and r[2] in (1,2)
             icons[(r[0],r[1])]=struct.unpack('<HH',cpu.mem_read(r[3]+4,4));ret(cpu);return
         if address==GAME+0x65e5bc:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);e,va,line=struct.unpack('<3I',cpu.mem_read(sp,12))
@@ -389,6 +389,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert r[0]==EQUIP;lookups.append((r[1],r[2]));ret(cpu,EQUIP_OBJECT if r[1] and not quest_names[0] else 0);return
         # The getter takes the row's level; the double answers with one name for any level.
         if address==GAME+0x10a0:assert r[1]==0;ret(cpu,read(r[0]+4));return
+        if address==GAME+0x1f90:assert r[0]==EQUIP_OBJECT;ret(cpu,5);return
+        if address==GAME+0x1f94:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15;ret(cpu,DATA+0x2fd100);return
+        if address==GAME+0x56e704:rarities[(r[0],r[1],r[2])]=r[3];ret(cpu);return
         if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
         if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
         if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
@@ -491,6 +494,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         half(EQUIP_BOX+0x1c+i*44+4,kind|(level<<5));half(EQUIP_BOX+0x1c+i*44+6,number)
     word(GAME+0x18583a8,ITEMS);word(GAME+0x18583ac,ITEM_TEXT)
     word(EQUIP_OBJECT,VFT+0xb00);word(VFT+0xb00+0xbc,GAME+0x1090)
+    # Rarity and description virtuals, and the equipment text table the game unloads in a quest.
+    word(VFT+0xb00+0x1c,GAME+0x1f90);word(VFT+0xb00+0xc0,GAME+0x1f94);word(GAME+0x1856b1c,0)
+    u.mem_write(DATA+0x2fd100,b'A giant blade.\0')
     u.mem_write(NAME,b"Giant's Tower\0");u.mem_write(ITEM_NAME,b'Crisis Jwl 1\0')
     word(SMITHY,GAME+0x177d988)
     for i,id in enumerate(IDS):
@@ -940,6 +946,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # game's own Item Pouch screen with the list's three entries and their materials.
     ROWS_AT=MENU+0x800;HELP_AT=MENU+0x900;CURSOR=MENU+0x220+0xc
     rows=[read(GAME+0x1770bb0+i*4) for i in range(8)]
+    # The equipment text table is loaded (the village): the next update copies the descriptions.
+    word(GAME+0x1856b1c,DATA+0x2fd000);tick()
     def menu_call(symbol,*args):call(MODULE+names[symbol],MENU,*args);return u.reg_read(arm.UC_ARM_REG_R0)
     def row_text(i):return pouch_texts.get((POUCH_OBJECT,rows[i],2))
     def row_item(i):return struct.unpack('<Hh',u.mem_read(POUCH_OBJECT+0x62+i*6,4))
@@ -972,13 +980,17 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         logged=len(startup_logs);tick()
         if log_level<=1:assert "Wishlist Hunter's Notes: equipment rows=2 empty names=0 first empty key=00000000" in startup_logs[logged:],startup_logs[logged:]
         # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
-        quest_names[0]=True;press(0x200);menu_call('wl_notes_page_'+where);press(0x200);menu_call('wl_notes_page_'+where);press(0)
+        quest_names[0]=True;word(GAME+0x1856b1c,0);press(0x200);menu_call('wl_notes_page_'+where);press(0x200);menu_call('wl_notes_page_'+where);press(0)
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="Giant's Tower" and row_text(2)=="Giant's Tower",[row_text(i) for i in range(4)]
-        quest_names[0]=False
+        pouch_texts.pop((DESC_WINDOW,0,5),None);tick();press(0x40);menu_call('wl_notes_page_'+where);press(0x10);menu_call('wl_notes_page_'+where);press(0)
+        assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.','the copy outlives the unloaded text'
+        quest_names[0]=False;word(GAME+0x1856b1c,DATA+0x2fd000)
         assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['Giant\'s Tower','Crisis Jwl 1','Giant\'s Tower',''],[row_text(i) for i in range(4)]
-        assert described[-1]=='hide','an equipment row has no item description'
+        # An equipment row's description: its icon, stored rarity and the description copied while the text was loaded.
+        assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.' and rarities[(DESC_WINDOW,0,6)]==5,(pouch_texts,rarities)
+        assert icons[(DESC_WINDOW,0)][1]==59 and icons[(DESC_WINDOW,0,3,'shown')]==0 and icons[(DESC_WINDOW,0,4,'shown')]==0
         # Down to the decoration: the window comes back with its description.
-        press(0x40);menu_call('wl_notes_page_'+where);assert read(CURSOR+0xd)&255==1 and described[-2:]==['show',2825],described
+        press(0x40);menu_call('wl_notes_page_'+where);assert read(CURSOR+0xd)&255==1 and described[-1]==2825 and read(DESC_WINDOW+0x18)&255==1,described
         # R switches to the materials, with what is owned and the colour rule: short is red, enough is normal.
         pouch[341]=0;box[341]=0;box[396]=5;press(0x200);sounds.clear();menu_call('wl_notes_page_'+where)
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
