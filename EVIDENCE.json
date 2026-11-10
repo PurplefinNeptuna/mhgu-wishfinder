@@ -516,5 +516,11 @@
     "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy)",
     "files": "eden_log.txt copied to work/wishlist/runs/r34-eden-2026-11-10.txt (sha256 727a5b683ab09a6b...), KatSmithy not installed in Eden, Wishlist's and the bridge's lines below Forge's default filter, no exception lines besides the 15 NRO loads; recomplog.txt copied to work/wishlist/runs/r34-recomp-2026-11-10.txt (sha256 11531ba534a814a2...) beside katsmithy.nro d1c7b874e2696ba1... (the pinned build 2d7b3cc4): 'Wishlist r34 loaded', 'Kat bridge r14: Wishlist API version 7', 'Kat bridge: KatSmithy detected by file', 97 'Kat bridge' lines, 0 GUARD MISMATCH or 'too many ImGui' lines. Installed wishlist.nro f1b244bd44cdb2df... (the r34 delivery) and wishlist_katsmithy_bridge.nro 40b6aa85fe75e213... (r14) in both",
     "report": "The tester: \"ok, ran the latest wishlist, and the bridge in eden and recomp, all works wonderfully\"."
+  },
+  "runtime_r35_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy and bridge r14)",
+    "files": "eden_log.txt copied to work/wishlist/runs/r35-eden-2026-11-10.txt and recomplog.txt to work/wishlist/runs/r35-recomp-2026-11-10.txt; installed wishlist.nro 48f81ebeacce28ab... (the r35 delivery) in both; recomplog has 'Wishlist r35 loaded' and 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades'",
+    "report": "Six screenshots: 'Toggle Wishlist' with the R3 glyph on weapon craft (under Toggle Display and Skills, above Help), armor craft (under Skills and Resort), decoration craft (under Show Skills) and weapon upgrade; the page's 'R1 Wishlist Materials' over 'L1 Wishlist', and the Italian 'Materiali necessari' over 'Lista dei desideri'. The tester: \"helper button missing in weapon upgrade, armor upgrade, and deco crafting, even though katsmithy does not touch that\"; \"when in wishlist page, hide hint for wishlist page, same with wishlist materials page, also shorten the name into \"wishlist\" and \"material\" only, it was too long for english, check for other language too, like chinese one is enough characters\"; \"some said its better for toggle wishlist to be at top, so it will be naturally grouped with toggle display\"."
   }
 }

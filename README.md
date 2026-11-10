@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r35-candidate.zip`.
+2. Extract `wishlist-r36-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -31,7 +31,7 @@ leaves the list by itself once you craft it.
 | Add or remove the highlighted item | Right stick click |
 
 The game's button guide at the bottom right shows the right stick as "Toggle Wishlist" on those
-screens. With KatSmithy installed it doesn't, since KatSmithy draws its own smithy.
+screens. With KatSmithy installed it shows on the upgrade and decoration screens, not on KatSmithy's own.
 
 When you open the quest counter, in the Village or the Hub, quests that can give
 a material you're short of get an icon at the top left of their row. You
@@ -59,7 +59,7 @@ quests. It opens a screen like the Item Pouch with your list's entries, white wh
 can craft one now and grey when you can't yet. Press R
 to see every material the list needs as owned/needed (`22/1`: you own 22, the list needs 1): red means you
 have fewer than the list needs, and L takes you back to the entries. The button guide at the bottom right
-shows what L and R open. Press A on an entry and choose Remove to take it off the list.
+shows the button for the other list. Press A on an entry and choose Remove to take it off the list.
 B closes it.
 
 ### Settings

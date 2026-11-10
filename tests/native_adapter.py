@@ -618,8 +618,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY)
-        # My Weapon Tree's decorations keep the game's screen and the label; KatSmithy's smithy never gets it.
-        assert ((131,'Toggle Wishlist') in extras())==mwt,'no right-stick label anywhere in KatSmithy\'s smithy'
+        # Decorations stay the game's screen under either mod, and R3 there is Wishlist's: the label shows.
+        assert (131,'Toggle Wishlist') in extras(),'decorations stay Wishlist\'s'
         assert sounds==([1,1] if mwt else [1,1,1]),'My Weapon Tree keeps weapon upgrades, KatSmithy does not'
         press(0);tick();assert disk.count(b'entry =')==(2 if mwt else 3),disk
     if bridge:
@@ -1005,10 +1005,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
         assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(2,1)
         assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet."
-        # The guide names what L and R open; the swapped L/R setting shows ZL and ZR.
-        assert extras()==[(15,'Help'),(4,'Wishlist'),(5,'Wishlist Materials'),None],extras()
-        swapped[0]=1;menu_call('wl_notes_page_'+where);assert extras()==[(15,'Help'),(128,'Wishlist'),(129,'Wishlist Materials'),None],extras()
-        swapped[0]=0;menu_call('wl_notes_page_'+where);assert extras()==[(15,'Help'),(4,'Wishlist'),(5,'Wishlist Materials'),None],extras()
+        # The guide names the other list's button only: R for the materials here; the swapped L/R setting shows ZR.
+        assert extras()==[(15,'Help'),(5,'Material'),None,None],extras()
+        swapped[0]=1;menu_call('wl_notes_page_'+where);assert extras()==[(15,'Help'),(129,'Material'),None,None],extras()
+        swapped[0]=0;menu_call('wl_notes_page_'+where);assert extras()==[(15,'Help'),(5,'Material'),None,None],extras()
         # White when the entry can be crafted now on its own (the decoration's 341 and 396 are in the box), grey otherwise.
         assert [read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]==[0,1,0,0],[read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]
         # A chain step counts the steps before it: the upgrade alone is covered (white) until it needs the craft first.
@@ -1066,6 +1066,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert counts_shown.get(341)=='0/1' and counts_shown.get(396)=='5/2',counts_shown
         # R on the materials stays there, silently; L opens the entries, R the materials again.
         sounds.clear();press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials'
+        assert extras()==[(15,'Help'),(4,'Wishlist'),None,None],'on the materials the guide offers L back to the entries'
         press(0x100);menu_call('wl_notes_page_'+where);assert sounds==[1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist'
         press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[1,1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials';press(0)
         # B gives the screen back: the game's title and blank rows, and the cancel tone.
@@ -1114,7 +1115,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert extras()==[(15,'Help'),None,None,None],'L and R do nothing in the side menu, so their labels go'
             sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
             assert sounds==[1] and side[-1]==('hidden',0) and read(MENU+0x220+0x30+4)==2
-            assert extras()==[(15,'Help'),(4,'Wishlist'),(5,'Wishlist Materials'),None],'back with the side menu closed'
+            assert extras()==[(15,'Help'),(5,'Material'),None,None],'back with the side menu closed'
             tick();menu_call('wl_notes_page_'+where)
             assert b'entry = 0107003B ' not in disk and disk.count(b'entry =')==2 and row_text(0)=='[C] Crisis Jwl 1',(disk,row_text(0))
             # B closes the side menu without removing anything, and the page stays.

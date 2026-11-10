@@ -501,11 +501,10 @@ fn r3_list(this: u32, state: u32) -> Option<u8> {
     our_screen(this, (state & 0xff) as u8).then_some(kind)
 }
 /// Called after the smithy's update, which sets the screen's button guide: the right stick's label shows
-/// beside the game's own wherever R3 lists the row, and goes when the screen changes. Never with KatSmithy:
-/// its smithy looks nothing like the game's (the tester's rule), bridge or not.
+/// beside the game's own wherever R3 lists the row, and goes when the screen changes. KatSmithy's crafting
+/// screens are its own, so `our_screen` keeps the label off them and on the game's upgrade and decoration lists.
 pub fn smithy_guide(this: u32) {
-    let shown = SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_KATSMITHY
-        && memory::word(this) == Some(base() + SMITHY_VTABLE)
+    let shown = memory::word(this) == Some(base() + SMITHY_VTABLE)
         && memory::word(this + 4).is_some_and(|state| r3_list(this, state).is_some());
     let want: &[(u32, &'static str)] = if shown { &[(ICON_R3, words().toggle)] } else { &[] };
     guide_sync(want);
@@ -760,6 +759,8 @@ struct Words {
     remove: &'static str,
     /// The start menu's help line for the Wishlist row.
     row_help: &'static str,
+    /// The page's button guide labels for L (the entries) and R (the materials), kept short for the guide.
+    guide: [&'static str; 2],
     /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName` 84).
     toggle: &'static str,
 }
@@ -774,6 +775,7 @@ const WORDS: [Words; 7] = [
         remove: "Remove\0",
         row_help: "View your wishlist and the materials it needs.\0",
         toggle: "Toggle Wishlist\0",
+        guide: ["Wishlist\0", "Material\0"],
     },
     Words {
         label: "Liste de souhaits\0",
@@ -785,6 +787,7 @@ const WORDS: [Words; 7] = [
         remove: "Retirer\0",
         row_help: "Consultez votre liste de souhaits et les matériaux nécessaires.\0",
         toggle: "Souhait oui/non\0",
+        guide: ["Souhaits\0", "Matériaux\0"],
     },
     Words {
         label: "Lista de deseos\0",
@@ -796,6 +799,7 @@ const WORDS: [Words; 7] = [
         remove: "Quitar\0",
         row_help: "Consulta tu lista de deseos y los materiales que necesita.\0",
         toggle: "Deseo sí/no\0",
+        guide: ["Deseos\0", "Materiales\0"],
     },
     Words {
         label: "Wunschliste\0",
@@ -807,6 +811,7 @@ const WORDS: [Words; 7] = [
         remove: "Entfernen\0",
         row_help: "Zeigt deine Wunschliste und die benötigten Materialien.\0",
         toggle: "Wunsch ja/nein\0",
+        guide: ["Wunschliste\0", "Materialien\0"],
     },
     Words {
         label: "Lista dei desideri\0",
@@ -818,6 +823,7 @@ const WORDS: [Words; 7] = [
         remove: "Rimuovi\0",
         row_help: "Consulta la lista dei desideri e i materiali necessari.\0",
         toggle: "Desiderio sì/no\0",
+        guide: ["Desideri\0", "Materiali\0"],
     },
     Words {
         label: "願望清單\0",
@@ -829,6 +835,7 @@ const WORDS: [Words; 7] = [
         remove: "移除\0",
         row_help: "可由此檢視願望清單與所需素材。\0",
         toggle: "切換願望清單\0",
+        guide: ["願望清單\0", "所需素材\0"],
     },
     Words {
         label: "愿望清单\0",
@@ -840,6 +847,7 @@ const WORDS: [Words; 7] = [
         remove: "移除\0",
         row_help: "可由此查看愿望清单与所需素材。\0",
         toggle: "切换愿望清单\0",
+        guide: ["愿望清单\0", "所需素材\0"],
     },
 ];
 fn words() -> &'static Words {
@@ -953,7 +961,7 @@ fn guide() -> Option<u32> {
     (manager != 0).then(|| call2(0x65cb3c, manager, GUIDE_OBJECT)).filter(|&g| g != 0)
 }
 fn wishlist_label(text: u32) -> bool {
-    WORDS.iter().any(|w| [w.toggle, w.titles[0], w.titles[1]].iter().any(|l| l.as_ptr() as u32 == text))
+    WORDS.iter().any(|w| [w.toggle, w.guide[0], w.guide[1]].iter().any(|l| l.as_ptr() as u32 == text))
 }
 /// Leaves exactly `want` ({icon, label}) among the guide's extra entries that carry a Wishlist label, adding
 /// missing ones in order and leaving the game's own entries alone. An unwanted Wishlist entry is freed by hand
@@ -1399,15 +1407,16 @@ fn refill(pouch: u32, cursor: u32) {
 }
 /// Slot 0x68 for the row Wishlist added: 0 keeps the page open, 2 returns to the submenu. `None`
 /// leaves every other page to the game. +0x58 is the page step the menu clears before opening.
-/// While the page stays, the button guide shows L and R with the list each opens, and nothing in the
-/// side menu, where they do nothing.
+/// While the page stays, the button guide shows the button for the other list (R on the entries, L on the
+/// materials), and nothing in the side menu, where L and R do nothing.
 pub fn notes_page(this: u32) -> Option<u32> {
     let step = notes_step(this);
     if step == Some(0) && NOTES_POUCH.load(Ordering::Relaxed) != 0 {
         let (left, right) = shoulder_icons();
-        let titles = words().titles;
-        let want: &[(u32, &'static str)] =
-            if NOTES_MENU_OPEN.load(Ordering::Relaxed) { &[] } else { &[(left, titles[0]), (right, titles[1])] };
+        let labels = words().guide;
+        let other = if NOTES_LIST.load(Ordering::Relaxed) == 0 { (right, labels[1]) } else { (left, labels[0]) };
+        let both = [other];
+        let want: &[(u32, &'static str)] = if NOTES_MENU_OPEN.load(Ordering::Relaxed) { &[] } else { &both };
         guide_sync(want);
     }
     step
