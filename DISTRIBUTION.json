@@ -3,18 +3,18 @@
   "mod": "wishlist",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r25 names Hunter's Notes entry rows with the names stored with the entries: r24's quest run logged all four equipment names empty, because the game's equipment name table (cell 0x1856b1c) is unloaded in a quest. r23 added equipment icons, craftable colours, the menu's guide and two-line help.",
+  "reason": "r26 hides the owned count on decoration entries in the Hunter's Notes Wishlist list. r25 named entry rows from the stored names, tester-confirmed in a quest (\"working well now\").",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r25",
+  "version": "r26",
   "package_name": "wishlist",
-  "archive": "wishlist-r25-candidate.zip",
-  "candidate": "build/wishlist/candidates/r25/delivery",
+  "archive": "wishlist-r26-candidate.zip",
+  "candidate": "build/wishlist/candidates/r26/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r25 NOT RUN. r24 ran on MHGU Recomp 2026-11-10: equipment rows=4 empty names=4 in a quest, 0 in the village. EVIDENCE.json runtime_r24_2026_11_10. r23 ran on MHGU Recomp 2026-11-10: icons, guide and help shown, equipment names blank in a quest. EVIDENCE.json runtime_r23_2026_11_10. r22 ran on MHGU Recomp 2026-11-10: help line and cleaned screen shown; equipment names missing in a quest and the Sort guide still up. EVIDENCE.json runtime_r22_2026_11_10. r21 ran on MHGU Recomp 2026-11-10: both lists shown with the right entries, materials and red counts, with six leftovers the tester listed. EVIDENCE.json runtime_r21_2026_11_10. r20 ran on MHGU Recomp 2026-11-10: rows=7 help=7, the Wishlist row opened the placeholder page and the menu panels hid; the tester questioned the ImGui page. EVIDENCE.json runtime_r20_2026_11_10. r19 ran on MHGU Recomp 2026-11-09 beside bridge r12: each Antidote Jwl 2 recipe pinned on its own row; the tester: \"ok, its working perfectly\". EVIDENCE.json runtime_r19_2026_11_09. r18 ran on MHGU Recomp 2026-11-09 beside bridge r9: the full-set cell listed Leather's five pieces, re-added the one removed piece alone, and removed all five; the tester confirmed those three checks. EVIDENCE.json runtime_r18_r9_2026_11_09 (bridge). r17 ran on MHGU Recomp 2026-11-09 beside bridge r8 (installed NROs 9a0022c8\u2026 and cc68564e\u2026): Leather Headgear and Leather Vest listed from KatSmithy's armor page as 00010001 and 00020001, the forged headgear's finish key 00010001 equal to the listed key, and a weapon chain refusing a lower level and taking its steps with its target. EVIDENCE.json runtime_r17_r8_2026_11_09. r17 NOT RUN. r16 NOT RUN. r13 ran on MHGU Recomp beside KatSmithy and bridge r3 (installed NRO 3e9eb948\u2026): owned levels equal the tester's list for 7 of 7 weapons, finish keys for a craft and two upgrades have the expected shape, four KatSmithy probes guard OK. EVIDENCE.json runtime_r13_2026_11_09. r11 ran on MHGU Recomp 0.15.4 beside the updated KatSmithy (installed NRO a2496a5f\u2026): all four KatSmithy probes guard OK with no GUARD MISMATCH, the table and the node's category and number held over 30 right-stick presses, and the materials cross-checked against KatSmithy's own cost groups; but the node's level is not a game field (its row byte belongs to another weapon once a tree mod rewrites the list) and owned read one level low because the box level bits count from 0. EVIDENCE.json runtime_r11_2026_11_09. r10 ran there too, unitemized (\"wishlist r10 works well\").",
+  "runtime_test": "r26 NOT RUN. r25 ran on MHGU Recomp 2026-11-10: equipment names shown in a quest, empty names=0 on every fill; the tester: \"ok, working well now\". EVIDENCE.json runtime_r25_2026_11_10. r24 ran on MHGU Recomp 2026-11-10: equipment rows=4 empty names=4 in a quest, 0 in the village. EVIDENCE.json runtime_r24_2026_11_10. r23 ran on MHGU Recomp 2026-11-10: icons, guide and help shown, equipment names blank in a quest. EVIDENCE.json runtime_r23_2026_11_10. r22 ran on MHGU Recomp 2026-11-10: help line and cleaned screen shown; equipment names missing in a quest and the Sort guide still up. EVIDENCE.json runtime_r22_2026_11_10. r21 ran on MHGU Recomp 2026-11-10: both lists shown with the right entries, materials and red counts, with six leftovers the tester listed. EVIDENCE.json runtime_r21_2026_11_10. r20 ran on MHGU Recomp 2026-11-10: rows=7 help=7, the Wishlist row opened the placeholder page and the menu panels hid; the tester questioned the ImGui page. EVIDENCE.json runtime_r20_2026_11_10. r19 ran on MHGU Recomp 2026-11-09 beside bridge r12: each Antidote Jwl 2 recipe pinned on its own row; the tester: \"ok, its working perfectly\". EVIDENCE.json runtime_r19_2026_11_09. r18 ran on MHGU Recomp 2026-11-09 beside bridge r9: the full-set cell listed Leather's five pieces, re-added the one removed piece alone, and removed all five; the tester confirmed those three checks. EVIDENCE.json runtime_r18_r9_2026_11_09 (bridge). r17 ran on MHGU Recomp 2026-11-09 beside bridge r8 (installed NROs 9a0022c8\u2026 and cc68564e\u2026): Leather Headgear and Leather Vest listed from KatSmithy's armor page as 00010001 and 00020001, the forged headgear's finish key 00010001 equal to the listed key, and a weapon chain refusing a lower level and taking its steps with its target. EVIDENCE.json runtime_r17_r8_2026_11_09. r17 NOT RUN. r16 NOT RUN. r13 ran on MHGU Recomp beside KatSmithy and bridge r3 (installed NRO 3e9eb948\u2026): owned levels equal the tester's list for 7 of 7 weapons, finish keys for a craft and two upgrades have the expected shape, four KatSmithy probes guard OK. EVIDENCE.json runtime_r13_2026_11_09. r11 ran on MHGU Recomp 0.15.4 beside the updated KatSmithy (installed NRO a2496a5f\u2026): all four KatSmithy probes guard OK with no GUARD MISMATCH, the table and the node's category and number held over 30 right-stick presses, and the materials cross-checked against KatSmithy's own cost groups; but the node's level is not a game field (its row byte belongs to another weapon once a tree mod rewrites the list) and owned read one level low because the box level bits count from 0. EVIDENCE.json runtime_r11_2026_11_09. r10 ran there too, unitemized (\"wishlist r10 works well\").",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -114,15 +114,15 @@
   },
   "payloads": {
     "romfs/nativeNX/plugins/wishlist.nro": {
-      "source": "build/wishlist/candidates/r25/package/romfs/nativeNX/plugins/wishlist.nro",
-      "sha256": "c06f97a9ec697bfe92295c85f07c19b2548500ec9fdf11873b56c2948acf805a"
+      "source": "build/wishlist/candidates/r26/package/romfs/nativeNX/plugins/wishlist.nro",
+      "sha256": "be2feccb59b6fb53f6506d9e2549637b245d4abdc8aec88305b774124275c5a6"
     },
     "romfs/nativeNX/plugins/wishlist/quests.bin": {
-      "source": "build/wishlist/candidates/r25/package/romfs/nativeNX/plugins/wishlist/quests.bin",
+      "source": "build/wishlist/candidates/r26/package/romfs/nativeNX/plugins/wishlist/quests.bin",
       "sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329"
     },
     "romfs/nativeNX/plugins/wishlist/weaponPath.bin": {
-      "source": "build/wishlist/candidates/r25/package/romfs/nativeNX/plugins/wishlist/weaponPath.bin",
+      "source": "build/wishlist/candidates/r26/package/romfs/nativeNX/plugins/wishlist/weaponPath.bin",
       "sha256": "1faa964186db70d03138d9d860cb1fabb03cfbf1e00a9e5b84bbeecc49978bc5"
     }
   }

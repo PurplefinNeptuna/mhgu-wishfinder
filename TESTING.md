@@ -1,7 +1,7 @@
-# Testing Wishlist r25
+# Testing Wishlist r26
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r25 installed. Send the emulator's log afterwards
+`wishlist` r26 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -13,8 +13,7 @@ These run anywhere, KatSmithy or not.
 1. **The row.** In the village, open the menu, then Hunter's Notes. Expect seven rows, the last one "Wishlist" under
    Manual. Its help line at the bottom may stay empty or keep the previous row's text.
 2. **Entries.** Pick Wishlist. Expect the game's Item Pouch screen titled "Wishlist", your list's entries as its rows:
-   weapons and armor by name without an icon, decorations with their icon, a number (how many you own) and their
-   description in the box below. Weapons and armor show their own equipment icon. An entry's name is white when you can
+   decorations with their icon, no number, and their description in the box below. Weapons and armor show their own equipment icon. An entry's name is white when you can
    craft it now, grey when not. On a weapon or armor row the box below is empty. No Yes/No, no Sort guide at the
    bottom right, and the help line at the bottom left has two lines, starting "The equipment and decorations you want
    to craft.". Up/down moves, left/right turns 8-row pages (`1 / N` in the header), with the game's
@@ -120,7 +119,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r25 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r26 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

@@ -1060,6 +1060,13 @@ pub fn notes_pouch_drawn(pouch: u32) {
         }
         let packed = ROW_ITEMS[row as usize].load(Ordering::Relaxed);
         let (item, need) = (packed >> 16, packed & 0xffff);
+        // On the entries list a decoration shows no count: the draw shows the count part for any item.
+        if NOTES_LIST.load(Ordering::Relaxed) == 0
+            && item != 0
+            && let Some(instance) = row_instance(row)
+        {
+            call4(0x56e530, pouch, instance, ROW_COUNT_PART, 0);
+        }
         if item == 0 || need == 0 {
             continue;
         }

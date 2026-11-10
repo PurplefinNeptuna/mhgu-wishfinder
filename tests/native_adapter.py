@@ -968,6 +968,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert icons[(POUCH_OBJECT,rows[0])]==(7|1<<5,59) and icons[(POUCH_OBJECT,rows[2])]==(18|4<<5,6),icons
         assert icons[(POUCH_OBJECT,rows[0],1,'shown')]==1 and (POUCH_OBJECT,rows[1]) not in icons and (POUCH_OBJECT,rows[3]) not in icons
         assert icons[(POUCH_OBJECT,rows[0],2,'shown')]==1 and icons[(POUCH_OBJECT,rows[2],2,'shown')]==1,'equipment names stay visible'
+        assert icons[(POUCH_OBJECT,rows[1],3,'shown')]==0 and (POUCH_OBJECT,rows[0],3,'shown') not in icons,'a decoration entry shows no count'
         logged=len(startup_logs);tick()
         if log_level<=1:assert "Wishlist Hunter's Notes: equipment rows=2 empty names=0 first empty key=00000000" in startup_logs[logged:],startup_logs[logged:]
         # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
@@ -986,7 +987,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         items=[row_item(i) for i in range(8)];names_shown=[row_text(i) for i in range(8)]
         assert items[0][0]!=0 and all(t=='Crisis Jwl 1' for t,(item,_) in zip(names_shown,items) if item),(items,names_shown)
         assert described[-1]==items[0][0]
-        press(0);pouch_colours.clear();drawn_before=calls.count('pouch-drawn');call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
+        press(0);pouch_colours.clear();icons.clear();drawn_before=calls.count('pouch-drawn');call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
+        assert not any(len(k)==4 and k[2]==3 for k in icons),'material counts stay shown'
         assert calls.count('pouch-drawn')==drawn_before+1
         coloured={i:pouch_colours[(POUCH_OBJECT,rows[i],3)] for i in range(8) if (POUCH_OBJECT,rows[i],3) in pouch_colours}
         assert coloured and set(coloured.values())<={0x7000,0x7000+3},coloured
