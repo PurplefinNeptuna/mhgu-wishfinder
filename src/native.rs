@@ -1098,6 +1098,10 @@ static ROW_ITEMS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 /// Per row on the entries list: its key (0 for none).
 static ROW_KEYS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 
+fn call0(offset: u32) -> u32 {
+    let f: unsafe extern "C" fn() -> u32 = unsafe { core::mem::transmute((base() + offset) as usize) };
+    unsafe { f() }
+}
 fn call1(offset: u32, a: u32) -> u32 {
     let f: unsafe extern "C" fn(u32) -> u32 = unsafe { core::mem::transmute((base() + offset) as usize) };
     unsafe { f(a) }
@@ -1599,14 +1603,16 @@ pub fn notes_pouch_drawn(pouch: u32) {
     }
 }
 
-/// Arrival popups: once the main hunter has stood in the village or hub for `ARRIVAL_UPDATES`
+/// Arrival popups, when the player turns them on: once the main hunter has stood in the village or hub for `ARRIVAL_UPDATES`
 /// updates, the first time after the game starts and after each quest (a quest hunter seen since the
 /// last popup), not after a move between areas, every own entry that can be made now and is not
 /// a step some chain target needs gets one line in the game's centre popup, `cUIOInfoWindow`
-/// (UI object 1). The request is the game's type-2 one, `0x65ddc4(flags 0, DialogMsg 99, text, 0)`:
+/// (UI object 1), up to six lines to a popup. The request is the game's type-2 one, `0x65ddc4(flags 0, DialogMsg 99, text, 0)`:
 /// message 99 is `<COL FF0000FF>%s</COL>` in every language and `text` is formatted into it when the
 /// line is built, so it lives in a static buffer and closes the colour after the name. A request the
-/// game refuses (-1, as while it loads) is tried again on the next update. Facts and sources:
+/// game refuses (-1, as while it loads) is tried again on the next update. Lines share a popup only
+/// inside a group, `0x65dce4` (begin) .. `0x65dd24` (end), the pair the game's own lists use
+/// (`0x3f0f24`); a group past six lines refuses the seventh. Facts and sources:
 /// `work/wishlist/NOTICES.md`.
 const ARRIVAL_UPDATES: u32 = 90;
 /// Player vtable slot 0x360, the hunter's add-item: `0x28806c` for the village and hub hunter
@@ -1616,6 +1622,8 @@ const TOWN_ADD_ITEM: u32 = 0x28806c;
 const QUEST_ADD_ITEM: u32 = 0x3015e0;
 /// Set at start-up and whenever a quest hunter is seen; the next arrival uses it up.
 static NOTICE_ARMED: AtomicBool = AtomicBool::new(true);
+pub static POPUP: AtomicBool = AtomicBool::new(false);
+const POPUP_LINES: u32 = 6;
 const NOTICE_MESSAGE: u32 = 99;
 const NOTICE_BYTES: usize = ROW_NAME_BYTES + 96;
 static TOWN_UPDATES: AtomicU32 = AtomicU32::new(0);
@@ -1666,7 +1674,7 @@ pub fn notices_update() -> Option<u32> {
     let mut queued = None;
     if stayed < ARRIVAL_UPDATES {
         TOWN_UPDATES.store(stayed + 1, Ordering::Relaxed);
-        if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) {
+        if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire) {
             let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
             let mut n = 0;
             for i in 0..(KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES) {
@@ -1685,13 +1693,19 @@ pub fn notices_update() -> Option<u32> {
         }
     }
     let (mut next, count) = (NOTICE_NEXT.load(Ordering::Relaxed), NOTICE_COUNT.load(Ordering::Relaxed));
-    while next < count {
-        let text = unsafe { core::ptr::addr_of!(NOTICE_TEXT[next as usize]) } as u32;
-        if call4(0x65ddc4, 0, NOTICE_MESSAGE, text, 0) == u32::MAX {
-            break;
+    if next < count {
+        call0(0x65dce4);
+        let end = count.min(next + POPUP_LINES);
+        while next < end {
+            let text = unsafe { core::ptr::addr_of!(NOTICE_TEXT[next as usize]) } as u32;
+            if call4(0x65ddc4, 0, NOTICE_MESSAGE, text, 0) == u32::MAX {
+                break;
+            }
+            next += 1;
         }
-        next += 1;
+        // An empty group shows nothing (`0x5b4c44` skips a window with no lines).
+        call0(0x65dd24);
+        NOTICE_NEXT.store(next, Ordering::Relaxed);
     }
-    NOTICE_NEXT.store(next, Ordering::Relaxed);
     queued
 }

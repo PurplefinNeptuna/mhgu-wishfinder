@@ -192,7 +192,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -363,6 +363,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x55d2b4:assert (r[0],r[1])==(GUIDE_MANAGER,0);ret(cpu,GUIDE_MANAGER);return
         if address==GAME+0x6439ec:assert r[0]==GUIDE and r[3]==1;relaid.append((r[1],r[2]));ret(cpu);return
         if address==GAME+0x65f858:ret(cpu,swapped[0]);return
+        if address in(GAME+0x65dce4,GAME+0x65dd24):
+            # The popup group: begin opens one, end closes it as (first line, line count).
+            if address==GAME+0x65dce4:assert not groups or type(groups[-1])is tuple,'groups nest';groups.append(len(popups))
+            else:groups[-1]=(groups[-1],len(popups)-groups[-1])
+            ret(cpu,0);return
         if address==GAME+0x65ddc4:
             # The popup's type-2 request: refused (-1) while popup_refuse counts down, as while the game loads.
             if popup_refuse[0]:popup_refuse[0]-=1;ret(cpu,0xffffffff);return
@@ -820,6 +825,17 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if kat:
         # KatSmithy's own screens stay its own; nothing here is saved beyond the two rows.
         CASES+=1;return {'case':label,'kat':True}
+    if flow=='notices off':
+        # The popup is opt-in: a list saved without `ready = on` never queues a line.
+        word(TOWN_VT+0x360,GAME+0x28806c);box.update({341:1,396:2,318:5,413:3,414:3});tick()
+        word(PLAYER_BASE,TOWN_VT);tick(200);assert popups==[] and groups==[],popups
+        word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':0}
+    if flow=='notices many':
+        # Eight ready lines go out as one popup of six, then one of two on the next update.
+        word(TOWN_VT+0x360,GAME+0x28806c);box.update({341:1,396:2,318:5,413:3,414:3});tick()
+        word(PLAYER_BASE,TOWN_VT);tick(90);assert groups==[(0,6)],groups
+        tick();assert groups==[(0,6),(6,2)] and len(popups)==8,(groups,popups)
+        word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':8}
     if flow=='notices':
         # Arrival: nothing until the hunter has stood in the village for 90 updates, then one popup line per own entry
         # that can be made now, chain steps left out, the name and level red and the rest in the popup's colour.
@@ -828,7 +844,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(PLAYER_BASE,TOWN_VT);tick(89);assert popups==[],popups
         tick();want=[(0,99,"Crisis Jwl 1</COL> is ready to craft.<COL FF0000FF>",0),(0,99,"Defender lv1</COL> is ready to upgrade.<COL FF0000FF>",0),
                     (0,99,"Step lv2</COL> is ready to upgrade.<COL FF0000FF>",0)]
-        assert popups==want,popups
+        assert popups==want and groups==[(0,3)],(popups,groups)
         if log_level<=1:assert startup_logs[-1]=='Wishlist arrival: 3 ready lines queued',startup_logs[-3:]
         tick(200);assert len(popups)==3,'once per arrival'
         # A move between areas (the hunter gone while the next area loads) shows nothing again.
@@ -1230,8 +1246,12 @@ STEPS=steps_pack([(7,{(6,1):({413:3,1403:6,1409:4,1412:2},1,(7,1,3)),(6,2):({414
 NOTICES=(b"[Sources]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\nentry = 40070008 318:5 0:0 0:0 0:0 | Defender\n"
          b"entry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\nentry = 000E0006 413:3 0:0 0:0 0:0 | Step\n"
          b"entry = 410E0006 414:3 0:0 0:0 0:0 | Step\ntarget = 410E0006\n")
+NOTICES_ON=NOTICES+b"[Popup]\nready = on\n"
+NOTICES_MANY=NOTICES_ON+b"".join(b"entry = 80060B%02X 341:1 0:0 0:0 0:0 | Jwl %d\n"%(0x10+k,k) for k in range(5))
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
-         test_case('arrival popups',saved=NOTICES,flow='notices',log_level=1),
+         test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
+         test_case('arrival popups off by default',saved=NOTICES,flow='notices off'),
+         test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
          test_case('secondary table',primary_count=16),test_case('both tables',primary_count=20),

@@ -14,11 +14,14 @@ pub struct Settings {
     pub enabled: u32,
     /// RRGGBB per source.
     pub colors: [u32; SOURCES],
+    /// The ready-to-craft popup on arrival in the village or hub; off unless the player turns it on.
+    pub popup: bool,
 }
 impl Settings {
     pub const DEFAULT: Self = Self {
         enabled: (1 << SOURCES) - 1,
         colors: [0xFFC800, 0xFF8020, 0xE84040, 0x40C860, 0xB060FF, 0x40C8D8, 0x5080FF],
+        popup: false,
     };
 }
 impl Default for Settings {
@@ -54,6 +57,7 @@ pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32]) -> String
             settings.colors[i] & 0xff_ffff
         );
     }
+    let _ = writeln!(out, "[Popup]\nready = {}", if settings.popup { "on" } else { "off" });
     out.push_str("[Wishlist]\n");
     // Plugins' entries come back on their next sync, so only the player's are saved.
     for entry in entries.iter().filter(|e| e.owner == crate::store::OWN) {
@@ -112,6 +116,8 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>) {
             {
                 targets.push(target);
             }
+        } else if key == "ready" && (value == "on" || value == "off") {
+            settings.popup = value == "on";
         } else if let Some(index) = NAMES.iter().position(|n| *n == key)
             && let Some((state, color)) = value.split_once(' ')
             && let Ok(color) = u32::from_str_radix(color, 16)
@@ -241,6 +247,7 @@ mod tests {
         let mut settings = Settings::DEFAULT;
         settings.enabled &= !(1 << 3);
         settings.colors[5] = 0x123456;
+        settings.popup = true;
         let entries = [
             entry(0x4207003b, &[(1300, 5), (537, 5)], "Giant's Tower | Lv 1"),
             entry(0x80000b09, &[(341, 1)], ""),

@@ -79,6 +79,7 @@ fn with_state(f: impl FnOnce(&mut State)) {
 }
 fn publish_settings(settings: &Settings) {
     native::ENABLED.store(settings.enabled, Ordering::Release);
+    native::POPUP.store(settings.popup, Ordering::Release);
     for (slot, color) in native::COLORS.iter().zip(settings.colors) {
         slot.store(text::native_color(color), Ordering::Release);
     }
@@ -476,6 +477,10 @@ pub fn panel() {
                 draft.enabled = (draft.enabled & !(1 << i)) | u32::from(on) << i;
                 changed = true;
             }
+        }
+        ui::separator();
+        if ui::checkbox(c"Popup when an entry can be made##wl-popup", &mut draft.popup) {
+            changed = true;
         }
         if ui::button(c"Reset defaults##wl-reset", ImVec2::new(0.0, 0.0)) {
             draft = Settings::DEFAULT;
