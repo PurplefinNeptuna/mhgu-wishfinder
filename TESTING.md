@@ -1,15 +1,15 @@
-# Testing WishFinder r46
+# Testing WishFinder r47
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r46 installed, and no `wishlist` or `wishlist-*` folder left from before the rename (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r47 installed, and no `wishlist` or `wishlist-*` folder left from before the rename (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
 
 ## The new name
 
-1. **Name.** Forge's overlay lists **Plugin UI > WishFinder**, the smithy's button guide shows "Toggle WishFinder",
-   and Hunter's Notes has a **WishFinder** row (English). The log has `WishFinder r46 loaded`.
+1. **Name.** Forge's overlay lists **Plugin UI > WishFinder** and the log has `WishFinder r47 loaded`. In the game the page keeps
+   its wishlist words: the Hunter's Notes row and the page say "Wishlist", the button guide "Toggle Wishlist".
 2. **New save file.** The list starts empty: the old `wishlist.ini` is not read. Add an item, press Save & apply in
    the panel ("Applied; saved to wishfinder.ini"), restart, and the item is still there.
 
@@ -34,27 +34,27 @@ The popup shows only after loading a save and after a quest. It is on unless you
 
 These run anywhere, KatSmithy or not.
 
-1. **The row.** In the village, open the menu, then Hunter's Notes. Expect seven rows, the last one "WishFinder" under
-   Manual. On WishFinder the help line at the bottom left reads "View your wishlist and the materials it needs."; moving back to Manual shows Manual's line again.
-2. **Entries.** Pick WishFinder. Expect the game's Item Pouch screen titled "WishFinder", your list's entries as its rows:
+1. **The row.** In the village, open the menu, then Hunter's Notes. Expect seven rows, the last one "Wishlist" under
+   Manual. On Wishlist the help line at the bottom left reads "View your wishlist and the materials it needs."; moving back to Manual shows Manual's line again.
+2. **Entries.** Pick Wishlist. Expect the game's Item Pouch screen titled "Wishlist", your list's entries as its rows:
    decorations with their icon, no number, and their description in the box below. Weapons and armor show their own equipment icon, and in the box below their icon, rarity and description, as the Equipment Box shows them, in a quest too. Rows read `[C]` (craft, decorations too) or `[U]` (upgrade)
    before the name and the level after it (`lv3`). An entry's name is white when you can craft it now, grey when not;
    a step of a chain counts the materials of the steps before it, so a later step is grey until all of them are covered. On a weapon or armor row the box below is empty. No Yes/No and no Sort guide; the button guide at the
    bottom right shows only "(R) Material" (ZR with the game's L/R setting swapped), nothing for A or B, and the help line at the bottom left has two lines, starting "The equipment and decorations you want
    to craft.". Up/down moves, left/right turns 8-row pages (`1 / N` in the header), with the game's
    own sounds.
-3. **Materials.** Press R. The title becomes "WishFinder Materials" and the rows are every material your list
+3. **Materials.** Press R. The title becomes "Wishlist Materials" and the rows are every material your list
    needs, its count as owned/needed (owned is pouch plus box, `22/1` is 22 owned of 1 needed), right-aligned as the game aligns counts: red when that is below what the list needs, white otherwise. The box
-   below describes the selected material, and the button guide shows only "(L) WishFinder". R again does nothing; L goes back to the entries, and L there does nothing.
+   below describes the selected material, and the button guide shows only "(L) Wishlist". R again does nothing; L goes back to the entries, and L there does nothing.
 4. **Remove.** On the entries list, press A on an entry: a small menu like the pouch's Discard menu opens with
    one line, Remove. While it is open the L or R label leaves the button guide, and come back when it closes. A removes the entry (the list below moves up); B closes the menu and keeps it. A step that
    a chain target still needs refuses with the deny sound.
-5. **Back.** B closes it with the cancel sound, back on the WishFinder row. Open it again and press (+), also with the Remove menu open: the whole menu closes and the WishFinder screen goes with it, in the village, the hub and a quest. Then open Item Pouch from the main menu:
-   it must look exactly as before, its own title and your real pouch, with no WishFinder name left on an empty row.
+5. **Back.** B closes it with the cancel sound, back on the Wishlist row. Open it again and press (+), also with the Remove menu open: the whole menu closes and the Wishlist screen goes with it, in the village, the hub and a quest. Then open Item Pouch from the main menu:
+   it must look exactly as before, its own title and your real pouch, with no Wishlist name left on an empty row.
 6. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,
    Weapon Controls, Manual). Each opens its own page as before.
 7. **In a quest.** Repeat 1 to 5 from the menu during a quest. Weapon and armor names show, and no delivery window
-   appears on the left. Back in the village after the quest, the description box still sits at the bottom of the WishFinder
+   appears on the left. Back in the village after the quest, the description box still sits at the bottom of the Wishlist
    screen, not in the middle of the screen.
 8. **Another language.** With the Switch (emulator) system language set to French, Spanish, German, Italian or
    Chinese, the row, titles, help lines and Remove are in that language.
@@ -64,7 +64,7 @@ These run anywhere, KatSmithy or not.
 ## Steps
 
 1. **Smithy, weapons.** Forge Weapons. Without KatSmithy the button guide at the bottom right shows
-   "(right stick) Toggle WishFinder" below the game's own labels and above Help, here and on Forge Armor,
+   "(right stick) Toggle Wishlist" below the game's own labels and above Help, here and on Forge Armor,
    Decorations and the Upgrade Equipment list; it goes when a confirm box opens or you back out. With KatSmithy
    it shows on Decorations and the Upgrade Equipment list (weapons and armor), never on KatSmithy's own screens. Highlight an item, click the right stick.
    Expect a confirm sound. Open **Plugin UI > WishFinder**: the entry reads
@@ -142,7 +142,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r46 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r47 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `WishFinder: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an old file left in place. |

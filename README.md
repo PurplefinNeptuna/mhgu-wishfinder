@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r46-candidate.zip`.
+2. Extract `wishfinder-r47-candidate.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -30,7 +30,7 @@ leaves the list by itself once you craft it.
 | --- | --- |
 | Add or remove the highlighted item | Right stick click |
 
-The game's button guide at the bottom right shows the right stick as "Toggle WishFinder" on those
+The game's button guide at the bottom right shows the right stick as "Toggle Wishlist" on those
 screens. With KatSmithy installed it shows on the upgrade and decoration screens, not on KatSmithy's own.
 
 When you open the quest counter, in the Village or the Hub, quests that can give
@@ -60,7 +60,7 @@ so this line means you can upgrade to Giant's Tower lv5. One popup holds up to s
 line queued as a chain shows only its last level, once you can make the whole line. To turn the popup
 off, untick **Popup when an entry can be made** in **Plugin UI > WishFinder** and press **Save & apply**.
 
-The menu's Hunter's Notes has a WishFinder row under Manual, in the village and during
+The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
 can craft one now and grey when you can't yet. Press R
 to see every material the list needs as owned/needed (`22/1`: you own 22, the list needs 1): red means you

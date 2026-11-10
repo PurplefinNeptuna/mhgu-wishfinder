@@ -634,12 +634,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
         smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon and armor crafting belong to that mod'
-        assert (131,'Toggle WishFinder') not in extras(),'no right-stick label on that mod\'s screen'
+        assert (131,'Toggle Wishlist') not in extras(),'no right-stick label on that mod\'s screen'
         smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY)
         # Decorations stay the game's screen under either mod, and R3 there is WishFinder's: the label shows.
-        assert (131,'Toggle WishFinder') in extras(),'decorations stay WishFinder\'s'
+        assert (131,'Toggle Wishlist') in extras(),'decorations stay WishFinder\'s'
         assert sounds==([1,1] if mwt else [1,1,1]),'My Weapon Tree keeps weapon upgrades, KatSmithy does not'
         press(0);tick();assert disk.count(b'entry =')==(2 if mwt else 3),disk
     if bridge:
@@ -865,8 +865,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     press(0);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
     # The guide shows the right stick's label beside the game's own Help while R3 lists the row, added once.
     # The game's wrapper lays the guide out after the add; an unchanged frame adds and lays out nothing.
-    assert extras()==[(15,'Help'),(131,'Toggle WishFinder'),None,None] and len(relaid)==1,(extras(),relaid)
-    call(MODULE+names['wl_smithy'],SMITHY);assert extras()==[(15,'Help'),(131,'Toggle WishFinder'),None,None] and len(relaid)==1
+    assert extras()==[(15,'Help'),(131,'Toggle Wishlist'),None,None] and len(relaid)==1,(extras(),relaid)
+    call(MODULE+names['wl_smithy'],SMITHY);assert extras()==[(15,'Help'),(131,'Toggle Wishlist'),None,None] and len(relaid)==1
     press(8);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
     press();
     for state in [0x01,0x0103,0x0105,0x07,0x011907,0x1907&0xff00]:
@@ -1036,7 +1036,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(POUCH_OBJECT+0xa4,SIDE_LIST);word(MENU+0x588,SIDE_ENABLED);u.mem_write(SIDE_ENABLED,bytes(8))
         word(MENU+0xb0,ROWS_AT);word(MENU+0xb4,7);word(MENU+0xc8,HELP_AT);word(MENU+0xcc,7);menu_rows[0]=6
         menu_call('wl_notes_fill_'+where)
-        assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='WishFinder' and read(HELP_AT+76)&255==0xff,where
+        assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='Wishlist' and read(HELP_AT+76)&255==0xff,where
         # The count hook resizes through the game's own cursor setter: rows and rows per page.
         assert menu_call('wl_notes_count_'+where,5)==1
         assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==7 and read(MENU+0xfc+0xe)&255==7,where
@@ -1049,7 +1049,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # Opening row 6 opens the pouch screen with the entries: equipment rows have no item, the decoration does.
         word(MENU+0x50,6);word(MENU+0x58,0);press(0);pouch_texts.clear();described.clear();box[341]=1;box[396]=2
         assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
-        assert text(u,read(POUCH_OBJECT+0xb8))=='WishFinder' and 'notes-game-page' not in calls
+        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
         assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(2,1)
         assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet."
@@ -1076,7 +1076,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert not [m for m in startup_logs if "Hunter's Notes:" in m],startup_logs[logged:]
         # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
         quest_names[0]=True;word(GAME+0x1856b1c,0);press(0x200);menu_call('wl_notes_page_'+where);press(0x100);menu_call('wl_notes_page_'+where);press(0)
-        assert text(u,read(POUCH_OBJECT+0xb8))=='WishFinder' and row_text(0)=="[C] Giant's Tower lv2" and row_text(2)=="[U] Giant's Tower lv5",[row_text(i) for i in range(4)]
+        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="[C] Giant's Tower lv2" and row_text(2)=="[U] Giant's Tower lv5",[row_text(i) for i in range(4)]
         pouch_texts.pop((DESC_WINDOW,0,5),None);tick();press(0x40);menu_call('wl_notes_page_'+where);press(0x10);menu_call('wl_notes_page_'+where);press(0)
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.','the copy outlives the unloaded text'
         quest_names[0]=False;word(GAME+0x1856b1c,DATA+0x2fd000)
@@ -1090,7 +1090,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert placed==[(125.0,150.0,0.0,1.0)],placed
         # R switches to the materials, with what is owned and the colour rule: short is red, enough is normal.
         pouch[341]=0;box[341]=0;box[396]=5;press(0x200);sounds.clear();menu_call('wl_notes_page_'+where)
-        assert text(u,read(POUCH_OBJECT+0xb8))=='WishFinder Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
+        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
         assert help_lines[-1].startswith('The materials your wishlist needs and how many you own.\r\n')
         assert all(read(POUCH_OBJECT+0x62+i*6+4)&255==1 for i in range(8) if row_item(i)[0]),'material rows are usable'
         items=[row_item(i) for i in range(8)];names_shown=[row_text(i) for i in range(8)]
@@ -1115,10 +1115,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The count reads owned/needed: 341 own 0 of 1, 396 own 5 of 2.
         assert counts_shown.get(341)=='0/1' and counts_shown.get(396)=='5/2',counts_shown
         # R on the materials stays there, silently; L opens the entries, R the materials again.
-        sounds.clear();press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[] and text(u,read(POUCH_OBJECT+0xb8))=='WishFinder Materials'
-        assert extras()==[(15,'Help'),(4,'WishFinder'),None,None],'on the materials the guide offers L back to the entries'
-        press(0x100);menu_call('wl_notes_page_'+where);assert sounds==[1] and text(u,read(POUCH_OBJECT+0xb8))=='WishFinder'
-        press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[1,1] and text(u,read(POUCH_OBJECT+0xb8))=='WishFinder Materials';press(0)
+        sounds.clear();press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials'
+        assert extras()==[(15,'Help'),(4,'Wishlist'),None,None],'on the materials the guide offers L back to the entries'
+        press(0x100);menu_call('wl_notes_page_'+where);assert sounds==[1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist'
+        press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[1,1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials';press(0)
         # B gives the screen back: the game's title and blank rows, and the cancel tone.
         sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2] and calls.count('pouch-close')==1;press(0)
         assert read(POUCH_OBJECT+0xb8)==0 and all(row_item(i)==(0,0) and row_text(i)=='' for i in range(8))

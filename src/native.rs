@@ -723,16 +723,16 @@ struct Words {
 }
 const WORDS: [Words; 7] = [
     Words {
-        label: "WishFinder\0",
-        titles: ["WishFinder\0", "WishFinder Materials\0"],
+        label: "Wishlist\0",
+        titles: ["Wishlist\0", "Wishlist Materials\0"],
         help: [
             "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet.\0",
             "The materials your wishlist needs and how many you own.\r\nA red number means you need more.\0",
         ],
         remove: "Remove\0",
         row_help: "View your wishlist and the materials it needs.\0",
-        toggle: "Toggle WishFinder\0",
-        guide: ["WishFinder\0", "Material\0"],
+        toggle: "Toggle Wishlist\0",
+        guide: ["Wishlist\0", "Material\0"],
         notice: ("", " is ready to craft."),
     },
     Words {
