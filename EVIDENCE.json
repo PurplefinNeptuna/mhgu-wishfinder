@@ -546,5 +546,11 @@
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
     "files": "recomplog.txt copied to work/wishlist/runs/r40-recomp-2026-11-10.txt; 'Wishlist r40 loaded', 17 'Wishlist add' lines in a quest (quest hunter vtable 0x17515ec), one of them 'Wishlist add item=392 amount=1 needed=true', the arrival lines 'Wishlist arrival: 1 ready lines queued' and 'Wishlist arrival: 0 ready lines queued'",
     "report": "The tester: \"still no sounds, if its impossible, just retire the feature then\"."
+  },
+  "runtime_r42_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp (with KatSmithy and bridge r14)",
+    "files": "recomplog.txt copied to work/wishlist/runs/r42-recomp-2026-11-10.txt; installed NRO 74a7ff34e54608479b2209537a6796f0ce211913fa1b52af20c297f32ed5b0ca in Eden's load/ and MHGU Recomp's mods/; 'Wishlist r42 loaded', the arrival lines 'Wishlist arrival: 35 ready lines queued' and 'Wishlist arrival: 55 ready lines queued', no Wishlist error line",
+    "report": "The tester: \"looking good, it tested\"."
   }
 }
