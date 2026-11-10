@@ -1,7 +1,7 @@
-# Testing Wishlist r34
+# Testing Wishlist r35
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r34 installed. Send the emulator's log afterwards
+`wishlist` r35 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -15,15 +15,15 @@ These run anywhere, KatSmithy or not.
 2. **Entries.** Pick Wishlist. Expect the game's Item Pouch screen titled "Wishlist", your list's entries as its rows:
    decorations with their icon, no number, and their description in the box below. Weapons and armor show their own equipment icon, and in the box below their icon, rarity and description, as the Equipment Box shows them, in a quest too. Rows read `[C]` (craft, decorations too) or `[U]` (upgrade)
    before the name and the level after it (`lv3`). An entry's name is white when you can craft it now, grey when not;
-   a step of a chain counts the materials of the steps before it, so a later step is grey until all of them are covered. On a weapon or armor row the box below is empty. No Yes/No, no Sort guide at the
-   bottom right, and the help line at the bottom left has two lines, starting "The equipment and decorations you want
+   a step of a chain counts the materials of the steps before it, so a later step is grey until all of them are covered. On a weapon or armor row the box below is empty. No Yes/No and no Sort guide; the button guide at the
+   bottom right reads, top to bottom, "(R) Wishlist Materials" and "(L) Wishlist" (ZR and ZL with the game's L/R setting swapped), nothing for A or B, and the help line at the bottom left has two lines, starting "The equipment and decorations you want
    to craft.". Up/down moves, left/right turns 8-row pages (`1 / N` in the header), with the game's
    own sounds.
-3. **Materials.** Press R (or L). The title becomes "Wishlist Materials" and the rows are every material your list
+3. **Materials.** Press R. The title becomes "Wishlist Materials" and the rows are every material your list
    needs, its count as owned/needed (owned is pouch plus box, `22/1` is 22 owned of 1 needed), right-aligned as the game aligns counts: red when that is below what the list needs, white otherwise. The box
-   below describes the selected material. R or L again goes back to the entries.
+   below describes the selected material. R again does nothing; L goes back to the entries, and L there does nothing.
 4. **Remove.** On the entries list, press A on an entry: a small menu like the pouch's Discard menu opens with
-   one line, Remove. A removes the entry (the list below moves up); B closes the menu and keeps it. A step that
+   one line, Remove. While it is open the L and R labels leave the button guide, and come back when it closes. A removes the entry (the list below moves up); B closes the menu and keeps it. A step that
    a chain target still needs refuses with the deny sound.
 5. **Back.** B closes it with the cancel sound, back on the Wishlist row. Open it again and press (+), also with the Remove menu open: the whole menu closes and the Wishlist screen goes with it, in the village, the hub and a quest. Then open Item Pouch from the main menu:
    it must look exactly as before, its own title and your real pouch, with no Wishlist name left on an empty row.
@@ -40,7 +40,10 @@ These run anywhere, KatSmithy or not.
 
 ## Steps
 
-1. **Smithy, weapons.** Forge Weapons, highlight an item, click the right stick.
+1. **Smithy, weapons.** Forge Weapons. Without KatSmithy the button guide at the bottom right shows
+   "(right stick) Toggle Wishlist" among the game's own labels, expected just above Help; report where it sits. Here and on Forge Armor, Decorations and the
+   Upgrade Equipment list; it goes when a confirm box opens or you back out. With KatSmithy installed it never
+   shows, on any smithy screen. Highlight an item, click the right stick.
    Expect a confirm sound. Open **Plugin UI > Wishlist**: the entry reads
    `Craft: <name> lvN`, `N` being the level the row makes (`lv1` for a new weapon), its
    materials match the screen with the real owned count, and
@@ -127,7 +130,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r34 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r35 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

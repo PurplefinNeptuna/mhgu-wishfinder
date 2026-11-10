@@ -490,6 +490,26 @@ fn our_screen(this: u32, state: u8) -> bool {
         _ => true,
     }
 }
+/// The kind of row R3 lists on this screen: a list screen Wishlist owns, with the cursor on the rows.
+fn r3_list(this: u32, state: u32) -> Option<u8> {
+    let kind = match (state & 0xff, (state >> 8) & 0xff, (state >> 16) & 0xff) {
+        (3, 0, _) => KIND_CRAFT,
+        (5, 0, _) => KIND_DECORATION,
+        (7, 0x19, 0) => KIND_UPGRADE,
+        _ => return None,
+    };
+    our_screen(this, (state & 0xff) as u8).then_some(kind)
+}
+/// Called after the smithy's update, which sets the screen's button guide: the right stick's label shows
+/// beside the game's own wherever R3 lists the row, and goes when the screen changes. Never with KatSmithy:
+/// its smithy looks nothing like the game's (the tester's rule), bridge or not.
+pub fn smithy_guide(this: u32) {
+    let shown = SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_KATSMITHY
+        && memory::word(this) == Some(base() + SMITHY_VTABLE)
+        && memory::word(this + 4).is_some_and(|state| r3_list(this, state).is_some());
+    let want: &[(u32, &'static str)] = if shown { &[(ICON_R3, words().toggle)] } else { &[] };
+    guide_sync(want);
+}
 /// Called before the smithy's update, which copies the same pad word into +0x6c.
 pub fn smithy(this: u32) {
     // The node goes out first: under KatSmithy `our_screen` is false on the weapon list, and that
@@ -510,16 +530,9 @@ pub fn smithy(this: u32) {
     let Some(state) = state else {
         return;
     };
-    // Only the list screens, while the cursor is on the rows.
-    let kind = match (state & 0xff, (state >> 8) & 0xff, (state >> 16) & 0xff) {
-        (3, 0, _) => KIND_CRAFT,
-        (5, 0, _) => KIND_DECORATION,
-        (7, 0x19, 0) => KIND_UPGRADE,
-        _ => return,
-    };
-    if !our_screen(this, (state & 0xff) as u8) {
+    let Some(kind) = r3_list(this, state) else {
         return;
-    }
+    };
     let Some(index) = byte(this + 0x1f71) else {
         return;
     };
@@ -747,77 +760,86 @@ struct Words {
     remove: &'static str,
     /// The start menu's help line for the Wishlist row.
     row_help: &'static str,
+    /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName` 84).
+    toggle: &'static str,
 }
 const WORDS: [Words; 7] = [
     Words {
         label: "Wishlist\0",
         titles: ["Wishlist\0", "Wishlist Materials\0"],
         help: [
-            "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet. Press L or R for materials.\0",
-            "The materials your wishlist needs and how many you own.\r\nA red number means you need more. Press L or R to go back.\0",
+            "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet.\0",
+            "The materials your wishlist needs and how many you own.\r\nA red number means you need more.\0",
         ],
         remove: "Remove\0",
         row_help: "View your wishlist and the materials it needs.\0",
+        toggle: "Toggle Wishlist\0",
     },
     Words {
         label: "Liste de souhaits\0",
         titles: ["Liste de souhaits\0", "Matériaux nécessaires\0"],
         help: [
-            "L'équipement et les joyaux que vous voulez fabriquer.\r\nGris : pas encore fabricable. L ou R : matériaux.\0",
-            "Les matériaux nécessaires et ceux que vous possédez.\r\nUn nombre rouge signifie qu'il en manque. L ou R : retour.\0",
+            "L'équipement et les joyaux que vous voulez fabriquer.\r\nGris : pas encore fabricable.\0",
+            "Les matériaux nécessaires et ceux que vous possédez.\r\nUn nombre rouge signifie qu'il en manque.\0",
         ],
         remove: "Retirer\0",
         row_help: "Consultez votre liste de souhaits et les matériaux nécessaires.\0",
+        toggle: "Souhait oui/non\0",
     },
     Words {
         label: "Lista de deseos\0",
         titles: ["Lista de deseos\0", "Materiales necesarios\0"],
         help: [
-            "El equipo y las joyas que quieres fabricar.\r\nGris: aún no se puede fabricar. L o R: materiales.\0",
-            "Los materiales que necesita tu lista y cuántos tienes.\r\nUn número rojo indica que te faltan. L o R: volver.\0",
+            "El equipo y las joyas que quieres fabricar.\r\nGris: aún no se puede fabricar.\0",
+            "Los materiales que necesita tu lista y cuántos tienes.\r\nUn número rojo indica que te faltan.\0",
         ],
         remove: "Quitar\0",
         row_help: "Consulta tu lista de deseos y los materiales que necesita.\0",
+        toggle: "Deseo sí/no\0",
     },
     Words {
         label: "Wunschliste\0",
         titles: ["Wunschliste\0", "Benötigte Materialien\0"],
         help: [
-            "Ausrüstung und Dekorationen, die du schmieden willst.\r\nGrau: noch nicht schmiedbar. L oder R: Materialien.\0",
-            "Die benötigten Materialien und wie viele du hast.\r\nEine rote Zahl heißt, dass dir welche fehlen. L oder R: zurück.\0",
+            "Ausrüstung und Dekorationen, die du schmieden willst.\r\nGrau: noch nicht schmiedbar.\0",
+            "Die benötigten Materialien und wie viele du hast.\r\nEine rote Zahl heißt, dass dir welche fehlen.\0",
         ],
         remove: "Entfernen\0",
         row_help: "Zeigt deine Wunschliste und die benötigten Materialien.\0",
+        toggle: "Wunsch ja/nein\0",
     },
     Words {
         label: "Lista dei desideri\0",
         titles: ["Lista dei desideri\0", "Materiali necessari\0"],
         help: [
-            "L'equipaggiamento e le decorazioni che vuoi creare.\r\nGrigio: non ancora creabile. L o R: materiali.\0",
-            "I materiali necessari e quanti ne possiedi.\r\nUn numero rosso indica che ne mancano. L o R: indietro.\0",
+            "L'equipaggiamento e le decorazioni che vuoi creare.\r\nGrigio: non ancora creabile.\0",
+            "I materiali necessari e quanti ne possiedi.\r\nUn numero rosso indica che ne mancano.\0",
         ],
         remove: "Rimuovi\0",
         row_help: "Consulta la lista dei desideri e i materiali necessari.\0",
+        toggle: "Desiderio sì/no\0",
     },
     Words {
         label: "願望清單\0",
         titles: ["願望清單\0", "所需素材\0"],
         help: [
-            "想製作的裝備與裝飾品。\r\n灰色表示目前還無法製作。按L或R查看素材。\0",
-            "願望清單所需的素材與持有數量。\r\n紅色數字表示數量不足。按L或R返回。\0",
+            "想製作的裝備與裝飾品。\r\n灰色表示目前還無法製作。\0",
+            "願望清單所需的素材與持有數量。\r\n紅色數字表示數量不足。\0",
         ],
         remove: "移除\0",
         row_help: "可由此檢視願望清單與所需素材。\0",
+        toggle: "切換願望清單\0",
     },
     Words {
         label: "愿望清单\0",
         titles: ["愿望清单\0", "所需素材\0"],
         help: [
-            "想制作的装备与装饰品。\r\n灰色表示目前还无法制作。按L或R查看素材。\0",
-            "愿望清单所需的素材与持有数量。\r\n红色数字表示数量不足。按L或R返回。\0",
+            "想制作的装备与装饰品。\r\n灰色表示目前还无法制作。\0",
+            "愿望清单所需的素材与持有数量。\r\n红色数字表示数量不足。\0",
         ],
         remove: "移除\0",
         row_help: "可由此查看愿望清单与所需素材。\0",
+        toggle: "切换愿望清单\0",
     },
 ];
 fn words() -> &'static Words {
@@ -910,6 +932,77 @@ fn help_line(text: &'static str) {
     let help: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
         unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
     unsafe { help(4, 0, 1, 14, 0, 1, text.as_ptr() as u32) };
+}
+/// The button guide (bottom right) is UI object 5 of the manager behind `GUIDE_CELL`, reached as every
+/// guide wrapper (`0x65e794`, `0x65e8cc`) reaches it: `0x65cb3c(0x55d2b4(*cell, 0), 5)`. Besides the per-button
+/// labels of its preset it has four extra entries at +0x228, {s32 icon, char* label}, icon -1 for a free one;
+/// the icon is a `buttonName` message id (table 18), whose text is the glyph. `0x65e8cc(icon, label)` adds an
+/// entry in the first free one (`0x644c34`, none when all four are taken) and re-lays the guide out; a preset
+/// change (`0x643814`) clears all four. The game has no call that drops one entry: `0x6437d8` drops all four.
+const GUIDE_CELL: u32 = 0x1899458;
+const GUIDE_OBJECT: u32 = 5;
+const GUIDE_EXTRAS: u32 = 0x228;
+const GUIDE_FREE: u32 = u32::MAX;
+const ICON_L: u32 = 4;
+const ICON_R: u32 = 5;
+const ICON_ZL: u32 = 128;
+const ICON_ZR: u32 = 129;
+const ICON_R3: u32 = 131; // `<ICON ANALOG_RB>`, the right stick's click
+fn guide() -> Option<u32> {
+    let manager = call2(0x55d2b4, cell(GUIDE_CELL)?, 0);
+    (manager != 0).then(|| call2(0x65cb3c, manager, GUIDE_OBJECT)).filter(|&g| g != 0)
+}
+fn wishlist_label(text: u32) -> bool {
+    WORDS.iter().any(|w| [w.toggle, w.titles[0], w.titles[1]].iter().any(|l| l.as_ptr() as u32 == text))
+}
+/// Leaves exactly `want` ({icon, label}) among the guide's extra entries that carry a Wishlist label, adding
+/// missing ones in order and leaving the game's own entries alone. An unwanted Wishlist entry is freed by hand
+/// (no game call drops one) and the guide re-laid out with its own preset, as the wrappers do (`0x6439ec`).
+fn guide_sync(want: &[(u32, &'static str)]) {
+    let Some(guide) = guide() else {
+        return;
+    };
+    let mut slots = [(GUIDE_FREE, 0u32); 4];
+    for (i, slot) in slots.iter_mut().enumerate() {
+        let at = guide + GUIDE_EXTRAS + i as u32 * 8;
+        let (Some(icon), Some(text)) = (memory::word(at), memory::word(at + 4)) else {
+            return;
+        };
+        *slot = (icon, text);
+    }
+    let wanted = |(icon, text): (u32, u32)| want.iter().any(|&(i, l)| i == icon && l.as_ptr() as u32 == text);
+    let mut freed = false;
+    for (i, slot) in slots.iter_mut().enumerate() {
+        if slot.0 != GUIDE_FREE && wishlist_label(slot.1) && !wanted(*slot) {
+            let at = guide + GUIDE_EXTRAS + i as u32 * 8;
+            if write_word(at, GUIDE_FREE) && write_word(at + 4, 0) {
+                *slot = (GUIDE_FREE, 0);
+                freed = true;
+            }
+        }
+    }
+    if freed {
+        let (Some(preset), Some(flags)) = (memory::word(guide + 0x4c), memory::word(guide + 0x50)) else {
+            return;
+        };
+        call4(0x6439ec, guide, preset, flags, 1);
+    }
+    for &(icon, label) in want {
+        let text = label.as_ptr() as u32;
+        if slots.contains(&(icon, text)) {
+            continue;
+        }
+        let Some(free) = slots.iter_mut().find(|s| s.0 == GUIDE_FREE) else {
+            return;
+        };
+        call2(0x65e8cc, icon, text);
+        *free = (icon, text);
+    }
+}
+/// The game's L/R setting (`0x65f858`, byte +0x446e of its options) swaps L and R for ZL and ZR, as the
+/// pouch's L/R reads (`0x65f8c4`, `0x65f914`) and the start menu's own R label (`0x678214`) follow it.
+fn shoulder_icons() -> (u32, u32) {
+    if call1(0x65f858, 0) & 1 != 0 { (ICON_ZL, ICON_ZR) } else { (ICON_L, ICON_R) }
 }
 /// After the submenu's help reader 0x66fd7c (slot 0x8c, run at menu level 1 when the cursor moves):
 /// it skips the row's help entry that the fill marked 0xff, so Wishlist writes its row's line. The
@@ -1255,6 +1348,7 @@ fn release(pouch: u32) {
     }
     NOTES_POUCH.store(0, Ordering::Relaxed);
     NOTES_MENU_OPEN.store(false, Ordering::Relaxed);
+    guide_sync(&[]);
 }
 /// The pouch's side menu (screen +0xa4, the Discard/Swap/Deliver/Give list): its own cursor is the
 /// controller's second one (+0x30), and its entries' enabled bytes are the vector the pouch open links to
@@ -1305,7 +1399,20 @@ fn refill(pouch: u32, cursor: u32) {
 }
 /// Slot 0x68 for the row Wishlist added: 0 keeps the page open, 2 returns to the submenu. `None`
 /// leaves every other page to the game. +0x58 is the page step the menu clears before opening.
+/// While the page stays, the button guide shows L and R with the list each opens, and nothing in the
+/// side menu, where they do nothing.
 pub fn notes_page(this: u32) -> Option<u32> {
+    let step = notes_step(this);
+    if step == Some(0) && NOTES_POUCH.load(Ordering::Relaxed) != 0 {
+        let (left, right) = shoulder_icons();
+        let titles = words().titles;
+        let want: &[(u32, &'static str)] =
+            if NOTES_MENU_OPEN.load(Ordering::Relaxed) { &[] } else { &[(left, titles[0]), (right, titles[1])] };
+        guide_sync(want);
+    }
+    step
+}
+fn notes_step(this: u32) -> Option<u32> {
     if !notes_menu(this) || memory::word(this + 0x50) != Some(NOTES_ROW) || notes_entry(this).is_none() {
         return None;
     }
@@ -1376,11 +1483,14 @@ pub fn notes_page(this: u32) -> Option<u32> {
         }
         return Some(0);
     }
-    // L and R (ZL and ZR when the game's L/R setting swaps them) switch lists.
+    // L opens the entries and R the materials (ZL and ZR when the game's L/R setting swaps them).
     let (left, right) = (call1(0x65f8c4, 0), call1(0x65f914, 0));
     if pressed & (left | right) != 0 {
-        sound(SOUND_ACCEPT);
-        show_list(pouch, cursor, NOTES_LIST.load(Ordering::Relaxed) ^ 1);
+        let list = if pressed & left != 0 { 0 } else { 1 };
+        if list != NOTES_LIST.load(Ordering::Relaxed) {
+            sound(SOUND_ACCEPT);
+            show_list(pouch, cursor, list);
+        }
         return Some(0);
     }
     let (row, page) = (byte(cursor + 0xd), memory::half(cursor + 0x10));

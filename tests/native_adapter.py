@@ -39,6 +39,8 @@ FOREIGN=DATA+0x82000
 INSTANCE_ARRAY=DATA+0x27000
 A_BUTTON=0x2000
 MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,DATA+0x302000,DATA+0x302200,DATA+0x302300,DATA+0x302400,DATA+0x302500
+# The button guide: UI manager behind cell 0x1899458, its object 5, and a label of the game's own extra entry.
+GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -74,10 +76,15 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                        (0xa38828,0xa38944),(0xa38bc0,0xa38e50),(0xa49b28,0xa49bac),(0xa4844c,0xa48470),(0x540c08,0x540c64),
                        (0xa4d0d8,0xa4d32c),(0xa4f60c,0xa4f840),
                        (0x54af8c,0x54b0d4),(0x3b9870,0x3b98a4),(0xa42374,0xa423cc),(0xa449c0,0xa44e0c),(0xa38b58,0xa38bc0),(0xa38ffc,0xa39020),(0x5456e4,0x545930),
-                       (0x54edec,0x54ee64)]: # the game's cursor setters, which the Hunter's Notes hooks call
+                       (0x54edec,0x54ee64), # the game's cursor setters, which the Hunter's Notes hooks call
+                       (0x65e8cc,0x65e938),(0x644c34,0x644d08)]: # the guide's add-entry wrapper and its slot fill
         u.mem_write(GAME+first,native_image[first:last])
     # Exercise the actual texture setters too, including their dirty propagation.
     u.mem_write(GAME+0xa47000,native_image[0xa47000:0xa57000])
+    # The wrapper's own path to the guide: its GOT word names the cell, which holds the UI manager.
+    u.mem_write(GAME+0x1838bd8,struct.pack('<I',GAME+0x1899458));u.mem_write(GAME+0x1899458,struct.pack('<I',GUIDE_MANAGER))
+    # Four free extra entries but the first, which holds the game's own Help on the select button.
+    u.mem_write(GUIDE,bytes(0x2a0));u.mem_write(GUIDE+0x228,struct.pack('<8I',15,GAME_HELP,*[0xffffffff,0]*3));u.mem_write(GAME_HELP,b'Help\0')
     # The Item Pouch screen's eight row instance ids.
     u.mem_write(GAME+0x1770bb0,native_image[0x1770bb0:0x1770bd0])
     # Copy every checked window, including non-hook constructor signatures first.
@@ -181,7 +188,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];icons={};quest_names=[False];rarities={};side=[];side_texts={}
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -348,7 +355,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The Item Pouch screen's game side, as the page drives it.
         if address==GAME+0x1869ec:assert r[0]==MENU+0x220;calls.append('pouch-open');ret(cpu);return
         if address==GAME+0x188bec:assert r[0]==MENU+0x220;calls.append('pouch-close');ret(cpu);return
-        if address==GAME+0x65cb3c:ret(cpu,POUCH_OBJECT if (r[0],r[1])==(MENU,4) else 0);return
+        if address==GAME+0x65cb3c:ret(cpu,POUCH_OBJECT if (r[0],r[1])==(MENU,4) else GUIDE if (r[0],r[1])==(GUIDE_MANAGER,5) else 0);return
+        if address==GAME+0x55d2b4:assert (r[0],r[1])==(GUIDE_MANAGER,0);ret(cpu,GUIDE_MANAGER);return
+        if address==GAME+0x6439ec:assert r[0]==GUIDE and r[3]==1;relaid.append((r[1],r[2]));ret(cpu);return
+        if address==GAME+0x65f858:ret(cpu,swapped[0]);return
         if address==GAME+0x56e808:pouch_texts[(r[0],r[1],r[2])]=text(cpu,r[3]);ret(cpu);return
         if address==GAME+0x56e6fc:pouch_colours[(r[0],r[1],r[2])]=r[3];ret(cpu);return
         if address==GAME+0x560e90:ret(cpu,0x7000+r[1]);return
@@ -526,6 +536,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             item,count=materials[i] if i<len(materials) else (0,0)
             half(row+0x14+i*4,item);u.mem_write(row+0x16+i*4,bytes([count]))
     def press(bits=4):word(PAD+0x6bfc,bits)
+    def extras():
+        words=struct.unpack('<8I',u.mem_read(GUIDE+0x228,32))
+        return [None if words[i]==0xffffffff else (words[i],text(u,words[i+1])) for i in range(0,8,2)]
     call(MODULE+names['forge_onInit'])
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
@@ -601,9 +614,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
         smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon and armor crafting belong to that mod'
+        assert (131,'Toggle Wishlist') not in extras(),'no right-stick label on that mod\'s screen'
         smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY)
+        # My Weapon Tree's decorations keep the game's screen and the label; KatSmithy's smithy never gets it.
+        assert ((131,'Toggle Wishlist') in extras())==mwt,'no right-stick label anywhere in KatSmithy\'s smithy'
         assert sounds==([1,1] if mwt else [1,1,1]),'My Weapon Tree keeps weapon upgrades, KatSmithy does not'
         press(0);tick();assert disk.count(b'entry =')==(2 if mwt else 3),disk
     if bridge:
@@ -800,14 +816,20 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         CASES+=1;return {'case':label,'pins_off':True}
     # Capture refuses everything but a pressed R3 on a list row of the smithy.
     press(0);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
+    # The guide shows the right stick's label beside the game's own Help while R3 lists the row, added once.
+    # The game's wrapper lays the guide out after the add; an unchanged frame adds and lays out nothing.
+    assert extras()==[(15,'Help'),(131,'Toggle Wishlist'),None,None] and len(relaid)==1,(extras(),relaid)
+    call(MODULE+names['wl_smithy'],SMITHY);assert extras()==[(15,'Help'),(131,'Toggle Wishlist'),None,None] and len(relaid)==1
     press(8);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
     press();
     for state in [0x01,0x0103,0x0105,0x07,0x011907,0x1907&0xff00]:
         word(SMITHY+4,state);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,hex(state)
+    # Off the list (a dialog, the menu) the label goes, the game's Help stays, and the guide is laid out again once.
+    assert extras()==[(15,'Help'),None,None,None] and len(relaid)==2,(extras(),relaid)
     word(SMITHY,VFT);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds;word(SMITHY,GAME+0x177d988)
     smithy_row(0x03,number=0);call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[3];sounds.clear()
     smithy_row(0x03,materials=());call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[3];sounds.clear()
-    assert calls.count('smithy-original')==11 and read(MODULE+names['wl_smithy_original'])==ENGINE+0x810
+    assert calls.count('smithy-original')==12 and read(MODULE+names['wl_smithy_original'])==ENGINE+0x810
     tick();assert disk==saved,'refused captures changed the file'
     # A real capture: sound, then saved on the next update, from the row's own fields.
     smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY)
@@ -982,13 +1004,17 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
         assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(2,1)
-        assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet. Press L or R for materials."
+        assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet."
+        # The guide names what L and R open; the swapped L/R setting shows ZL and ZR.
+        assert extras()==[(15,'Help'),(4,'Wishlist'),(5,'Wishlist Materials'),None],extras()
+        swapped[0]=1;menu_call('wl_notes_page_'+where);assert extras()==[(15,'Help'),(128,'Wishlist'),(129,'Wishlist Materials'),None],extras()
+        swapped[0]=0;menu_call('wl_notes_page_'+where);assert extras()==[(15,'Help'),(4,'Wishlist'),(5,'Wishlist Materials'),None],extras()
         # White when the entry can be crafted now on its own (the decoration's 341 and 396 are in the box), grey otherwise.
         assert [read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]==[0,1,0,0],[read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]
         # A chain step counts the steps before it: the upgrade alone is covered (white) until it needs the craft first.
         before=MODULE+next(v for k,v in names.items() if 'KEY_BEFORE' in k)
         flag=lambda i:read(POUCH_OBJECT+0x62+i*6+4)&255
-        def refill_entries():press(0x200);menu_call('wl_notes_page_'+where);press(0x200);menu_call('wl_notes_page_'+where);press(0)
+        def refill_entries():press(0x200);menu_call('wl_notes_page_'+where);press(0x100);menu_call('wl_notes_page_'+where);press(0)
         box.update({862:2,856:4,864:1});refill_entries();assert flag(2)==1,'the upgrade alone is craftable'
         word(before+2*8,1);refill_entries();assert flag(2)==0,'its earlier step is not'
         word(before+2*8,0);[box.pop(k) for k in (862,856,864)];refill_entries()
@@ -1001,7 +1027,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         logged=len(startup_logs);tick()
         if log_level<=1:assert "Wishlist Hunter's Notes: equipment rows=2 empty names=0 first empty key=00000000" in startup_logs[logged:],startup_logs[logged:]
         # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
-        quest_names[0]=True;word(GAME+0x1856b1c,0);press(0x200);menu_call('wl_notes_page_'+where);press(0x200);menu_call('wl_notes_page_'+where);press(0)
+        quest_names[0]=True;word(GAME+0x1856b1c,0);press(0x200);menu_call('wl_notes_page_'+where);press(0x100);menu_call('wl_notes_page_'+where);press(0)
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="[C] Giant's Tower lv2" and row_text(2)=="[U] Giant's Tower lv5",[row_text(i) for i in range(4)]
         pouch_texts.pop((DESC_WINDOW,0,5),None);tick();press(0x40);menu_call('wl_notes_page_'+where);press(0x10);menu_call('wl_notes_page_'+where);press(0)
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.','the copy outlives the unloaded text'
@@ -1038,9 +1064,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert seen.get(341)==0x7000+3 and seen.get(396)==0x7000,seen
         # The count reads owned/needed: 341 own 0 of 1, 396 own 5 of 2.
         assert counts_shown.get(341)=='0/1' and counts_shown.get(396)=='5/2',counts_shown
+        # R on the materials stays there, silently; L opens the entries, R the materials again.
+        sounds.clear();press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials'
+        press(0x100);menu_call('wl_notes_page_'+where);assert sounds==[1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist'
+        press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[1,1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials';press(0)
         # B gives the screen back: the game's title and blank rows, and the cancel tone.
         sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2] and calls.count('pouch-close')==1;press(0)
         assert read(POUCH_OBJECT+0xb8)==0 and all(row_item(i)==(0,0) and row_text(i)=='' for i in range(8))
+        assert extras()==[(15,'Help'),None,None,None],'the L and R labels leave with the page'
         # The menu's close-all ((+), slot 0x78 at level 3) closes Wishlist's page first, then runs the game's close;
         # with the page already closed, or on another level, it only runs the game's.
         word(MENU+0x58,0);menu_call('wl_notes_page_'+where);assert read(POUCH_OBJECT+0xb8)!=0
@@ -1080,8 +1111,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
             assert side==[('shown',0),('count',1)] and side_texts=={0:'Remove'} and sounds==[1] and read(SIDE_ENABLED+5)&255==1,(side,side_texts)
             assert read(MENU+0x220+0x30+4)==0,'the menu cursor is active'
+            assert extras()==[(15,'Help'),None,None,None],'L and R do nothing in the side menu, so their labels go'
             sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
             assert sounds==[1] and side[-1]==('hidden',0) and read(MENU+0x220+0x30+4)==2
+            assert extras()==[(15,'Help'),(4,'Wishlist'),(5,'Wishlist Materials'),None],'back with the side menu closed'
             tick();menu_call('wl_notes_page_'+where)
             assert b'entry = 0107003B ' not in disk and disk.count(b'entry =')==2 and row_text(0)=='[C] Crisis Jwl 1',(disk,row_text(0))
             # B closes the side menu without removing anything, and the page stays.
