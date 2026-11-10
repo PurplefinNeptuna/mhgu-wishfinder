@@ -1,14 +1,14 @@
-# Testing Wishlist r43
+# Testing Wishlist r44
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r43 installed. Send the emulator's log afterwards
+`wishlist` r44 installed (the bridge's own `TESTING.md` has its steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
 
 ## Ready popups
 
-The popup shows only after loading a save and after a quest, and only when you turn it on. The log lines below show on MHGU Recomp; Eden's log leaves them out.
+The popup shows only after loading a save and after a quest, and only when you turn it on.
 
 1. **Off by default.** Load a save with items you can make now, without changing any setting. No Wishlist popup shows.
    Then open **Plugin UI > Wishlist** in Forge's overlay, tick "Popup when an entry can be made", press Save & apply, and do a quest
@@ -17,8 +17,7 @@ The popup shows only after loading a save and after a quest, and only when you t
    Notes page) and one you can't. Load the save. About three seconds after the village appears, the centre
    popup should show one line per item you can make now, up to six in one popup (seven or more fill a second popup right after the first), `Giant's Tower lv5 is ready to craft.` (an upgrade to lv5; upgrades and crafts
    share this wording) or `Crisis Jwl 1 is ready to craft.`, with the name and level in red and the rest in the popup's usual colour,
-   after any of the game's own popups. Items you can't make yet don't appear. Expect the log line
-   `Wishlist arrival: N ready lines queued`, N matching the lines you saw.
+   after any of the game's own popups. Items you can't make yet don't appear.
 3. **Chains.** With a weapon line queued from KatSmithy's tree (a target and the levels below it), only the target
    gets a line, and only when you can make the whole chain; the levels below it never do.
 4. **Back from a quest.** Return to the village or hub: the same lines show again, every time. Moving between
@@ -54,8 +53,6 @@ These run anywhere, KatSmithy or not.
    Chinese, the row, titles, help lines and Remove are in that language.
 9. **Gunner armor.** In KatSmithy's armor page, a gunner set's cell (and its pieces) can be added like a blademaster
    one.
-10. **Log.** Expect `Wishlist Hunter's Notes: rows=7 help=7` once. If help is below 7 the row stays hidden on purpose;
-   send the line.
 
 ## Steps
 
@@ -79,7 +76,7 @@ These run anywhere, KatSmithy or not.
    turns once a second between an orange ticket, a red head and a teal pickaxe.
    "You're under a Rath" should take turns between a purple head (an intruder) and a
    teal pickaxe. Each icon should stay for about a second, not flicker. Each has a
-   black shadow and sits where the r4 pin did.
+   black shadow.
 5. **Shape and colour.** Check that a fish icon shows on a fishing-only quest and a
    gold ticket on a quest that always rewards the item. Say whether the icons read
    well at their size, and whether one overlaps the row's own quest icon.
@@ -91,8 +88,7 @@ These run anywhere, KatSmithy or not.
    should go.
 9. **Finished items.** Craft a listed weapon, armor piece, decoration and upgrade.
    Each should leave the list by itself.
-10. **Restart.** The list and settings should come back, with the new setting at its
-    default if your `wishlist.ini` came from r4.
+10. **Restart.** The list and settings should come back.
 11. **Together.** A row with both a Key Quest Markers badge and an icon should show
     both, and leaving and reopening the counter should be stable.
 
@@ -122,23 +118,13 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
 ## What Wishlist reads for the KatSmithy bridge
 
-These steps need KatSmithy with KatLib, Wishlist r18 and the bridge r9; the bridge's own
-`TESTING.md` has the R3 walk over the weapon tree. Wishlist's part is that the numbers it
-answers with match what you see on screen.
+These steps need KatSmithy with KatLib and the bridge; the bridge's own `TESTING.md` has the
+R3 walk over the weapon tree. Wishlist's part is that what it answers matches what you see.
 
-17. **Open the Smithy and walk the weapon tree**, then leave it. The log should end the visit with
-    `Wishlist smithy node: N fills in that session`, `N` being roughly the number of updates the
-    weapon list was open, and never `0 fills`.
-18. **Your gear, as the game sees it.** At that same visit you should get one `Wishlist gear` line
-    for the player's own parameter block. Read it against your save: `kind` is your equipped
-    weapon's category minus 7, the seven `idx` values are the box copies of your seven gear slots, an
-    empty slot reading `FFFF`, and `wep` is the weapon in hand: its gear word, then its level, then
-    its number. Tell us if it says `unreadable`.
-19. **Owned levels.** Equip a weapon whose box copies are a lower level than the weapon in hand.
-    The bridge's `owned=` figure should be the higher one, the weapon you are carrying.
-
-20. **Finished steps.** With a step of the bridge on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list, and the log should show `Wishlist finish key=` for it. Send those lines, since a craft inside KatSmithy's tree is the case no run has covered.
-21. **A chain stays together.** Queue a weapon at level 4 or above from KatSmithy's tree. In
+17. **Owned levels.** Equip a weapon whose box copies are a lower level than the weapon in hand.
+    R3 on that weapon's next level in KatSmithy's tree should queue from the level you carry, not the box copy's.
+18. **Finished steps.** With a step of the bridge on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list.
+19. **A chain stays together.** Queue a weapon at level 4 or above from KatSmithy's tree. In
     **Plugin UI > Wishlist** the top level reads `(chain)` and every level below it reads
     `(needed for <name> lvN)` with no **Remove** button. R3 on one of those lower levels on the
     Upgrade Equipment screen should play the deny tone and leave it listed. **Remove** on the top
@@ -149,12 +135,10 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r43 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
-| `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
-| `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
+| `Wishlist r44 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
-| `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an r4 file left in place. |
+| `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an old file left in place. |
 | `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `Wishlist pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
 | `Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |
@@ -162,13 +146,10 @@ answers with match what you see on screen.
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so Wishlist deferred. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. Wishlist should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |
 | `Wishlist smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
-| `Wishlist weaponPath v3 rows=10911 classes=14` | The smithy step table loaded: 10,911 one-step rows over 14 weapon classes. Forge's default filter hides this one. |
+| `Wishlist weaponPath v5 rows=16698 classes=19` | The smithy step table loaded: its rows and classes (weapons and armor). Forge's default filter hides this one. |
 | `Wishlist: weaponPath.bin not found; weapon steps are off` | The file is not in the package or not readable; the bridge's step lookups then all fail. |
 | `Wishlist: weaponPath.bin is the wrong version; weapon steps are off` | A file from another build is in place; nothing is read from it. |
 | `Wishlist: weaponPath.bin is damaged; weapon steps are off` | The file is cut short or its rows do not add up; nothing is read from it. |
-| `Wishlist smithy node: N fills in that session` | One line per visit to the Smithy: how many updates the weapon-row read ran in. Forge's default filter hides this one. |
-| `Wishlist gear kind=K idx=…,…,… wep=REC/LEVEL/NUMBER` | Your equipped items as the game stores them in the player's own parameter block: `kind` is the equipped weapon's category minus 7, the seven `idx` are the box copies of the seven gear slots, `wep` is the weapon's box record word, its level and its number. Forge's default filter hides this one. |
-| `Wishlist finish key=KKKKKKKK` | A craft or upgrade finished on the Smithy, and the key the game's row gave it, whether or not it was listed. The top two bits are the kind and the next six the level counted from 0. Forge's default filter hides this one. |
-| `Wishlist gear: the main player's pack is unreadable` | The chain from the player singleton to that block did not resolve, so the weapon in hand counts as unowned. |
-| `Wishlist arrival: N ready lines queued` | You stood in the village or hub for about three seconds, the first time after loading or after a quest; N items on your list (not chain steps) can be made now and went to the popup. Forge's default filter hides this one. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |
+
+No other Wishlist line should appear in normal play: the per-visit and per-press lines of the test builds are gone.
