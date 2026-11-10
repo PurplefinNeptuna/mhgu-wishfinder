@@ -504,5 +504,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r30-accepted-2026-11-10.txt (sha256 d0d79241d737b76f...); installed wishlist.nro 3bd6835980f72ae5... (r30); `Wishlist r30 loaded`; `Kat bridge: that set has no pieces in Wishlist's table state=00000003 category=1 number=799` (gunner Bnahabra X)",
     "report": "The tester: \"okay, its working well for the wishlist\"; left: translation of the help line, and \"the katsmithy bridge refuse to wishlist gunner armor set (maybe because im playing as blademaster?)\"."
+  },
+  "runtime_r32_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "Eden",
+    "files": "eden_log.txt copied to work/wishlist/runs/r32-eden-2026-11-10.txt (sha256 acfbf745272e6851...); installed wishlist.nro 96a4872754537548... (the r32 delivery); Wishlist's own lines are below Forge's default log filter; no exception lines besides the 14 NRO loads",
+    "report": "The tester: \"found bug: not closing when (+) pressed\" (screenshot: the Wishlist page still up under the hub's Multiplayer Menu), and \"r32 was ran in eden but not r33\". The help line was not reported on."
   }
 }
