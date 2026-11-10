@@ -6,7 +6,7 @@ use crate::{
     memory::{self, BASE},
 };
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
-use wishlist_core::{
+use wishfinder_core::{
     api::weapon_category,
     mailbox::Mailbox,
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, shape},
@@ -29,7 +29,7 @@ const ITEM_TEXT_CELL: u32 = 0x18583ac;
 const ITEM_MAX: u32 = 0xbae;
 // The main player's gear pack, found the way the game's `sPlayer::getMainPlayer` (main+0x276278)
 // does; `param + 0x18` holds three 44-byte gear entries, the weapon in hand among them, which
-// `wishlist_weapon_owned` reads beside the box. Bytes: work/wishlist-katsmithy-bridge/FINDINGS.md, "The equipment box".
+// `wishfinder_weapon_owned` reads beside the box. Bytes: work/wishfinder-katsmithy-bridge/FINDINGS.md, "The equipment box".
 const SESSION_CELL: u32 = 0x1838bb4; // getMainPlayer's session; its first member holds the index.
 const PLAYER_ARRAY: u32 = 0x1c; // sPlayer member: the player-pointer array getMainPlayer indexes.
 const PLAYER_INDEX: u32 = 0x30; // the session member's player index, read by main+0x3f8398.
@@ -52,9 +52,9 @@ const ROWS_ON_PAGE: u32 = 8;
 pub const OWNED_UNKNOWN: u32 = u32::MAX;
 
 pub static CAPTURED: Mailbox<Entry, 4> = Mailbox::new();
-pub static SYNC: Mailbox<wishlist_core::api::Batch, 2> = Mailbox::new();
-pub static REQUESTS: Mailbox<wishlist_core::api::Request, { wishlist_core::api::REQUEST_SLOTS }> = Mailbox::new();
-/// `wishlist_add` requests not yet applied, so a batch cannot promise more than the list has room for.
+pub static SYNC: Mailbox<wishfinder_core::api::Batch, 2> = Mailbox::new();
+pub static REQUESTS: Mailbox<wishfinder_core::api::Request, { wishfinder_core::api::REQUEST_SLOTS }> = Mailbox::new();
+/// `wishfinder_add` requests not yet applied, so a batch cannot promise more than the list has room for.
 pub static ADDS_QUEUED: AtomicU32 = AtomicU32::new(0);
 /// Which mod owns the smithy's lists, taken from the NRO it is installed as. The two
 /// conflict with each other and are never both installed, so one value carries them.
@@ -193,7 +193,7 @@ fn main_player() -> Option<u32> {
 }
 
 /// The highest level of `category`/`number` the player owns: the 2000 equipment-box records and the
-/// weapon in hand, never the Wishlist list. `0` means none, and is also the answer when a read
+/// weapon in hand, never the WishFinder list. `0` means none, and is also the answer when a read
 /// fails, which is the safe side of the start rule.
 pub fn weapon_owned(category: u32, number: u16) -> u8 {
     let mut best = 0u8;
@@ -284,8 +284,8 @@ pub fn protected(entry: u32) -> bool {
 }
 /// Copy a bounded native string one byte at a time, so a string ending at the
 /// edge of its mapping cannot fault.
-fn name_at(pointer: u32) -> [u8; wishlist_core::store::NAME_BYTES] {
-    let mut bytes = [0; wishlist_core::store::NAME_BYTES];
+fn name_at(pointer: u32) -> [u8; wishfinder_core::store::NAME_BYTES] {
+    let mut bytes = [0; wishfinder_core::store::NAME_BYTES];
     for (i, out) in bytes.iter_mut().enumerate() {
         match byte(pointer.wrapping_add(i as u32)) {
             Some(0) | None => break,
@@ -297,7 +297,7 @@ fn name_at(pointer: u32) -> [u8; wishlist_core::store::NAME_BYTES] {
 /// The game's text lookup for an item: `sItem::getItemData`, then message index
 /// data+8 times two in the resident item-name table. Safe off the GUI thread: the
 /// table is resident and both functions only read it.
-pub fn item_name(item: u16) -> Option<[u8; wishlist_core::store::NAME_BYTES]> {
+pub fn item_name(item: u16) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> {
     if item == 0 || item as u32 > ITEM_MAX {
         return None;
     }
@@ -317,7 +317,7 @@ pub fn equipment_name(
     category: u16,
     number: u16,
     level: u8,
-) -> Option<[u8; wishlist_core::store::NAME_BYTES]> {
+) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> {
     let pointer = equipment_virtual(category, number, 0xbc, level as u32)?;
     (pointer != 0).then(|| name_at(pointer))
 }
@@ -435,7 +435,7 @@ fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
         row,
     })
 }
-/// Whether Wishlist owns this list screen. My Weapon Tree replaces weapon crafting,
+/// Whether WishFinder owns this list screen. My Weapon Tree replaces weapon crafting,
 /// weapon upgrades and armor crafting, so it keeps decorations (state 5) and armor
 /// upgrades: state 7 whose +0x5c is an armor type below 7, weapons being 7 + their table
 /// index. KatSmithy replaces weapon and armor crafting only, and the tester found it
@@ -447,7 +447,7 @@ fn our_screen(this: u32, state: u8) -> bool {
         _ => true,
     }
 }
-/// The kind of row R3 lists on this screen: a list screen Wishlist owns, with the cursor on the rows.
+/// The kind of row R3 lists on this screen: a list screen WishFinder owns, with the cursor on the rows.
 fn r3_list(this: u32, state: u32) -> Option<u8> {
     let kind = match (state & 0xff, (state >> 8) & 0xff, (state >> 16) & 0xff) {
         (3, 0, _) => KIND_CRAFT,
@@ -534,7 +534,7 @@ pub fn smithy(this: u32) {
         SOUND_ACCEPT
     });
 }
-/// Called after the smithy's update. A row of the visible list on the wishlist gets a
+/// Called after the smithy's update. A row of the visible list on the list gets a
 /// pin, and any other row loses one. Row checks are syscalls, so this does the full
 /// pass when the page or list changes and every few frames, which also covers a newly
 /// opened menu showing the same page.
@@ -581,7 +581,7 @@ pub fn smithy_pins(this: u32) {
         error(1);
         return;
     };
-    let color = COLORS[wishlist_core::quests::GUARANTEED].load(Ordering::Relaxed);
+    let color = COLORS[wishfinder_core::quests::GUARANTEED].load(Ordering::Relaxed);
     for (row, key) in rows.rows.into_iter().zip(keys) {
         let Some(row) = row else {
             error(64);
@@ -617,7 +617,7 @@ pub fn finished(this: u32, decoration: bool) {
         FINISHED.push(row.key);
     }
     // An upgrade also clears the kind 0 twin at the same row level: a shortcut craft of that level
-    // reports it, and lists saved by an older Wishlist keyed every weapon step kind 0.
+    // reports it, and lists saved by an older WishFinder keyed every weapon step kind 0.
     let craft = key(KIND_CRAFT, row.category, row.number, row.level);
     if kind == KIND_UPGRADE && weapon_category(row.category as u32) && listed(craft) {
         FINISHED.push(craft);
@@ -694,7 +694,7 @@ pub fn rows(ui: u32, quests: u32) {
     }
 }
 
-// Hunter's Notes: a seventh submenu row and the page it opens. `work/wishlist/PLAN.md` has the
+// Hunter's Notes: a seventh submenu row and the page it opens. `work/wishfinder/PLAN.md` has the
 // static research; the field names below come from the start menu's own code.
 const LOBBY_MENU_VTABLE: u32 = 0x177e424;
 const QUEST_MENU_VTABLE: u32 = 0x177aeb8;
@@ -705,13 +705,13 @@ const B: u32 = 0x4000;
 /// The page's words in the game's language: the session's language byte (+0xa5 of the object behind
 /// `SESSION_CELL`), as `cQuestData::getMessage` 0x37a2e4 reads it: 2 French, 3 Spanish, 4 German,
 /// 5 Italian, 7 Traditional Chinese, 8 Simplified Chinese, anything else English. Game text is UTF-8.
-/// The translations are Wishlist's own; the Chinese use the game's word for decorations.
+/// The translations are WishFinder's own; the Chinese use the game's word for decorations.
 struct Words {
     label: &'static str,
     titles: [&'static str; 2],
     help: [&'static str; 2],
     remove: &'static str,
-    /// The start menu's help line for the Wishlist row.
+    /// The start menu's help line for the WishFinder row.
     row_help: &'static str,
     /// The page's button guide labels for L (the entries) and R (the materials), kept short for the guide.
     guide: [&'static str; 2],
@@ -723,16 +723,16 @@ struct Words {
 }
 const WORDS: [Words; 7] = [
     Words {
-        label: "Wishlist\0",
-        titles: ["Wishlist\0", "Wishlist Materials\0"],
+        label: "WishFinder\0",
+        titles: ["WishFinder\0", "WishFinder Materials\0"],
         help: [
             "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet.\0",
             "The materials your wishlist needs and how many you own.\r\nA red number means you need more.\0",
         ],
         remove: "Remove\0",
         row_help: "View your wishlist and the materials it needs.\0",
-        toggle: "Toggle Wishlist\0",
-        guide: ["Wishlist\0", "Material\0"],
+        toggle: "Toggle WishFinder\0",
+        guide: ["WishFinder\0", "Material\0"],
         notice: ("", " is ready to craft."),
     },
     Words {
@@ -844,8 +844,8 @@ fn write_word(address: u32, value: u32) -> bool {
             true
         }
 }
-/// The row entry Wishlist owns, when this menu shows it: the rows array at +0xb0 holds 8-byte
-/// {u8 enabled, u32 text at +4} entries and Wishlist's text pointer is its own label.
+/// The row entry WishFinder owns, when this menu shows it: the rows array at +0xb0 holds 8-byte
+/// {u8 enabled, u32 text at +4} entries and WishFinder's text pointer is its own label.
 fn notes_entry(this: u32) -> Option<u32> {
     let rows = memory::word(this + 0xb0).filter(|&r| r != 0)?;
     let entry = rows + NOTES_ROW * 8;
@@ -884,7 +884,7 @@ pub fn notes_fill(this: u32) {
         && write_byte(help + NOTES_ROW * 12 + 4, 0xff);
 }
 /// After slot 0xb0 sized the submenu cursor (+0xfc) for a top index: six rows become seven when
-/// the fill added Wishlist's, through the same setter the game calls, 0x670098(menu, rows, 1).
+/// the fill added WishFinder's, through the same setter the game calls, 0x670098(menu, rows, 1).
 pub fn notes_count(this: u32, index: u32) {
     if index != NOTES || !notes_menu(this) || memory::half(this + 0xfc + 0x14) != Some(NOTES_ROW as u16) {
         return;
@@ -898,7 +898,7 @@ pub fn notes_count(this: u32, index: u32) {
     let size: unsafe extern "C" fn(u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x670098) as usize) };
     unsafe { size(this, NOTES_ROW + 1, 1) };
 }
-/// The help bar's text: CommonMsg 14 is "%s", formatted with Wishlist's line, as 0x65e67c does.
+/// The help bar's text: CommonMsg 14 is "%s", formatted with WishFinder's line, as 0x65e67c does.
 fn help_line(text: &'static str) {
     let help: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
         unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
@@ -923,11 +923,11 @@ fn guide() -> Option<u32> {
     let manager = call2(0x55d2b4, cell(GUIDE_CELL)?, 0);
     (manager != 0).then(|| call2(0x65cb3c, manager, GUIDE_OBJECT)).filter(|&g| g != 0)
 }
-fn wishlist_label(text: u32) -> bool {
+fn wishfinder_label(text: u32) -> bool {
     WORDS.iter().any(|w| [w.toggle, w.guide[0], w.guide[1]].iter().any(|l| l.as_ptr() as u32 == text))
 }
-/// Leaves exactly `want` ({icon, label}) among the guide's extra entries that carry a Wishlist label, adding
-/// missing ones in order and leaving the game's own entries alone. An unwanted Wishlist entry is freed by hand
+/// Leaves exactly `want` ({icon, label}) among the guide's extra entries that carry a WishFinder label, adding
+/// missing ones in order and leaving the game's own entries alone. An unwanted WishFinder entry is freed by hand
 /// (no game call drops one) and the guide re-laid out with its own preset, as the wrappers do (`0x6439ec`).
 fn guide_sync(want: &[(u32, &'static str)]) {
     let Some(guide) = guide() else {
@@ -944,7 +944,7 @@ fn guide_sync(want: &[(u32, &'static str)]) {
     let wanted = |(icon, text): (u32, u32)| want.iter().any(|&(i, l)| i == icon && l.as_ptr() as u32 == text);
     let mut freed = false;
     for (i, slot) in slots.iter_mut().enumerate() {
-        if slot.0 != GUIDE_FREE && wishlist_label(slot.1) && !wanted(*slot) {
+        if slot.0 != GUIDE_FREE && wishfinder_label(slot.1) && !wanted(*slot) {
             let at = guide + GUIDE_EXTRAS + i as u32 * 8;
             if write_word(at, GUIDE_FREE) && write_word(at + 4, 0) {
                 *slot = (GUIDE_FREE, 0);
@@ -976,7 +976,7 @@ fn shoulder_icons() -> (u32, u32) {
     if call1(0x65f858, 0) & 1 != 0 { (ICON_ZL, ICON_ZR) } else { (ICON_L, ICON_R) }
 }
 /// After the submenu's help reader 0x66fd7c (slot 0x8c, run at menu level 1 when the cursor moves):
-/// it skips the row's help entry that the fill marked 0xff, so Wishlist writes its row's line. The
+/// it skips the row's help entry that the fill marked 0xff, so WishFinder writes its row's line. The
 /// reader's index is cursor row +0x109 + page +0x10a x rows per page +0x10c.
 pub fn notes_help(this: u32) {
     if !notes_menu(this) || memory::word(this + 0x48) != Some(1) || notes_entry(this).is_none() {
@@ -993,7 +993,7 @@ pub fn notes_help(this: u32) {
 }
 /// Before start menu slot 0x78, the open page's close: the menu's close-all (0x66ffb4, the (+) button)
 /// runs it at level 3, and for Hunter's Notes it reaches only 0x678598, which knows the game's own pages.
-/// The pouch page's close is 0x671a04, the controller close 0x188bec; Wishlist's page runs it for itself.
+/// The pouch page's close is 0x671a04, the controller close 0x188bec; WishFinder's page runs it for itself.
 pub fn notes_close(this: u32) {
     let pouch = NOTES_POUCH.load(Ordering::Relaxed);
     if pouch == 0
@@ -1012,7 +1012,7 @@ pub fn notes_close(this: u32) {
 }
 /// The page shows the game's Item Pouch screen (start menu slot 4, `cUIOItemPouch`), opened with the
 /// pouch page's own open step on the controller embedded at menu+0x220 and never stepped, so nothing
-/// reads the pouch: Wishlist writes the eight rows. Field and function notes are in DEVELOPMENT.md.
+/// reads the pouch: WishFinder writes the eight rows. Field and function notes are in DEVELOPMENT.md.
 const POUCH_SLOT: u32 = 4;
 const CONTROLLER: u32 = 0x220;
 const CONTROLLER_CURSOR: u32 = 0xc; // the screen's cursor: rows mode 1 (up/down), pages mode 3 (left/right)
@@ -1035,12 +1035,12 @@ static mut ROW_GEAR: [Gear; 8] = [const { Gear([0; 44]) }; 8];
 const ROWS_PER_PAGE: u32 = 8;
 /// Which list the page shows: 0 entries, 1 materials. Game thread only (the runner and draw hooks).
 static NOTES_LIST: AtomicU32 = AtomicU32::new(0);
-/// The pouch screen object while Wishlist owns it, else 0.
+/// The pouch screen object while WishFinder owns it, else 0.
 static NOTES_POUCH: AtomicU32 = AtomicU32::new(0);
 /// Row names handed to the screen's text setter, NUL-terminated.
 static mut ROW_NAMES: [[u8; ROW_NAME_BYTES]; 8] = [[0; ROW_NAME_BYTES]; 8];
 /// "[U] " + name + " lv15" + NUL.
-const ROW_NAME_BYTES: usize = wishlist_core::store::NAME_BYTES + 12;
+const ROW_NAME_BYTES: usize = wishfinder_core::store::NAME_BYTES + 12;
 /// Per row: item (0 none), count shown, count needed (0 for no colour rule).
 static ROW_ITEMS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 /// Per row on the entries list: its key (0 for none).
@@ -1100,7 +1100,7 @@ fn craftable(i: usize) -> bool {
 }
 /// Row `i` of the current list: its item for the icon (0 for equipment, which has no item icon), the
 /// count shown, the count needed (0: no colour rule) and its name.
-fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishlist_core::store::NAME_BYTES])> {
+fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishfinder_core::store::NAME_BYTES])> {
     if list == 1 {
         let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
         if i >= count {
@@ -1108,7 +1108,7 @@ fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishlist_core::s
         }
         let need = NEEDS[i].load(Ordering::Relaxed);
         let item = (need >> 16) as u16;
-        return Some((item, owned(item), need & 0xffff, item_name(item).unwrap_or([0; wishlist_core::store::NAME_BYTES])));
+        return Some((item, owned(item), need & 0xffff, item_name(item).unwrap_or([0; wishfinder_core::store::NAME_BYTES])));
     }
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
     if i >= count {
@@ -1117,7 +1117,7 @@ fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishlist_core::s
     let key = KEYS[i].load(Ordering::Relaxed);
     let (kind, level, category, number) = ((key >> 30) as u8, (key >> 24 & 0x3f) as u8, (key >> 16 & 0xff) as u16, key as u16);
     // The name stored with the entry; the game's lookup only when the entry has none.
-    let mut name = [0; wishlist_core::store::NAME_BYTES];
+    let mut name = [0; wishfinder_core::store::NAME_BYTES];
     for (chunk, word) in name.chunks_mut(4).zip(&KEY_NAMES[i]) {
         chunk.copy_from_slice(&word.load(Ordering::Relaxed).to_le_bytes());
     }
@@ -1196,7 +1196,7 @@ fn fill(pouch: u32, cursor: u32) {
     for row in 0..ROWS_PER_PAGE {
         let index = (first + row) as usize;
         let entry = list_row(list, index);
-        let (item, count, need, name) = entry.unwrap_or((0, 0, 0, [0; wishlist_core::store::NAME_BYTES]));
+        let (item, count, need, name) = entry.unwrap_or((0, 0, 0, [0; wishfinder_core::store::NAME_BYTES]));
         let at = pouch + POUCH_ROWS + row * 6;
         if !memory::writable(at, 6) {
             return;
@@ -1379,7 +1379,7 @@ fn refill(pouch: u32, cursor: u32) {
     }
     fill(pouch, cursor);
 }
-/// Slot 0x68 for the row Wishlist added: 0 keeps the page open, 2 returns to the submenu. `None`
+/// Slot 0x68 for the row WishFinder added: 0 keeps the page open, 2 returns to the submenu. `None`
 /// leaves every other page to the game. +0x58 is the page step the menu clears before opening.
 /// While the page stays, the button guide shows the button for the other list (R on the entries, L on the
 /// materials), and nothing in the side menu, where L and R do nothing.
@@ -1439,7 +1439,7 @@ fn notes_step(this: u32) -> Option<u32> {
         if pressed & A != 0 {
             let row = byte(cursor + 0xd).unwrap_or(0) as usize;
             let key = ROW_KEYS.get(row).map(|k| k.load(Ordering::Relaxed)).unwrap_or(0);
-            if key == 0 || protected(key) || !REQUESTS.push(wishlist_core::api::Request::Remove(key)) {
+            if key == 0 || protected(key) || !REQUESTS.push(wishfinder_core::api::Request::Remove(key)) {
                 sound(SOUND_DENY);
             } else {
                 sound(SOUND_ACCEPT);
@@ -1487,8 +1487,8 @@ fn notes_step(this: u32) -> Option<u32> {
     Some(0)
 }
 /// After the pouch screen's draw (`cUIOItemPouch` slot 0x4c, 0x5bb5ac), which colours a count red only
-/// at the carry limit: while Wishlist owns the screen, a material count is red below what the list
-/// needs and normal at or above it. Seen with Wishlist's title but not owned (the menu closed under
+/// at the carry limit: while WishFinder owns the screen, a material count is red below what the list
+/// needs and normal at or above it. Seen with WishFinder's title but not owned (the menu closed under
 /// the page), the screen is given back.
 pub fn notes_pouch_drawn(pouch: u32) {
     let title = memory::word(pouch + POUCH_TITLE);
@@ -1549,7 +1549,7 @@ pub fn notes_pouch_drawn(pouch: u32) {
 /// game refuses (-1, as while it loads) is tried again on the next update. Lines share a popup only
 /// inside a group, `0x65dce4` (begin) .. `0x65dd24` (end), the pair the game's own lists use
 /// (`0x3f0f24`); a group past six lines refuses the seventh. Facts and sources:
-/// `work/wishlist/NOTICES.md`.
+/// `work/wishfinder/NOTICES.md`.
 const ARRIVAL_UPDATES: u32 = 90;
 /// Player vtable slot 0x360, the hunter's add-item: `0x28806c` for the village and hub hunter
 /// (`uPlayerLobby`), `0x3015e0` for every `uPlayerQuestNN`.

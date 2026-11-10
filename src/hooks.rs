@@ -1,11 +1,11 @@
 //! Fourteen Forge-owned ordinary trampolines. Each detour runs code before or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
-//! Wishlist's page instead of the original for the row Wishlist added, and only that row.
+//! WishFinder's page instead of the original for the row WishFinder added, and only that row.
 //! All install at `forge_onInit`, before the game runs, except the smithy update when My
 //! Weapon Tree or KatSmithy is installed.
 //! Each of those mods hooks that entry itself and refuses a site whose first bytes are
-//! not the game's own, so Wishlist installs last: at the first update where
+//! not the game's own, so WishFinder installs last: at the first update where
 //! `smithy_covered` shows the site taken, and after `SMITHY_WAIT_UPDATES` if it never
 //! is. The update runs on the game's main thread, which is not inside the smithy update
 //! at that point.
@@ -169,7 +169,7 @@ pub unsafe extern "C" fn wl_notes_pouch(this: u32) {
     }
 }
 /// Start menu slot 0x78, the open page's close, run by the menu's close-all on (+): lobby 0x79119c,
-/// quest 0x6783bc. Wishlist's page closes first.
+/// quest 0x6783bc. WishFinder's page closes first.
 fn notes_close(original: &AtomicU32, this: u32) {
     if wl_active.load(Ordering::Acquire) {
         native::notes_close(this);
@@ -224,8 +224,8 @@ const BRANCH: u32 = 0xe51ff004;
 /// Whether another plugin's hook already covers the smithy update, so that installing
 /// now snapshots their branch and runs it before ours. My Weapon Tree hooks that entry
 /// in its `forge_onInit` and KatSmithy registers its window probe in its first
-/// `forge_onUpdate`, both after Wishlist's `forge_onInit`, and each refuses a site whose
-/// first words are not the game's own. Wishlist has to arrive last, and this is what
+/// `forge_onUpdate`, both after WishFinder's `forge_onInit`, and each refuses a site whose
+/// first words are not the game's own. WishFinder has to arrive last, and this is what
 /// shows that it can.
 pub fn smithy_covered() -> bool {
     memory::word(memory::BASE.load(Ordering::Relaxed) + 0x6f1ae8) == Some(BRANCH)
@@ -245,7 +245,7 @@ fn windows() -> Result<(), &'static str> {
         let mut actual = [0; 32];
         if !memory::executable(base + offset, 32)
             || !memory::copy(base + offset, &mut actual)
-            || !wishlist_core::window_matches(&actual, &bytes)
+            || !wishfinder_core::window_matches(&actual, &bytes)
         {
             return Err("MHGU 1.4.0 code mismatch at a required function");
         }

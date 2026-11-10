@@ -182,14 +182,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "wishlist"
+name = "wishfinder"
 version = "0.1.0"
 dependencies = [
  "log",
  "mhgu-forge",
- "wishlist-core",
+ "wishfinder-core",
 ]
 
 [[package]]
-name = "wishlist-core"
+name = "wishfinder-core"
 version = "0.1.0"

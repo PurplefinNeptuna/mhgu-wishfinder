@@ -1,5 +1,5 @@
 [package]
-name = "wishlist"
+name = "wishfinder"
 version = "0.1.0"
 edition = "2024"
 [lib]
@@ -8,7 +8,7 @@ test = false
 doctest = false
 [dependencies]
 forge = { package = "mhgu-forge", path = "vendor/forge-rs/forge", features = ["imgui"] }
-wishlist-core = { path = "core" }
+wishfinder-core = { path = "core" }
 log = { version = "0.4", default-features = false }
 [workspace]
 members = ["core"]

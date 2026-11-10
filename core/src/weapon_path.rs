@@ -19,7 +19,7 @@
 
 /// Every step row holds at most this many materials.
 pub const MAX_ITEMS: usize = 4;
-/// Both Smithy table kinds have four item slots, and a Wishlist entry holds four materials.
+/// Both Smithy table kinds have four item slots, and a WishFinder entry holds four materials.
 pub const MAGIC: &[u8; 4] = b"WLWP";
 pub const VERSION: u32 = 5;
 /// The class of armor type `t` (1..5) is `ARMOR_CLASS + t`, clear of the weapon tables 0..14.
@@ -37,7 +37,7 @@ const ITEM: usize = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// Not a Wishlist weapon table at all.
+    /// Not a WishFinder weapon table at all.
     Magic,
     /// A file of another version: version 1 held cumulative chains, which no entry can hold.
     Version,

@@ -22,7 +22,7 @@ pub struct ApiEntry {
 }
 const _: () = assert!(core::mem::size_of::<ApiEntry>() == 64 && core::mem::align_of::<ApiEntry>() == 4);
 
-/// The row the player stands on the Smithy's weapon list, as `wishlist_smithy_node` hands it out.
+/// The row the player stands on the Smithy's weapon list, as `wishfinder_smithy_node` hands it out.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SmithyNode {
@@ -41,7 +41,7 @@ pub struct SmithyNode {
 }
 const _: () = assert!(core::mem::size_of::<SmithyNode>() == 16 && core::mem::align_of::<SmithyNode>() == 4);
 
-/// The sounds `wishlist_smithy_sound` plays, which the Smithy itself plays for these results.
+/// The sounds `wishfinder_smithy_sound` plays, which the Smithy itself plays for these results.
 pub const SOUND_ACCEPT: u8 = 0;
 pub const SOUND_CANCEL: u8 = 1;
 pub const SOUND_DENY: u8 = 2;

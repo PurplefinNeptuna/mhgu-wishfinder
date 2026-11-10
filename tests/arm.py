@@ -13,7 +13,7 @@ from build import record
 import unicorn
 from unicorn import arm_const as arm
 MODULE,ENGINE,RETURN,STACK=0x31000000,0x32000000,0x32000100,0x41010000
-elf,names=symbols();data=(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist.nro').read_bytes();nro=Nro(data)
+elf,names=symbols();data=(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro').read_bytes();nro=Nro(data)
 regs=[getattr(arm,'UC_ARM_REG_R'+str(i)) for i in range(13)]
 ds=[getattr(arm,'UC_ARM_REG_D'+str(i)) for i in range(32)]
 def machine():
@@ -79,7 +79,7 @@ for symbol,original,args,returns in [('wl_row','wl_row_original',7,False),('wl_s
 u=machine();params=ENGINE+0x200;u.reg_write(arm.UC_ARM_REG_R0,params);u.mem_write(params-8,b'\xa5'*86)
 u.emu_start(MODULE+names['forge_onLoad'],RETURN,count=1000)
 assert struct.unpack('<3H',u.mem_read(params,6))==(1,5,1)
-assert bytes(u.mem_read(params+6,64)).rstrip(b'\0')==('Wishlist '+VERSION).encode()
+assert bytes(u.mem_read(params+6,64)).rstrip(b'\0')==('WishFinder '+VERSION).encode()
 assert bytes(u.mem_read(params-8,8))==bytes(u.mem_read(params+70,8))==b'\xa5'*8
 # Compile the native header's struct without SDK includes; compiler-derived
 # offsets independently agree with the production Rust compile-time assertions.
@@ -105,6 +105,6 @@ for start,end in [(0x616cb0,0x618000),(0x6f1ae8,0x6f2948),(0x6fbcfc,0x6fbf30),(0
         word=struct.unpack_from('<I',image,at)[0]
         if word&0x0ff00ff0==0x06800fb0 or word&0x0fbf0fff==0x010f0000 or word&0x0fb0fff0==0x0120f000:ge_readers.append(hex(at))
 assert not ge_readers,ge_readers
-record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':14,'registered_name':'Wishlist '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
+record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':14,'registered_name':'WishFinder '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
         'preserved':['r4-r11','d8-d15','sp','incoming stack words'],'direct_caller_windows':windows,'ge_readers_in_hooked_bodies':ge_readers,'runtime_test':'NOT RUN'})
 print('PASS: compiled detour forwarding in all GE patterns, callee-saved state, version handshake and native Hook ABI')

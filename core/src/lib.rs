@@ -1,4 +1,4 @@
-//! Pure wishlist logic: list, needs, quest table, settings text and hand-off.
+//! Pure WishFinder logic: list, needs, quest table, settings text and hand-off.
 #![cfg_attr(not(test), no_std)]
 extern crate alloc;
 pub mod api;

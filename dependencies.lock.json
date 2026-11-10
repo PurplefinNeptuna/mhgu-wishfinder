@@ -2080,7 +2080,7 @@
     "vendor/forge-rs/release.sh": "1c7aa6bd4641c3971781170db6c469ac2e71c6eed8ca89f0a15a52ffcde5fe26",
     "vendor/forge-rs/rustfmt.toml": "685603e3f0ed3f18c401fe0087477d224a6bc63abff946e019c8ad9ad4b1b102",
     "vendor/libnx/LICENSE-MIT": "55d5333af71557138d70049fbbd28d306eb855f3cff87cc7b6392a5291b6678e",
-    "Cargo.lock": "2005c0b82483a918cc8754b21f403ec84da5ba3594e501714534083892aee2a3",
+    "Cargo.lock": "e596890b1568680affb1b516767c4e6e49dec70963e35ca56e1aba26f9d9f055",
     "armv7a-none-eabi.json": "92c46f0a6f6568e4e736094b24fa1415cf1135662bceb9627d4ff2fada852e9a",
     "rust-toolchain.toml": "12e203268a5a347c27ea5daac929edda7641f85f1a469bf3fd276c085fb30dc7",
     "research/native-hook.h": "032abe55c5dee9d2fc3090ac355004b5f329a8361c2276cff2668a3487acfd9a",

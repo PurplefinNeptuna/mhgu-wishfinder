@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "mod": "wishlist",
+  "mod": "wishfinder",
   "kind": "plugin",
-  "version": "r45",
+  "version": "r46",
   "runtime_platform": "forge-switch",
-  "package_name": "wishlist"
+  "package_name": "wishfinder"
 }

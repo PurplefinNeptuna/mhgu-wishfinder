@@ -13,7 +13,7 @@ classes, `8 + 38*entries` and `8 + 32*entries`. All 127 create rows above level 
 level and a chain walking up from level 1 pays the upgrade, so the process row stays. A create row
 counts for a level above 1 only where no process row exists. A level with neither row is absent, which
 the mod reads as a refusal, never a free craft. The row head's level word carries bit 15 for a step a
-create row prices and 0 for a process step, which is what decides whether `wishlist_weapon_step` keys
+create row prices and 0 for a process step, which is what decides whether `wishfinder_weapon_step` keys
 it as a craft or as the upgrade the game's Upgrade Equipment screen reports.
 
 A level-1 row the create file does not price carries the weapon that step derives from, from
@@ -33,8 +33,8 @@ distinct item IDs and the four item slots hold 1,733, with no ID in common: the 
 copy of what a step charges, and the three Scrap IDs (2158 Ore Scrap, 2164 Bone Scrap, 2187
 Velociprey Scrap+) appear only in piece slots. The game's own runtime row carries four items and no
 piece slots, and 22 of the 25 distinct material groups KatSmithy logged equal the row this script
-builds for the same number and level (work/wishlist-katsmithy-bridge/FINDINGS.md, "The smithy
-tables"). One step per row because the game shows one step per screen and a Wishlist entry holds four
+builds for the same number and level (work/wishfinder-katsmithy-bridge/FINDINGS.md, "The smithy
+tables"). One step per row because the game shows one step per screen and a WishFinder entry holds four
 materials, so a row is its eight-byte head plus four bytes per item, and the four-item limit per row is
 checked here and in tests/weapon_path.py.
 Armor pieces follow as five more classes, `ARMOR_CLASS + type` for types 1..5 (head to legs), from
@@ -48,7 +48,7 @@ Field names come from the DTI classes; layouts and the rules are in DEVELOPMENT.
 import argparse, struct
 from pathlib import Path
 TABLES = ['00', '01', '02', '03', '04', '06', '07', '08', '09', '10', '11', '12', '13', '14']
-MAX_ITEMS = 4  # both rows have four item slots, and a Wishlist entry holds four materials.
+MAX_ITEMS = 4  # both rows have four item slots, and a WishFinder entry holds four materials.
 ARMOR_CLASS = 0x100  # class id of armor type t is ARMOR_CLASS + t, clear of the weapon tables 0..14
 VERSION = 5
 

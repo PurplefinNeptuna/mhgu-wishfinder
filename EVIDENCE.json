@@ -12,7 +12,7 @@
     "emulator": "Eden",
     "installed_nro_sha256": "d95e5dcefc68faea2857135a56a0601fa237f3e3d454e81f93b6082616d8fd6d",
     "installed_matches": true,
-    "log_copy": "work/wishlist/runs/r1-eden-2026-11-05.txt",
+    "log_copy": "work/wishfinder/runs/r1-eden-2026-11-05.txt",
     "wishlist_error_lines": 0,
     "tester": "\"i got ? as material i have\" and \"there are no pin on which item craft/upgrade i wishlisted, can you attach pin to them too?\"",
     "shown": "The panel screenshot lists Hermitaur Cap GX with four materials, each ? / needed, so R3 capture and names ran.",
@@ -33,7 +33,7 @@
     "nro_sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b",
     "saved_list": "wishlist.ini on the Eden save holds upgrade entries 45120002 Lustrous Permia and 4412000A Hurricane, so upgrade capture and autosave ran.",
     "wishlist_log_lines": 0,
-    "log_copy": "work/wishlist/runs/r2-eden-2026-11-05.txt",
+    "log_copy": "work/wishfinder/runs/r2-eden-2026-11-05.txt",
     "tester_followup": "pin: \"right size\"; asked about quest counter pins in Village and Hub, the rank check, a crafted item leaving the list and the list surviving a restart: \"working: yes, all yes\"",
     "pin_positions": "Slider numbers were not reported, so the defaults stand: quest (4,0), smithy (-8,-4)."
   },
@@ -217,7 +217,7 @@
     "date": "2026-11-07",
     "emulator": "MHGU Recomp 0.15.2",
     "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
-    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishlist/romfs/nativeNX/plugins/wishlist.nro",
+    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishfinder/romfs/nativeNX/plugins/wishlist.nro",
     "installed_nro_sha256": "a1e582d5e1641f0937f984df8a1a73ee954056eefdaa15a600c012e15170cd07",
     "installed_matches_r9_payload": true,
     "result": "PASS: KatSmithy's guarded smithy probe installed, with Wishlist's smithy hook chained over it",
@@ -252,10 +252,10 @@
     "date": "2026-11-07",
     "emulator": "MHGU Recomp 0.15.2 Linux, launched with run.sh (Eden save copied in and back out)",
     "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
-    "log_copy": "work/wishlist/runs/r10-recomp-2026-11-07.txt",
-    "log_copy_excerpt": "work/wishlist/runs/r10-recomp-2026-11-07-excerpt.txt",
+    "log_copy": "work/wishfinder/runs/r10-recomp-2026-11-07.txt",
+    "log_copy_excerpt": "work/wishfinder/runs/r10-recomp-2026-11-07-excerpt.txt",
     "log_copy_sha256": "9a6d1a361cbfd67d21624d10c68b005fd3303e11f7e80e8726d19e44b9a4a8ad",
-    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishlist/romfs/nativeNX/plugins/wishlist.nro",
+    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishfinder/romfs/nativeNX/plugins/wishlist.nro",
     "installed_nro_sha256": "3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11",
     "installed_quests_bin_sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
     "installed_matches_r10_payload": true,
@@ -299,7 +299,7 @@
   },
   "static_r11": {
     "date": "2026-11-08",
-    "commands": "./build.sh build, ./build.sh test, ./build.sh verify in mods/wishlist",
+    "commands": "./build.sh build, ./build.sh test, ./build.sh verify in mods/wishfinder",
     "nro_sha256": "a2496a5f3ebe48ade5ead37de033d09160c08ca120b186cda4875d54f49204b8",
     "payloads": {
       "romfs/nativeNX/plugins/wishlist.nro": "a2496a5f3ebe48ade5ead37de033d09160c08ca120b186cda4875d54f49204b8",
@@ -347,7 +347,7 @@
     "hooks": 4,
     "native_adapter_cases": 23,
     "verify": "PASSED with 17 exports (wishlist_weapon_parent added) and three payload files",
-    "cross_check": "work/wishlist-katsmithy-bridge/rise_vs_path.py over the 2026-11-09 Recomp log against the r12 table: 90 groups, 22 match the named number and level, 2 match another level, 1 match no row. Kiranico agrees with three decoded rows: Defender LV1 318 Iron Ore x5, 320 Machalite Ore x2, 321 Disc Stone x5 from Petrified Blade LV2; Type 51 Macerators LV1 318 x4, 423 x4, 855 x4, 861 x2 from Petrified Daggers LV3; Khezu Daggers LV1 320 x10, 324 x3, 463 x2, 1109 x2 from Dual Piercers LV2.",
+    "cross_check": "work/wishfinder-katsmithy-bridge/rise_vs_path.py over the 2026-11-09 Recomp log against the r12 table: 90 groups, 22 match the named number and level, 2 match another level, 1 match no row. Kiranico agrees with three decoded rows: Defender LV1 318 Iron Ore x5, 320 Machalite Ore x2, 321 Disc Stone x5 from Petrified Blade LV2; Type 51 Macerators LV1 318 x4, 423 x4, 855 x4, 861 x2 from Petrified Daggers LV3; Khezu Daggers LV1 320 x10, 324 x3, 463 x2, 1109 x2 from Dual Piercers LV2.",
     "runtime_test": "NOT RUN"
   },
   "static_r13": {
@@ -422,7 +422,7 @@
   "runtime_r17_r8_2026_11_09": {
     "date": "2026-11-09",
     "target": "MHGU Recomp beside KatSmithy and KatLib",
-    "files": "recomplog.txt copied to work/wishlist-katsmithy-bridge/runs/r17-r8-armor-2026-11-09.txt (sha256 53bdb599bd378c03...); installed wishlist.nro 9a0022c8ffca2358... (r17), wishlist_katsmithy_bridge.nro cc68564e28d0d695... (r8); `Wishlist r17 loaded`, `Kat bridge r8: Wishlist API version 6`",
+    "files": "recomplog.txt copied to work/wishfinder-katsmithy-bridge/runs/r17-r8-armor-2026-11-09.txt (sha256 53bdb599bd378c03...); installed wishlist.nro 9a0022c8ffca2358... (r17), wishlist_katsmithy_bridge.nro cc68564e28d0d695... (r8); `Wishlist r17 loaded`, `Kat bridge r8: Wishlist API version 6`",
     "report": "The tester: \"i add leather headgear and leather vest / i then craft the headgear / i remove vest from wishlist / then add/remove the leather set (it shown as headgear only in wishlist because the last item seen before set is the leather headgear)\" and \"i want it just simple wishlist all 5 parts one by one, which can be unwishlisted one by one too (no chain/protection)\"",
     "armor": "`Kat bridge armor cat=1 number=1 key=00010001 mats=527:1,318:1,0:0,0:0 name=Leather Headgear` and `cat=2 number=1 key=00020001 mats=519:1,407:1,0:0,0:0 name=Leather Vest`, each `queued` then `removed` on a second press; after `[KatSmithy] ... ARMUI A: forge id 1 piece 0`, `Wishlist finish key=00010001`, and the next headgear press logged `queued` again.",
     "set_cell": "Moving onto the set cell logged `ARMUI type switch -> 1` and `ARMUI synced id 1 piece 0`: the game stays on the head type, so the press listed Leather Headgear alone.",
@@ -437,126 +437,126 @@
     "runtime_test": "NOT RUN"
   },
   "runtime_r18_r9_2026_11_09": {
-    "see": "mods/wishlist-katsmithy-bridge/EVIDENCE.json runtime_r18_r9_2026_11_09, the same run"
+    "see": "mods/wishfinder-katsmithy-bridge/EVIDENCE.json runtime_r18_r9_2026_11_09, the same run"
   },
   "runtime_r19_2026_11_09": {
     "date": "2026-11-09",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r19-decoration-recipes-2026-11-09.txt (sha256 2635aaf413de57cb...); installed wishlist.nro 143dcdb641075f01... (r19); `Wishlist r19 loaded`, `Kat bridge r12: Wishlist API version 7`",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r19-decoration-recipes-2026-11-09.txt (sha256 2635aaf413de57cb...); installed wishlist.nro 143dcdb641075f01... (r19); `Wishlist r19 loaded`, `Kat bridge r12: Wishlist API version 7`",
     "report": "The tester, on the two Antidote Jwl 2 recipes: \"ok, its working perfectly\". Decoration presses write no log line, so this rests on the tester's report."
   },
   "runtime_r20_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r20-notes-row-2026-11-10.txt (sha256 453e38b8f2871636...); installed wishlist.nro 00ad909a5edfee5a... (r20); `Wishlist r20 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r20-notes-row-2026-11-10.txt (sha256 453e38b8f2871636...); installed wishlist.nro 00ad909a5edfee5a... (r20); `Wishlist r20 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
     "report": "The tester: \"test ran, menu disappeared, and wishlist shown but why using imgui??\": the Wishlist row opened the placeholder page and the game's own menu panels hid while it was open."
   },
   "runtime_r21_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r21-pouch-screen-2026-11-10.txt (sha256 9cc56282f9c68944...); installed wishlist.nro 8d2e5b4e2b2dc75f... (r21); `Wishlist r21 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r21-pouch-screen-2026-11-10.txt (sha256 9cc56282f9c68944...); installed wishlist.nro 8d2e5b4e2b2dc75f... (r21); `Wishlist r21 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
     "report": "The tester: \"it show all my wishlist and all material needed for them but: weapon/armor item has potion desc at bottom; for deco/materials it has yes/no choice at bottom; bottom left text is same as item pouch; bottom right still have the prompt for item pouch sorting; in quest, weapon/armor item become invisible; in quest, it now have foreign confim delivery window on left\". Screenshots: entries (General's Bayonet, five Vespoid GX pieces, Evasion Jwl 2, Fencer Jwl 3) and materials page 2/3 with red 0 counts and normal 14 and 18."
   },
   "runtime_r22_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r22-pouch-cleanup-2026-11-10.txt (sha256 2c2e64dc71bf50c2...); installed wishlist.nro 9f73ae334a80a244... (r22); `Wishlist r22 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r22-pouch-cleanup-2026-11-10.txt (sha256 2c2e64dc71bf50c2...); installed wishlist.nro 9f73ae334a80a244... (r22); `Wishlist r22 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
     "report": "The tester: \"weapon/armor still invisible, its not because the gray color, i even think grey color is good to differentiate between crafting possible or not, e.g. color white denote crafting possible (enough materials), gray denote crafting not possible yet. difference with wishlist material counting, crafting possible does not means it has material needed is enough for all wishlist\" and \"also about help, use newline for both please, and humanizer for the text, currently it have bad writings\". Quest screenshot: help line shown, decoration rows shown, equipment rows blank, Sort guide still at the bottom right."
   },
   "runtime_r23_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r23-icons-2026-11-10.txt (sha256 b9a3f74088b908c1...); installed wishlist.nro 98b0ecaf068976de... (r23); `Wishlist r23 loaded`",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r23-icons-2026-11-10.txt (sha256 b9a3f74088b908c1...); installed wishlist.nro 98b0ecaf068976de... (r23); `Wishlist r23 loaded`",
     "report": "The tester: \"weapon/armor name still missing\". Quest screenshot: equipment icons shown (General's Bayonet, Rathalos pieces), names blank; decorations named; two-line help shown; no Sort guide."
   },
   "runtime_r24_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r24-names-2026-11-10.txt (sha256 f6b1aa3c3f4d903b...); installed wishlist.nro ada6ff45f5e90a6b... (r24); `Wishlist r24 loaded`, `Wishlist Hunter's Notes: equipment rows=4 empty names=0 first empty key=00000000` then `Wishlist Hunter's Notes: equipment rows=4 empty names=4 first empty key=4614000C`",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r24-names-2026-11-10.txt (sha256 f6b1aa3c3f4d903b...); installed wishlist.nro ada6ff45f5e90a6b... (r24); `Wishlist r24 loaded`, `Wishlist Hunter's Notes: equipment rows=4 empty names=0 first empty key=00000000` then `Wishlist Hunter's Notes: equipment rows=4 empty names=4 first empty key=4614000C`",
     "report": "The tester: \"still no weapon/armor name in quest, please investigate and fix\". Quest screenshot: equipment icons, blank names; decorations named."
   },
   "runtime_r25_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r25-stored-names-2026-11-10.txt (sha256 6c7145af21897789...); installed wishlist.nro c06f97a9ec697bfe... (r25); `Wishlist r25 loaded`, `Wishlist Hunter's Notes: equipment rows=4 empty names=0 first empty key=00000000` on every fill",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r25-stored-names-2026-11-10.txt (sha256 6c7145af21897789...); installed wishlist.nro c06f97a9ec697bfe... (r25); `Wishlist r25 loaded`, `Wishlist Hunter's Notes: equipment rows=4 empty names=0 first empty key=00000000` on every fill",
     "report": "The tester: \"ok, working well now, but the decoration has 0 in the right side, also can the wishlist have item description removed so it can fit 10 items per page?\""
   },
   "runtime_r26_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r26-deco-count-2026-11-10.txt (sha256 37a244fe4d90aa57...); installed wishlist.nro be2feccb59b6fb53... (r26); `Wishlist r26 loaded`",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r26-deco-count-2026-11-10.txt (sha256 37a244fe4d90aa57...); installed wishlist.nro be2feccb59b6fb53... (r26); `Wishlist r26 loaded`",
     "report": "The tester, with screenshots of the entries list in a quest (decorations without counts, all names shown, a Fencer Jwl 3 description) and the Equipment Box detail panel: \"then i need something to fill the empty descriptions for weapon/armor, maybe get it from the description on left?\""
   },
   "runtime_r27_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r27-descriptions-2026-11-10.txt (sha256 55d833b390df1888...); installed wishlist.nro 83bb437b0f0c3226... (r27); `Wishlist r27 loaded`, `equipment rows=4 empty names=0` on each fill",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r27-descriptions-2026-11-10.txt (sha256 55d833b390df1888...); installed wishlist.nro 83bb437b0f0c3226... (r27); `Wishlist r27 loaded`, `equipment rows=4 empty names=0` on each fill",
     "report": "The tester: \"it has the descriptions, i said nothing because it works right\"; then asked for an Item Pouch-style menu on an entry with Remove."
   },
   "runtime_r28_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r28-remove-menu-2026-11-10.txt (sha256 3288e68e80389d02...); installed wishlist.nro 9f5c222a4057ac4b... (r28); `Wishlist r28 loaded`; all four KatSmithy hooks `guard OK`; KatSmithy `PV-DIAG unmapped list entry` for weaponId 125, 11, 9 and 75 (duplicates in its lists)",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r28-remove-menu-2026-11-10.txt (sha256 3288e68e80389d02...); installed wishlist.nro 9f5c222a4057ac4b... (r28); `Wishlist r28 loaded`; all four KatSmithy hooks `guard OK`; KatSmithy `PV-DIAG unmapped list entry` for weaponId 125, 11, 9 and 75 (duplicates in its lists)",
     "report": "The tester asked for [U]/[C] prefixes and levels on entries, and said a chain's white/grey must be cumulative (screenshot: Petrified and Obsidian Daggers steps, first grey and later white). Also: \"there are a case where the katsmithy weapon preview got missing, maybe we hit a guard in the bridge?\"; the log shows no failed guard."
   },
   "runtime_r30_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
-    "files": "recomplog.txt copied to work/wishlist/runs/r30-accepted-2026-11-10.txt (sha256 d0d79241d737b76f...); installed wishlist.nro 3bd6835980f72ae5... (r30); `Wishlist r30 loaded`; `Kat bridge: that set has no pieces in Wishlist's table state=00000003 category=1 number=799` (gunner Bnahabra X)",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r30-accepted-2026-11-10.txt (sha256 d0d79241d737b76f...); installed wishlist.nro 3bd6835980f72ae5... (r30); `Wishlist r30 loaded`; `Kat bridge: that set has no pieces in Wishlist's table state=00000003 category=1 number=799` (gunner Bnahabra X)",
     "report": "The tester: \"okay, its working well for the wishlist\"; left: translation of the help line, and \"the katsmithy bridge refuse to wishlist gunner armor set (maybe because im playing as blademaster?)\"."
   },
   "runtime_r32_2026_11_10": {
     "date": "2026-11-10",
     "target": "Eden",
-    "files": "eden_log.txt copied to work/wishlist/runs/r32-eden-2026-11-10.txt (sha256 acfbf745272e6851...); installed wishlist.nro 96a4872754537548... (the r32 delivery); Wishlist's own lines are below Forge's default log filter; no exception lines besides the 14 NRO loads",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r32-eden-2026-11-10.txt (sha256 acfbf745272e6851...); installed wishlist.nro 96a4872754537548... (the r32 delivery); Wishlist's own lines are below Forge's default log filter; no exception lines besides the 14 NRO loads",
     "report": "The tester: \"found bug: not closing when (+) pressed\" (screenshot: the Wishlist page still up under the hub's Multiplayer Menu), and \"r32 was ran in eden but not r33\". The help line was not reported on."
   },
   "runtime_r34_2026_11_10": {
     "date": "2026-11-10",
     "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy)",
-    "files": "eden_log.txt copied to work/wishlist/runs/r34-eden-2026-11-10.txt (sha256 727a5b683ab09a6b...), KatSmithy not installed in Eden, Wishlist's and the bridge's lines below Forge's default filter, no exception lines besides the 15 NRO loads; recomplog.txt copied to work/wishlist/runs/r34-recomp-2026-11-10.txt (sha256 11531ba534a814a2...) beside katsmithy.nro d1c7b874e2696ba1... (the pinned build 2d7b3cc4): 'Wishlist r34 loaded', 'Kat bridge r14: Wishlist API version 7', 'Kat bridge: KatSmithy detected by file', 97 'Kat bridge' lines, 0 GUARD MISMATCH or 'too many ImGui' lines. Installed wishlist.nro f1b244bd44cdb2df... (the r34 delivery) and wishlist_katsmithy_bridge.nro 40b6aa85fe75e213... (r14) in both",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r34-eden-2026-11-10.txt (sha256 727a5b683ab09a6b...), KatSmithy not installed in Eden, Wishlist's and the bridge's lines below Forge's default filter, no exception lines besides the 15 NRO loads; recomplog.txt copied to work/wishfinder/runs/r34-recomp-2026-11-10.txt (sha256 11531ba534a814a2...) beside katsmithy.nro d1c7b874e2696ba1... (the pinned build 2d7b3cc4): 'Wishlist r34 loaded', 'Kat bridge r14: Wishlist API version 7', 'Kat bridge: KatSmithy detected by file', 97 'Kat bridge' lines, 0 GUARD MISMATCH or 'too many ImGui' lines. Installed wishlist.nro f1b244bd44cdb2df... (the r34 delivery) and wishlist_katsmithy_bridge.nro 40b6aa85fe75e213... (r14) in both",
     "report": "The tester: \"ok, ran the latest wishlist, and the bridge in eden and recomp, all works wonderfully\"."
   },
   "runtime_r35_2026_11_10": {
     "date": "2026-11-10",
     "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy and bridge r14)",
-    "files": "eden_log.txt copied to work/wishlist/runs/r35-eden-2026-11-10.txt and recomplog.txt to work/wishlist/runs/r35-recomp-2026-11-10.txt; installed wishlist.nro 48f81ebeacce28ab... (the r35 delivery) in both; recomplog has 'Wishlist r35 loaded' and 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades'",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r35-eden-2026-11-10.txt and recomplog.txt to work/wishfinder/runs/r35-recomp-2026-11-10.txt; installed wishlist.nro 48f81ebeacce28ab... (the r35 delivery) in both; recomplog has 'Wishlist r35 loaded' and 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades'",
     "report": "Six screenshots: 'Toggle Wishlist' with the R3 glyph on weapon craft (under Toggle Display and Skills, above Help), armor craft (under Skills and Resort), decoration craft (under Show Skills) and weapon upgrade; the page's 'R1 Wishlist Materials' over 'L1 Wishlist', and the Italian 'Materiali necessari' over 'Lista dei desideri'. The tester: \"helper button missing in weapon upgrade, armor upgrade, and deco crafting, even though katsmithy does not touch that\"; \"when in wishlist page, hide hint for wishlist page, same with wishlist materials page, also shorten the name into \"wishlist\" and \"material\" only, it was too long for english, check for other language too, like chinese one is enough characters\"; \"some said its better for toggle wishlist to be at top, so it will be naturally grouped with toggle display\"."
   },
   "runtime_r36_2026_11_10": {
     "date": "2026-11-10",
     "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy and bridge r14)",
-    "files": "eden_log.txt copied to work/wishlist/runs/r36-eden-2026-11-10.txt (sha256 057579faad811d69...), recomplog.txt to work/wishlist/runs/r36-recomp-2026-11-10.txt (sha256 c860a7f00189f822...); installed wishlist.nro bbe45225a97efed5... (the r36 delivery) in both; recomplog has 'Wishlist r36 loaded', 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', 0 GUARD MISMATCH or 'too many ImGui' lines",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r36-eden-2026-11-10.txt (sha256 057579faad811d69...), recomplog.txt to work/wishfinder/runs/r36-recomp-2026-11-10.txt (sha256 c860a7f00189f822...); installed wishlist.nro bbe45225a97efed5... (the r36 delivery) in both; recomplog has 'Wishlist r36 loaded', 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', 0 GUARD MISMATCH or 'too many ImGui' lines",
     "report": "The tester: \"ok, r36 acceptable, ran on eden and mhgurecomp, working perfectly at both\"."
   },
   "runtime_r37_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
-    "files": "recomplog.txt copied mid-session to work/wishlist/runs/r37-recomp-2026-11-10.txt (sha256 ee63af4aec5fe069...) and in full after exit to work/wishlist/runs/r37-recomp-full-2026-11-10.txt; installed wishlist.nro 4988054652b9c8f4... (the r37 delivery); 'Wishlist r37 loaded', five 'Wishlist arrival: 1 ready lines queued', player vtables 0x1748534, 0x1748974 and the quest hunter's 0x17515ec (KatSmithy's player_state lines), no 'Wishlist pickup jingle' line",
+    "files": "recomplog.txt copied mid-session to work/wishfinder/runs/r37-recomp-2026-11-10.txt (sha256 ee63af4aec5fe069...) and in full after exit to work/wishfinder/runs/r37-recomp-full-2026-11-10.txt; installed wishlist.nro 4988054652b9c8f4... (the r37 delivery); 'Wishlist r37 loaded', five 'Wishlist arrival: 1 ready lines queued', player vtables 0x1748534, 0x1748974 and the quest hunter's 0x17515ec (KatSmithy's player_state lines), no 'Wishlist pickup jingle' line",
     "report": "The tester: \"it notify for each time i transition to other area, so too much, i want only at first after load save and every finish quest only\", and \"also in r37, i gather shiny beetle which needed in wishlist, but no jingle sound change\"."
   },
   "runtime_r39_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
-    "files": "recomplog.txt copied to work/wishlist/runs/r39-recomp-2026-11-10.txt; 'Wishlist r39 loaded', 'Wishlist arrival: 2 ready lines queued', 1654 diagnostic lines: one add ('Wishlist add item=16 amount=-1 needed=false at=6075'), no 'Wishlist sound slot' line, many 'Wishlist sound realtime' lines, no 'Wishlist pickup jingle' line",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r39-recomp-2026-11-10.txt; 'Wishlist r39 loaded', 'Wishlist arrival: 2 ready lines queued', 1654 diagnostic lines: one add ('Wishlist add item=16 amount=-1 needed=false at=6075'), no 'Wishlist sound slot' line, many 'Wishlist sound realtime' lines, no 'Wishlist pickup jingle' line",
     "report": "The tester: \"still not working, shiny beetle still sound normal (its needed in wishlist)\"."
   },
   "runtime_r40_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
-    "files": "recomplog.txt copied to work/wishlist/runs/r40-recomp-2026-11-10.txt; 'Wishlist r40 loaded', 17 'Wishlist add' lines in a quest (quest hunter vtable 0x17515ec), one of them 'Wishlist add item=392 amount=1 needed=true', the arrival lines 'Wishlist arrival: 1 ready lines queued' and 'Wishlist arrival: 0 ready lines queued'",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r40-recomp-2026-11-10.txt; 'Wishlist r40 loaded', 17 'Wishlist add' lines in a quest (quest hunter vtable 0x17515ec), one of them 'Wishlist add item=392 amount=1 needed=true', the arrival lines 'Wishlist arrival: 1 ready lines queued' and 'Wishlist arrival: 0 ready lines queued'",
     "report": "The tester: \"still no sounds, if its impossible, just retire the feature then\"."
   },
   "runtime_r42_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
-    "files": "recomplog.txt copied to work/wishlist/runs/r42-recomp-2026-11-10.txt; installed NRO 74a7ff34e54608479b2209537a6796f0ce211913fa1b52af20c297f32ed5b0ca in Eden's load/ and MHGU Recomp's mods/; 'Wishlist r42 loaded', the arrival lines 'Wishlist arrival: 35 ready lines queued' and 'Wishlist arrival: 55 ready lines queued', no Wishlist error line",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r42-recomp-2026-11-10.txt; installed NRO 74a7ff34e54608479b2209537a6796f0ce211913fa1b52af20c297f32ed5b0ca in Eden's load/ and MHGU Recomp's mods/; 'Wishlist r42 loaded', the arrival lines 'Wishlist arrival: 35 ready lines queued' and 'Wishlist arrival: 55 ready lines queued', no Wishlist error line",
     "report": "The tester: \"looking good, it tested\". On the description window placed after a quest (r41's fix, carried in r42), asked whether it was fixed: \"it fixed\". On the popup with the setting unticked: \"it stayed off already\"."
   },
   "runtime_r43_2026_11_10": {
     "date": "2026-11-10",
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
-    "files": "recomplog.txt copied to work/wishlist/runs/r43-recomp-2026-11-10.txt; installed NRO e18a7523f98f26245dd41cc545938ec0ba7733a15bd8c893eb1c8fb8b5f3b4d1; 'Wishlist r43 loaded', 'Wishlist arrival: 0 ready lines queued', 'Wishlist arrival: 1 ready lines queued'",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r43-recomp-2026-11-10.txt; installed NRO e18a7523f98f26245dd41cc545938ec0ba7733a15bd8c893eb1c8fb8b5f3b4d1; 'Wishlist r43 loaded', 'Wishlist arrival: 0 ready lines queued', 'Wishlist arrival: 1 ready lines queued'",
     "report": "The tester: \"r43 is good, please make ready to distribute one\"."
   }
 }

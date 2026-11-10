@@ -1,24 +1,24 @@
-//! Exported C API, version 7; the contract is in `wishlist_core::api` and `API.md`. Callers may be
+//! Exported C API, version 7; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
 use crate::{memory, native};
 use core::sync::atomic::Ordering;
-use wishlist_core::{
+use wishfinder_core::{
     weapon_path,
     api::{ApiEntry, Batch, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
     store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
 };
 
 #[unsafe(no_mangle)]
-pub extern "C" fn wishlist_api_version() -> u32 {
+pub extern "C" fn wishfinder_api_version() -> u32 {
     VERSION
 }
 
 /// # Safety
-/// `entries` points at `count` readable `WishlistEntry` records, or `count` is 0.
+/// `entries` points at `count` readable `WishFinderEntry` records, or `count` is 0.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_sync(owner: u32, entries: *const ApiEntry, count: u32) -> bool {
+pub unsafe extern "C" fn wishfinder_sync(owner: u32, entries: *const ApiEntry, count: u32) -> bool {
     let count = count as usize;
     let address = entries as u32;
     // The caller is another plugin: check the range before reading any of it.
@@ -39,9 +39,9 @@ pub unsafe extern "C" fn wishlist_sync(owner: u32, entries: *const ApiEntry, cou
 }
 
 /// # Safety
-/// `entry` points at one readable `WishlistEntry`.
+/// `entry` points at one readable `WishFinderEntry`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_add(entry: *const ApiEntry) -> bool {
+pub unsafe extern "C" fn wishfinder_add(entry: *const ApiEntry) -> bool {
     let address = entry as u32;
     if address & 3 != 0 || !memory::readable(address, size_of::<ApiEntry>()) {
         return false;
@@ -60,9 +60,9 @@ pub unsafe extern "C" fn wishlist_add(entry: *const ApiEntry) -> bool {
 /// it is listed, every step on the way to it refuses removal by the player, and removing it takes
 /// those steps with it. The steps are worked out from `weaponPath.bin`, so this is for weapon steps.
 /// # Safety
-/// `entry` points at one readable `WishlistEntry`.
+/// `entry` points at one readable `WishFinderEntry`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_target(entry: *const ApiEntry) -> bool {
+pub unsafe extern "C" fn wishfinder_target(entry: *const ApiEntry) -> bool {
     let address = entry as u32;
     if address & 3 != 0 || !memory::readable(address, size_of::<ApiEntry>()) {
         return false;
@@ -81,20 +81,20 @@ pub unsafe extern "C" fn wishlist_target(entry: *const ApiEntry) -> bool {
 }
 
 /// True when `key` is on the player's list and a chain target still needs it, so the player's
-/// removal of it is refused. Read from the list as Wishlist's last update published it.
+/// removal of it is refused. Read from the list as WishFinder's last update published it.
 #[unsafe(no_mangle)]
-pub extern "C" fn wishlist_protected(key: u32) -> bool {
+pub extern "C" fn wishfinder_protected(key: u32) -> bool {
     native::protected(key)
 }
 
 /// The player's removal: refused for a step a chain target needs, and a target takes its chain.
 #[unsafe(no_mangle)]
-pub extern "C" fn wishlist_remove(key: u32) -> bool {
+pub extern "C" fn wishfinder_remove(key: u32) -> bool {
     native::REQUESTS.push(Request::Remove(key))
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn wishlist_search(owner: u32, key: u32) -> bool {
+pub extern "C" fn wishfinder_search(owner: u32, key: u32) -> bool {
     if owner == OWN {
         let count = (native::KEY_COUNT.load(Ordering::Acquire) as usize).min(native::KEYS.len());
         return native::KEYS[..count].iter().any(|k| k.load(Ordering::Relaxed) == key);
@@ -107,9 +107,9 @@ pub extern "C" fn wishlist_search(owner: u32, key: u32) -> bool {
 }
 
 /// # Safety
-/// `node` points at one writable, 4-aligned `WishlistSmithyNode`.
+/// `node` points at one writable, 4-aligned `WishFinderSmithyNode`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_smithy_node(node: *mut SmithyNode) -> bool {
+pub unsafe extern "C" fn wishfinder_smithy_node(node: *mut SmithyNode) -> bool {
     let address = node as u32;
     // False when the Smithy is closed or its weapon list last changed too long ago to act on.
     if address & 3 != 0 || !memory::writable(address, size_of::<SmithyNode>()) || !native::node_fresh() {
@@ -132,9 +132,9 @@ pub unsafe extern "C" fn wishlist_smithy_node(node: *mut SmithyNode) -> bool {
 /// it, which is the key the forge's finish reports. False when the node is stale, the row is not an
 /// armor piece, or the row does not name the window's own number.
 /// # Safety
-/// `entry` points at one writable, 4-aligned `WishlistEntry`.
+/// `entry` points at one writable, 4-aligned `WishFinderEntry`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_smithy_entry(entry: *mut ApiEntry) -> bool {
+pub unsafe extern "C" fn wishfinder_smithy_entry(entry: *mut ApiEntry) -> bool {
     let address = entry as u32;
     let key = native::NODE_KEY.load(Ordering::Relaxed);
     if address & 3 != 0 || !memory::writable(address, size_of::<ApiEntry>()) || !native::node_fresh() || key == 0 {
@@ -156,9 +156,9 @@ pub unsafe extern "C" fn wishlist_smithy_entry(entry: *mut ApiEntry) -> bool {
 /// shipped table: keyed as the forge's finish reports it (kind 0, row level 0), its four materials and
 /// its name. False when the table carries no such piece or is not loaded.
 /// # Safety
-/// `entry` points at one writable, 4-aligned `WishlistEntry`.
+/// `entry` points at one writable, 4-aligned `WishFinderEntry`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_armor_piece(category: u32, number: u16, entry: *mut ApiEntry) -> bool {
+pub unsafe extern "C" fn wishfinder_armor_piece(category: u32, number: u16, entry: *mut ApiEntry) -> bool {
     let address = entry as u32;
     if address & 3 != 0 || !memory::writable(address, size_of::<ApiEntry>()) || !(1..=5).contains(&category) || number == 0 {
         return false;
@@ -184,7 +184,7 @@ pub unsafe extern "C" fn wishlist_armor_piece(category: u32, number: u16, entry:
 
 /// The highest level of that weapon the player owns, `0` for none or an unreadable box.
 #[unsafe(no_mangle)]
-pub extern "C" fn wishlist_weapon_owned(category: u32, number: u16) -> u8 {
+pub extern "C" fn wishfinder_weapon_owned(category: u32, number: u16) -> u8 {
     if !weapon_category(category) {
         return 0;
     }
@@ -192,9 +192,9 @@ pub extern "C" fn wishlist_weapon_owned(category: u32, number: u16) -> u8 {
 }
 
 /// # Safety
-/// `entry` points at one writable, 4-aligned `WishlistEntry`.
+/// `entry` points at one writable, 4-aligned `WishFinderEntry`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_weapon_step(
+pub unsafe extern "C" fn wishfinder_weapon_step(
     category: u32,
     number: u16,
     level: u8,
@@ -241,12 +241,12 @@ pub unsafe extern "C" fn wishlist_weapon_step(
 
 /// The weapon a level-1 step of `category`/`number` derives from, in the same shape the Smithy
 /// reports a weapon: `out` becomes `(parent category) << 16 | (parent number) << 8 | level`, which
-/// hands straight back to `wishlist_weapon_step`. False when the step is a craft the list prices on
+/// hands straight back to `wishfinder_weapon_step`. False when the step is a craft the list prices on
 /// its own, when no table row names the level, or when the table is not loaded.
 /// # Safety
 /// `out` points at one writable, 4-aligned `uint32_t`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishlist_weapon_parent(
+pub unsafe extern "C" fn wishfinder_weapon_parent(
     category: u32,
     number: u16,
     level: u8,
@@ -283,7 +283,7 @@ pub unsafe extern "C" fn wishlist_weapon_parent(
 
 /// Plays the Smithy's own tone for an API result. False for an unknown kind.
 #[unsafe(no_mangle)]
-pub extern "C" fn wishlist_smithy_sound(kind: u8) -> bool {
+pub extern "C" fn wishfinder_smithy_sound(kind: u8) -> bool {
     let code = match kind {
         SOUND_ACCEPT => 1,
         SOUND_CANCEL => 2,

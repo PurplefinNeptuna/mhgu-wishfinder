@@ -5,7 +5,7 @@ One row per weapon-list step: the craft rows of the create files, the upgrade an
 process files, that a create row is never merged with the base-weapon process row of the same level,
 that a level-1 step names the weapon it derives from only when nothing crafts it directly, the
 0x8000 flag naming the rows that are the create file's own step, that no row lists a Scrap piece, and
-that every row fits a Wishlist entry's four material slots.
+that every row fits a WishFinder entry's four material slots.
 """
 import struct,sys
 from pathlib import Path
@@ -72,7 +72,7 @@ assert all(level in classes[0][1] for level in range(1,12)),classes[0][1]
 # No row holds a Scrap. A level neither file lists is absent, so the mod reads "no row" and refuses
 # it, while a row with no items at all is a step the game charges nothing for.
 assert all(not set(m)&SCRAPS for rows in classes.values() for levels in rows.values() for m in levels.values())
-# Every step fits one Wishlist entry: both row kinds have four item slots.
+# Every step fits one WishFinder entry: both row kinds have four item slots.
 assert all(len(m)<=4 for rows in classes.values() for levels in rows.values() for m in levels.values())
 # Level 1 of a number the create file lists is the create row, never the process row of that level:
 # the craft row of table 07 number 4 holds no 320, which only its .wpd row carries.
@@ -81,7 +81,7 @@ assert 320 not in classes[7][4][1],classes[7][4][1]
 # which is a separate shortcut to that level, and its process row stays the step.
 assert classes[0][8][6]=={1774:1,332:2,324:5},classes[0][8][6]
 # The level word's 0x8000 flag says the shipped row is the create file's own, which is what
-# `wishlist_weapon_step` keys as a craft and the panel shows as one. A level above 1 whose create
+# `wishfinder_weapon_step` keys as a craft and the panel shows as one. A level above 1 whose create
 # row loses to its priced process row keeps that process row and no flag: table 00 number 8
 # 'Defender' level 6.
 from generate_weapon_path import TABLES, crafts

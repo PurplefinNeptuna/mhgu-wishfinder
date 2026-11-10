@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "mod": "wishlist",
+  "mod": "wishfinder",
   "files": [
     ".cargo/config.toml",
     ".cargo/vendor.toml",

@@ -15,4 +15,4 @@
 - The native GUI insertion in `src/gui.rs` follows this workspace's Key Quest
   Markers, by the same project owner.
 - The Wilds-style pin idea follows Monster Hunter Wilds' wishlist, as described at
-  https://www.monsterhunterwiki.org/wiki/Wishlist_(MHWilds). No Wilds asset is used.
+  https://www.monsterhunterwiki.org/wiki/WishFinder_(MHWilds). No Wilds asset is used.

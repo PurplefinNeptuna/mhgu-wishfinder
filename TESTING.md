@@ -1,18 +1,24 @@
-# Testing Wishlist r44
+# Testing WishFinder r46
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r44 installed (the bridge's own `TESTING.md` has its steps). Send the emulator's log afterwards
+`wishfinder` r46 installed, and no `wishlist` or `wishlist-*` folder left from before the rename (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
+
+## The new name
+
+1. **Name.** Forge's overlay lists **Plugin UI > WishFinder**, the smithy's button guide shows "Toggle WishFinder",
+   and Hunter's Notes has a **WishFinder** row (English). The log has `WishFinder r46 loaded`.
+2. **New save file.** The list starts empty: the old `wishlist.ini` is not read. Add an item, press Save & apply in
+   the panel ("Applied; saved to wishfinder.ini"), restart, and the item is still there.
 
 ## Ready popups
 
 The popup shows only after loading a save and after a quest. It is on unless you turn it off.
 
-1. **On by default.** Load a save with items you can make now, without changing any setting, also with a
-   `wishlist.ini` an earlier Wishlist saved: the popup shows. Then open **Plugin UI > Wishlist** in Forge's overlay,
-   untick "Popup when an entry can be made", press Save & apply, and do a quest: no Wishlist popup. Tick it again
+1. **On by default.** Load a save with items you can make now, without changing any setting: the popup shows. Then open **Plugin UI > WishFinder** in Forge's overlay,
+   untick "Popup when an entry can be made", press Save & apply, and do a quest: no WishFinder popup. Tick it again
    for the steps below.
 2. **After loading a save.** Have at least one item on your list that you can make now (white on the Hunter's
    Notes page) and one you can't. Load the save. About three seconds after the village appears, the centre
@@ -28,27 +34,27 @@ The popup shows only after loading a save and after a quest. It is on unless you
 
 These run anywhere, KatSmithy or not.
 
-1. **The row.** In the village, open the menu, then Hunter's Notes. Expect seven rows, the last one "Wishlist" under
-   Manual. On Wishlist the help line at the bottom left reads "View your wishlist and the materials it needs."; moving back to Manual shows Manual's line again.
-2. **Entries.** Pick Wishlist. Expect the game's Item Pouch screen titled "Wishlist", your list's entries as its rows:
+1. **The row.** In the village, open the menu, then Hunter's Notes. Expect seven rows, the last one "WishFinder" under
+   Manual. On WishFinder the help line at the bottom left reads "View your wishlist and the materials it needs."; moving back to Manual shows Manual's line again.
+2. **Entries.** Pick WishFinder. Expect the game's Item Pouch screen titled "WishFinder", your list's entries as its rows:
    decorations with their icon, no number, and their description in the box below. Weapons and armor show their own equipment icon, and in the box below their icon, rarity and description, as the Equipment Box shows them, in a quest too. Rows read `[C]` (craft, decorations too) or `[U]` (upgrade)
    before the name and the level after it (`lv3`). An entry's name is white when you can craft it now, grey when not;
    a step of a chain counts the materials of the steps before it, so a later step is grey until all of them are covered. On a weapon or armor row the box below is empty. No Yes/No and no Sort guide; the button guide at the
    bottom right shows only "(R) Material" (ZR with the game's L/R setting swapped), nothing for A or B, and the help line at the bottom left has two lines, starting "The equipment and decorations you want
    to craft.". Up/down moves, left/right turns 8-row pages (`1 / N` in the header), with the game's
    own sounds.
-3. **Materials.** Press R. The title becomes "Wishlist Materials" and the rows are every material your list
+3. **Materials.** Press R. The title becomes "WishFinder Materials" and the rows are every material your list
    needs, its count as owned/needed (owned is pouch plus box, `22/1` is 22 owned of 1 needed), right-aligned as the game aligns counts: red when that is below what the list needs, white otherwise. The box
-   below describes the selected material, and the button guide shows only "(L) Wishlist". R again does nothing; L goes back to the entries, and L there does nothing.
+   below describes the selected material, and the button guide shows only "(L) WishFinder". R again does nothing; L goes back to the entries, and L there does nothing.
 4. **Remove.** On the entries list, press A on an entry: a small menu like the pouch's Discard menu opens with
    one line, Remove. While it is open the L or R label leaves the button guide, and come back when it closes. A removes the entry (the list below moves up); B closes the menu and keeps it. A step that
    a chain target still needs refuses with the deny sound.
-5. **Back.** B closes it with the cancel sound, back on the Wishlist row. Open it again and press (+), also with the Remove menu open: the whole menu closes and the Wishlist screen goes with it, in the village, the hub and a quest. Then open Item Pouch from the main menu:
-   it must look exactly as before, its own title and your real pouch, with no Wishlist name left on an empty row.
+5. **Back.** B closes it with the cancel sound, back on the WishFinder row. Open it again and press (+), also with the Remove menu open: the whole menu closes and the WishFinder screen goes with it, in the village, the hub and a quest. Then open Item Pouch from the main menu:
+   it must look exactly as before, its own title and your real pouch, with no WishFinder name left on an empty row.
 6. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,
    Weapon Controls, Manual). Each opens its own page as before.
 7. **In a quest.** Repeat 1 to 5 from the menu during a quest. Weapon and armor names show, and no delivery window
-   appears on the left. Back in the village after the quest, the description box still sits at the bottom of the Wishlist
+   appears on the left. Back in the village after the quest, the description box still sits at the bottom of the WishFinder
    screen, not in the middle of the screen.
 8. **Another language.** With the Switch (emulator) system language set to French, Spanish, German, Italian or
    Chinese, the row, titles, help lines and Remove are in that language.
@@ -58,10 +64,10 @@ These run anywhere, KatSmithy or not.
 ## Steps
 
 1. **Smithy, weapons.** Forge Weapons. Without KatSmithy the button guide at the bottom right shows
-   "(right stick) Toggle Wishlist" below the game's own labels and above Help, here and on Forge Armor,
+   "(right stick) Toggle WishFinder" below the game's own labels and above Help, here and on Forge Armor,
    Decorations and the Upgrade Equipment list; it goes when a confirm box opens or you back out. With KatSmithy
    it shows on Decorations and the Upgrade Equipment list (weapons and armor), never on KatSmithy's own screens. Highlight an item, click the right stick.
-   Expect a confirm sound. Open **Plugin UI > Wishlist**: the entry reads
+   Expect a confirm sound. Open **Plugin UI > WishFinder**: the entry reads
    `Craft: <name> lvN`, `N` being the level the row makes (`lv1` for a new weapon), its
    materials match the screen with the real owned count, and
    the item's icon gets a pin.
@@ -98,35 +104,35 @@ These run anywhere, KatSmithy or not.
 My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
 12. **My Weapon Tree, its screens.** Install My Weapon Tree 0.50 beside it. Its weapon tree and armor
-    forge should work as without Wishlist, including steering the game's list. R3 there
+    forge should work as without WishFinder, including steering the game's list. R3 there
     does only what My Weapon Tree does.
 13. **My Weapon Tree, ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds
     and removes, with a pin on the row.
-14. **KatSmithy, its screens.** Install KatSmithy with KatLib, and Wishlist, and open the
-    Smithy. KatSmithy's weapon tree and armor forge should work as without Wishlist, with
+14. **KatSmithy, its screens.** Install KatSmithy with KatLib, and WishFinder, and open the
+    Smithy. KatSmithy's weapon tree and armor forge should work as without WishFinder, with
     its owned icons, preview zoom and steering of the game's list; R3 there does only what
     KatSmithy does. Its log should show `hook[0] smithy_win main+0x6f1ae8 guard OK
-    (E92D41F0 E24DD018)` and then `installed`; a `GUARD MISMATCH` line there means Wishlist
+    (E92D41F0 E24DD018)` and then `installed`; a `GUARD MISMATCH` line there means WishFinder
     took the site first, which it should only do once KatSmithy's own hook is there.
 15. **KatSmithy, ours.** Start the game and wait a few seconds, since the smithy hook
     arrives after KatSmithy's. The upgrade screen is the game's with KatSmithy, so on
     Upgrade Equipment for a weapon, for an armor piece, and on Decorations, R3 adds and
     removes, with a pin on the row. Crafting what you added should take it off the list.
 16. **KatSmithy, probe off.** In `katsmithy.ini` in the save folder, comment out the
-    `hook = 0x6F1AE8 smithy_win …` line. KatSmithy should work, and Wishlist's smithy
+    `hook = 0x6F1AE8 smithy_win …` line. KatSmithy should work, and WishFinder's smithy
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 
-## What Wishlist reads for the KatSmithy bridge
+## What WishFinder reads for the KatSmithy bridge
 
 These steps need KatSmithy with KatLib and the bridge; the bridge's own `TESTING.md` has the
-R3 walk over the weapon tree. Wishlist's part is that what it answers matches what you see.
+R3 walk over the weapon tree. WishFinder's part is that what it answers matches what you see.
 
 17. **Owned levels.** Equip a weapon whose box copies are a lower level than the weapon in hand.
     R3 on that weapon's next level in KatSmithy's tree should queue from the level you carry, not the box copy's.
 18. **Finished steps.** With a step of the bridge on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list.
 19. **A chain stays together.** Queue a weapon at level 4 or above from KatSmithy's tree. In
-    **Plugin UI > Wishlist** the top level reads `(chain)` and every level below it reads
+    **Plugin UI > WishFinder** the top level reads `(chain)` and every level below it reads
     `(needed for <name> lvN)` with no **Remove** button. R3 on one of those lower levels on the
     Upgrade Equipment screen should play the deny tone and leave it listed. **Remove** on the top
     level should take the whole line off. Restart the game with a chain listed: it should still
@@ -136,21 +142,21 @@ R3 walk over the weapon tree. Wishlist's part is that what it answers matches wh
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r44 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
-| `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
-| `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |
-| `Wishlist: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an old file left in place. |
-| `Wishlist pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
-| `Wishlist pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
-| `Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |
-| `Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades` | It saw `katsmithy.nro`, so weapon and armor crafting are left to KatSmithy and the upgrade screen stays Wishlist's. Forge's default filter hides this one. |
-| `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so Wishlist deferred. |
-| `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. Wishlist should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |
-| `Wishlist smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
-| `Wishlist weaponPath v5 rows=16698 classes=19` | The smithy step table loaded: its rows and classes (weapons and armor). Forge's default filter hides this one. |
-| `Wishlist: weaponPath.bin not found; weapon steps are off` | The file is not in the package or not readable; the bridge's step lookups then all fail. |
-| `Wishlist: weaponPath.bin is the wrong version; weapon steps are off` | A file from another build is in place; nothing is read from it. |
-| `Wishlist: weaponPath.bin is damaged; weapon steps are off` | The file is cut short or its rows do not add up; nothing is read from it. |
-| `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |
+| `WishFinder r46 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
+| `WishFinder: quests.bin not found; quest pins are off` | The table file is missing from the package. |
+| `WishFinder: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an old file left in place. |
+| `WishFinder pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
+| `WishFinder pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
+| `WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |
+| `WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades` | It saw `katsmithy.nro`, so weapon and armor crafting are left to KatSmithy and the upgrade screen stays WishFinder's. Forge's default filter hides this one. |
+| `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so WishFinder deferred. |
+| `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. WishFinder should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |
+| `WishFinder smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
+| `WishFinder weaponPath v5 rows=16698 classes=19` | The smithy step table loaded: its rows and classes (weapons and armor). Forge's default filter hides this one. |
+| `WishFinder: weaponPath.bin not found; weapon steps are off` | The file is not in the package or not readable; the bridge's step lookups then all fail. |
+| `WishFinder: weaponPath.bin is the wrong version; weapon steps are off` | A file from another build is in place; nothing is read from it. |
+| `WishFinder: weaponPath.bin is damaged; weapon steps are off` | The file is cut short or its rows do not add up; nothing is read from it. |
+| `WishFinder: Could not write wishfinder.ini` | A save failed. It retries once a second. |
 
-No other Wishlist line should appear in normal play: the per-visit and per-press lines of the test builds are gone.
+No other WishFinder line should appear in normal play: the per-visit and per-press lines of the test builds are gone.

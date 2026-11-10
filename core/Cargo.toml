@@ -1,5 +1,5 @@
 [package]
-name = "wishlist-core"
+name = "wishfinder-core"
 version = "0.1.0"
 edition = "2024"
 [lib]

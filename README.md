@@ -1,4 +1,4 @@
-# Wishlist
+# WishFinder
 
 Adds items to a wishlist from the smithy, adds up the materials they need, and
 pins the quests that can give you what you're short of.
@@ -13,11 +13,11 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r45.zip`.
-3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
+2. Extract `wishfinder-r46-candidate.zip`.
+3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
-4. Enable `wishlist` and launch MHGU.
+4. Enable `wishfinder` and launch MHGU.
 
 ## Usage
 
@@ -30,7 +30,7 @@ leaves the list by itself once you craft it.
 | --- | --- |
 | Add or remove the highlighted item | Right stick click |
 
-The game's button guide at the bottom right shows the right stick as "Toggle Wishlist" on those
+The game's button guide at the bottom right shows the right stick as "Toggle WishFinder" on those
 screens. With KatSmithy installed it shows on the upgrade and decoration screens, not on KatSmithy's own.
 
 When you open the quest counter, in the Village or the Hub, quests that can give
@@ -58,9 +58,9 @@ When you load your save and each time you come back from a quest, a popup lists 
 list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to craft." An upgrade is named by the level it reaches,
 so this line means you can upgrade to Giant's Tower lv5. One popup holds up to six items. A weapon
 line queued as a chain shows only its last level, once you can make the whole line. To turn the popup
-off, untick **Popup when an entry can be made** in **Plugin UI > Wishlist** and press **Save & apply**.
+off, untick **Popup when an entry can be made** in **Plugin UI > WishFinder** and press **Save & apply**.
 
-The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
+The menu's Hunter's Notes has a WishFinder row under Manual, in the village and during
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
 can craft one now and grey when you can't yet. Press R
 to see every material the list needs as owned/needed (`22/1`: you own 22, the list needs 1): red means you
@@ -70,7 +70,7 @@ B closes it.
 
 ### Settings
 
-Open **Plugin UI > Wishlist** in Forge's overlay. It lists your items, with a
+Open **Plugin UI > WishFinder** in Forge's overlay. It lists your items, with a
 **Remove** button for each, and every material as owned / needed.
 
 Each item shows whether it is a craft or an upgrade, the level a weapon step
@@ -99,7 +99,7 @@ defaults** fills in the defaults, and Save & apply then uses them.
 
 ### INI settings
 
-The list and settings are saved in `wishlist.ini` in MHGU's save folder, so every
+The list and settings are saved in `wishfinder.ini` in MHGU's save folder, so every
 hunter on that save shares one list. The list saves itself when it changes.
 
 ```ini
@@ -111,7 +111,7 @@ small_monster = on 40C860
 large_monster_chance = on B060FF
 gathering = on 40C8D8
 fishing = on 5080FF
-[Wishlist]
+[WishFinder]
 entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
 entry = 40070008 318:5 320:2 321:5 0:0 | Defender
 ```
@@ -127,9 +127,9 @@ settings and gets the default for any setting it lacks.
 ## Update and removal
 
 Close the emulator before updating or removing the mod. To update, replace its
-`wishlist` folder with the one from the new ZIP. To remove it, disable the
+`wishfinder` folder with the one from the new ZIP. To remove it, disable the
 package or delete its folder from the emulator's mod directory. Your list stays
-in `wishlist.ini` until you delete that file.
+in `wishfinder.ini` until you delete that file.
 
 ## Compatibility and known issues
 
@@ -141,24 +141,24 @@ language's files. Other languages are untested in play.
 
 With My Weapon Tree installed, its own screens handle weapon crafting, weapon
 upgrades and armor crafting, so the right stick does what My Weapon Tree does there.
-Wishlist keeps the right stick for decorations and armor upgrades.
+WishFinder keeps the right stick for decorations and armor upgrades.
 
 KatSmithy (installed with KatLib) handles weapon and armor crafting with its own
 screens, so the right stick does what KatSmithy does there. The upgrade screen stays
 the game's, so the right stick adds and removes there as usual, along with decorations.
-Quest icons and the list in **Plugin UI > Wishlist** work as usual. KatSmithy hooks the
-smithy itself and refuses a spot it did not find untouched, so Wishlist waits for
+Quest icons and the list in **Plugin UI > WishFinder** work as usual. KatSmithy hooks the
+smithy itself and refuses a spot it did not find untouched, so WishFinder waits for
 KatSmithy to take its hook and then takes its own a few seconds after the game starts,
 which keeps KatSmithy working.
 
-A separate bridge mod, wishlist-katsmithy-bridge, reads the smithy row through this version of
-Wishlist so a right-stick press inside KatSmithy's weapon tree can be answered. It needs Wishlist r18 or later: that API is version 7, which names the weapon each smithy step derives
+A separate bridge mod, wishfinder-katsmithy-bridge, reads the smithy row through this version of
+WishFinder so a right-stick press inside KatSmithy's weapon tree can be answered. It needs WishFinder r18 or later: that API is version 7, which names the weapon each smithy step derives
 from, whether the game makes each step as a craft or an upgrade, keeps a queued weapon line
 together as a chain, and gives the armor pieces of KatSmithy's armor page, one piece or a whole set.
 
 Other mods can add items to the list. An item a mod adds for you, as if you had
 pressed the right stick, joins your own list. A mod can also keep its own items on the
-list; those show in **Plugin UI > Wishlist** with the mod's tag, change only through
+list; those show in **Plugin UI > WishFinder** with the mod's tag, change only through
 that mod, and aren't saved.
 
 Native Switch compatibility is unconfirmed.

@@ -19,7 +19,7 @@ from generate_weapon_path import pack as steps_pack
 import unicorn
 from unicorn import arm_const as arm
 MODULE,ENGINE,RETURN,STACK,GAME,DATA=0x31000000,0x32000000,0x32000100,0x41010000,0x33000000,0x34000000
-elf,names=symbols();data=(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist.nro').read_bytes();nro=Nro(data)
+elf,names=symbols();data=(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro').read_bytes();nro=Nro(data)
 native_image,_=main_image(input_path('main').read_bytes())
 _,arc=read_arc(input_path('common_eng.arc'))
 gui=Gui(next(v['data'] for k,v in arc.items() if k[0].endswith('count\\counter')))
@@ -27,7 +27,7 @@ row_objects=gui.table(48,172,36)[30:42]
 base_symbol=None
 for line in subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-C','-n',elf],text=True).splitlines():
     fields=line.split(maxsplit=2)
-    if len(fields)==3 and fields[2]=='wishlist::memory::BASE':base_symbol=int(fields[0],16)
+    if len(fields)==3 and fields[2]=='wishfinder::memory::BASE':base_symbol=int(fields[0],16)
 assert base_symbol is not None
 UI,HOLDER,CONTROLLER,INFO,PROFILE,QUEST,RESOURCE,RECORDS,PROGRESS,ROWS,DTI,VFT=(DATA+x for x in
     [0x1000,0x2000,0x3000,0x4000,0x10000,0x20000,0x21000,0x22000,0x23000,0x24000,0x25000,0x26000])
@@ -249,13 +249,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE':assert r[0]==0x123;contexts-=1;ret(cpu);return
         if imported=='_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci':
             path=text(cpu,r[1])
-            if path=='app:/nativeNX/plugins/wishlist/quests.bin':
+            if path=='app:/nativeNX/plugins/wishfinder/quests.bin':
                 if table_bytes is None:ret(cpu,0x202);return
                 assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='table';word(r[0],handle);ret(cpu);return
-            if path=='app:/nativeNX/plugins/wishlist/weaponPath.bin':
+            if path=='app:/nativeNX/plugins/wishfinder/weaponPath.bin':
                 if weapon_bytes is None:ret(cpu,0x202);return
                 assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='weapon';word(r[0],handle);ret(cpu);return
-            assert path=='savedata:/wishlist.ini' and mounted>0
+            assert path=='savedata:/wishfinder.ini' and mounted>0
             if disk is None or fs_fail=='open':ret(cpu,0x202);return
             handle=next_handle;next_handle+=1;handles[handle]=r[2];word(r[0],handle);ret(cpu);return
         if imported=='_ZN2nn2fs9CloseFileENS0_10FileHandleE':assert r[0] in handles;del handles[r[0]];ret(cpu);return
@@ -289,7 +289,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert path in ['app:/nativeNX/plugins/my_weapon_tree.nro','app:/nativeNX/plugins/katsmithy.nro']
             ret(cpu,int(mwt if 'my_weapon_tree' in path else kat));return
         if imported=='igTreeNode_Str':
-            assert text(cpu,r[0])=='Wishlist###wishlist'
+            assert text(cpu,r[0])=='WishFinder###wishfinder'
             tree_balance+=int(panel_open);ret(cpu,int(panel_open));return
         if imported=='igTreePop':assert tree_balance==1;tree_balance-=1;ret(cpu);return
         if imported=='igColorEdit3':
@@ -567,9 +567,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         CASES+=1;return {'case':label,'startup_rollback':True}
     assert hook_count==(13 if mwt or kat else 14) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
-    if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
-    if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
-    assert startup_logs==((['Wishlist '+VERSION+' loaded']+found) if log_level<=1 else []),startup_logs
+    if mwt:found.append('WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
+    if kat:found.append('WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
+    assert startup_logs==((['WishFinder '+VERSION+' loaded']+found) if log_level<=1 else []),startup_logs
     foreign_smithy=ENGINE+0xa00
     if (mwt or kat) and probe:
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
@@ -621,11 +621,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
     if mwt or kat:
         if probe:
-            # Wishlist installs last, and its trampoline runs their hook before ours.
+            # WishFinder installs last, and its trampoline runs their hook before ours.
             assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
             assert bytes(u.mem_read(ENGINE+0x800+13*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
-            # With that mod's probe off the site stays the game's, so Wishlist takes it once
+            # With that mod's probe off the site stays the game's, so WishFinder takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
             assert hook_count==13 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
             tick(87);assert hook_count==13,'the site is not ours before the wait ends'
@@ -634,12 +634,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
         smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,'weapon and armor crafting belong to that mod'
-        assert (131,'Toggle Wishlist') not in extras(),'no right-stick label on that mod\'s screen'
+        assert (131,'Toggle WishFinder') not in extras(),'no right-stick label on that mod\'s screen'
         smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
         smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),));call(MODULE+names['wl_smithy'],SMITHY)
-        # Decorations stay the game's screen under either mod, and R3 there is Wishlist's: the label shows.
-        assert (131,'Toggle Wishlist') in extras(),'decorations stay Wishlist\'s'
+        # Decorations stay the game's screen under either mod, and R3 there is WishFinder's: the label shows.
+        assert (131,'Toggle WishFinder') in extras(),'decorations stay WishFinder\'s'
         assert sounds==([1,1] if mwt else [1,1,1]),'My Weapon Tree keeps weapon upgrades, KatSmithy does not'
         press(0);tick();assert disk.count(b'entry =')==(2 if mwt else 3),disk
     if bridge:
@@ -647,11 +647,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # node only exists because the chained hook publishes it.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
         def node_read():
-            ok=ret_of('wishlist_smithy_node',NODE)
+            ok=ret_of('wishfinder_smithy_node',NODE)
             return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-        assert ret_of('wishlist_api_version')==7,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor'
+        assert ret_of('wishfinder_api_version')==7,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor'
         # The smithy reads log nothing: their diagnostics went with the accepted build.
-        assert not [m for m in startup_logs if m.startswith('Wishlist gear')],startup_logs[-4:]
+        assert not [m for m in startup_logs if m.startswith('WishFinder gear')],startup_logs[-4:]
         ok,fields=node_read()
         assert ok and fields[:3]==(3,7,59) and fields[3:5]==(0,0) and fields[6]==b'\0'*4,fields
         frame=fields[5]
@@ -676,15 +676,15 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             call(MODULE+names['wl_smithy'],SMITHY)
             ok,fields=node_read();assert ok and fields==kept,f'state {state:08X} vtable {vtable:X} category {category}'
         word(SMITHY,GAME+0x177d988)
-        # The level owned: the equipment box and the weapon in hand, never the Wishlist list.
+        # The level owned: the equipment box and the weapon in hand, never the WishFinder list.
         # The fixtures store the game's bits, which count from 0, so the player's level is one more.
         want=max([level+1 for kind,level,number in owned if kind==14 and number==6]
                  +([gear_level+1] if gear and singletons and gear_kind==14 and gear_number==6 else [0]))
-        assert ret_of('wishlist_weapon_owned',14,6)==want and ret_of('wishlist_weapon_owned',14,7)==0
-        assert ret_of('wishlist_weapon_owned',12,6)==0 and ret_of('wishlist_weapon_owned',22,6)==0
+        assert ret_of('wishfinder_weapon_owned',14,6)==want and ret_of('wishfinder_weapon_owned',14,7)==0
+        assert ret_of('wishfinder_weapon_owned',12,6)==0 and ret_of('wishfinder_weapon_owned',22,6)==0
         # One step of the chain per entry, with the game's own materials for that level.
         def step(category,number,level):
-            ok=ret_of('wishlist_weapon_step',category,number,level,ENTRY)
+            ok=ret_of('wishfinder_weapon_step',category,number,level,ENTRY)
             return bool(ok),struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
         if steps_ok:
             ok,entry=step(14,6,2)
@@ -698,27 +698,27 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert ok and entry[0]==(1<<30)|(2<<24)|(20<<16)|12 and entry[1:9]==(602,710,0,0,1,3,0,0),entry
             # A step made on the upgrade screen reports kind 1 and still leaves the list.
             ok,entry=step(14,6,2);assert ok
-            assert ret_of('wishlist_add',ENTRY);tick()
-            assert ret_of('wishlist_search',0,(1<<30)|(1<<24)|(14<<16)|6),'the step is listed'
-            # The kind 0 twin of the same row level, as a list saved by an older Wishlist holds it.
+            assert ret_of('wishfinder_add',ENTRY);tick()
+            assert ret_of('wishfinder_search',0,(1<<30)|(1<<24)|(14<<16)|6),'the step is listed'
+            # The kind 0 twin of the same row level, as a list saved by an older WishFinder holds it.
             u.mem_write(ENTRY,struct.pack('<I4H4B48s',(1<<24)|(14<<16)|6,*(entry[1:9]),entry[9]))
-            assert ret_of('wishlist_add',ENTRY);tick()
-            assert ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'the twin is listed'
+            assert ret_of('wishfinder_add',ENTRY);tick()
+            assert ret_of('wishfinder_search',0,(1<<24)|(14<<16)|6),'the twin is listed'
             smithy_row(0x07,index=1,number=6,level=1,category=14,selected=1)
             call(MODULE+names['wl_equipment_done'],SMITHY);tick()
-            assert not ret_of('wishlist_search',0,(1<<30)|(1<<24)|(14<<16)|6),'an upgrade clears the kind 1 step'
-            assert not ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'and its kind 0 twin'
+            assert not ret_of('wishfinder_search',0,(1<<30)|(1<<24)|(14<<16)|6),'an upgrade clears the kind 1 step'
+            assert not ret_of('wishfinder_search',0,(1<<24)|(14<<16)|6),'and its kind 0 twin'
             assert not [m for m in startup_logs if 'finish key' in m],startup_logs[-3:]
         else:
             # No table: one line says what went wrong, and no step reads.
             line={'missing':'weaponPath.bin not found; weapon steps are off',
                   'version':'weaponPath.bin is the wrong version; weapon steps are off',
-                  'magic':'weaponPath.bin is not a Wishlist weapon table; weapon steps are off'}[weapon]
+                  'magic':'weaponPath.bin is not a WishFinder weapon table; weapon steps are off'}[weapon]
             tick(30)  # a missing file is retried until the mod gives up on it
             assert sum(line in m for m in startup_logs)==1,startup_logs[-3:]
         # The weapon a level-1 step derives from, and its absence for a craft the list prices.
         def parent(category,number,level):
-            ok=ret_of('wishlist_weapon_parent',category,number,level,ENTRY)
+            ok=ret_of('wishfinder_weapon_parent',category,number,level,ENTRY)
             return bool(ok),(struct.unpack('<I',bytes(u.mem_read(ENTRY,4)))[0] if ok else None)
         if steps_ok:
             assert parent(14,6,1)==(True,(14<<16)|(1<<8)|3),'the weapon its level-1 step derives from'
@@ -729,36 +729,36 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             target,own_step,parent_step=(1<<30)|(1<<24)|(14<<16)|6,(1<<30)|(14<<16)|6,(2<<24)|(14<<16)|1
             pack=lambda key:struct.pack('<I4H4B48s',key,413,0,0,0,3,0,0,0,b'Step')
             for key in (own_step,parent_step):
-                u.mem_write(ENTRY,pack(key));assert ret_of('wishlist_add',ENTRY)
-            u.mem_write(ENTRY,pack(target));assert ret_of('wishlist_target',ENTRY);tick()
-            assert ret_of('wishlist_protected',own_step) and ret_of('wishlist_protected',parent_step)
-            assert not ret_of('wishlist_protected',target) and not ret_of('wishlist_protected',0x12345678)
+                u.mem_write(ENTRY,pack(key));assert ret_of('wishfinder_add',ENTRY)
+            u.mem_write(ENTRY,pack(target));assert ret_of('wishfinder_target',ENTRY);tick()
+            assert ret_of('wishfinder_protected',own_step) and ret_of('wishfinder_protected',parent_step)
+            assert not ret_of('wishfinder_protected',target) and not ret_of('wishfinder_protected',0x12345678)
             assert f'target = {target:08X}'.encode() in disk,disk
             panel_text.clear();call(MODULE+names['forge_onImGuiRender']);joined='\n'.join(panel_text)
             assert 'Upgrade: Step lv2 (chain)' in joined and 'Upgrade: Step lv1 (needed for Step lv2)' in joined,joined
-            assert ret_of('wishlist_remove',own_step);tick()
-            assert ret_of('wishlist_search',0,own_step),'a step its target needs stays'
+            assert ret_of('wishfinder_remove',own_step);tick()
+            assert ret_of('wishfinder_search',0,own_step),'a step its target needs stays'
             # R3 on the Upgrade Equipment screen is refused the same way, with the deny tone.
             press();sounds.clear()
             smithy_row(0x001907,index=1,number=6,level=0,category=14,materials=((413,3),))
             call(MODULE+names['wl_smithy'],SMITHY);press(0);tick()
-            assert sounds==[3] and ret_of('wishlist_search',0,own_step),sounds
+            assert sounds==[3] and ret_of('wishfinder_search',0,own_step),sounds
             # Removing the target takes its whole chain.
-            assert ret_of('wishlist_remove',target);tick()
-            assert not any(ret_of('wishlist_search',0,k) for k in (target,own_step,parent_step))
+            assert ret_of('wishfinder_remove',target);tick()
+            assert not any(ret_of('wishfinder_search',0,k) for k in (target,own_step,parent_step))
             assert b'target =' not in disk,disk
         for bad in (12,6,1),(14,6,0),(14,0,1):
-            assert not ret_of('wishlist_weapon_parent',*bad,ENTRY),'not a weapon table, no level, no number'
+            assert not ret_of('wishfinder_weapon_parent',*bad,ENTRY),'not a weapon table, no level, no number'
         for category,number,level,why in [(14,6,3,'no row for that level'),(20,6,2,'no row of that number'),
                                           (12,6,1,'not a weapon table'),(22,6,1,'not a weapon table'),
                                           (14,0,1,'a step needs a number'),(14,6,0,'a step needs a level')]:
             assert not step(category,number,level)[0],why
-        assert not ret_of('wishlist_weapon_step',14,6,2,ENTRY+1) and not ret_of('wishlist_smithy_node',NODE+1)
+        assert not ret_of('wishfinder_weapon_step',14,6,2,ENTRY+1) and not ret_of('wishfinder_smithy_node',NODE+1)
         sounds.clear()
         # KatSmithy's armor page: the game's cursor sits on the piece's own row, so the node carries
         # the armor type and the entry is that row's craft, keyed as the forge's finish reports it.
         def smithy_entry():
-            ok=ret_of('wishlist_smithy_entry',ENTRY)
+            ok=ret_of('wishfinder_smithy_entry',ENTRY)
             return bool(ok),struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
         smithy_row(0x03,index=2,number=1172,level=0,category=1,materials=((1300,2),(1303,3),(4000,1)))
         half(SMITHY+0x5e,1172);call(MODULE+names['wl_smithy'],SMITHY)
@@ -769,49 +769,49 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert not smithy_entry()[0],'a row that does not name the window\'s number is not the piece'
         smithy_row(0x03,index=2,number=6,level=0,category=14);half(SMITHY+0x5e,6);call(MODULE+names['wl_smithy'],SMITHY)
         assert not smithy_entry()[0],'a weapon row is a display slot, never an entry'
-        assert not ret_of('wishlist_smithy_entry',ENTRY+1)
+        assert not ret_of('wishfinder_smithy_entry',ENTRY+1)
         # Any piece of a set, from the shipped table: the chest of set 1172, keyed as its forge row is.
         if steps_ok:
-            ok=ret_of('wishlist_armor_piece',2,1172,ENTRY);piece=struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
+            ok=ret_of('wishfinder_armor_piece',2,1172,ENTRY);piece=struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
             assert ok and piece[:9]==((2<<16)|1172,1300,1303,0,0,2,3,0,0),piece
             for bad in (1,1172),(2,1173),(6,1172),(2,0):
-                assert not ret_of('wishlist_armor_piece',*bad,ENTRY),bad
-        assert not ret_of('wishlist_armor_piece',2,1172,ENTRY+1)
-        for kind in (0,1,2):assert ret_of('wishlist_smithy_sound',kind)
-        assert sounds==[1,2,3] and not ret_of('wishlist_smithy_sound',3),sounds
+                assert not ret_of('wishfinder_armor_piece',*bad,ENTRY),bad
+        assert not ret_of('wishfinder_armor_piece',2,1172,ENTRY+1)
+        for kind in (0,1,2):assert ret_of('wishfinder_smithy_sound',kind)
+        assert sounds==[1,2,3] and not ret_of('wishfinder_smithy_sound',3),sounds
         CASES+=1;return {'case':label,'bridge_api':True,'node_frames':frame+2,'owned':want,
                          'steps':3 if steps_ok else 0,'table':weapon,'gear':gear,'singletons':singletons}
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-        assert ret_of('wishlist_api_version')==7,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
+        assert ret_of('wishfinder_api_version')==7,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
         owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
         def api(key,items,name):
             items=list(items)+[(0,0)]*(4-len(items))
             return struct.pack('<I4H4B48s',key,*[i for i,_ in items],*[c for _,c in items],name.encode())
         u.mem_write(buf,api(0x41000008,[(318,5),(321,5)],'Defender')+api(0x41000108,[(323,3)],'Defender'))
-        assert not ret_of('wishlist_sync',0,buf,2) and not ret_of('wishlist_sync',owner,buf+2,2) and not ret_of('wishlist_sync',owner,buf,65)
-        assert ret_of('wishlist_sync',owner,buf,2);tick()
-        assert ret_of('wishlist_search',owner,0x41000108) and not ret_of('wishlist_search',0,0x41000108)
+        assert not ret_of('wishfinder_sync',0,buf,2) and not ret_of('wishfinder_sync',owner,buf+2,2) and not ret_of('wishfinder_sync',owner,buf,65)
+        assert ret_of('wishfinder_sync',owner,buf,2);tick()
+        assert ret_of('wishfinder_search',owner,0x41000108) and not ret_of('wishfinder_search',0,0x41000108)
         assert disk.count(b'entry =')==2 and b'Defender' not in disk,disk
         panel_text.clear();call(MODULE+names['forge_onImGuiRender']);joined='\n'.join(panel_text)
-        assert '[MWT] Upgrade: Defender' in joined and 'Wishlist (2/64)' in joined and 'Bealite' not in joined,joined
-        assert ret_of('wishlist_sync',owner,buf,0);tick();assert not ret_of('wishlist_search',owner,0x41000108)
+        assert '[MWT] Upgrade: Defender' in joined and 'WishFinder (2/64)' in joined and 'Bealite' not in joined,joined
+        assert ret_of('wishfinder_sync',owner,buf,0);tick();assert not ret_of('wishfinder_search',owner,0x41000108)
         # Add and remove act for the player: saved, and found under owner 0.
-        assert not ret_of('wishlist_add',buf+2)
-        assert ret_of('wishlist_add',buf);tick()
-        assert ret_of('wishlist_search',0,0x41000008) and b'entry = 41000008 318:5 321:5 0:0 0:0 | Defender' in disk,disk
-        assert ret_of('wishlist_add',buf);tick();assert disk.count(b'41000008')==1,'adding a listed key changes nothing'
-        assert ret_of('wishlist_remove',0x41000008);tick()
-        assert not ret_of('wishlist_search',0,0x41000008) and b'41000008' not in disk
+        assert not ret_of('wishfinder_add',buf+2)
+        assert ret_of('wishfinder_add',buf);tick()
+        assert ret_of('wishfinder_search',0,0x41000008) and b'entry = 41000008 318:5 321:5 0:0 0:0 | Defender' in disk,disk
+        assert ret_of('wishfinder_add',buf);tick();assert disk.count(b'41000008')==1,'adding a listed key changes nothing'
+        assert ret_of('wishfinder_remove',0x41000008);tick()
+        assert not ret_of('wishfinder_search',0,0x41000008) and b'41000008' not in disk
         # One update carries a whole list each way, and the 65th add is refused rather than lost.
         saved=disk.count(b'entry =');room=64-saved
         for i in range(room):
-            u.mem_write(buf,api(0x42000000+i,[(318,1)],'Filler'));assert ret_of('wishlist_add',buf),i
-        u.mem_write(buf,api(0x420000ff,[(318,1)],'Filler'));assert not ret_of('wishlist_add',buf),'no room left'
+            u.mem_write(buf,api(0x42000000+i,[(318,1)],'Filler'));assert ret_of('wishfinder_add',buf),i
+        u.mem_write(buf,api(0x420000ff,[(318,1)],'Filler'));assert not ret_of('wishfinder_add',buf),'no room left'
         tick();assert disk.count(b'entry =')==64,disk.count(b'entry =')
-        assert not ret_of('wishlist_add',buf),'a full list refuses at once'
-        assert all(ret_of('wishlist_remove',0x42000000+i) for i in range(room));tick()
+        assert not ret_of('wishfinder_add',buf),'a full list refuses at once'
+        assert all(ret_of('wishfinder_remove',0x42000000+i) for i in range(room));tick()
         assert disk.count(b'entry =')==saved,disk.count(b'entry =')
         CASES+=1;return {'case':label,'mwt':True,'api':True}
     if kat:
@@ -837,7 +837,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         tick();want=[(0,99,"Crisis Jwl 1</COL> is ready to craft.<COL FF0000FF>",0),(0,99,"Defender lv1</COL> is ready to craft.<COL FF0000FF>",0),
                     (0,99,"Step lv2</COL> is ready to craft.<COL FF0000FF>",0)]
         assert popups==want and groups==[(0,3)],(popups,groups)
-        assert not [m for m in startup_logs if 'Wishlist arrival' in m],startup_logs[-3:]
+        assert not [m for m in startup_logs if 'WishFinder arrival' in m],startup_logs[-3:]
         tick(200);assert len(popups)==3,'once per arrival'
         # A move between areas (the hunter gone while the next area loads) shows nothing again.
         word(PLAYER+0x1c,0);tick(5);word(PLAYER+0x1c,PLAYER_BASE);popups.clear();tick(120);assert popups==[],'not after an area change'
@@ -865,8 +865,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     press(0);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
     # The guide shows the right stick's label beside the game's own Help while R3 lists the row, added once.
     # The game's wrapper lays the guide out after the add; an unchanged frame adds and lays out nothing.
-    assert extras()==[(15,'Help'),(131,'Toggle Wishlist'),None,None] and len(relaid)==1,(extras(),relaid)
-    call(MODULE+names['wl_smithy'],SMITHY);assert extras()==[(15,'Help'),(131,'Toggle Wishlist'),None,None] and len(relaid)==1
+    assert extras()==[(15,'Help'),(131,'Toggle WishFinder'),None,None] and len(relaid)==1,(extras(),relaid)
+    call(MODULE+names['wl_smithy'],SMITHY);assert extras()==[(15,'Help'),(131,'Toggle WishFinder'),None,None] and len(relaid)==1
     press(8);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
     press();
     for state in [0x01,0x0103,0x0105,0x07,0x011907,0x1907&0xff00]:
@@ -993,7 +993,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Panel lists the entry and materials with their counts from the row hook.
     panel_text.clear();call(MODULE+names['forge_onImGuiRender'])
     joined='\n'.join(panel_text)
-    assert "Craft: Giant's Tower" in joined and 'Wishlist (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
+    assert "Craft: Giant's Tower" in joined and 'WishFinder (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
     # A craft capture of the level 1 row, keyed kind 0 at row byte 0, and an upgrade-screen
     # capture of the next row level, which shows its kind and the level its key names (the row
     # byte, shown one higher).
@@ -1001,7 +1001,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     press();smithy_row(0x001907,index=1,number=59,level=1,category=7,selected=1);call(MODULE+names['wl_smithy'],SMITHY);tick()
     panel_text.clear();call(MODULE+names['forge_onImGuiRender'])
     assert "Craft: Giant's Tower lv1" in '\n'.join(panel_text),panel_text
-    assert "Upgrade: Giant's Tower lv2" in '\n'.join(panel_text) and 'Wishlist (3/64)' in '\n'.join(panel_text),panel_text
+    assert "Upgrade: Giant's Tower lv2" in '\n'.join(panel_text) and 'WishFinder (3/64)' in '\n'.join(panel_text),panel_text
     # The upgrade made at that row level clears the capture and the craft twin of the same level;
     # the level 1 craft entry stays.
     smithy_row(0x001907,index=1,number=59,level=1,category=7,selected=1);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
@@ -1036,11 +1036,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(POUCH_OBJECT+0xa4,SIDE_LIST);word(MENU+0x588,SIDE_ENABLED);u.mem_write(SIDE_ENABLED,bytes(8))
         word(MENU+0xb0,ROWS_AT);word(MENU+0xb4,7);word(MENU+0xc8,HELP_AT);word(MENU+0xcc,7);menu_rows[0]=6
         menu_call('wl_notes_fill_'+where)
-        assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='Wishlist' and read(HELP_AT+76)&255==0xff,where
+        assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='WishFinder' and read(HELP_AT+76)&255==0xff,where
         # The count hook resizes through the game's own cursor setter: rows and rows per page.
         assert menu_call('wl_notes_count_'+where,5)==1
         assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==7 and read(MENU+0xfc+0xe)&255==7,where
-        # The submenu help line (level 1): the game's reader skips row 6's 0xff entry, Wishlist writes its own.
+        # The submenu help line (level 1): the game's reader skips row 6's 0xff entry, WishFinder writes its own.
         # Index = row +0x109 + page +0x10a x per page +0x10c; row 5 on the same page is the game's.
         word(MENU+0x48,1);half(MENU+0x10c,7);u.mem_write(MENU+0x109,b'\5\0');help_lines.clear();menu_call('wl_notes_help')
         assert help_lines==[] and calls[-1]=='notes-game-help'
@@ -1049,7 +1049,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # Opening row 6 opens the pouch screen with the entries: equipment rows have no item, the decoration does.
         word(MENU+0x50,6);word(MENU+0x58,0);press(0);pouch_texts.clear();described.clear();box[341]=1;box[396]=2
         assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
-        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
+        assert text(u,read(POUCH_OBJECT+0xb8))=='WishFinder' and 'notes-game-page' not in calls
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
         assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(2,1)
         assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet."
@@ -1076,7 +1076,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert not [m for m in startup_logs if "Hunter's Notes:" in m],startup_logs[logged:]
         # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
         quest_names[0]=True;word(GAME+0x1856b1c,0);press(0x200);menu_call('wl_notes_page_'+where);press(0x100);menu_call('wl_notes_page_'+where);press(0)
-        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="[C] Giant's Tower lv2" and row_text(2)=="[U] Giant's Tower lv5",[row_text(i) for i in range(4)]
+        assert text(u,read(POUCH_OBJECT+0xb8))=='WishFinder' and row_text(0)=="[C] Giant's Tower lv2" and row_text(2)=="[U] Giant's Tower lv5",[row_text(i) for i in range(4)]
         pouch_texts.pop((DESC_WINDOW,0,5),None);tick();press(0x40);menu_call('wl_notes_page_'+where);press(0x10);menu_call('wl_notes_page_'+where);press(0)
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.','the copy outlives the unloaded text'
         quest_names[0]=False;word(GAME+0x1856b1c,DATA+0x2fd000)
@@ -1090,7 +1090,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert placed==[(125.0,150.0,0.0,1.0)],placed
         # R switches to the materials, with what is owned and the colour rule: short is red, enough is normal.
         pouch[341]=0;box[341]=0;box[396]=5;press(0x200);sounds.clear();menu_call('wl_notes_page_'+where)
-        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
+        assert text(u,read(POUCH_OBJECT+0xb8))=='WishFinder Materials' and sounds==[1] and read(CURSOR+0xd)&255==0
         assert help_lines[-1].startswith('The materials your wishlist needs and how many you own.\r\n')
         assert all(read(POUCH_OBJECT+0x62+i*6+4)&255==1 for i in range(8) if row_item(i)[0]),'material rows are usable'
         items=[row_item(i) for i in range(8)];names_shown=[row_text(i) for i in range(8)]
@@ -1115,22 +1115,22 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The count reads owned/needed: 341 own 0 of 1, 396 own 5 of 2.
         assert counts_shown.get(341)=='0/1' and counts_shown.get(396)=='5/2',counts_shown
         # R on the materials stays there, silently; L opens the entries, R the materials again.
-        sounds.clear();press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials'
-        assert extras()==[(15,'Help'),(4,'Wishlist'),None,None],'on the materials the guide offers L back to the entries'
-        press(0x100);menu_call('wl_notes_page_'+where);assert sounds==[1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist'
-        press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[1,1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials';press(0)
+        sounds.clear();press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[] and text(u,read(POUCH_OBJECT+0xb8))=='WishFinder Materials'
+        assert extras()==[(15,'Help'),(4,'WishFinder'),None,None],'on the materials the guide offers L back to the entries'
+        press(0x100);menu_call('wl_notes_page_'+where);assert sounds==[1] and text(u,read(POUCH_OBJECT+0xb8))=='WishFinder'
+        press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[1,1] and text(u,read(POUCH_OBJECT+0xb8))=='WishFinder Materials';press(0)
         # B gives the screen back: the game's title and blank rows, and the cancel tone.
         sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2] and calls.count('pouch-close')==1;press(0)
         assert read(POUCH_OBJECT+0xb8)==0 and all(row_item(i)==(0,0) and row_text(i)=='' for i in range(8))
         assert extras()==[(15,'Help'),None,None,None],'the L and R labels leave with the page'
-        # The menu's close-all ((+), slot 0x78 at level 3) closes Wishlist's page first, then runs the game's close;
+        # The menu's close-all ((+), slot 0x78 at level 3) closes WishFinder's page first, then runs the game's close;
         # with the page already closed, or on another level, it only runs the game's.
         word(MENU+0x58,0);menu_call('wl_notes_page_'+where);assert read(POUCH_OBJECT+0xb8)!=0
         word(MENU+0x48,1);menu_call('wl_notes_close_'+where);assert calls.count('pouch-close')==1 and calls[-1]=='notes-game-close'
         word(MENU+0x48,3);menu_call('wl_notes_close_'+where)
         assert calls.count('pouch-close')==2 and calls[-1]=='notes-game-close' and read(POUCH_OBJECT+0xb8)==0
         menu_call('wl_notes_close_'+where);assert calls.count('pouch-close')==2;word(MENU+0x48,1)
-        # The real Item Pouch drawing later is left alone; a screen still titled Wishlist's (the menu closed under the
+        # The real Item Pouch drawing later is left alone; a screen still titled WishFinder's (the menu closed under the
         # page) is given back on its next draw.
         pouch_colours.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT);assert pouch_colours=={}
         # Every other row is the game's page.

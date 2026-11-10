@@ -8,7 +8,7 @@ from mhgu_binary import Nro,main_image
 from native_support import nso_exports
 
 def symbols():
-    elf=CARGO_TARGET/'armv7a-none-eabi/release/libwishlist.so'
+    elf=CARGO_TARGET/'armv7a-none-eabi/release/libwishfinder.so'
     result={}
     for line in subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True).splitlines():
         fields=line.split()
@@ -16,7 +16,7 @@ def symbols():
     return elf,result
 
 def verify():
-    doctor();nro_path=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist.nro'
+    doctor();nro_path=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro'
     data=nro_path.read_bytes();nro=Nro(data);elf,names=symbols()
     # DT_TEXTREL / DF_TEXTREL require writes to memory the Switch maps read-only.
     if 22 in nro.tags or nro.tags.get(30,0)&4:
@@ -25,7 +25,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(nro_path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from staged NRO/current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishlist_api_version','wishlist_sync','wishlist_search','wishlist_add','wishlist_remove','wishlist_smithy_node','wishlist_weapon_owned','wishlist_weapon_step','wishlist_weapon_parent','wishlist_smithy_sound','wishlist_target','wishlist_protected','wishlist_smithy_entry','wishlist_armor_piece'}:raise ValueError('Unexpected plugin exports: '+str(exports))
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishfinder_api_version','wishfinder_sync','wishfinder_search','wishfinder_add','wishfinder_remove','wishfinder_smithy_node','wishfinder_weapon_owned','wishfinder_weapon_step','wishfinder_weapon_parent','wishfinder_smithy_sound','wishfinder_target','wishfinder_protected','wishfinder_smithy_entry','wishfinder_armor_piece'}:raise ValueError('Unexpected plugin exports: '+str(exports))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
     if imports-available:raise ValueError('Unresolved native imports: '+str(imports-available))
@@ -77,8 +77,8 @@ def verify():
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
         raise ValueError('Settings/config integration imports missing')
     if 'forge_onImGuiFreeRender' in exports: raise ValueError('Native pins and the Hunter\'s Notes page must not use free rendering')
-    expected={'romfs/nativeNX/plugins/wishlist.nro','romfs/nativeNX/plugins/wishlist/quests.bin',
-              'romfs/nativeNX/plugins/wishlist/weaponPath.bin'}
+    expected={'romfs/nativeNX/plugins/wishfinder.nro','romfs/nativeNX/plugins/wishfinder/quests.bin',
+              'romfs/nativeNX/plugins/wishfinder/weaponPath.bin'}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
     if actual!=expected:raise ValueError('Unexpected runtime payload files')
     resources=json.loads((BUILD_ROOT/'resource.json').read_text())
@@ -87,7 +87,7 @@ def verify():
     # The version the reader accepts, and the exact file it ships beside the NRO.
     if resources.get('weapon_table_version')!=5 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
         raise ValueError('weaponPath.bin version or fingerprint differs')
-    if digest(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishlist/weaponPath.bin')!=digest(input_path('weaponPath.bin')):
+    if digest(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder/weaponPath.bin')!=digest(input_path('weaponPath.bin')):
         raise ValueError('Staged weaponPath.bin differs from the pinned input')
     record('verify.json',{'status':'PASSED','nro_sha256':digest(nro_path),'elf_sha256':digest(elf),
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':windows,'hook_abi_bytes':24,

@@ -74,7 +74,7 @@ pub enum Toggle {
 }
 
 /// Which listed steps a chain target needs: `reaches(target, key)` is true when `key` is a step on
-/// the way to `target`, the target itself excluded. Wishlist answers it from `weaponPath.bin`.
+/// the way to `target`, the target itself excluded. WishFinder answers it from `weaponPath.bin`.
 pub trait Chains {
     fn reaches(&self, target: u32, key: u32) -> bool;
 }

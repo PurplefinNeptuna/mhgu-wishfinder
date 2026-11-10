@@ -1,4 +1,4 @@
-//! The primary file: settings and wishlist as one small text document.
+//! The primary file: settings and the list as one small text document.
 use crate::{
     quests::SOURCES,
     store::{Entry, MAX_ENTRIES, Material, name_from},
@@ -46,7 +46,7 @@ const NAMES: [&str; SOURCES] = [
 ];
 
 /// `targets` are the entries marked as chain targets, one `target = KEY` line each after the entries.
-/// An older Wishlist skips those lines as unknown and keeps the entries.
+/// An older WishFinder skips those lines as unknown and keeps the entries.
 pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32]) -> String {
     let mut out = String::from("[Sources]\n");
     for (i, name) in NAMES.iter().enumerate() {
@@ -59,7 +59,7 @@ pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32]) -> String
         );
     }
     let _ = writeln!(out, "[Popup]\nnotify = {}", if settings.popup { "on" } else { "off" });
-    out.push_str("[Wishlist]\n");
+    out.push_str("[WishFinder]\n");
     // Plugins' entries come back on their next sync, so only the player's are saved.
     for entry in entries.iter().filter(|e| e.owner == crate::store::OWN) {
         let _ = write!(out, "entry = {:08X}", entry.key);
@@ -172,7 +172,7 @@ pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
 /// Write, read back, compare, commit. The caller keeps its session state on failure.
 pub fn save(files: &mut impl Files, text: &str) -> Result<(), &'static str> {
     if text.len() > MAX_FILE_BYTES {
-        return Err("Wishlist file would be too large");
+        return Err("WishFinder file would be too large");
     }
     if !files.mount() {
         return Err(UNAVAILABLE);
@@ -181,7 +181,7 @@ pub fn save(files: &mut impl Files, text: &str) -> Result<(), &'static str> {
     files.0.write(text.as_bytes())?;
     let mut back = Vec::new();
     if !files.0.read(&mut back)? || back != text.as_bytes() {
-        return Err("Wishlist file read back differently");
+        return Err("WishFinder file read back differently");
     }
     if !files.0.commit() {
         return Err("Could not commit the save data");

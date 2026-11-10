@@ -1,4 +1,4 @@
-//! Wishlist. Forge supplies lifecycle, allocation and logging.
+//! WishFinder. Forge supplies lifecycle, allocation and logging.
 #![no_std]
 extern crate alloc;
 mod api;
@@ -14,7 +14,7 @@ static REPORTED: AtomicU32 = AtomicU32::new(0);
 /// The smithy hook still to install once the smithy's own mod has taken its hook; see `hooks`.
 static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
 /// Updates spent waiting for that. My Weapon Tree takes the smithy update at start-up and
-/// KatSmithy at its first update, so Wishlist only needs to be last. The wait is the way
+/// KatSmithy at its first update, so WishFinder only needs to be last. The wait is the way
 /// back for a mod whose probe is switched off in its own settings file: 90 updates is a
 /// little over three seconds of the game's 30 fps.
 const SMITHY_WAIT_UPDATES: u32 = 90;
@@ -41,7 +41,7 @@ pub unsafe extern "C" fn forge_onLoad(params: *mut forge::PluginInitParams) {
         return;
     }
     let mut name = [0; 64];
-    let label = concat!("Wishlist ", env!("WISHLIST_VERSION")).as_bytes();
+    let label = concat!("WishFinder ", env!("WISHFINDER_VERSION")).as_bytes();
     name[..label.len()].copy_from_slice(label);
     // The pinned Forge loader provides the complete writable 70-byte record.
     unsafe {
@@ -62,7 +62,7 @@ pub extern "C" fn forge_onInit() {
     let mwt = forge::fs::file_exists(MWT_FILE);
     let kat = forge::fs::file_exists(KATSMITHY_FILE);
     // One of the two owns the smithy's lists and hooks its update, and each refuses a
-    // site that is already covered, so Wishlist's waits for the site to be theirs and
+    // site that is already covered, so WishFinder's waits for the site to be theirs and
     // chains onto it. My Weapon Tree and KatSmithy conflict with each other, so at most
     // one of these files is ever installed.
     let owner = if kat {
@@ -79,15 +79,15 @@ pub extern "C" fn forge_onInit() {
         Ok(owner) => {
             core::mem::forget(owner);
             SMITHY_LATER.store(smithy_theirs, Ordering::Relaxed);
-            log::info!(concat!("Wishlist ", env!("WISHLIST_VERSION"), " loaded"));
+            log::info!(concat!("WishFinder ", env!("WISHFINDER_VERSION"), " loaded"));
             if mwt {
-                log::info!("Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades");
+                log::info!("WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades");
             }
             if kat {
-                log::info!("Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades");
+                log::info!("WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades");
             }
         }
-        Err(reason) => log::error!("Wishlist: {reason}"),
+        Err(reason) => log::error!("WishFinder: {reason}"),
     }
 }
 /// Hooks publish failure bits only. Report each genuine failure once here;
@@ -102,7 +102,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         SMITHY_LATER.store(false, Ordering::Relaxed);
         match hooks::install(&[hooks::SMITHY]) {
             Ok(owner) => core::mem::forget(owner),
-            Err(reason) => log::error!("Wishlist smithy hook: {reason}"),
+            Err(reason) => log::error!("WishFinder smithy hook: {reason}"),
         }
     }
     settings::update();
@@ -121,9 +121,9 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         if errors & !old & bit != 0 {
             if bit == 16 || bit == 64 {
                 let stage = gui::take_failure();
-                log::error!("Wishlist pins hidden: {message}; stage={stage}");
+                log::error!("WishFinder pins hidden: {message}; stage={stage}");
             } else {
-                log::error!("Wishlist pins hidden: {message}");
+                log::error!("WishFinder pins hidden: {message}");
             }
         }
     }

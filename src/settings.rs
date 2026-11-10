@@ -8,7 +8,7 @@ use core::{
     sync::atomic::Ordering,
 };
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
-use wishlist_core::{
+use wishfinder_core::{
     api::weapon_category,
     quests::{SOURCES, Table},
     weapon_path,
@@ -146,7 +146,7 @@ fn report(state: &mut State, message: &'static str) {
     state.feedback = message;
     if state.reported != message {
         state.reported = message;
-        log::error!("Wishlist: {message}");
+        log::error!("WishFinder: {message}");
     }
 }
 fn load_table(state: &mut State) {
@@ -191,7 +191,7 @@ fn load_weapon_table(state: &mut State) {
             match weapon_path::Table::load(bytes) {
                 Ok(table) => {
                     log::info!(
-                        "Wishlist weaponPath v{} rows={} classes={}",
+                        "WishFinder weaponPath v{} rows={} classes={}",
                         weapon_path::VERSION,
                         table.rows(),
                         table.len()
@@ -208,7 +208,7 @@ fn load_weapon_table(state: &mut State) {
                         state,
                         match reason {
                             weapon_path::Error::Magic => {
-                                "weaponPath.bin is not a Wishlist weapon table; weapon steps are off"
+                                "weaponPath.bin is not a WishFinder weapon table; weapon steps are off"
                             }
                             weapon_path::Error::Version => {
                                 "weaponPath.bin is the wrong version; weapon steps are off"
@@ -262,7 +262,7 @@ fn resolve_name(state: &mut State) {
     for need in &state.needs {
         if !state.names.iter().any(|(item, _)| *item == need.item) {
             if let Some(bytes) = native::item_name(need.item) {
-                let entry = wishlist_core::store::Entry {
+                let entry = wishfinder_core::store::Entry {
                     key: 0,
                     owner: OWN,
                     materials: Default::default(),
@@ -315,12 +315,12 @@ pub fn update() {
         }
         while let Some(request) = native::REQUESTS.pop() {
             changed |= match request {
-                wishlist_core::api::Request::Add(entry) => state.store.add(entry),
-                wishlist_core::api::Request::Target(entry) => {
+                wishfinder_core::api::Request::Add(entry) => state.store.add(entry),
+                wishfinder_core::api::Request::Target(entry) => {
                     let added = state.store.add(entry);
                     state.store.target(entry.key) | added
                 }
-                wishlist_core::api::Request::Remove(key) => state.store.withdraw(&chains, key),
+                wishfinder_core::api::Request::Remove(key) => state.store.withdraw(&chains, key),
             };
         }
         while let Some(batch) = native::SYNC.pop() {
@@ -397,14 +397,14 @@ pub fn panel() {
         imgui as ui,
         sys::imgui::{ImGuiColorEditFlags as Flags, ImVec2},
     };
-    if !ui::tree_node(c"Wishlist###wishlist") {
+    if !ui::tree_node(c"WishFinder###wishfinder") {
         return;
     }
     let _tree = Tree;
     with_state(|state| {
         let mut removed = None;
         let chains = chains();
-        ui::text(&format!("Wishlist ({}/{})", state.store.own().count(), REMOVE_LABELS));
+        ui::text(&format!("WishFinder ({}/{})", state.store.own().count(), REMOVE_LABELS));
         for (i, entry) in state.store.entries.iter().enumerate() {
             let mut what = format!("{}: {}{}", kind_label(entry.key), entry.name_str(), level_label(entry.key));
             if entry.owner == OWN && state.store.targets.contains(&entry.key) {
@@ -413,7 +413,7 @@ pub fn panel() {
             if entry.owner != OWN {
                 // Another mod's entry: it changes only through that mod.
                 let mut tag = [0; 4];
-                ui::text(&format!("[{}] {what}", wishlist_core::api::owner_label(entry.owner, &mut tag)));
+                ui::text(&format!("[{}] {what}", wishfinder_core::api::owner_label(entry.owner, &mut tag)));
                 continue;
             }
             // A step its chain target still needs has no Remove: it goes with the target.
@@ -491,7 +491,7 @@ pub fn panel() {
             publish_settings(&state.applied);
             native::GENERATION.fetch_add(1, Ordering::AcqRel);
             state.dirty = true;
-            state.feedback = "Applied; saved to wishlist.ini";
+            state.feedback = "Applied; saved to wishfinder.ini";
         }
         if !state.feedback.is_empty() {
             ui::text(state.feedback);

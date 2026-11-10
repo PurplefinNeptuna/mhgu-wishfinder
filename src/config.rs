@@ -4,8 +4,8 @@
 //! Only these missing error paths use the verified ARM32 SDK ABI.
 use alloc::vec::Vec;
 use core::ffi::c_char;
-use wishlist_core::text::{Files, MAX_FILE_BYTES};
-const PATH: &[u8] = b"savedata:/wishlist.ini\0";
+use wishfinder_core::text::{Files, MAX_FILE_BYTES};
+const PATH: &[u8] = b"savedata:/wishfinder.ini\0";
 pub const TABLE_BYTES_MAX: usize = 4 * 1024 * 1024;
 unsafe extern "C" {
     #[link_name = "_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev"]
@@ -90,7 +90,7 @@ fn read_file(path: *const c_char, limit: usize, out: &mut Vec<u8>) -> Result<boo
 pub fn read_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
     let _storage = Storage::new();
     read_file(
-        c"app:/nativeNX/plugins/wishlist/quests.bin".as_ptr(),
+        c"app:/nativeNX/plugins/wishfinder/quests.bin".as_ptr(),
         TABLE_BYTES_MAX,
         out,
     )
@@ -99,7 +99,7 @@ pub fn read_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
 pub fn read_weapon_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
     let _storage = Storage::new();
     read_file(
-        c"app:/nativeNX/plugins/wishlist/weaponPath.bin".as_ptr(),
+        c"app:/nativeNX/plugins/wishfinder/weaponPath.bin".as_ptr(),
         TABLE_BYTES_MAX,
         out,
     )
@@ -122,7 +122,7 @@ impl Files for Storage {
                 && (create(PATH.as_ptr().cast(), text.len() as i64) != 0
                     || open(&mut handle, PATH.as_ptr().cast(), 2) != 0)
             {
-                return Err("Could not open wishlist.ini for writing");
+                return Err("Could not open wishfinder.ini for writing");
             }
             let handle = Handle(handle);
             let option = 1u32; // SDK WriteOption::Flush.
@@ -130,7 +130,7 @@ impl Files for Storage {
                 || write(handle.0, 0, text.as_ptr(), text.len() as u32, &option) != 0
                 || flush(handle.0) != 0
             {
-                return Err("Could not write wishlist.ini");
+                return Err("Could not write wishfinder.ini");
             }
             Ok(())
         }

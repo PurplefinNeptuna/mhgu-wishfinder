@@ -5,9 +5,9 @@ fn main() {
     println!("cargo:rustc-link-arg=-T{dir}/link/switch32.ld");
     println!("cargo:rustc-link-arg=-Wl,--build-id=sha1");
     println!("cargo:rerun-if-changed=link/switch32.ld");
-    println!("cargo:rerun-if-env-changed=WISHLIST_VERSION");
+    println!("cargo:rerun-if-env-changed=WISHFINDER_VERSION");
     println!(
-        "cargo:rustc-env=WISHLIST_VERSION={}",
-        env::var("WISHLIST_VERSION").unwrap()
+        "cargo:rustc-env=WISHFINDER_VERSION={}",
+        env::var("WISHFINDER_VERSION").unwrap()
     );
 }
