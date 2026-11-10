@@ -43,6 +43,7 @@ MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,D
 GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
 # Hunter vtables with only slot 0x360, the add-item that tells the village hunter from the quest one; a sound object.
 TOWN_VT,QUEST_VT,SOUND,OTHER_PLAYER=DATA+0x304000,DATA+0x304400,DATA+0x304800,DATA+0x304c00
+SOUND_CONTROL=DATA+0x305000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -241,8 +242,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             ret(cpu,int(fs_ready and fs_fail!='mount'));return
         if imported=='forge_fs_unmountSaveData':assert mounted>0;mounted-=1;ret(cpu);return
         if imported=='forge_singleton_getInstanceByName':
-            name=text(cpu,r[0]);assert name in ['sEquipBox','sPlayer'],name
-            ret(cpu,0 if not singletons else (EQUIP_BOX if name=='sEquipBox' else PLAYER));return
+            name=text(cpu,r[0]);assert name in ['sEquipBox','sPlayer','sSoundControl'],name
+            ret(cpu,0 if not singletons else {'sEquipBox':EQUIP_BOX,'sPlayer':PLAYER,'sSoundControl':SOUND_CONTROL}[name]);return
         if imported=='_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev':word(r[0],0x123);contexts+=1;ret(cpu);return
         if imported=='_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE':assert r[0]==0x123;contexts-=1;ret(cpu);return
         if imported=='_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci':
@@ -849,6 +850,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         add(PLAYER_BASE,1300,-1);assert jingle(0)==0,'a removal'
         add(PLAYER_BASE,1300);tick(91);assert jingle(0)==0,'too long before the jingle'
         box[1300]=5;add(PLAYER_BASE,1300);assert jingle(0)==0,'enough owned already'
+        # Diagnostic: in a quest, a new realtime sound slot and a new request slot each log once.
+        word(PLAYER_BASE,QUEST_VT);u.mem_write(SOUND_CONTROL,bytes(0x1000));tick()
+        u.mem_write(SOUND_CONTROL+0x9ec+3*16,b'\x01');word(SOUND_CONTROL+0x9ec+3*16+8,0x1234);word(SOUND_CONTROL+0x9ec+3*16+12,2)
+        u.mem_write(SOUND_CONTROL+0xec+5*36,b'\x01\x00\x02');word(SOUND_CONTROL+0xec+5*36+0x10,3);tick(3)
+        if log_level<=1:
+            assert sum(m.startswith('Wishlist sound realtime word=00001234 id=2 at=') for m in startup_logs)==1,startup_logs[-6:]
+            assert sum(m.startswith('Wishlist sound slot kind=2 id=3 at=') for m in startup_logs)==1,startup_logs[-6:]
+            assert any(m.startswith('Wishlist add item=1300 amount=1 needed=true at=') for m in startup_logs),startup_logs[-30:]
         if log_level<=1:
             assert 'Wishlist pickup jingle kind=0 needed item=1300 swapped=true' in startup_logs and 'Wishlist pickup jingle kind=0 needed item=0 swapped=false' in startup_logs,startup_logs[-12:]
         word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':len(want),'jingles':len(jingles)}

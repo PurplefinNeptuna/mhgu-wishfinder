@@ -1,7 +1,7 @@
-# Testing Wishlist r38
+# Testing Wishlist r39
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r38 installed. Send the emulator's log afterwards
+`wishlist` r39 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -20,7 +20,8 @@ New in r37; r38 shows the popup only after loading a save and after a quest. The
    gets a line, and only when you can make the whole chain; the levels below it never do.
 3. **Back from a quest.** Return to the village or hub: the same lines show again, every time. Moving between
    areas of the village or hub, or between the village and the hub, shows nothing.
-4. **The pickup jingle.** In a quest, gather, mine or carve a material your list still needs more of (red on the
+4. **Diagnostic (r39).** Run this on MHGU Recomp. In a quest, gather one material your list needs and one it doesn't, one at a time, a few seconds apart, and say which you gathered first. Send `recomplog.txt`: the lines `Wishlist add item=...`, `Wishlist sound slot ...` and `Wishlist sound realtime ...` around each gather show which sound request is the pickup jingle.
+5. **The pickup jingle.** In a quest, gather, mine or carve a material your list still needs more of (red on the
    materials page). Instead of the normal pickup jingle you should hear the rare one (`item_gets02`). Picking
    up something the list doesn't need, or a material you already have enough of, plays the usual jingle. Each
    pickup jingle logs `Wishlist pickup jingle kind=K needed item=I swapped=true/false`: send those lines,
@@ -150,7 +151,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r38 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r39 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
@@ -173,4 +174,6 @@ answers with match what you see on screen.
 | `Wishlist gear: the main player's pack is unreadable` | The chain from the player singleton to that block did not resolve, so the weapon in hand counts as unowned. |
 | `Wishlist arrival: N ready lines queued` | You stood in the village or hub for about three seconds, the first time after loading or after a quest; N items on your list (not chain steps) can be made now and went to the popup. Forge's default filter hides this one. |
 | `Wishlist pickup jingle kind=K needed item=I swapped=B` | A pickup jingle in a quest: K is the game's kind (0 normal, 1 rare, 4 egg, 2/3/130/131 carried), I the item the pickup before it added when your list still needed it (0 for none), B whether Wishlist played the rare jingle instead. Forge's default filter hides this one. |
+| `Wishlist add item=I amount=A needed=B at=T` | Diagnostic, in a quest: your hunter added A of item I; B says whether your list still needed it; T counts updates. |
+| `Wishlist sound slot kind=K id=N at=T` / `Wishlist sound realtime word=W id=N at=T` | Diagnostic, in a quest: a new sound request in the game's sound controller, in its request slots (kind 2 is a jingle) or its on-demand slots. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

@@ -116,6 +116,18 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     while let Some((kind, item, swapped)) = native::JINGLES.pop() {
         log::info!("Wishlist pickup jingle kind={kind} needed item={item} swapped={swapped}");
     }
+    // Diagnostic: the quest hunter's adds and the sound requests around them.
+    native::sound_watch();
+    while let Some((item, amount, needed)) = native::ADD_LOG.pop() {
+        log::info!("Wishlist add item={item} amount={amount} needed={needed} at={}", native::UPDATES.load(Ordering::Relaxed));
+    }
+    while let Some((table, a, b, at)) = native::SOUND_LOG.pop() {
+        if table == 1 {
+            log::info!("Wishlist sound slot kind={a} id={b} at={at}");
+        } else {
+            log::info!("Wishlist sound realtime word={a:08X} id={b} at={at}");
+        }
+    }
     // The plugin API's node clock, and the two diagnostic lines that go with it. Both log at most
     // once per visit to the Smithy, and never from a hook.
     if let Some(fills) = native::node_update() {
