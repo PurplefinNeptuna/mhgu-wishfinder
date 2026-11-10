@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r45 DEVELOPMENT candidate at `build/wishlist/candidates/r45/`, not run: the ready-to-craft popup is on by default (the tester: "make the notif opt out"). The last gameplay-accepted build is r43 (MHGU Recomp, `EVIDENCE.json` runtime_r43_2026_11_10); fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs and results, and `TESTING.md` holds the tester steps.
+**Current state.** r45 READY_TO_DISTRIBUTE at `build/wishlist/releases/r45/`, approved 2026-11-11 without a run of its own bytes (DISTRIBUTION.json `approval`): the ready-to-craft popup is on by default (the tester: "make the notif opt out"). The last gameplay-accepted build is r43 (MHGU Recomp, `EVIDENCE.json` runtime_r43_2026_11_10); fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs and results, and `TESTING.md` holds the tester steps.
 
 ## What it does
 
