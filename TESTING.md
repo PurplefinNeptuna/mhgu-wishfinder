@@ -1,10 +1,29 @@
-# Testing Wishlist r36
+# Testing Wishlist r37
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r36 installed. Send the emulator's log afterwards
+`wishlist` r37 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
+
+## Ready popups and the pickup jingle
+
+New in r37. The log lines below show on MHGU Recomp; Eden's log leaves them out.
+
+1. **After loading a save.** Have at least one item on your list that you can make now (white on the Hunter's
+   Notes page) and one you can't. Load the save. About three seconds after the village appears, the centre
+   popup should show one line per item you can make now, `Giant's Tower lv5 is ready to upgrade.` or
+   `Crisis Jwl 1 is ready to craft.`, with the name and level in red and the rest in the popup's usual colour,
+   after any of the game's own popups. Items you can't make yet don't appear. Expect the log line
+   `Wishlist arrival: N ready lines queued`, N matching the lines you saw.
+2. **Chains.** With a weapon line queued from KatSmithy's tree (a target and the levels below it), only the target
+   gets a line, and only when you can make the whole chain; the levels below it never do.
+3. **Back from a quest.** Return to the village or hub: the same lines show again, every time.
+4. **The pickup jingle.** In a quest, gather, mine or carve a material your list still needs more of (red on the
+   materials page). Instead of the normal pickup jingle you should hear the rare one (`item_gets02`). Picking
+   up something the list doesn't need, or a material you already have enough of, plays the usual jingle. Each
+   pickup jingle logs `Wishlist pickup jingle kind=K needed item=I swapped=true/false`: send those lines,
+   with what you picked up. Try fishing for a needed fish too; that one may not change.
 
 ## Hunter's Notes
 
@@ -130,7 +149,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r36 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r37 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
@@ -151,4 +170,6 @@ answers with match what you see on screen.
 | `Wishlist gear kind=K idx=…,…,… wep=REC/LEVEL/NUMBER` | Your equipped items as the game stores them in the player's own parameter block: `kind` is the equipped weapon's category minus 7, the seven `idx` are the box copies of the seven gear slots, `wep` is the weapon's box record word, its level and its number. Forge's default filter hides this one. |
 | `Wishlist finish key=KKKKKKKK` | A craft or upgrade finished on the Smithy, and the key the game's row gave it, whether or not it was listed. The top two bits are the kind and the next six the level counted from 0. Forge's default filter hides this one. |
 | `Wishlist gear: the main player's pack is unreadable` | The chain from the player singleton to that block did not resolve, so the weapon in hand counts as unowned. |
+| `Wishlist arrival: N ready lines queued` | You stood in the village or hub for about three seconds; N items on your list (not chain steps) can be made now and went to the popup. Forge's default filter hides this one. |
+| `Wishlist pickup jingle kind=K needed item=I swapped=B` | A pickup jingle in a quest: K is the game's kind (0 normal, 1 rare, 4 egg, 2/3/130/131 carried), I the item the pickup before it added when your list still needed it (0 for none), B whether Wishlist played the rare jingle instead. Forge's default filter hides this one. |
 | `Wishlist: Could not write wishlist.ini` | A save failed. It retries once a second. |

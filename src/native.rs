@@ -222,6 +222,12 @@ pub fn node_gear_log() -> bool {
 /// only call, main+0x3f8398, is that one load), then the player pointer at `PLAYER_ARRAY +
 /// index*4 + 0x1c` and its gear member.
 fn main_player_param() -> Option<u32> {
+    // The member holds the address of the gear pack, not the pack: the factory at main+0x275d44
+    // computes `base + 0x5bdc + player * 1376` and stores it at `player + PLAYER_PARAM`.
+    memory::word(main_player()?.checked_add(PLAYER_PARAM)?)
+}
+/// The main player object, as `sPlayer::getMainPlayer` (main+0x276278) finds it.
+fn main_player() -> Option<u32> {
     let players = unsafe { singleton(c"sPlayer")? };
     let session = cell(SESSION_CELL)?;
     let member = memory::word(session)?;
@@ -229,10 +235,7 @@ fn main_player_param() -> Option<u32> {
     if index >= PLAYER_SLOTS {
         return None;
     }
-    let player = memory::word(players.checked_add(index * 4 + PLAYER_ARRAY)?)?;
-    // The member holds the address of the gear pack, not the pack: the factory at main+0x275d44
-    // computes `base + 0x5bdc + player * 1376` and stores it at `player + PLAYER_PARAM`.
-    memory::word(player.checked_add(PLAYER_PARAM)?)
+    memory::word(players.checked_add(index * 4 + PLAYER_ARRAY)?).filter(|&p| p != 0)
 }
 
 /// The highest level of `category`/`number` the player owns: the 2000 equipment-box records and the
@@ -761,6 +764,8 @@ struct Words {
     row_help: &'static str,
     /// The page's button guide labels for L (the entries) and R (the materials), kept short for the guide.
     guide: [&'static str; 2],
+    /// The arrival popup's line around an entry's red name, as (before, after), for a craft and for an upgrade.
+    notice: [(&'static str, &'static str); 2],
     /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName` 84).
     toggle: &'static str,
 }
@@ -776,6 +781,7 @@ const WORDS: [Words; 7] = [
         row_help: "View your wishlist and the materials it needs.\0",
         toggle: "Toggle Wishlist\0",
         guide: ["Wishlist\0", "Material\0"],
+        notice: [("", " is ready to craft."), ("", " is ready to upgrade.")],
     },
     Words {
         label: "Liste de souhaits\0",
@@ -788,6 +794,7 @@ const WORDS: [Words; 7] = [
         row_help: "Consultez votre liste de souhaits et les matériaux nécessaires.\0",
         toggle: "Souhait oui/non\0",
         guide: ["Souhaits\0", "Matériaux\0"],
+        notice: [("Vous pouvez fabriquer : ", ""), ("Vous pouvez améliorer : ", "")],
     },
     Words {
         label: "Lista de deseos\0",
@@ -800,6 +807,7 @@ const WORDS: [Words; 7] = [
         row_help: "Consulta tu lista de deseos y los materiales que necesita.\0",
         toggle: "Deseo sí/no\0",
         guide: ["Deseos\0", "Materiales\0"],
+        notice: [("Ya puedes fabricar: ", "."), ("Ya puedes mejorar: ", ".")],
     },
     Words {
         label: "Wunschliste\0",
@@ -812,6 +820,7 @@ const WORDS: [Words; 7] = [
         row_help: "Zeigt deine Wunschliste und die benötigten Materialien.\0",
         toggle: "Wunsch ja/nein\0",
         guide: ["Wunschliste\0", "Materialien\0"],
+        notice: [("", " kann geschmiedet werden."), ("", " kann verbessert werden.")],
     },
     Words {
         label: "Lista dei desideri\0",
@@ -824,6 +833,7 @@ const WORDS: [Words; 7] = [
         row_help: "Consulta la lista dei desideri e i materiali necessari.\0",
         toggle: "Desiderio sì/no\0",
         guide: ["Desideri\0", "Materiali\0"],
+        notice: [("Puoi creare ", "."), ("Puoi potenziare ", ".")],
     },
     Words {
         label: "願望清單\0",
@@ -836,6 +846,7 @@ const WORDS: [Words; 7] = [
         row_help: "可由此檢視願望清單與所需素材。\0",
         toggle: "切換願望清單\0",
         guide: ["願望清單\0", "所需素材\0"],
+        notice: [("可以製作", "了"), ("可以強化", "了")],
     },
     Words {
         label: "愿望清单\0",
@@ -848,6 +859,7 @@ const WORDS: [Words; 7] = [
         row_help: "可由此查看愿望清单与所需素材。\0",
         toggle: "切换愿望清单\0",
         guide: ["愿望清单\0", "所需素材\0"],
+        notice: [("可以制作", "了"), ("可以强化", "了")],
     },
 ];
 fn words() -> &'static Words {
@@ -1171,9 +1183,10 @@ fn list_len(list: u32) -> u32 {
         KEY_COUNT.load(Ordering::Acquire).min(MAX_ENTRIES as u32)
     }
 }
-/// A row's text: an entry (key != 0) reads "[C] name" for a craft or a decoration and "[U] name" for an upgrade,
-/// with " lvN" for a weapon and for any upgrade, N counted from 1 as the game shows it.
-fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32) {
+/// A row's text: an entry (key != 0) reads "[C] name" for a craft or a decoration and "[U] name" for an upgrade
+/// (no tag when `tagged` is false), with " lvN" for a weapon and for any upgrade, N counted from 1 as the game
+/// shows it.
+fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32, tagged: bool) {
     let mut len = 0;
     let mut push = |bytes: &[u8], out: &mut [u8; ROW_NAME_BYTES]| {
         let n = bytes.len().min(ROW_NAME_BYTES - 1 - len);
@@ -1181,7 +1194,7 @@ fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32) {
         len += n;
     };
     let (kind, level, category) = ((key >> 30) as u8, key >> 24 & 0x3f, key >> 16 & 0xff);
-    if key != 0 {
+    if key != 0 && tagged {
         push(if kind == KIND_UPGRADE { b"[U] " } else { b"[C] " }, out);
     }
     push(&name[..name.iter().position(|&b| b == 0).unwrap_or(name.len())], out);
@@ -1266,7 +1279,7 @@ fn fill(pouch: u32, cursor: u32) {
             gear.0[6..8].copy_from_slice(&(number as u16).to_le_bytes());
         }
         let text = unsafe { &mut *core::ptr::addr_of_mut!(ROW_NAMES[row as usize]) };
-        label(text, &name, if list == 0 && entry.is_some() { KEYS[index].load(Ordering::Relaxed) } else { 0 });
+        label(text, &name, if list == 0 && entry.is_some() { KEYS[index].load(Ordering::Relaxed) } else { 0 }, true);
         if let Some(instance) = row_instance(row) {
             call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
         }
@@ -1563,4 +1576,128 @@ pub fn notes_pouch_drawn(pouch: u32) {
             call4(0x56e6fc, pouch, instance, ROW_COUNT_PART, colour);
         }
     }
+}
+
+/// Arrival popups: once the main hunter has stood in the village or hub for `ARRIVAL_UPDATES`
+/// updates (loading a save, or back from a quest), every own entry that can be made now and is not
+/// a step some chain target needs gets one line in the game's centre popup, `cUIOInfoWindow`
+/// (UI object 1). The request is the game's type-2 one, `0x65ddc4(flags 0, DialogMsg 99, text, 0)`:
+/// message 99 is `<COL FF0000FF>%s</COL>` in every language and `text` is formatted into it when the
+/// line is built, so it lives in a static buffer and closes the colour after the name. A request the
+/// game refuses (-1, as while it loads) is tried again on the next update. Facts and sources:
+/// `work/wishlist/NOTICES.md`.
+const ARRIVAL_UPDATES: u32 = 90;
+/// Player vtable slot 0x360, the hunter's add-item: `0x28806c` for the village and hub hunter
+/// (`uPlayerLobby`), `0x3015e0` for every `uPlayerQuestNN`.
+const ADD_ITEM_SLOT: u32 = 0x360;
+const TOWN_ADD_ITEM: u32 = 0x28806c;
+const NOTICE_MESSAGE: u32 = 99;
+const NOTICE_BYTES: usize = ROW_NAME_BYTES + 96;
+static TOWN_UPDATES: AtomicU32 = AtomicU32::new(0);
+static NOTICE_COUNT: AtomicU32 = AtomicU32::new(0);
+static NOTICE_NEXT: AtomicU32 = AtomicU32::new(0);
+static mut NOTICE_TEXT: [[u8; NOTICE_BYTES]; MAX_ENTRIES] = [[0; NOTICE_BYTES]; MAX_ENTRIES];
+fn in_town() -> bool {
+    main_player()
+        .and_then(memory::word)
+        .and_then(|vtable| memory::word(vtable.checked_add(ADD_ITEM_SLOT)?))
+        == Some(base() + TOWN_ADD_ITEM)
+}
+/// One popup line: the name and level in red, the rest in the popup's own colour.
+fn notice_text(out: &mut [u8; NOTICE_BYTES], name: &[u8], key: u32) {
+    let mut named = [0; ROW_NAME_BYTES];
+    label(&mut named, name, key, false);
+    let (before, after) = words().notice[((key >> 30) as u8 == KIND_UPGRADE) as usize];
+    let named = &named[..named.iter().position(|&b| b == 0).unwrap_or(named.len())];
+    let parts: [&[u8]; 7] = if before.is_empty() {
+        [named, b"</COL>", after.as_bytes(), b"<COL FF0000FF>", b"", b"", b""]
+    } else if after.is_empty() {
+        [b"</COL>", before.as_bytes(), b"<COL FF0000FF>", named, b"", b"", b""]
+    } else {
+        [b"</COL>", before.as_bytes(), b"<COL FF0000FF>", named, b"</COL>", after.as_bytes(), b"<COL FF0000FF>"]
+    };
+    let mut len = 0;
+    for part in parts {
+        let n = part.len().min(NOTICE_BYTES - 1 - len);
+        out[len..len + n].copy_from_slice(&part[..n]);
+        len += n;
+    }
+    out[len] = 0;
+}
+/// Called from `forge_onUpdate`. Returns how many lines an arrival queued, once per arrival.
+pub fn notices_update() -> Option<u32> {
+    if !in_town() {
+        TOWN_UPDATES.store(0, Ordering::Relaxed);
+        // Lines not yet taken when the hunter leaves are dropped, not carried into a quest.
+        NOTICE_NEXT.store(NOTICE_COUNT.load(Ordering::Relaxed), Ordering::Relaxed);
+        return None;
+    }
+    let stayed = TOWN_UPDATES.load(Ordering::Relaxed);
+    let mut queued = None;
+    if stayed < ARRIVAL_UPDATES {
+        TOWN_UPDATES.store(stayed + 1, Ordering::Relaxed);
+        if stayed + 1 == ARRIVAL_UPDATES {
+            let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
+            let mut n = 0;
+            for i in 0..(KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES) {
+                if PROTECTED[i].load(Ordering::Relaxed) || !craftable(i) {
+                    continue;
+                }
+                let Some((_, _, _, name)) = list_row(0, i) else {
+                    continue;
+                };
+                notice_text(&mut texts[n], &name, KEYS[i].load(Ordering::Relaxed));
+                n += 1;
+            }
+            NOTICE_COUNT.store(n as u32, Ordering::Relaxed);
+            NOTICE_NEXT.store(0, Ordering::Relaxed);
+            queued = Some(n as u32);
+        }
+    }
+    let (mut next, count) = (NOTICE_NEXT.load(Ordering::Relaxed), NOTICE_COUNT.load(Ordering::Relaxed));
+    while next < count {
+        let text = unsafe { core::ptr::addr_of!(NOTICE_TEXT[next as usize]) } as u32;
+        if call4(0x65ddc4, 0, NOTICE_MESSAGE, text, 0) == u32::MAX {
+            break;
+        }
+        next += 1;
+    }
+    NOTICE_NEXT.store(next, Ordering::Relaxed);
+    queued
+}
+
+/// Pickup jingle: the quest hunter's add-item notes an item the list still needs more of (pouch plus
+/// box below the list's total, before this pickup counts), and the next pickup jingle within
+/// `PICKUP_WINDOW` updates plays the rare one, `sSoundControl` kind 1 (`item_gets02`), in place of
+/// the normal (0), carried (2, 3, 130, 131) or egg (4) one. Other kinds play nothing and stay.
+const PICKUP_WINDOW: u32 = 90;
+const RARE_JINGLE: u32 = 1;
+pub static UPDATES: AtomicU32 = AtomicU32::new(0);
+static PICKUP_ITEM: AtomicU32 = AtomicU32::new(0);
+static PICKUP_AT: AtomicU32 = AtomicU32::new(0);
+/// Each pickup jingle for the log: kind, then the noted item (0 for none) and whether it was swapped.
+pub static JINGLES: Mailbox<(u32, u32, bool), 8> = Mailbox::new();
+fn still_needed(item: u16) -> bool {
+    let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
+    NEEDS[..count]
+        .iter()
+        .map(|n| n.load(Ordering::Relaxed))
+        .find(|n| (n >> 16) as u16 == item)
+        .is_some_and(|n| owned(item) < n & 0xffff)
+}
+/// Before `0x3015e0` adds `amount` of `item` for `player`.
+pub fn pickup_added(player: u32, item: u32, amount: i32) {
+    let item = item & 0xffff;
+    if amount > 0 && item != 0 && item <= ITEM_MAX && main_player() == Some(player) && still_needed(item as u16) {
+        PICKUP_ITEM.store(item, Ordering::Relaxed);
+        PICKUP_AT.store(UPDATES.load(Ordering::Relaxed), Ordering::Relaxed);
+    }
+}
+/// Before `0x4eef00` plays the jingle for `kind`: the kind to play.
+pub fn pickup_jingle(kind: u32) -> u32 {
+    let item = PICKUP_ITEM.swap(0, Ordering::Relaxed);
+    let fresh = item != 0 && UPDATES.load(Ordering::Relaxed).wrapping_sub(PICKUP_AT.load(Ordering::Relaxed)) <= PICKUP_WINDOW;
+    let swap = fresh && matches!(kind, 0 | 2 | 3 | 4 | 130 | 131);
+    let _ = JINGLES.push((kind, if fresh { item } else { 0 }, swap));
+    if swap { RARE_JINGLE } else { kind }
 }

@@ -41,6 +41,8 @@ A_BUTTON=0x2000
 MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,DATA+0x302000,DATA+0x302200,DATA+0x302300,DATA+0x302400,DATA+0x302500
 # The button guide: UI manager behind cell 0x1899458, its object 5, and a label of the game's own extra entry.
 GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
+# Hunter vtables with only slot 0x360, the add-item that tells the village hunter from the quest one; a sound object.
+TOWN_VT,QUEST_VT,SOUND,OTHER_PLAYER=DATA+0x304000,DATA+0x304400,DATA+0x304800,DATA+0x304c00
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -188,7 +190,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];icons={};quest_names=[False];rarities={};side=[];side_texts={}
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];popup_refuse=[0];pickup_adds=[];jingles=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -359,6 +361,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x55d2b4:assert (r[0],r[1])==(GUIDE_MANAGER,0);ret(cpu,GUIDE_MANAGER);return
         if address==GAME+0x6439ec:assert r[0]==GUIDE and r[3]==1;relaid.append((r[1],r[2]));ret(cpu);return
         if address==GAME+0x65f858:ret(cpu,swapped[0]);return
+        if address==GAME+0x65ddc4:
+            # The popup's type-2 request: refused (-1) while popup_refuse counts down, as while the game loads.
+            if popup_refuse[0]:popup_refuse[0]-=1;ret(cpu,0xffffffff);return
+            popups.append((r[0],r[1],text(cpu,r[2]),r[3]));ret(cpu,len(popups));return
+        if site==0x3015e0:pickup_adds.append((r[0],r[1],r[2]));ret(cpu,0);return
+        if site==0x4eef00:assert r[0]==SOUND;jingles.append(r[1]);ret(cpu);return
         if address==GAME+0x56e808:pouch_texts[(r[0],r[1],r[2])]=text(cpu,r[3]);ret(cpu);return
         if address==GAME+0x56e6fc:pouch_colours[(r[0],r[1],r[2])]=r[3];ret(cpu);return
         if address==GAME+0x560e90:ret(cpu,0x7000+r[1]);return
@@ -543,9 +551,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x3015e0,0x4eef00]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(13 if mwt or kat else 14) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(15 if mwt or kat else 16) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -555,7 +563,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest'),(0x3015e0,'wl_pickup_add'),(0x4eef00,'wl_pickup_jingle')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
@@ -602,14 +610,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # Wishlist installs last, and its trampoline runs their hook before ours.
-            assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+13*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==16 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+15*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so Wishlist takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==13 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==13,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==15 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==15,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==16 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
@@ -805,6 +813,43 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if kat:
         # KatSmithy's own screens stay its own; nothing here is saved beyond the two rows.
         CASES+=1;return {'case':label,'kat':True}
+    if flow=='notices':
+        # Arrival: nothing until the hunter has stood in the village for 90 updates, then one popup line per own entry
+        # that can be made now, chain steps left out, the name and level red and the rest in the popup's colour.
+        word(TOWN_VT+0x360,GAME+0x28806c);word(QUEST_VT+0x360,GAME+0x3015e0)
+        box.update({341:1,396:2,318:5,413:3,414:3});tick()
+        word(PLAYER_BASE,TOWN_VT);tick(89);assert popups==[],popups
+        tick();want=[(0,99,"Crisis Jwl 1</COL> is ready to craft.<COL FF0000FF>",0),(0,99,"Defender lv1</COL> is ready to upgrade.<COL FF0000FF>",0),
+                    (0,99,"Step lv2</COL> is ready to upgrade.<COL FF0000FF>",0)]
+        assert popups==want,popups
+        if log_level<=1:assert startup_logs[-1]=='Wishlist arrival: 3 ready lines queued',startup_logs[-3:]
+        tick(200);assert len(popups)==3,'once per arrival'
+        # Back from a quest, while the game still refuses requests: the lines wait and go out once it takes them.
+        word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();popup_refuse[0]=2;tick(90);assert popups==[]
+        tick();assert popups==[],'the second refusal';tick();assert popups==want,popups
+        # Another language follows its own word order: French puts the name last.
+        word(PLAYER_BASE,QUEST_VT);tick();u.mem_write(MEMBER+0xa5,b'\x02');word(PLAYER_BASE,TOWN_VT);popups.clear();tick(90)
+        assert popups[1][2]=="</COL>Vous pouvez améliorer : <COL FF0000FF>Defender lv1",popups
+        u.mem_write(MEMBER+0xa5,b'\x00')
+        # Leaving before the game takes the lines drops them.
+        word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();popup_refuse[0]=1000;tick(90);word(PLAYER_BASE,QUEST_VT);popup_refuse[0]=0;tick(3)
+        assert popups==[],'no lines carried into a quest'
+        # Pickup jingle: the quest hunter's add-item notes Giant's Tower's 1300 (none owned, 5 needed), and the next
+        # jingle plays the rare one (kind 1) in place of the normal (0); once only.
+        def add(player,item,amount=1):call(MODULE+names['wl_pickup_add'],player,item,amount,0);return u.reg_read(arm.UC_ARM_REG_R0)
+        def jingle(kind):call(MODULE+names['wl_pickup_jingle'],SOUND,kind);return jingles[-1]
+        assert add(PLAYER_BASE,1300)==0 and pickup_adds[-1]==(PLAYER_BASE,1300,1)
+        assert jingle(0)==1 and jingle(0)==0,jingles[-2:]
+        add(PLAYER_BASE,1300);assert jingle(4)==1,'an egg jingle too';add(PLAYER_BASE,1300);assert jingle(131)==1
+        add(PLAYER_BASE,1300);assert jingle(9)==9,'a kind with no jingle stays'
+        add(PLAYER_BASE,999);assert jingle(0)==0,'not on the list'
+        add(OTHER_PLAYER,1300);assert jingle(0)==0,'another hunter'
+        add(PLAYER_BASE,1300,-1);assert jingle(0)==0,'a removal'
+        add(PLAYER_BASE,1300);tick(91);assert jingle(0)==0,'too long before the jingle'
+        box[1300]=5;add(PLAYER_BASE,1300);assert jingle(0)==0,'enough owned already'
+        if log_level<=1:
+            assert 'Wishlist pickup jingle kind=0 needed item=1300 swapped=true' in startup_logs and 'Wishlist pickup jingle kind=0 needed item=0 swapped=false' in startup_logs,startup_logs[-12:]
+        word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':len(want),'jingles':len(jingles)}
     if flow=='reload':
         # A saved list comes back: pins show without any capture this session.
         row7();assert len(created)==2*7,len(created)
@@ -1185,7 +1230,11 @@ STEPS=steps_pack([(7,{(6,1):({413:3,1403:6,1409:4,1412:2},1,(7,1,3)),(6,2):({414
                        (7,1):({420:4},0,(0,0,0))}),
                   (13,{(12,2):({599:4,409:2},1,(0,0,0)),(12,3):({710:3,602:1},1,(0,0,0))}),
                   (0x102,{(1172,1):({1300:2,1303:3},0,(0,0,0))})])
+NOTICES=(b"[Sources]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\nentry = 40070008 318:5 0:0 0:0 0:0 | Defender\n"
+         b"entry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\nentry = 000E0006 413:3 0:0 0:0 0:0 | Step\n"
+         b"entry = 410E0006 414:3 0:0 0:0 0:0 | Step\ntarget = 410E0006\n")
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
+         test_case('arrival popups and the pickup jingle',saved=NOTICES,flow='notices',log_level=1),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
          test_case('secondary table',primary_count=16),test_case('both tables',primary_count=20),

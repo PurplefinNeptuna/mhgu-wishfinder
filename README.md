@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r36-candidate.zip`.
+2. Extract `wishlist-r37-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -53,6 +53,13 @@ The icon's shape says how the quest gives the material, and its colour how sure 
 
 Each icon shows the surest colour of its kind. A quest that can give the material
 more than one way switches between those icons once a second.
+
+When you load your save, and each time you come back to the village or hub, a popup lists every item on
+your list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to upgrade." A weapon line
+queued as a chain shows only its last level, once you can make the whole line.
+
+In a quest, picking up a material your list still needs more of plays the rare-item jingle instead of the
+usual one.
 
 The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
@@ -106,14 +113,13 @@ gathering = on 40C8D8
 fishing = on 5080FF
 [Wishlist]
 entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
-entry = 40070008 318:5 320:2 321:5 | Defender
+entry = 40070008 318:5 320:2 321:5 0:0 | Defender
 ```
 
 The first key is a craft (kind `0`) at level 1 (`00` means the row's level 0, which the
 Smithy shows as 1), of equipment type `07` and number `003B`; the second is an upgrade
 step (kind `4` is kind 1 in the top two bits) reaching level 1 of number `0008` of type
-`07`, and the panel shows it as `Upgrade: Defender lv1`. A step with no materials has no
-`item:count` pairs.
+`07`, and the panel shows it as `Upgrade: Defender lv1`. Unused material slots read `0:0`.
 
 A missing or damaged file uses defaults. A file from an older version keeps its
 settings and gets the default for any setting it lacks.
