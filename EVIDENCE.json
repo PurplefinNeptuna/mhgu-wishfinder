@@ -528,5 +528,11 @@
     "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy and bridge r14)",
     "files": "eden_log.txt copied to work/wishlist/runs/r36-eden-2026-11-10.txt (sha256 057579faad811d69...), recomplog.txt to work/wishlist/runs/r36-recomp-2026-11-10.txt (sha256 c860a7f00189f822...); installed wishlist.nro bbe45225a97efed5... (the r36 delivery) in both; recomplog has 'Wishlist r36 loaded', 'Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', 0 GUARD MISMATCH or 'too many ImGui' lines",
     "report": "The tester: \"ok, r36 acceptable, ran on eden and mhgurecomp, working perfectly at both\"."
+  },
+  "runtime_r37_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp (with KatSmithy and bridge r14)",
+    "files": "recomplog.txt copied to work/wishlist/runs/r37-recomp-2026-11-10.txt (sha256 ee63af4aec5fe069...); installed wishlist.nro 4988054652b9c8f4... (the r37 delivery); 'Wishlist r37 loaded', four 'Wishlist arrival: 1 ready lines queued', no 'Wishlist pickup jingle' line",
+    "report": "The tester: \"it notify for each time i transition to other area, so too much, i want only at first after load save and every finish quest only\"."
   }
 }

@@ -824,6 +824,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert popups==want,popups
         if log_level<=1:assert startup_logs[-1]=='Wishlist arrival: 3 ready lines queued',startup_logs[-3:]
         tick(200);assert len(popups)==3,'once per arrival'
+        # A move between areas (the hunter gone while the next area loads) shows nothing again.
+        word(PLAYER+0x1c,0);tick(5);word(PLAYER+0x1c,PLAYER_BASE);popups.clear();tick(120);assert popups==[],'not after an area change'
         # Back from a quest, while the game still refuses requests: the lines wait and go out once it takes them.
         word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();popup_refuse[0]=2;tick(90);assert popups==[]
         tick();assert popups==[],'the second refusal';tick();assert popups==want,popups

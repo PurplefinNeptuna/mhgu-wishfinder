@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r37-candidate.zip`.
+2. Extract `wishlist-r38-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -54,7 +54,7 @@ The icon's shape says how the quest gives the material, and its colour how sure 
 Each icon shows the surest colour of its kind. A quest that can give the material
 more than one way switches between those icons once a second.
 
-When you load your save, and each time you come back to the village or hub, a popup lists every item on
+When you load your save, and each time you come back from a quest, a popup lists every item on
 your list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to upgrade." A weapon line
 queued as a chain shows only its last level, once you can make the whole line.
 

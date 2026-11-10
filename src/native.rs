@@ -1579,7 +1579,8 @@ pub fn notes_pouch_drawn(pouch: u32) {
 }
 
 /// Arrival popups: once the main hunter has stood in the village or hub for `ARRIVAL_UPDATES`
-/// updates (loading a save, or back from a quest), every own entry that can be made now and is not
+/// updates, the first time after the game starts and after each quest (a quest hunter seen since the
+/// last popup), not after a move between areas, every own entry that can be made now and is not
 /// a step some chain target needs gets one line in the game's centre popup, `cUIOInfoWindow`
 /// (UI object 1). The request is the game's type-2 one, `0x65ddc4(flags 0, DialogMsg 99, text, 0)`:
 /// message 99 is `<COL FF0000FF>%s</COL>` in every language and `text` is formatted into it when the
@@ -1591,17 +1592,21 @@ const ARRIVAL_UPDATES: u32 = 90;
 /// (`uPlayerLobby`), `0x3015e0` for every `uPlayerQuestNN`.
 const ADD_ITEM_SLOT: u32 = 0x360;
 const TOWN_ADD_ITEM: u32 = 0x28806c;
+const QUEST_ADD_ITEM: u32 = 0x3015e0;
+/// Set at start-up and whenever a quest hunter is seen; the next arrival uses it up.
+static NOTICE_ARMED: AtomicBool = AtomicBool::new(true);
 const NOTICE_MESSAGE: u32 = 99;
 const NOTICE_BYTES: usize = ROW_NAME_BYTES + 96;
 static TOWN_UPDATES: AtomicU32 = AtomicU32::new(0);
 static NOTICE_COUNT: AtomicU32 = AtomicU32::new(0);
 static NOTICE_NEXT: AtomicU32 = AtomicU32::new(0);
 static mut NOTICE_TEXT: [[u8; NOTICE_BYTES]; MAX_ENTRIES] = [[0; NOTICE_BYTES]; MAX_ENTRIES];
-fn in_town() -> bool {
+/// The main hunter's add-item, main-relative: which kind of hunter it is.
+fn hunter_kind() -> Option<u32> {
     main_player()
         .and_then(memory::word)
         .and_then(|vtable| memory::word(vtable.checked_add(ADD_ITEM_SLOT)?))
-        == Some(base() + TOWN_ADD_ITEM)
+        .map(|f| f.wrapping_sub(base()))
 }
 /// One popup line: the name and level in red, the rest in the popup's own colour.
 fn notice_text(out: &mut [u8; NOTICE_BYTES], name: &[u8], key: u32) {
@@ -1626,7 +1631,11 @@ fn notice_text(out: &mut [u8; NOTICE_BYTES], name: &[u8], key: u32) {
 }
 /// Called from `forge_onUpdate`. Returns how many lines an arrival queued, once per arrival.
 pub fn notices_update() -> Option<u32> {
-    if !in_town() {
+    let kind = hunter_kind();
+    if kind == Some(QUEST_ADD_ITEM) {
+        NOTICE_ARMED.store(true, Ordering::Relaxed);
+    }
+    if kind != Some(TOWN_ADD_ITEM) {
         TOWN_UPDATES.store(0, Ordering::Relaxed);
         // Lines not yet taken when the hunter leaves are dropped, not carried into a quest.
         NOTICE_NEXT.store(NOTICE_COUNT.load(Ordering::Relaxed), Ordering::Relaxed);
@@ -1636,7 +1645,7 @@ pub fn notices_update() -> Option<u32> {
     let mut queued = None;
     if stayed < ARRIVAL_UPDATES {
         TOWN_UPDATES.store(stayed + 1, Ordering::Relaxed);
-        if stayed + 1 == ARRIVAL_UPDATES {
+        if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) {
             let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
             let mut n = 0;
             for i in 0..(KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES) {
