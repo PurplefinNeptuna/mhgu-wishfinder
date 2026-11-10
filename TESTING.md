@@ -8,11 +8,12 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 
 ## Ready popups
 
-The popup shows only after loading a save and after a quest, and only when you turn it on.
+The popup shows only after loading a save and after a quest. It is on unless you turn it off.
 
-1. **Off by default.** Load a save with items you can make now, without changing any setting. No Wishlist popup shows.
-   Then open **Plugin UI > Wishlist** in Forge's overlay, tick "Popup when an entry can be made", press Save & apply, and do a quest
-   or reload the save for the steps below.
+1. **On by default.** Load a save with items you can make now, without changing any setting, also with a
+   `wishlist.ini` an earlier Wishlist saved: the popup shows. Then open **Plugin UI > Wishlist** in Forge's overlay,
+   untick "Popup when an entry can be made", press Save & apply, and do a quest: no Wishlist popup. Tick it again
+   for the steps below.
 2. **After loading a save.** Have at least one item on your list that you can make now (white on the Hunter's
    Notes page) and one you can't. Load the save. About three seconds after the village appears, the centre
    popup should show one line per item you can make now, up to six in one popup (seven or more fill a second popup right after the first), `Giant's Tower lv5 is ready to craft.` (an upgrade to lv5; upgrades and crafts

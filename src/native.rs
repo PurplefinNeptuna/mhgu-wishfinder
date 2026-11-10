@@ -1558,7 +1558,7 @@ const TOWN_ADD_ITEM: u32 = 0x28806c;
 const QUEST_ADD_ITEM: u32 = 0x3015e0;
 /// Set at start-up and whenever a quest hunter is seen; the next arrival uses it up.
 static NOTICE_ARMED: AtomicBool = AtomicBool::new(true);
-pub static POPUP: AtomicBool = AtomicBool::new(false);
+pub static POPUP: AtomicBool = AtomicBool::new(true);
 const POPUP_LINES: u32 = 6;
 const NOTICE_MESSAGE: u32 = 99;
 const NOTICE_BYTES: usize = ROW_NAME_BYTES + 96;

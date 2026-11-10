@@ -818,7 +818,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # KatSmithy's own screens stay its own; nothing here is saved beyond the two rows.
         CASES+=1;return {'case':label,'kat':True}
     if flow=='notices off':
-        # The popup is opt-in: a list saved without `ready = on` never queues a line.
+        # The popup is on by default; a list saved with `notify = off` never queues a line.
         word(TOWN_VT+0x360,GAME+0x28806c);box.update({341:1,396:2,318:5,413:3,414:3});tick()
         word(PLAYER_BASE,TOWN_VT);tick(200);assert popups==[] and groups==[],popups
         word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':0}
@@ -1238,11 +1238,12 @@ STEPS=steps_pack([(7,{(6,1):({413:3,1403:6,1409:4,1412:2},1,(7,1,3)),(6,2):({414
 NOTICES=(b"[Sources]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\nentry = 40070008 318:5 0:0 0:0 0:0 | Defender\n"
          b"entry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\nentry = 000E0006 413:3 0:0 0:0 0:0 | Step\n"
          b"entry = 410E0006 414:3 0:0 0:0 0:0 | Step\ntarget = 410E0006\n")
-NOTICES_ON=NOTICES+b"[Popup]\nready = on\n"
+NOTICES_OFF=NOTICES+b"[Popup]\nnotify = off\n"
+NOTICES_ON=NOTICES
 NOTICES_MANY=NOTICES_ON+b"".join(b"entry = 80060B%02X 341:1 0:0 0:0 0:0 | Jwl %d\n"%(0x10+k,k) for k in range(5))
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
-         test_case('arrival popups off by default',saved=NOTICES,flow='notices off'),
+         test_case('arrival popups turned off',saved=NOTICES_OFF,flow='notices off'),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),

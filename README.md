@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r44.zip`.
+2. Extract `wishlist-r45-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -54,12 +54,11 @@ The icon's shape says how the quest gives the material, and its colour how sure 
 Each icon shows the surest colour of its kind. A quest that can give the material
 more than one way switches between those icons once a second.
 
-If you tick **Popup when an entry can be made** in **Plugin UI > Wishlist** and press **Save & apply**, a popup lists every item on your
-list that you can craft or upgrade now when you load your save and each time you come back from a
-quest, such as "**Giant's Tower lv5** is ready to craft." An upgrade is named by the level it reaches,
+When you load your save and each time you come back from a quest, a popup lists every item on your
+list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to craft." An upgrade is named by the level it reaches,
 so this line means you can upgrade to Giant's Tower lv5. One popup holds up to six items. A weapon
-line queued as a chain shows only its last level, once you can make the whole line. The popup is off
-until you turn it on.
+line queued as a chain shows only its last level, once you can make the whole line. To turn the popup
+off, untick **Popup when an entry can be made** in **Plugin UI > Wishlist** and press **Save & apply**.
 
 The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
@@ -92,7 +91,7 @@ can't remove them either.
 | Monster: large intruder | On, `B060FF` | Icons for carves of large monsters that may intrude, and their colour. |
 | Gathering | On, `40C8D8` | Icons for gathering, and their colour. |
 | Fishing | On, `5080FF` | Icons for fishing, and their colour. |
-| Popup when an entry can be made | Off | The ready-to-craft popup after loading a save and after quests. |
+| Popup when an entry can be made | On | The ready-to-craft popup after loading a save and after quests. |
 
 Turning a source off lets the quest fall through to the next source of the same
 icon, or drops that icon if it has none. Edits stay pending until you press **Save & apply**. **Reset
