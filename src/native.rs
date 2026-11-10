@@ -77,6 +77,8 @@ pub static KEY_COUNT: AtomicU32 = AtomicU32::new(0);
 /// `KEYS`. The game's equipment names are unavailable in a quest: their message table, cell
 /// `0x1856b1c`, is 0 there, and the name getters (armor `0xd02c4`) read it.
 pub static KEY_NAMES: [[AtomicU32; 12]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 12] }; MAX_ENTRIES];
+/// Each own entry's earlier chain steps on the list, as a 64-bit mask of list indices (low, high).
+pub static KEY_BEFORE: [[AtomicU32; 2]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 2] }; MAX_ENTRIES];
 /// Each own entry's four materials, `item << 8 | count`, published beside `KEYS`.
 pub static KEY_ITEMS: [[AtomicU32; 4]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 4] }; MAX_ENTRIES];
 pub static PROTECTED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
@@ -843,7 +845,9 @@ static NOTES_LIST: AtomicU32 = AtomicU32::new(0);
 /// The pouch screen object while Wishlist owns it, else 0.
 static NOTES_POUCH: AtomicU32 = AtomicU32::new(0);
 /// Row names handed to the screen's text setter, NUL-terminated.
-static mut ROW_NAMES: [[u8; wishlist_core::store::NAME_BYTES + 1]; 8] = [[0; wishlist_core::store::NAME_BYTES + 1]; 8];
+static mut ROW_NAMES: [[u8; ROW_NAME_BYTES]; 8] = [[0; ROW_NAME_BYTES]; 8];
+/// "[U] " + name + " lv15" + NUL.
+const ROW_NAME_BYTES: usize = wishlist_core::store::NAME_BYTES + 12;
 /// Per row: item (0 none), count shown, count needed (0 for no colour rule).
 static ROW_ITEMS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 /// Per row on the entries list: its key (0 for none).
@@ -872,13 +876,30 @@ fn owned(item: u16) -> u32 {
     let total = (call2(0x19c21c, pouch, item as u32) as i32).wrapping_add(call2(0x199048, storage, item as u32) as i32);
     total.max(0) as u32
 }
-/// Whether entry `i` can be made now on its own: its pouch plus box covers each of its materials.
+/// Whether entry `i` can be made now: pouch plus box covers its materials together with those of every
+/// listed step its chain has to make first (a chain's later step is made after its earlier ones).
 fn craftable(i: usize) -> bool {
-    KEY_ITEMS[i].iter().all(|m| {
-        let m = m.load(Ordering::Relaxed);
-        let (item, count) = ((m >> 8) as u16, m & 0xff);
-        item == 0 || count == 0 || owned(item) >= count
-    })
+    let before = (KEY_BEFORE[i][1].load(Ordering::Relaxed) as u64) << 32 | KEY_BEFORE[i][0].load(Ordering::Relaxed) as u64;
+    let mut totals = [(0u16, 0u32); MAX_ENTRIES * 4];
+    let mut used = 0;
+    for j in (0..MAX_ENTRIES).filter(|&j| j == i || before >> j & 1 != 0) {
+        for m in &KEY_ITEMS[j] {
+            let m = m.load(Ordering::Relaxed);
+            let (item, count) = ((m >> 8) as u16, m & 0xff);
+            if item == 0 || count == 0 {
+                continue;
+            }
+            match totals[..used].iter().position(|t| t.0 == item) {
+                Some(at) => totals[at].1 += count,
+                None if used < totals.len() => {
+                    totals[used] = (item, count);
+                    used += 1;
+                }
+                None => {}
+            }
+        }
+    }
+    totals[..used].iter().all(|&(item, count)| owned(item) >= count)
 }
 /// Row `i` of the current list: its item for the icon (0 for equipment, which has no item icon), the
 /// count shown, the count needed (0: no colour rule) and its name.
@@ -916,6 +937,32 @@ fn list_len(list: u32) -> u32 {
     } else {
         KEY_COUNT.load(Ordering::Acquire).min(MAX_ENTRIES as u32)
     }
+}
+/// A row's text: an equipment entry (key != 0) reads "[C] name" for a craft and "[U] name" for an upgrade,
+/// with " lvN" for a weapon and for any upgrade, N counted from 1 as the game shows it.
+fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32) {
+    let mut len = 0;
+    let mut push = |bytes: &[u8], out: &mut [u8; ROW_NAME_BYTES]| {
+        let n = bytes.len().min(ROW_NAME_BYTES - 1 - len);
+        out[len..len + n].copy_from_slice(&bytes[..n]);
+        len += n;
+    };
+    let (kind, level, category) = ((key >> 30) as u8, key >> 24 & 0x3f, key >> 16 & 0xff);
+    if key != 0 {
+        push(if kind == KIND_UPGRADE { b"[U] " } else { b"[C] " }, out);
+    }
+    push(&name[..name.iter().position(|&b| b == 0).unwrap_or(name.len())], out);
+    if key != 0 && (kind == KIND_UPGRADE || weapon_category(category)) {
+        let n = level + 1;
+        let digits = [b' ', b'l', b'v', b'0' + (n / 10) as u8, b'0' + (n % 10) as u8];
+        if n >= 10 {
+            push(&digits, out);
+        } else {
+            push(&digits[..3], out);
+            push(&digits[4..], out);
+        }
+    }
+    out[len] = 0;
 }
 /// Write the eight rows of the cursor's page, and point the description box at the selected row.
 fn fill(pouch: u32, cursor: u32) {
@@ -960,9 +1007,7 @@ fn fill(pouch: u32, cursor: u32) {
             gear.0[6..8].copy_from_slice(&(number as u16).to_le_bytes());
         }
         let text = unsafe { &mut *core::ptr::addr_of_mut!(ROW_NAMES[row as usize]) };
-        let len = name.iter().position(|&b| b == 0).unwrap_or(name.len());
-        text[..len].copy_from_slice(&name[..len]);
-        text[len] = 0;
+        label(text, &name, if list == 0 && entry.is_some() && item == 0 { KEYS[index].load(Ordering::Relaxed) } else { 0 });
         if let Some(instance) = row_instance(row) {
             call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
         }

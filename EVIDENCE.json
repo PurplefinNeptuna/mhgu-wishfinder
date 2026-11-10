@@ -492,5 +492,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r27-descriptions-2026-11-10.txt (sha256 55d833b390df1888...); installed wishlist.nro 83bb437b0f0c3226... (r27); `Wishlist r27 loaded`, `equipment rows=4 empty names=0` on each fill",
     "report": "The tester: \"it has the descriptions, i said nothing because it works right\"; then asked for an Item Pouch-style menu on an entry with Remove."
+  },
+  "runtime_r28_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r28-remove-menu-2026-11-10.txt (sha256 3288e68e80389d02...); installed wishlist.nro 9f5c222a4057ac4b... (r28); `Wishlist r28 loaded`; all four KatSmithy hooks `guard OK`; KatSmithy `PV-DIAG unmapped list entry` for weaponId 125, 11, 9 and 75 (duplicates in its lists)",
+    "report": "The tester asked for [U]/[C] prefixes and levels on entries, and said a chain's white/grey must be cumulative (screenshot: Petrified and Obsidian Daggers steps, first grey and later white). Also: \"there are a case where the katsmithy weapon preview got missing, maybe we hit a guard in the bridge?\"; the log shows no failed guard."
   }
 }

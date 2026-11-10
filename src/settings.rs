@@ -12,7 +12,7 @@ use wishlist_core::{
     api::weapon_category,
     quests::{SOURCES, Table},
     weapon_path,
-    store::{KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
+    store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
     text::{self, Settings},
 };
 
@@ -115,6 +115,17 @@ fn publish_list(state: &mut State) {
             out.store((m.item as u32) << 8 | m.count as u32, Ordering::Relaxed);
         }
         protected.store(state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
+    }
+    // Each entry's earlier steps: listed entries its chain passes through, which have to be made first.
+    let own: Vec<u32> = state.store.own().map(|e| e.key).collect();
+    for (i, (mask, &key)) in native::KEY_BEFORE.iter().zip(&own).enumerate() {
+        let bits = own
+            .iter()
+            .enumerate()
+            .filter(|&(j, &step)| j != i && chains.reaches(key, step))
+            .fold(0u64, |bits, (j, _)| bits | 1 << j);
+        mask[0].store(bits as u32, Ordering::Relaxed);
+        mask[1].store((bits >> 32) as u32, Ordering::Relaxed);
     }
     let plugins = state.store.entries.iter().filter(|e| e.owner != OWN);
     for ((key, owner), entry) in native::EXT_KEYS.iter().zip(&native::EXT_OWNERS).zip(plugins.clone()) {

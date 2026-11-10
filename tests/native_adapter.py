@@ -977,6 +977,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet. Press L or R for materials."
         # White when the entry can be crafted now on its own (the decoration's 341 and 396 are in the box), grey otherwise.
         assert [read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]==[0,1,0,0],[read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]
+        # A chain step counts the steps before it: the upgrade alone is covered (white) until it needs the craft first.
+        before=MODULE+next(v for k,v in names.items() if 'KEY_BEFORE' in k)
+        flag=lambda i:read(POUCH_OBJECT+0x62+i*6+4)&255
+        def refill_entries():press(0x200);menu_call('wl_notes_page_'+where);press(0x200);menu_call('wl_notes_page_'+where);press(0)
+        box.update({862:2,856:4,864:1});refill_entries();assert flag(2)==1,'the upgrade alone is craftable'
+        word(before+2*8,1);refill_entries();assert flag(2)==0,'its earlier step is not'
+        word(before+2*8,0);[box.pop(k) for k in (862,856,864)];refill_entries()
         # After the screen's draw, equipment rows show the equipment's own icon from a record: type | level << 5, number.
         icons.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
         assert icons[(POUCH_OBJECT,rows[0])]==(7|1<<5,59) and icons[(POUCH_OBJECT,rows[2])]==(18|4<<5,6),icons
@@ -987,11 +994,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if log_level<=1:assert "Wishlist Hunter's Notes: equipment rows=2 empty names=0 first empty key=00000000" in startup_logs[logged:],startup_logs[logged:]
         # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
         quest_names[0]=True;word(GAME+0x1856b1c,0);press(0x200);menu_call('wl_notes_page_'+where);press(0x200);menu_call('wl_notes_page_'+where);press(0)
-        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="Giant's Tower" and row_text(2)=="Giant's Tower",[row_text(i) for i in range(4)]
+        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="[C] Giant's Tower lv2" and row_text(2)=="[U] Giant's Tower lv5",[row_text(i) for i in range(4)]
         pouch_texts.pop((DESC_WINDOW,0,5),None);tick();press(0x40);menu_call('wl_notes_page_'+where);press(0x10);menu_call('wl_notes_page_'+where);press(0)
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.','the copy outlives the unloaded text'
         quest_names[0]=False;word(GAME+0x1856b1c,DATA+0x2fd000)
-        assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['Giant\'s Tower','Crisis Jwl 1','Giant\'s Tower',''],[row_text(i) for i in range(4)]
+        assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['[C] Giant\'s Tower lv2','Crisis Jwl 1','[U] Giant\'s Tower lv5',''],[row_text(i) for i in range(4)]
         # An equipment row's description: its icon, stored rarity and the description copied while the text was loaded.
         assert pouch_texts[(DESC_WINDOW,0,5)]=='A giant blade.' and rarities[(DESC_WINDOW,0,6)]==5,(pouch_texts,rarities)
         assert icons[(DESC_WINDOW,0)][1]==59 and icons[(DESC_WINDOW,0,3,'shown')]==0 and icons[(DESC_WINDOW,0,4,'shown')]==0
@@ -1040,7 +1047,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             # once the list is published, the next entry moving up.
             word(MENU+0x4c,5);word(MENU+0xcc,7);menu_rows[0]=6;menu_call('wl_notes_fill_'+where)
             word(MENU+0x50,6);word(MENU+0x58,0);press(0);side.clear();side_texts.clear()
-            menu_call('wl_notes_page_'+where);assert row_text(0)=="Giant's Tower" and row_text(1)=='Crisis Jwl 1'
+            menu_call('wl_notes_page_'+where);assert row_text(0)=="[C] Giant's Tower lv2" and row_text(1)=='Crisis Jwl 1'
             sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
             assert side==[('shown',0),('count',1)] and side_texts=={0:'Remove'} and sounds==[1] and read(SIDE_ENABLED+5)&255==1,(side,side_texts)
             assert read(MENU+0x220+0x30+4)==0,'the menu cursor is active'
