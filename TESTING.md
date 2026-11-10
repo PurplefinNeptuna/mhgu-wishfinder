@@ -1,7 +1,7 @@
-# Testing Wishlist r42
+# Testing Wishlist r43
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r42 installed. Send the emulator's log afterwards
+`wishlist` r43 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -15,8 +15,8 @@ The popup shows only after loading a save and after a quest, and only when you t
    or reload the save for the steps below.
 2. **After loading a save.** Have at least one item on your list that you can make now (white on the Hunter's
    Notes page) and one you can't. Load the save. About three seconds after the village appears, the centre
-   popup should show one line per item you can make now, up to six in one popup (seven or more fill a second popup right after the first), `Giant's Tower lv5 is ready to upgrade.` or
-   `Crisis Jwl 1 is ready to craft.`, with the name and level in red and the rest in the popup's usual colour,
+   popup should show one line per item you can make now, up to six in one popup (seven or more fill a second popup right after the first), `Giant's Tower lv5 is ready to craft.` (an upgrade to lv5; upgrades and crafts
+   share this wording) or `Crisis Jwl 1 is ready to craft.`, with the name and level in red and the rest in the popup's usual colour,
    after any of the game's own popups. Items you can't make yet don't appear. Expect the log line
    `Wishlist arrival: N ready lines queued`, N matching the lines you saw.
 3. **Chains.** With a weapon line queued from KatSmithy's tree (a target and the levels below it), only the target
@@ -149,7 +149,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r42 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r43 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

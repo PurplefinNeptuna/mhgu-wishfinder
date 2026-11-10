@@ -842,8 +842,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(TOWN_VT+0x360,GAME+0x28806c);word(QUEST_VT+0x360,GAME+0x3015e0)
         box.update({341:1,396:2,318:5,413:3,414:3});tick()
         word(PLAYER_BASE,TOWN_VT);tick(89);assert popups==[],popups
-        tick();want=[(0,99,"Crisis Jwl 1</COL> is ready to craft.<COL FF0000FF>",0),(0,99,"Defender lv1</COL> is ready to upgrade.<COL FF0000FF>",0),
-                    (0,99,"Step lv2</COL> is ready to upgrade.<COL FF0000FF>",0)]
+        tick();want=[(0,99,"Crisis Jwl 1</COL> is ready to craft.<COL FF0000FF>",0),(0,99,"Defender lv1</COL> is ready to craft.<COL FF0000FF>",0),
+                    (0,99,"Step lv2</COL> is ready to craft.<COL FF0000FF>",0)]
         assert popups==want and groups==[(0,3)],(popups,groups)
         if log_level<=1:assert startup_logs[-1]=='Wishlist arrival: 3 ready lines queued',startup_logs[-3:]
         tick(200);assert len(popups)==3,'once per arrival'
@@ -854,7 +854,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         tick();assert popups==[],'the second refusal';tick();assert popups==want,popups
         # Another language follows its own word order: French puts the name last.
         word(PLAYER_BASE,QUEST_VT);tick();u.mem_write(MEMBER+0xa5,b'\x02');word(PLAYER_BASE,TOWN_VT);popups.clear();tick(90)
-        assert popups[1][2]=="</COL>Vous pouvez améliorer : <COL FF0000FF>Defender lv1",popups
+        assert popups[1][2]=="</COL>Vous pouvez fabriquer : <COL FF0000FF>Defender lv1",popups
         u.mem_write(MEMBER+0xa5,b'\x00')
         # Leaving before the game takes the lines drops them.
         word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();popup_refuse[0]=1000;tick(90);word(PLAYER_BASE,QUEST_VT);popup_refuse[0]=0;tick(3)

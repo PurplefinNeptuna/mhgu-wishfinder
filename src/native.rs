@@ -764,8 +764,9 @@ struct Words {
     row_help: &'static str,
     /// The page's button guide labels for L (the entries) and R (the materials), kept short for the guide.
     guide: [&'static str; 2],
-    /// The arrival popup's line around an entry's red name, as (before, after), for a craft and for an upgrade.
-    notice: [(&'static str, &'static str); 2],
+    /// The arrival popup's line around an entry's red name, as (before, after). One wording for every entry: an
+    /// upgrade is named by the level it reaches, so it reads as making that level (the tester's choice).
+    notice: (&'static str, &'static str),
     /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName` 84).
     toggle: &'static str,
 }
@@ -781,7 +782,7 @@ const WORDS: [Words; 7] = [
         row_help: "View your wishlist and the materials it needs.\0",
         toggle: "Toggle Wishlist\0",
         guide: ["Wishlist\0", "Material\0"],
-        notice: [("", " is ready to craft."), ("", " is ready to upgrade.")],
+        notice: ("", " is ready to craft."),
     },
     Words {
         label: "Liste de souhaits\0",
@@ -794,7 +795,7 @@ const WORDS: [Words; 7] = [
         row_help: "Consultez votre liste de souhaits et les matériaux nécessaires.\0",
         toggle: "Souhait oui/non\0",
         guide: ["Souhaits\0", "Matériaux\0"],
-        notice: [("Vous pouvez fabriquer : ", ""), ("Vous pouvez améliorer : ", "")],
+        notice: ("Vous pouvez fabriquer : ", ""),
     },
     Words {
         label: "Lista de deseos\0",
@@ -807,7 +808,7 @@ const WORDS: [Words; 7] = [
         row_help: "Consulta tu lista de deseos y los materiales que necesita.\0",
         toggle: "Deseo sí/no\0",
         guide: ["Deseos\0", "Materiales\0"],
-        notice: [("Ya puedes fabricar: ", "."), ("Ya puedes mejorar: ", ".")],
+        notice: ("Ya puedes fabricar: ", "."),
     },
     Words {
         label: "Wunschliste\0",
@@ -820,7 +821,7 @@ const WORDS: [Words; 7] = [
         row_help: "Zeigt deine Wunschliste und die benötigten Materialien.\0",
         toggle: "Wunsch ja/nein\0",
         guide: ["Wunschliste\0", "Materialien\0"],
-        notice: [("", " kann geschmiedet werden."), ("", " kann verbessert werden.")],
+        notice: ("", " kann geschmiedet werden."),
     },
     Words {
         label: "Lista dei desideri\0",
@@ -833,7 +834,7 @@ const WORDS: [Words; 7] = [
         row_help: "Consulta la lista dei desideri e i materiali necessari.\0",
         toggle: "Desiderio sì/no\0",
         guide: ["Desideri\0", "Materiali\0"],
-        notice: [("Puoi creare ", "."), ("Puoi potenziare ", ".")],
+        notice: ("Puoi creare ", "."),
     },
     Words {
         label: "願望清單\0",
@@ -846,7 +847,7 @@ const WORDS: [Words; 7] = [
         row_help: "可由此檢視願望清單與所需素材。\0",
         toggle: "切換願望清單\0",
         guide: ["願望清單\0", "所需素材\0"],
-        notice: [("可以製作", "了"), ("可以強化", "了")],
+        notice: ("可以製作", "了"),
     },
     Words {
         label: "愿望清单\0",
@@ -859,7 +860,7 @@ const WORDS: [Words; 7] = [
         row_help: "可由此查看愿望清单与所需素材。\0",
         toggle: "切换愿望清单\0",
         guide: ["愿望清单\0", "所需素材\0"],
-        notice: [("可以制作", "了"), ("可以强化", "了")],
+        notice: ("可以制作", "了"),
     },
 ];
 fn words() -> &'static Words {
@@ -1641,7 +1642,7 @@ fn hunter_kind() -> Option<u32> {
 fn notice_text(out: &mut [u8; NOTICE_BYTES], name: &[u8], key: u32) {
     let mut named = [0; ROW_NAME_BYTES];
     label(&mut named, name, key, false);
-    let (before, after) = words().notice[((key >> 30) as u8 == KIND_UPGRADE) as usize];
+    let (before, after) = words().notice;
     let named = &named[..named.iter().position(|&b| b == 0).unwrap_or(named.len())];
     let parts: [&[u8]; 7] = if before.is_empty() {
         [named, b"</COL>", after.as_bytes(), b"<COL FF0000FF>", b"", b"", b""]
