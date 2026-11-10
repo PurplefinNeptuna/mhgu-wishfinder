@@ -927,6 +927,25 @@ pub fn notes_help(this: u32) {
         help_line(words().row_help);
     }
 }
+/// Before start menu slot 0x78, the open page's close: the menu's close-all (0x66ffb4, the (+) button)
+/// runs it at level 3, and for Hunter's Notes it reaches only 0x678598, which knows the game's own pages.
+/// The pouch page's close is 0x671a04, the controller close 0x188bec; Wishlist's page runs it for itself.
+pub fn notes_close(this: u32) {
+    let pouch = NOTES_POUCH.load(Ordering::Relaxed);
+    if pouch == 0
+        || !notes_menu(this)
+        || memory::word(this + 0x48) != Some(3)
+        || memory::word(this + 0x50) != Some(NOTES_ROW)
+        || notes_entry(this).is_none()
+    {
+        return;
+    }
+    if NOTES_MENU_OPEN.load(Ordering::Relaxed) {
+        side_menu(this, pouch, false);
+    }
+    call1(0x188bec, this + CONTROLLER);
+    release(pouch);
+}
 /// The page shows the game's Item Pouch screen (start menu slot 4, `cUIOItemPouch`), opened with the
 /// pouch page's own open step on the controller embedded at menu+0x220 and never stepped, so nothing
 /// reads the pouch: Wishlist writes the eight rows. Field and function notes are in DEVELOPMENT.md.

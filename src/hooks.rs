@@ -1,4 +1,4 @@
-//! Twelve Forge-owned ordinary trampolines. Each detour runs code before or after the
+//! Fourteen Forge-owned ordinary trampolines. Each detour runs code before or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! Wishlist's page instead of the original for the row Wishlist added, and only that row.
@@ -18,7 +18,7 @@ use core::{
 use forge::patch::Patch;
 // Internal detour/state symbols are inspectable in the ELF, not loader callbacks.
 core::arch::global_asm!(
-    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help"
+    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest"
 );
 #[unsafe(no_mangle)]
 pub static wl_row_original: AtomicU32 = AtomicU32::new(0);
@@ -30,7 +30,7 @@ pub static wl_equipment_original: AtomicU32 = AtomicU32::new(0);
 pub static wl_decoration_original: AtomicU32 = AtomicU32::new(0);
 /// Continuations of the Hunter's Notes sites, in `NOTES_SITES` order.
 #[unsafe(no_mangle)]
-pub static wl_notes_originals: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+pub static wl_notes_originals: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
 #[unsafe(no_mangle)]
 pub static wl_active: AtomicBool = AtomicBool::new(false);
 #[cfg(target_pointer_width = "32")]
@@ -167,6 +167,22 @@ pub unsafe extern "C" fn wl_notes_pouch(this: u32) {
         native::notes_pouch_drawn(this);
     }
 }
+/// Start menu slot 0x78, the open page's close, run by the menu's close-all on (+): lobby 0x79119c,
+/// quest 0x6783bc. Wishlist's page closes first.
+fn notes_close(original: &AtomicU32, this: u32) {
+    if wl_active.load(Ordering::Acquire) {
+        native::notes_close(this);
+    }
+    forward(original, this);
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wl_notes_close_lobby(this: u32) {
+    notes_close(&wl_notes_originals[8], this);
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wl_notes_close_quest(this: u32) {
+    notes_close(&wl_notes_originals[9], this);
+}
 /// Start menu slot 0x8c, the submenu's help line: 0x66fd7c (the lobby's slot is a branch to it).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wl_notes_help(this: u32) {
@@ -254,6 +270,8 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         base + 0x677ee0,
         base + 0x5bb5ac,
         base + 0x66fd7c,
+        base + 0x79119c,
+        base + 0x6783bc,
     ];
     let detours = [
         wl_row as *const () as u32,
@@ -268,6 +286,8 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         wl_notes_page_quest as *const () as u32,
         wl_notes_pouch as *const () as u32,
         wl_notes_help as *const () as u32,
+        wl_notes_close_lobby as *const () as u32,
+        wl_notes_close_quest as *const () as u32,
     ];
     let originals = [
         &wl_row_original,
@@ -282,6 +302,8 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_notes_originals[5],
         &wl_notes_originals[6],
         &wl_notes_originals[7],
+        &wl_notes_originals[8],
+        &wl_notes_originals[9],
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

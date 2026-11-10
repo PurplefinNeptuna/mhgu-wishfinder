@@ -344,6 +344,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if site in (0x790414,0x677ee0):calls.append('notes-game-page');ret(cpu,0);return
         if site==0x5bb5ac:calls.append('pouch-drawn');ret(cpu);return
         if site==0x66fd7c:calls.append('notes-game-help');ret(cpu);return
+        if site in (0x79119c,0x6783bc):calls.append('notes-game-close');ret(cpu);return
         # The Item Pouch screen's game side, as the page drives it.
         if address==GAME+0x1869ec:assert r[0]==MENU+0x220;calls.append('pouch-open');ret(cpu);return
         if address==GAME+0x188bec:assert r[0]==MENU+0x220;calls.append('pouch-close');ret(cpu);return
@@ -529,9 +530,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(11 if mwt or kat else 12) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(13 if mwt or kat else 14) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -541,7 +542,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
@@ -588,14 +589,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # Wishlist installs last, and its trampoline runs their hook before ours.
-            assert hook_count==12 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+11*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+13*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so Wishlist takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==11 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==11,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==12 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==13 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==13,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
@@ -1037,6 +1038,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # B gives the screen back: the game's title and blank rows, and the cancel tone.
         sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2] and calls.count('pouch-close')==1;press(0)
         assert read(POUCH_OBJECT+0xb8)==0 and all(row_item(i)==(0,0) and row_text(i)=='' for i in range(8))
+        # The menu's close-all ((+), slot 0x78 at level 3) closes Wishlist's page first, then runs the game's close;
+        # with the page already closed, or on another level, it only runs the game's.
+        word(MENU+0x58,0);menu_call('wl_notes_page_'+where);assert read(POUCH_OBJECT+0xb8)!=0
+        word(MENU+0x48,1);menu_call('wl_notes_close_'+where);assert calls.count('pouch-close')==1 and calls[-1]=='notes-game-close'
+        word(MENU+0x48,3);menu_call('wl_notes_close_'+where)
+        assert calls.count('pouch-close')==2 and calls[-1]=='notes-game-close' and read(POUCH_OBJECT+0xb8)==0
+        menu_call('wl_notes_close_'+where);assert calls.count('pouch-close')==2;word(MENU+0x48,1)
         # The real Item Pouch drawing later is left alone; a screen still titled Wishlist's (the menu closed under the
         # page) is given back on its next draw.
         pouch_colours.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT);assert pouch_colours=={}

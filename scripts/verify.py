@@ -38,7 +38,7 @@ def verify():
         raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
     if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
         raise ValueError('Native object-map allocator DTI differs')
-    if len(windows)!=64:raise ValueError('Supporting signature windows missing')
+    if len(windows)!=66:raise ValueError('Supporting signature windows missing')
     assert image[0x616cb0:0x616cb8]==bytes.fromhex('f04f2de904d04de2')
     # What each native address is rests on these: GOT slots and the vtable slot.
     word=lambda at:struct.unpack_from('<I',image,at)[0]
@@ -51,9 +51,11 @@ def verify():
     if word(0x1770b50+0x4c)!=0x5bb5ac or word(0x173ee50+0x18)!=0x1869ec:raise ValueError('Item Pouch screen slots differ')
     # The submenu help line: slot 0x8c is 0x66fd7c in the quest menu and a branch to it in the lobby's.
     if word(0x177aeb8+0x8c)!=0x66fd7c or word(0x177e424+0x8c)!=0x791404 or word(0x791404)!=0xeafb7a5c:raise ValueError('Start menu help slots differ')
+    # The open page's close, run by the menu's close-all 0x66ffb4: slot 0x78.
+    if word(0x177e424+0x78)!=0x79119c or word(0x177aeb8+0x78)!=0x6783bc:raise ValueError('Start menu close slots differ')
     if word(0x177d988+0x24)!=0x6f1ae8:raise ValueError('Smithy update is not at its vtable slot')
     # Displaced prologues must move: no PC-relative word in any hook's first eight bytes.
-    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c]:
+    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc]:
         for at in (site,site+4):
             if (word(at)>>16)&15==15:raise ValueError('PC-relative prologue: '+hex(at))
         disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
