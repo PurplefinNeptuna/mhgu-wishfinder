@@ -273,7 +273,7 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 
 ## Open items
 
-- Arrival popups are adapter-tested and ran on MHGU Recomp (r37); r42 ran with the opt-in rule and groups of six (two arrivals, 35 and 55 lines) and was accepted. A run is to show that 90 updates in town is late enough for the popup (the game refuses earlier requests, and Wishlist retries).
+- Arrival popups are adapter-tested and ran on MHGU Recomp (r37); r42 ran with the opt-in rule and groups of six (two arrivals, 35 and 55 lines) and was accepted; with the setting unticked the tester saw no popup. A run is to show that 90 updates in town is late enough for the popup (the game refuses earlier requests, and Wishlist retries).
 
 - Runs on Ryujinx and Switch hardware, and game languages other than English. On MHGURecomp 0.14.3 r6 loads, with no player report.
 - r10 ran on MHGU Recomp 0.15.2 beside KatSmithy, installed NRO `3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11`: KatSmithy's four guarded probes all logged `guard OK` and `installed`, and its smithy window probe fired from inside Wishlist's mapping for all 2339 calls of 49 smithy sessions, with the tester's unitemized "wishlist r10 works well". Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
