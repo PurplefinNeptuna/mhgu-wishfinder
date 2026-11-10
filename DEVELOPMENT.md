@@ -1,6 +1,6 @@
 # Wishlist: development and research
 
-**Current state.** r44 DEVELOPMENT candidate at `build/wishlist/candidates/r44/`, not run. It is r43 (tester-accepted on MHGU Recomp, `EVIDENCE.json` runtime_r43_2026_11_10) without its test-only log lines; fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs and results, and `TESTING.md` holds the tester steps.
+**Current state.** r44 READY_TO_DISTRIBUTE at `build/wishlist/releases/r44/`, approved 2026-11-10 without a run of its own bytes (DISTRIBUTION.json `approval`). It is r43 (tester-accepted on MHGU Recomp, `EVIDENCE.json` runtime_r43_2026_11_10) without its test-only log lines; fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs and results, and `TESTING.md` holds the tester steps.
 
 ## What it does
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "wishlist",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "runtime_platform": "switch",
   "reason": "r44 is r43 consolidated for release (the tester chose \"Clean up, then you run\"): the test-only log lines are gone (arrival count, smithy fill count, gear pack, finish key, Hunter's Notes counts), behaviour unchanged. r43 was tester-accepted (\"r43 is good, please make ready to distribute one\"): quest pins, smithy R3 with its button guide label, the Hunter's Notes Wishlist page, and the opt-in ready-to-craft popup.",
   "publication": {
@@ -11,10 +11,8 @@
   },
   "version": "r44",
   "package_name": "wishlist",
-  "archive": "wishlist-r44-candidate.zip",
-  "candidate": "build/wishlist/candidates/r44/delivery",
-  "candidate_builder": "scripts/build.py",
-  "runtime_test": "r44 NOT RUN. r43 ran on MHGU Recomp 2026-11-10 beside KatSmithy and bridge r14, tester-accepted (\"r43 is good, please make ready to distribute one\"); EVIDENCE.json runtime_r43_2026_11_10. Every earlier version's runs are in EVIDENCE.json.",
+  "archive": "wishlist-r44.zip",
+  "runtime_test": "r44 NOT RUN (approved on static validation). r43 ran on MHGU Recomp 2026-11-10 beside KatSmithy and bridge r14, tester-accepted (\"r43 is good, please make ready to distribute one\"); EVIDENCE.json runtime_r43_2026_11_10. Every earlier version's runs are in EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -125,5 +123,9 @@
       "source": "build/wishlist/candidates/r44/package/romfs/nativeNX/plugins/wishlist/weaponPath.bin",
       "sha256": "78e0f85536a3e304423ca7af82d5970b178fb0b1480aeed25e399427de3eead0"
     }
+  },
+  "approval": {
+    "date": "2026-11-10",
+    "basis": "The user approved r44 for distribution on 2026-11-10 without running it: \"hmm, just promote it as is lah\", after choosing a clean-up build (\"Clean up, then you run\") of r43, which they accepted (\"r43 is good, please make ready to distribute one\"). r44 (wishlist.nro 334afb645dd5944aaf26f585a3b90516dbac1da0f074229380838785de28ab97) is r43 with its test-only log lines removed; its bytes were not run in game. The runtime evidence is r43 on MHGU Recomp 2026-11-10 (EVIDENCE.json runtime_r43_2026_11_10) and r42 (runtime_r42_2026_11_10); r44 rests on its static tests (37 core, 224 detour and 26 adapter cases). Ryujinx and Switch hardware are unconfirmed."
   }
 }
