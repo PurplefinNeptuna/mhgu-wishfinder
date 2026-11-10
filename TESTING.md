@@ -1,7 +1,7 @@
-# Testing Wishlist r24
+# Testing Wishlist r25
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r24 installed. Send the emulator's log afterwards
+`wishlist` r25 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -120,8 +120,8 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r24 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
-| `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M above 0 means the game gave no name for those weapons or armor; K is the first one's key. |
+| `Wishlist r25 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `Wishlist: quests.bin not found; quest pins are off` | The table file is missing from the package. |

@@ -468,5 +468,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r23-icons-2026-11-10.txt (sha256 b9a3f74088b908c1...); installed wishlist.nro 98b0ecaf068976de... (r23); `Wishlist r23 loaded`",
     "report": "The tester: \"weapon/armor name still missing\". Quest screenshot: equipment icons shown (General's Bayonet, Rathalos pieces), names blank; decorations named; two-line help shown; no Sort guide."
+  },
+  "runtime_r24_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r24-names-2026-11-10.txt (sha256 f6b1aa3c3f4d903b...); installed wishlist.nro ada6ff45f5e90a6b... (r24); `Wishlist r24 loaded`, `Wishlist Hunter's Notes: equipment rows=4 empty names=0 first empty key=00000000` then `Wishlist Hunter's Notes: equipment rows=4 empty names=4 first empty key=4614000C`",
+    "report": "The tester: \"still no weapon/armor name in quest, please investigate and fix\". Quest screenshot: equipment icons, blank names; decorations named."
   }
 }

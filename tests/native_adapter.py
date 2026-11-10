@@ -180,7 +180,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={}
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={};quest_names=[False]
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -386,7 +386,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x19c21c:assert r[0]==POUCH;ret(cpu,pouch.get(r[1],0));return
         if address==GAME+0x199048:assert r[0]==BOX;ret(cpu,box.get(r[1],0));return
         if address==GAME+0x13c208:
-            assert r[0]==EQUIP;lookups.append((r[1],r[2]));ret(cpu,EQUIP_OBJECT if r[1] else 0);return
+            assert r[0]==EQUIP;lookups.append((r[1],r[2]));ret(cpu,EQUIP_OBJECT if r[1] and not quest_names[0] else 0);return
         # The getter takes the row's level; the double answers with one name for any level.
         if address==GAME+0x10a0:assert r[1]==0;ret(cpu,read(r[0]+4));return
         if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
@@ -970,8 +970,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert icons[(POUCH_OBJECT,rows[0],2,'shown')]==1 and icons[(POUCH_OBJECT,rows[2],2,'shown')]==1,'equipment names stay visible'
         logged=len(startup_logs);tick()
         if log_level<=1:assert "Wishlist Hunter's Notes: equipment rows=2 empty names=0 first empty key=00000000" in startup_logs[logged:],startup_logs[logged:]
+        # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
+        quest_names[0]=True;press(0x200);menu_call('wl_notes_page_'+where);press(0x200);menu_call('wl_notes_page_'+where);press(0)
+        assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="Giant's Tower" and row_text(2)=="Giant's Tower",[row_text(i) for i in range(4)]
+        quest_names[0]=False
         assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['Giant\'s Tower','Crisis Jwl 1','Giant\'s Tower',''],[row_text(i) for i in range(4)]
-        assert described==['hide'],'an equipment row has no item description'
+        assert described[-1]=='hide','an equipment row has no item description'
         # Down to the decoration: the window comes back with its description.
         press(0x40);menu_call('wl_notes_page_'+where);assert read(CURSOR+0xd)&255==1 and described[-2:]==['show',2825],described
         # R switches to the materials, with what is owned and the colour rule: short is red, enough is normal.

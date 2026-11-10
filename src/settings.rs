@@ -100,10 +100,17 @@ fn publish_list(state: &mut State) {
         .own()
         .filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?)))
         .collect();
-    for (((slot, protected), items), entry) in
-        native::KEYS.iter().zip(&native::PROTECTED).zip(&native::KEY_ITEMS).zip(state.store.own())
+    for ((((slot, protected), items), names), entry) in native::KEYS
+        .iter()
+        .zip(&native::PROTECTED)
+        .zip(&native::KEY_ITEMS)
+        .zip(&native::KEY_NAMES)
+        .zip(state.store.own())
     {
         slot.store(entry.key, Ordering::Relaxed);
+        for (out, bytes) in names.iter().zip(entry.name.chunks(4)) {
+            out.store(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]), Ordering::Relaxed);
+        }
         for (out, m) in items.iter().zip(&entry.materials) {
             out.store((m.item as u32) << 8 | m.count as u32, Ordering::Relaxed);
         }

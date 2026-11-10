@@ -73,6 +73,10 @@ pub static FINISHED: Mailbox<u32, 8> = Mailbox::new();
 pub static KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
 pub static KEY_COUNT: AtomicU32 = AtomicU32::new(0);
 /// Beside `KEYS`: the entry is a step a chain target needs, so the player cannot remove it.
+/// Each own entry's stored name (`Entry::name`, 48 bytes as 12 little-endian words), published beside
+/// `KEYS`. The game's equipment names are unavailable in a quest: their message table, cell
+/// `0x1856b1c`, is 0 there, and the name getters (armor `0xd02c4`) read it.
+pub static KEY_NAMES: [[AtomicU32; 12]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 12] }; MAX_ENTRIES];
 /// Each own entry's four materials, `item << 8 | count`, published beside `KEYS`.
 pub static KEY_ITEMS: [[AtomicU32; 4]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 4] }; MAX_ENTRIES];
 pub static PROTECTED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
@@ -839,10 +843,17 @@ fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishlist_core::s
     }
     let key = KEYS[i].load(Ordering::Relaxed);
     let (kind, level, category, number) = ((key >> 30) as u8, (key >> 24 & 0x3f) as u8, (key >> 16 & 0xff) as u16, key as u16);
-    if kind == KIND_DECORATION {
-        return Some((number, owned(number), 0, item_name(number).unwrap_or([0; wishlist_core::store::NAME_BYTES])));
+    // The name stored with the entry; the game's lookup only when the entry has none.
+    let mut name = [0; wishlist_core::store::NAME_BYTES];
+    for (chunk, word) in name.chunks_mut(4).zip(&KEY_NAMES[i]) {
+        chunk.copy_from_slice(&word.load(Ordering::Relaxed).to_le_bytes());
     }
-    Some((0, 0, 0, equipment_name(category, number, level).unwrap_or([0; wishlist_core::store::NAME_BYTES])))
+    if kind == KIND_DECORATION {
+        let name = if name[0] != 0 { name } else { item_name(number).unwrap_or(name) };
+        return Some((number, owned(number), 0, name));
+    }
+    let name = if name[0] != 0 { name } else { equipment_name(category, number, level).unwrap_or(name) };
+    Some((0, 0, 0, name))
 }
 fn list_len(list: u32) -> u32 {
     if list == 1 {
