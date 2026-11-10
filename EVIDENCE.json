@@ -540,5 +540,11 @@
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
     "files": "recomplog.txt copied to work/wishlist/runs/r39-recomp-2026-11-10.txt; 'Wishlist r39 loaded', 'Wishlist arrival: 2 ready lines queued', 1654 diagnostic lines: one add ('Wishlist add item=16 amount=-1 needed=false at=6075'), no 'Wishlist sound slot' line, many 'Wishlist sound realtime' lines, no 'Wishlist pickup jingle' line",
     "report": "The tester: \"still not working, shiny beetle still sound normal (its needed in wishlist)\"."
+  },
+  "runtime_r40_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp (with KatSmithy and bridge r14)",
+    "files": "recomplog.txt copied to work/wishlist/runs/r40-recomp-2026-11-10.txt; 'Wishlist r40 loaded', 17 'Wishlist add' lines in a quest (quest hunter vtable 0x17515ec), one of them 'Wishlist add item=392 amount=1 needed=true', the arrival lines 'Wishlist arrival: 1 ready lines queued' and 'Wishlist arrival: 0 ready lines queued'",
+    "report": "The tester: \"still no sounds, if its impossible, just retire the feature then\"."
   }
 }
