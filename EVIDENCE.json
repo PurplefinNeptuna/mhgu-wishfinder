@@ -510,5 +510,11 @@
     "target": "Eden",
     "files": "eden_log.txt copied to work/wishlist/runs/r32-eden-2026-11-10.txt (sha256 acfbf745272e6851...); installed wishlist.nro 96a4872754537548... (the r32 delivery); Wishlist's own lines are below Forge's default log filter; no exception lines besides the 14 NRO loads",
     "report": "The tester: \"found bug: not closing when (+) pressed\" (screenshot: the Wishlist page still up under the hub's Multiplayer Menu), and \"r32 was ran in eden but not r33\". The help line was not reported on."
+  },
+  "runtime_r34_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "Eden (no KatSmithy) and MHGU Recomp (with KatSmithy)",
+    "files": "eden_log.txt copied to work/wishlist/runs/r34-eden-2026-11-10.txt (sha256 727a5b683ab09a6b...), KatSmithy not installed in Eden, Wishlist's and the bridge's lines below Forge's default filter, no exception lines besides the 15 NRO loads; recomplog.txt copied to work/wishlist/runs/r34-recomp-2026-11-10.txt (sha256 11531ba534a814a2...) beside katsmithy.nro d1c7b874e2696ba1... (the pinned build 2d7b3cc4): 'Wishlist r34 loaded', 'Kat bridge r14: Wishlist API version 7', 'Kat bridge: KatSmithy detected by file', 97 'Kat bridge' lines, 0 GUARD MISMATCH or 'too many ImGui' lines. Installed wishlist.nro f1b244bd44cdb2df... (the r34 delivery) and wishlist_katsmithy_bridge.nro 40b6aa85fe75e213... (r14) in both",
+    "report": "The tester: \"ok, ran the latest wishlist, and the bridge in eden and recomp, all works wonderfully\"."
   }
 }
