@@ -1,7 +1,7 @@
-# Testing Wishlist r27
+# Testing Wishlist r28
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r27 installed. Send the emulator's log afterwards
+`wishlist` r28 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -21,13 +21,16 @@ These run anywhere, KatSmithy or not.
 3. **Materials.** Press R (or L). The title becomes "Wishlist Materials" and the rows are every material your list
    needs, with how many you own (pouch plus box): red when that is below what the list needs, white otherwise. The box
    below describes the selected material. R or L again goes back to the entries.
-4. **Back.** B closes it with the cancel sound, back on the Wishlist row. Then open Item Pouch from the main menu:
+4. **Remove.** On the entries list, press A on an entry: a small menu like the pouch's Discard menu opens with
+   one line, Remove. A removes the entry (the list below moves up); B closes the menu and keeps it. A step that
+   a chain target still needs refuses with the deny sound.
+5. **Back.** B closes it with the cancel sound, back on the Wishlist row. Then open Item Pouch from the main menu:
    it must look exactly as before, its own title and your real pouch, with no Wishlist name left on an empty row.
-5. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,
+6. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,
    Weapon Controls, Manual). Each opens its own page as before.
-6. **In a quest.** Repeat 1 to 4 from the menu during a quest. Weapon and armor names show, and no delivery window
+7. **In a quest.** Repeat 1 to 5 from the menu during a quest. Weapon and armor names show, and no delivery window
    appears on the left.
-7. **Log.** Expect `Wishlist Hunter's Notes: rows=7 help=7` once. If help is below 7 the row stays hidden on purpose;
+8. **Log.** Expect `Wishlist Hunter's Notes: rows=7 help=7` once. If help is below 7 the row stays hidden on purpose;
    send the line.
 
 ## Steps
@@ -119,7 +122,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r27 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r28 loaded` | All eleven hooks installed at start-up. With My Weapon Tree or KatSmithy ten do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

@@ -1054,6 +1054,55 @@ fn release(pouch: u32) {
         }
     }
     NOTES_POUCH.store(0, Ordering::Relaxed);
+    NOTES_MENU_OPEN.store(false, Ordering::Relaxed);
+}
+/// The pouch's side menu (screen +0xa4, the Discard/Swap/Deliver/Give list): its own cursor is the
+/// controller's second one (+0x30), and its entries' enabled bytes are the vector the pouch open links to
+/// it (menu +0x588, entries {.., u8 +4, u8 enabled +5}).
+const MENU_CURSOR: u32 = 0x30;
+const MENU_LIST: u32 = 0xa4;
+const MENU_ENABLED: u32 = 0x588;
+const A: u32 = 0x2000;
+const REMOVE: &[u8] = b"Remove\0";
+/// Whether the side menu is open, and the list generation the page last filled from.
+static NOTES_MENU_OPEN: AtomicBool = AtomicBool::new(false);
+static NOTES_GENERATION: AtomicU32 = AtomicU32::new(0);
+/// Open or close the side menu as the pouch does (0x5bc188(screen, show, 0) and the menu cursor's state),
+/// as a one-entry "Remove" menu.
+fn side_menu(menu: u32, pouch: u32, open: bool) {
+    let cursor = menu + CONTROLLER + MENU_CURSOR;
+    NOTES_MENU_OPEN.store(open, Ordering::Relaxed);
+    if !open {
+        call2(0x54ecc0, cursor, 2);
+        call4(0x5bc188, pouch, 0, 0, 0);
+        return;
+    }
+    call4(0x54edec, cursor, 1, 1, 0);
+    call2(0x54ecc0, cursor, 0);
+    call4(0x5bc188, pouch, 1, 0, 0);
+    let Some(list) = memory::word(pouch + MENU_LIST).filter(|&l| l != 0) else {
+        return;
+    };
+    call2(0x5c5500, list, 1);
+    call4(0x5c55b0, list, 0, REMOVE.as_ptr() as u32, 0);
+    if let Some(entry) = memory::word(menu + MENU_ENABLED).filter(|&e| e != 0) {
+        let _ = write_byte(entry + 4, 0) && write_byte(entry + 5, 1);
+    }
+}
+/// Refill after the list changed under the page (a removal), keeping the cursor's place where it can.
+fn refill(pouch: u32, cursor: u32) {
+    let list = NOTES_LIST.load(Ordering::Relaxed);
+    let len = list_len(list).max(1);
+    let index = memory::half(cursor + 0x10).unwrap_or(0) as u32 * ROWS_PER_PAGE + byte(cursor + 0xd).unwrap_or(0) as u32;
+    call4(0x54ee34, cursor, len, 3, 0);
+    let index = index.min(len - 1);
+    if memory::writable(cursor + 0xd, 4) {
+        unsafe {
+            core::ptr::write_volatile((cursor + 0xd) as *mut u8, (index % ROWS_PER_PAGE) as u8);
+            core::ptr::write_volatile((cursor + 0x10) as *mut u16, (index / ROWS_PER_PAGE) as u16);
+        }
+    }
+    fill(pouch, cursor);
 }
 /// Slot 0x68 for the row Wishlist added: 0 keeps the page open, 2 returns to the submenu. `None`
 /// leaves every other page to the game. +0x58 is the page step the menu clears before opening.
@@ -1078,6 +1127,8 @@ pub fn notes_page(this: u32) -> Option<u32> {
         call1(0x5bc490, pouch);
         call2(0x5bc304, pouch, 0);
         call2(0x65e794, 2, 1);
+        NOTES_MENU_OPEN.store(false, Ordering::Relaxed);
+        NOTES_GENERATION.store(GENERATION.load(Ordering::Acquire), Ordering::Relaxed);
         show_list(pouch, cursor, 0);
         return Some(0);
     }
@@ -1088,11 +1139,43 @@ pub fn notes_page(this: u32) -> Option<u32> {
     let pad = cell(PAD_CELL);
     let pressed = pad.and_then(|p| memory::word(p + PAD_PRESSED)).unwrap_or(0);
     let repeat = pad.and_then(|p| memory::word(p + 0x6c34)).unwrap_or(0);
+    // A removal reaches the list in forge_onUpdate; refill once it is published.
+    let generation = GENERATION.load(Ordering::Acquire);
+    if NOTES_GENERATION.swap(generation, Ordering::Relaxed) != generation {
+        refill(pouch, cursor);
+    }
+    if NOTES_MENU_OPEN.load(Ordering::Relaxed) {
+        // The side menu: A removes the row's entry (refused, with the deny tone, for a step a chain target
+        // needs), B closes it.
+        if pressed & A != 0 {
+            let row = byte(cursor + 0xd).unwrap_or(0) as usize;
+            let key = ROW_KEYS.get(row).map(|k| k.load(Ordering::Relaxed)).unwrap_or(0);
+            if key == 0 || protected(key) || !REQUESTS.push(wishlist_core::api::Request::Remove(key)) {
+                sound(SOUND_DENY);
+            } else {
+                sound(SOUND_ACCEPT);
+            }
+            side_menu(this, pouch, false);
+        } else if pressed & B != 0 {
+            sound(SOUND_CANCEL);
+            side_menu(this, pouch, false);
+        }
+        return Some(0);
+    }
     if pressed & B != 0 {
         sound(SOUND_CANCEL);
         call1(0x188bec, controller);
         release(pouch);
         return Some(2);
+    }
+    // A on an entry opens the side menu.
+    if pressed & A != 0 {
+        let row = byte(cursor + 0xd).unwrap_or(0) as usize;
+        if NOTES_LIST.load(Ordering::Relaxed) == 0 && ROW_KEYS.get(row).is_some_and(|k| k.load(Ordering::Relaxed) != 0) {
+            sound(SOUND_ACCEPT);
+            side_menu(this, pouch, true);
+        }
+        return Some(0);
     }
     // L and R (ZL and ZR when the game's L/R setting swaps them) switch lists.
     let (left, right) = (call1(0x65f8c4, 0), call1(0x65f914, 0));

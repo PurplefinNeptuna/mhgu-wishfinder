@@ -486,5 +486,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r26-deco-count-2026-11-10.txt (sha256 37a244fe4d90aa57...); installed wishlist.nro be2feccb59b6fb53... (r26); `Wishlist r26 loaded`",
     "report": "The tester, with screenshots of the entries list in a quest (decorations without counts, all names shown, a Fencer Jwl 3 description) and the Equipment Box detail panel: \"then i need something to fill the empty descriptions for weapon/armor, maybe get it from the description on left?\""
+  },
+  "runtime_r27_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r27-descriptions-2026-11-10.txt (sha256 55d833b390df1888...); installed wishlist.nro 83bb437b0f0c3226... (r27); `Wishlist r27 loaded`, `equipment rows=4 empty names=0` on each fill",
+    "report": "The tester: \"it has the descriptions, i said nothing because it works right\"; then asked for an Item Pouch-style menu on an entry with Remove."
   }
 }

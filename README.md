@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishlist-r27-candidate.zip`.
+2. Extract `wishlist-r28-candidate.zip`.
 3. Copy the whole `wishlist` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -55,7 +55,8 @@ The menu's Hunter's Notes has a Wishlist row under Manual, in the village and du
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
 can craft one now and grey when you can't yet. Press L or R
 to see every material the list needs and how many you own: red means you have fewer
-than the list needs. B closes it.
+than the list needs. Press A on an entry and choose Remove to take it off the list.
+B closes it.
 
 ### Settings
 

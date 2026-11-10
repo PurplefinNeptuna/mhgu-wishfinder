@@ -37,7 +37,8 @@ MESSAGE_DTI=DATA+0x25700
 MAP_DTI,MAP_ALLOCATOR,ANIM_DTI,NULL_DTI=(DATA+x for x in [0x25300,0x25400,0x25500,0x25600])
 FOREIGN=DATA+0x82000
 INSTANCE_ARRAY=DATA+0x27000
-MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE=DATA+0x300000,DATA+0x302000,DATA+0x302200,DATA+0x302300
+A_BUTTON=0x2000
+MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,DATA+0x302000,DATA+0x302200,DATA+0x302300,DATA+0x302400,DATA+0x302500
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -180,7 +181,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={};quest_names=[False];rarities={}
+    continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
@@ -391,6 +392,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x10a0:assert r[1]==0;ret(cpu,read(r[0]+4));return
         if address==GAME+0x1f90:assert r[0]==EQUIP_OBJECT;ret(cpu,5);return
         if address==GAME+0x1f94:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15;ret(cpu,DATA+0x2fd100);return
+        if address==GAME+0x5bc188:assert r[0]==POUCH_OBJECT;side.append(('shown' if r[1] else 'hidden',r[2]));ret(cpu);return
+        if address==GAME+0x5c5500:assert r[0]==SIDE_LIST;side.append(('count',r[1]));ret(cpu);return
+        if address==GAME+0x5c55b0:assert r[0]==SIDE_LIST;side_texts[r[1]]=text(cpu,r[2]);ret(cpu);return
         if address==GAME+0x56e704:rarities[(r[0],r[1],r[2])]=r[3];ret(cpu);return
         if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
         if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
@@ -956,6 +960,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The description window, shown as the pouch page's open leaves it, with show/hide at slots 0x18/0x1c.
         word(POUCH_OBJECT+0x9c,DESC_WINDOW);word(DESC_WINDOW,DESC_VTABLE);u.mem_write(DESC_WINDOW+0x18,b'\1')
         word(DESC_VTABLE+0x18,GAME+0x1f80);word(DESC_VTABLE+0x1c,GAME+0x1f84)
+        # The side menu list and its entries' enabled bytes, as the pouch open links them.
+        word(POUCH_OBJECT+0xa4,SIDE_LIST);word(MENU+0x588,SIDE_ENABLED);u.mem_write(SIDE_ENABLED,bytes(8))
         word(MENU+0xb0,ROWS_AT);word(MENU+0xb4,7);word(MENU+0xc8,HELP_AT);word(MENU+0xcc,7);menu_rows[0]=6
         menu_call('wl_notes_fill_'+where)
         assert read(ROWS_AT+48)&255==1 and text(u,read(ROWS_AT+52))=='Wishlist' and read(HELP_AT+76)&255==0xff,where
@@ -1029,6 +1035,26 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(MENU+0xfc+0x14,6);menu_call('wl_notes_count_'+where,5);assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==6
         # Another top menu is never touched.
         word(MENU+0xcc,7);word(MENU+0x4c,4);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
+        if where=='quest':
+            # A on an entry opens the side menu with one entry, Remove; A there removes it, and the page refills
+            # once the list is published, the next entry moving up.
+            word(MENU+0x4c,5);word(MENU+0xcc,7);menu_rows[0]=6;menu_call('wl_notes_fill_'+where)
+            word(MENU+0x50,6);word(MENU+0x58,0);press(0);side.clear();side_texts.clear()
+            menu_call('wl_notes_page_'+where);assert row_text(0)=="Giant's Tower" and row_text(1)=='Crisis Jwl 1'
+            sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
+            assert side==[('shown',0),('count',1)] and side_texts=={0:'Remove'} and sounds==[1] and read(SIDE_ENABLED+5)&255==1,(side,side_texts)
+            assert read(MENU+0x220+0x30+4)==0,'the menu cursor is active'
+            sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
+            assert sounds==[1] and side[-1]==('hidden',0) and read(MENU+0x220+0x30+4)==2
+            tick();menu_call('wl_notes_page_'+where)
+            assert b'entry = 0107003B ' not in disk and disk.count(b'entry =')==2 and row_text(0)=='Crisis Jwl 1',(disk,row_text(0))
+            # B closes the side menu without removing anything, and the page stays.
+            press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0x4000);sounds.clear();assert menu_call('wl_notes_page_'+where)==0
+            press(0);assert sounds==[2] and side[-1]==('hidden',0) and disk.count(b'entry =')==2
+            press(0x4000);menu_call('wl_notes_page_'+where);press(0)
+            # Put the entry back for the tests that follow.
+            press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick();press(0)
+            assert b'entry = 0107003B ' in disk and disk.count(b'entry =')==3,disk
         calls[:]=[c for c in calls if c not in ('pouch-open','pouch-close','pouch-drawn','notes-game-page','pouch-no-confirm','pouch-no-delivery') and not c.startswith('notes-')]
     pouch.clear();box.clear();sounds.clear();press(0)
     # A craft of something unlisted, or under the wrong screen, changes nothing.
