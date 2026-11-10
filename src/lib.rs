@@ -75,7 +75,7 @@ pub extern "C" fn forge_onInit() {
     };
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
     let smithy_theirs = owner != native::OWNER_NONE;
-    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
+    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
@@ -107,26 +107,13 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         }
     }
     settings::update();
-    native::UPDATES.fetch_add(1, Ordering::Relaxed);
     // Arrival in the village or hub: one popup line per entry that can be made now.
     if let Some(lines) = native::notices_update() {
         log::info!("Wishlist arrival: {lines} ready lines queued");
     }
-    // Each pickup jingle, with the needed item the add-item noted before it (0 for none).
-    while let Some((kind, item, swapped)) = native::JINGLES.pop() {
-        log::info!("Wishlist pickup jingle kind={kind} needed item={item} swapped={swapped}");
-    }
-    // Diagnostic: the quest hunter's adds and the sound requests around them.
-    native::sound_watch();
+    // Each add to the pouch in a quest: the item, the amount, and whether the list still needed it.
     while let Some((item, amount, needed)) = native::ADD_LOG.pop() {
-        log::info!("Wishlist add item={item} amount={amount} needed={needed} at={}", native::UPDATES.load(Ordering::Relaxed));
-    }
-    while let Some((table, a, b, at)) = native::SOUND_LOG.pop() {
-        if table == 1 {
-            log::info!("Wishlist sound slot kind={a} id={b} at={at}");
-        } else {
-            log::info!("Wishlist sound realtime word={a:08X} id={b} at={at}");
-        }
+        log::info!("Wishlist add item={item} amount={amount} needed={needed}");
     }
     // The plugin API's node clock, and the two diagnostic lines that go with it. Both log at most
     // once per visit to the Smithy, and never from a hook.

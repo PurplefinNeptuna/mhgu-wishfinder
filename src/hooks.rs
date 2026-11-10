@@ -1,4 +1,4 @@
-//! Sixteen Forge-owned ordinary trampolines. Each detour runs code before or after the
+//! Fifteen Forge-owned ordinary trampolines. Each detour runs code before or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! Wishlist's page instead of the original for the row Wishlist added, and only that row.
@@ -18,7 +18,7 @@ use core::{
 use forge::patch::Patch;
 // Internal detour/state symbols are inspectable in the ELF, not loader callbacks.
 core::arch::global_asm!(
-    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_pickup_add\n.hidden wl_pickup_jingle\n.hidden wl_pickup_originals"
+    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_pouch_add\n.hidden wl_pouch_original"
 );
 #[unsafe(no_mangle)]
 pub static wl_row_original: AtomicU32 = AtomicU32::new(0);
@@ -31,9 +31,9 @@ pub static wl_decoration_original: AtomicU32 = AtomicU32::new(0);
 /// Continuations of the Hunter's Notes sites, in `NOTES_SITES` order.
 #[unsafe(no_mangle)]
 pub static wl_notes_originals: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
-/// Continuations of the quest hunter's add-item (`0x3015e0`) and the pickup jingle (`0x4eef00`).
+/// Continuation of the shared pouch add `0x19b7fc`.
 #[unsafe(no_mangle)]
-pub static wl_pickup_originals: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
+pub static wl_pouch_original: AtomicU32 = AtomicU32::new(0);
 #[unsafe(no_mangle)]
 pub static wl_active: AtomicBool = AtomicBool::new(false);
 #[cfg(target_pointer_width = "32")]
@@ -196,31 +196,20 @@ pub unsafe extern "C" fn wl_notes_help(this: u32) {
     }
 }
 
-type AddItem = unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32;
-/// main+0x3015e0, the quest hunter's add-item (player vtable slot 0x360): this, item, amount (signed),
-/// a flag word and one stack word. Wishlist notes a needed material before the item is counted.
+type PouchAdd = unsafe extern "C" fn(u32, u32, u32, u32) -> u32;
+/// main+0x19b7fc, the shared pouch add: pouch, item, amount (signed), flags. Wishlist checks a material the
+/// list still needs before the item is counted.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wl_pickup_add(this: u32, item: u32, amount: u32, flags: u32, extra: u32) -> u32 {
+pub unsafe extern "C" fn wl_pouch_add(pouch: u32, item: u32, amount: u32, flags: u32) -> u32 {
     if wl_active.load(Ordering::Acquire) {
-        native::pickup_added(this, item, amount as i32);
+        native::pouch_added(pouch, item, amount as i32);
     }
-    let original = wl_pickup_originals[0].load(Ordering::Acquire);
+    let original = wl_pouch_original.load(Ordering::Acquire);
     if original == 0 {
         return 7;
     }
-    let f: AddItem = unsafe { core::mem::transmute(original as usize) };
-    unsafe { f(this, item, amount, flags, extra) }
-}
-type Jingle = unsafe extern "C" fn(u32, u32);
-/// main+0x4eef00, `sSoundControl`'s pickup jingle by kind: Wishlist may swap the kind for the rare one.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn wl_pickup_jingle(sound: u32, kind: u32) {
-    let kind = if wl_active.load(Ordering::Acquire) { native::pickup_jingle(kind) } else { kind };
-    let original = wl_pickup_originals[1].load(Ordering::Acquire);
-    if original != 0 {
-        let f: Jingle = unsafe { core::mem::transmute(original as usize) };
-        unsafe { f(sound, kind) };
-    }
+    let f: PouchAdd = unsafe { core::mem::transmute(original as usize) };
+    unsafe { f(pouch, item, amount, flags) }
 }
 /// Restore only our branch words (or a partially installed original/branch pair).
 /// Foreign modifications retain their ownership; disabled snapshots never write
@@ -302,8 +291,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         base + 0x66fd7c,
         base + 0x79119c,
         base + 0x6783bc,
-        base + 0x3015e0,
-        base + 0x4eef00,
+        base + 0x19b7fc,
     ];
     let detours = [
         wl_row as *const () as u32,
@@ -320,8 +308,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         wl_notes_help as *const () as u32,
         wl_notes_close_lobby as *const () as u32,
         wl_notes_close_quest as *const () as u32,
-        wl_pickup_add as *const () as u32,
-        wl_pickup_jingle as *const () as u32,
+        wl_pouch_add as *const () as u32,
     ];
     let originals = [
         &wl_row_original,
@@ -338,8 +325,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_notes_originals[7],
         &wl_notes_originals[8],
         &wl_notes_originals[9],
-        &wl_pickup_originals[0],
-        &wl_pickup_originals[1],
+        &wl_pouch_original,
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

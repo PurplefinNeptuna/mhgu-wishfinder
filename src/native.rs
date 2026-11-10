@@ -1675,17 +1675,14 @@ pub fn notices_update() -> Option<u32> {
     queued
 }
 
-/// Pickup jingle: the quest hunter's add-item notes an item the list still needs more of (pouch plus
-/// box below the list's total, before this pickup counts), and the next pickup jingle within
-/// `PICKUP_WINDOW` updates plays the rare one, `sSoundControl` kind 1 (`item_gets02`), in place of
-/// the normal (0), carried (2, 3, 130, 131) or egg (4) one. Other kinds play nothing and stay.
-const PICKUP_WINDOW: u32 = 90;
-const RARE_JINGLE: u32 = 1;
-pub static UPDATES: AtomicU32 = AtomicU32::new(0);
-static PICKUP_ITEM: AtomicU32 = AtomicU32::new(0);
-static PICKUP_AT: AtomicU32 = AtomicU32::new(0);
-/// Each pickup jingle for the log: kind, then the noted item (0 for none) and whether it was swapped.
-pub static JINGLES: Mailbox<(u32, u32, bool), 8> = Mailbox::new();
+/// Needed pickups: in a quest, when the shared pouch add `0x19b7fc` puts an item in the main hunter's pouch
+/// (the cell at `POUCH_CELL`) and pouch plus box was below the list's total for it before the add
+/// (`still_needed`), Wishlist plays the menu sound `NEEDED_SOUND` on top of the game's own pickup jingle,
+/// which the motion plays itself (`work/wishlist/NOTICES.md`). One sound per add, whatever the amount.
+/// `snd_sys_com` request 43 is `lb_sys_chat_reception`; that `0x54f260(0, n)` plays request n is inference.
+const NEEDED_SOUND: u32 = 43;
+/// Each add in a quest for the log: item, amount, and whether the list still needed it.
+pub static ADD_LOG: Mailbox<(u32, i32, bool), 16> = Mailbox::new();
 fn still_needed(item: u16) -> bool {
     let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
     NEEDS[..count]
@@ -1694,58 +1691,15 @@ fn still_needed(item: u16) -> bool {
         .find(|n| (n >> 16) as u16 == item)
         .is_some_and(|n| owned(item) < n & 0xffff)
 }
-/// Before `0x3015e0` adds `amount` of `item` for `player`.
-pub fn pickup_added(player: u32, item: u32, amount: i32) {
+/// Before `0x19b7fc` adds `amount` of `item` to `pouch`.
+pub fn pouch_added(pouch: u32, item: u32, amount: i32) {
     let item = item & 0xffff;
-    if main_player() == Some(player) {
-        let _ = ADD_LOG.push((item, amount, amount > 0 && still_needed(item as u16)));
-    }
-    if amount > 0 && item != 0 && item <= ITEM_MAX && main_player() == Some(player) && still_needed(item as u16) {
-        PICKUP_ITEM.store(item, Ordering::Relaxed);
-        PICKUP_AT.store(UPDATES.load(Ordering::Relaxed), Ordering::Relaxed);
-    }
-}
-/// Before `0x4eef00` plays the jingle for `kind`: the kind to play.
-pub fn pickup_jingle(kind: u32) -> u32 {
-    let item = PICKUP_ITEM.swap(0, Ordering::Relaxed);
-    let fresh = item != 0 && UPDATES.load(Ordering::Relaxed).wrapping_sub(PICKUP_AT.load(Ordering::Relaxed)) <= PICKUP_WINDOW;
-    let swap = fresh && matches!(kind, 0 | 2 | 3 | 4 | 130 | 131);
-    let _ = JINGLES.push((kind, if fresh { item } else { 0 }, swap));
-    if swap { RARE_JINGLE } else { kind }
-}
-
-/// Diagnostic: which sound request the pickup jingle is. While the main hunter is a quest hunter, every
-/// update copies `sSoundControl`'s two request tables, the 64 36-byte slots at +0xec (byte +0 used, +2 kind,
-/// +0x10 id) and the 64 16-byte realtime slots at +0x9ec (byte +0 used, +4 resource, +8 word, +0xc id), and
-/// hands each slot that changed to a used one to the log with the update count.
-pub static SOUND_LOG: Mailbox<(u32, u32, u32, u32), 32> = Mailbox::new();
-static SOUND_SEEN: [AtomicU32; 128] = [const { AtomicU32::new(0) }; 128];
-/// Each add-item in a quest for the log: item, amount, and whether the list still needed it.
-pub static ADD_LOG: Mailbox<(u32, i32, bool), 16> = Mailbox::new();
-pub fn sound_watch() {
-    if hunter_kind() != Some(QUEST_ADD_ITEM) {
+    if hunter_kind() != Some(QUEST_ADD_ITEM) || cell(POUCH_CELL) != Some(pouch) || item == 0 || item > ITEM_MAX {
         return;
     }
-    let Some(sound) = (unsafe { singleton(c"sSoundControl") }) else {
-        return;
-    };
-    let mut slots = [0u8; 64 * 36];
-    let mut realtime = [0u8; 64 * 16];
-    if !memory::copy(sound + 0xec, &mut slots) || !memory::copy(sound + 0x9ec, &mut realtime) {
-        return;
-    }
-    let tick = UPDATES.load(Ordering::Relaxed);
-    let word = |b: &[u8], at: usize| u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]);
-    for i in 0..64 {
-        let s = &slots[i * 36..i * 36 + 36];
-        let key = if s[0] != 0 { 0x8000_0000 | (s[2] as u32) << 24 ^ word(s, 0x10) } else { 0 };
-        if SOUND_SEEN[i].swap(key, Ordering::Relaxed) != key && key != 0 {
-            let _ = SOUND_LOG.push((1, s[2] as u32, word(s, 0x10), tick));
-        }
-        let r = &realtime[i * 16..i * 16 + 16];
-        let key = if r[0] != 0 { 0x8000_0000 ^ word(r, 0xc) ^ word(r, 4) } else { 0 };
-        if SOUND_SEEN[64 + i].swap(key, Ordering::Relaxed) != key && key != 0 {
-            let _ = SOUND_LOG.push((2, word(r, 8), word(r, 0xc), tick));
-        }
+    let needed = amount > 0 && still_needed(item as u16);
+    let _ = ADD_LOG.push((item, amount, needed));
+    if needed {
+        sound(NEEDED_SOUND);
     }
 }
