@@ -552,5 +552,11 @@
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
     "files": "recomplog.txt copied to work/wishlist/runs/r42-recomp-2026-11-10.txt; installed NRO 74a7ff34e54608479b2209537a6796f0ce211913fa1b52af20c297f32ed5b0ca in Eden's load/ and MHGU Recomp's mods/; 'Wishlist r42 loaded', the arrival lines 'Wishlist arrival: 35 ready lines queued' and 'Wishlist arrival: 55 ready lines queued', no Wishlist error line",
     "report": "The tester: \"looking good, it tested\". On the description window placed after a quest (r41's fix, carried in r42), asked whether it was fixed: \"it fixed\". On the popup with the setting unticked: \"it stayed off already\"."
+  },
+  "runtime_r43_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp (with KatSmithy and bridge r14)",
+    "files": "recomplog.txt copied to work/wishlist/runs/r43-recomp-2026-11-10.txt; installed NRO e18a7523f98f26245dd41cc545938ec0ba7733a15bd8c893eb1c8fb8b5f3b4d1; 'Wishlist r43 loaded', 'Wishlist arrival: 0 ready lines queued', 'Wishlist arrival: 1 ready lines queued'",
+    "report": "The tester: \"r43 is good, please make ready to distribute one\"."
   }
 }

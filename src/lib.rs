@@ -19,7 +19,6 @@ static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
 /// little over three seconds of the game's 30 fps.
 const SMITHY_WAIT_UPDATES: u32 = 90;
 static SMITHY_WAITS: AtomicU32 = AtomicU32::new(0);
-static NOTES_LOGGED: AtomicBool = AtomicBool::new(false);
 const MWT_FILE: &str = "app:/nativeNX/plugins/my_weapon_tree.nro";
 /// KatSmithy draws its own smithy lists over the game's and hooks the smithy update
 /// through KatLib, refusing a site whose first two words are not the game's own.
@@ -108,31 +107,10 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     }
     settings::update();
     // Arrival in the village or hub: one popup line per entry that can be made now.
-    if let Some(lines) = native::notices_update() {
-        log::info!("Wishlist arrival: {lines} ready lines queued");
-    }
-    // The plugin API's node clock, and the two diagnostic lines that go with it. Both log at most
-    // once per visit to the Smithy, and never from a hook.
-    if let Some(fills) = native::node_update() {
-        log::info!("Wishlist smithy node: {fills} fills in that session");
-    }
-    native::node_gear_log();
+    native::notices_update();
+    // The plugin API's node clock.
+    native::node_update();
     native::cache_descriptions();
-    // Hunter's Notes: how many equipment names of the last page came back empty, once per fill.
-    let names = native::NOTES_NAMES.swap(0, Ordering::Relaxed);
-    if names != 0 {
-        log::info!(
-            "Wishlist Hunter's Notes: equipment rows={} empty names={} first empty key={:08X}",
-            names >> 8 & 0xff,
-            names & 0xff,
-            native::NOTES_EMPTY_KEY.load(Ordering::Relaxed)
-        );
-    }
-    // Hunter's Notes: the menu's row and help array sizes, once. Seven or more each is the row's gate.
-    let counts = native::NOTES_COUNTS.load(Ordering::Relaxed);
-    if counts != 0 && !NOTES_LOGGED.swap(true, Ordering::Relaxed) {
-        log::info!("Wishlist Hunter's Notes: rows={} help={}", counts >> 16, counts & 0xffff);
-    }
     let errors = native::take_errors();
     let old = REPORTED.fetch_or(errors, Ordering::Relaxed);
     for (bit, message) in [

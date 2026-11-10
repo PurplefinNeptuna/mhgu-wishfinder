@@ -650,15 +650,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             ok=ret_of('wishlist_smithy_node',NODE)
             return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
         assert ret_of('wishlist_api_version')==7,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor'
-        # One line for the main player's pack: the read values, or the read that failed.
-        want=[]
-        if gear and singletons:
-            if log_level<=1:
-                want.append(f'Wishlist gear kind={gear_kind-7} idx=0100,0101,0102,0103,0104,0105,0106 '
-                            f'wep={gear_kind|(gear_level<<5):04X}/{gear_level+1}/{gear_number}')
-        else:
-            want.append("Wishlist gear: the main player's pack is unreadable")
-        assert [m for m in startup_logs if m.startswith('Wishlist gear')]==want,startup_logs[-4:]
+        # The smithy reads log nothing: their diagnostics went with the accepted build.
+        assert not [m for m in startup_logs if m.startswith('Wishlist gear')],startup_logs[-4:]
         ok,fields=node_read()
         assert ok and fields[:3]==(3,7,59) and fields[3:5]==(0,0) and fields[6]==b'\0'*4,fields
         frame=fields[5]
@@ -670,8 +663,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert node_read()[1][5]==frame+2,'every fill counts a frame'
         tick(2);assert node_read()[0],'two updates still hand the node out'
         tick(1);assert not node_read()[0],'the third update without a fill closes the session'
-        if log_level<=1:  # an INFO line: filtered out of the quieter cases
-            assert sum(m=='Wishlist smithy node: 3 fills in that session' for m in startup_logs)==1,startup_logs[-4:]
+        assert not [m for m in startup_logs if 'fills in that session' in m],startup_logs[-4:]
         # A weapon-list row of an unwritten number still stores the state and says the row is empty.
         smithy_row(0x03,index=2,number=0,level=0,category=14)
         call(MODULE+names['wl_smithy'],SMITHY)
@@ -716,7 +708,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             call(MODULE+names['wl_equipment_done'],SMITHY);tick()
             assert not ret_of('wishlist_search',0,(1<<30)|(1<<24)|(14<<16)|6),'an upgrade clears the kind 1 step'
             assert not ret_of('wishlist_search',0,(1<<24)|(14<<16)|6),'and its kind 0 twin'
-            assert sum(m==f'Wishlist finish key={(1<<30)|(1<<24)|(14<<16)|6:08X}' for m in startup_logs)==(log_level<=1),startup_logs[-3:]
+            assert not [m for m in startup_logs if 'finish key' in m],startup_logs[-3:]
         else:
             # No table: one line says what went wrong, and no step reads.
             line={'missing':'weaponPath.bin not found; weapon steps are off',
@@ -845,7 +837,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         tick();want=[(0,99,"Crisis Jwl 1</COL> is ready to craft.<COL FF0000FF>",0),(0,99,"Defender lv1</COL> is ready to craft.<COL FF0000FF>",0),
                     (0,99,"Step lv2</COL> is ready to craft.<COL FF0000FF>",0)]
         assert popups==want and groups==[(0,3)],(popups,groups)
-        if log_level<=1:assert startup_logs[-1]=='Wishlist arrival: 3 ready lines queued',startup_logs[-3:]
+        assert not [m for m in startup_logs if 'Wishlist arrival' in m],startup_logs[-3:]
         tick(200);assert len(popups)==3,'once per arrival'
         # A move between areas (the hunter gone while the next area loads) shows nothing again.
         word(PLAYER+0x1c,0);tick(5);word(PLAYER+0x1c,PLAYER_BASE);popups.clear();tick(120);assert popups==[],'not after an area change'
@@ -1081,7 +1073,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert icons[(POUCH_OBJECT,rows[0],2,'shown')]==1 and icons[(POUCH_OBJECT,rows[2],2,'shown')]==1,'equipment names stay visible'
         assert icons[(POUCH_OBJECT,rows[1],3,'shown')]==0 and (POUCH_OBJECT,rows[0],3,'shown') not in icons,'a decoration entry shows no count'
         logged=len(startup_logs);tick()
-        if log_level<=1:assert "Wishlist Hunter's Notes: equipment rows=2 empty names=0 first empty key=00000000" in startup_logs[logged:],startup_logs[logged:]
+        assert not [m for m in startup_logs if "Hunter's Notes:" in m],startup_logs[logged:]
         # In a quest the game has no equipment names (their message table is unloaded): the stored names stay.
         quest_names[0]=True;word(GAME+0x1856b1c,0);press(0x200);menu_call('wl_notes_page_'+where);press(0x100);menu_call('wl_notes_page_'+where);press(0)
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and row_text(0)=="[C] Giant's Tower lv2" and row_text(2)=="[U] Giant's Tower lv5",[row_text(i) for i in range(4)]

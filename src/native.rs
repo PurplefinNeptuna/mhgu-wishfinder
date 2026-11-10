@@ -27,20 +27,16 @@ const EQUIP_CELL: u32 = 0x1856b18;
 const ITEM_CELL: u32 = 0x18583a8;
 const ITEM_TEXT_CELL: u32 = 0x18583ac;
 const ITEM_MAX: u32 = 0xbae;
-// The gear pack the diagnostic logs read: the main player's, found the way the game's
-// `sPlayer::getMainPlayer` (main+0x276278) does, and the loaded hunter's, which sits inside the
-// sPlayer instance the game's own cell holds. `param + 0x4d4` is the kind byte (the equipped
-// record's equipment type minus 7), `param + 8` seven u16 indices and `param + 0x18` three 44-byte
-// gear entries. Bytes: work/wishlist-katsmithy-bridge/FINDINGS.md, "The equipment box".
+// The main player's gear pack, found the way the game's `sPlayer::getMainPlayer` (main+0x276278)
+// does; `param + 0x18` holds three 44-byte gear entries, the weapon in hand among them, which
+// `wishlist_weapon_owned` reads beside the box. Bytes: work/wishlist-katsmithy-bridge/FINDINGS.md, "The equipment box".
 const SESSION_CELL: u32 = 0x1838bb4; // getMainPlayer's session; its first member holds the index.
 const PLAYER_ARRAY: u32 = 0x1c; // sPlayer member: the player-pointer array getMainPlayer indexes.
 const PLAYER_INDEX: u32 = 0x30; // the session member's player index, read by main+0x3f8398.
 const PLAYER_PARAM: u32 = 0x13c4; // uPlayerBase member mpPlParam.
 // shortcut: the sPlayer player array's length is unread; 16 bounds the index it is applied to.
 const PLAYER_SLOTS: u32 = 16;
-const PARAM_INDEX: u32 = 0x8;
 const PARAM_GEAR: u32 = 0x18;
-const PARAM_KIND: u32 = 0x4d4;
 const BOX_RECORDS: u32 = 2000;
 const BOX_RECORD_BYTES: u32 = 44;
 const BOX_RECORDS_PER_READ: u32 = 64;
@@ -60,8 +56,6 @@ pub static SYNC: Mailbox<wishlist_core::api::Batch, 2> = Mailbox::new();
 pub static REQUESTS: Mailbox<wishlist_core::api::Request, { wishlist_core::api::REQUEST_SLOTS }> = Mailbox::new();
 /// `wishlist_add` requests not yet applied, so a batch cannot promise more than the list has room for.
 pub static ADDS_QUEUED: AtomicU32 = AtomicU32::new(0);
-/// The last finish key the smithy reported, for `forge_onUpdate` to log. Zero means none waiting.
-pub static FINISH_KEY: AtomicU32 = AtomicU32::new(0);
 /// Which mod owns the smithy's lists, taken from the NRO it is installed as. The two
 /// conflict with each other and are never both installed, so one value carries them.
 pub const OWNER_NONE: u32 = 0;
@@ -113,8 +107,6 @@ pub static NODE_ITEMS: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
 // Update clock, started at 1 so a stamp of 0 means "never filled".
 pub static NODE_UPDATES: AtomicU32 = AtomicU32::new(1);
 pub static NODE_FILL_TICK: AtomicU32 = AtomicU32::new(0);
-static NODE_SESSION_FILLS: AtomicU32 = AtomicU32::new(0);
-static NODE_GEAR_LOGGED: AtomicU32 = AtomicU32::new(0);
 /// A node is fresh while a fill happened in this many of the last `node_update` ticks. Two covers
 /// the caller sampling the node on two consecutive updates.
 pub const NODE_FRESH_TICKS: u32 = 2;
@@ -165,7 +157,6 @@ fn node(this: u32, state: u32) {
     NODE_CATEGORY.store(category as u32, Ordering::Relaxed);
     NODE_NUMBER.store(number as u32, Ordering::Relaxed);
     NODE_FRAME.fetch_add(1, Ordering::Relaxed);
-    NODE_SESSION_FILLS.fetch_add(1, Ordering::Relaxed);
     NODE_FILL_TICK.store(NODE_UPDATES.load(Ordering::Relaxed), Ordering::Release);
 }
 
@@ -175,46 +166,9 @@ pub fn node_fresh() -> bool {
     tick != 0 && NODE_UPDATES.load(Ordering::Relaxed).wrapping_sub(tick) <= NODE_FRESH_TICKS
 }
 
-/// The update clock, and the end of a smithy session: returns that session's fill count once, when
-/// its node has gone stale. Called from `forge_onUpdate`, never from a hook.
-pub fn node_update() -> Option<u32> {
-    let updates = NODE_UPDATES.fetch_add(1, Ordering::Relaxed) + 1;
-    let fills = NODE_SESSION_FILLS.load(Ordering::Relaxed);
-    if fills != 0 && updates.wrapping_sub(NODE_FILL_TICK.load(Ordering::Relaxed)) > NODE_FRESH_TICKS {
-        NODE_SESSION_FILLS.store(0, Ordering::Relaxed);
-        NODE_GEAR_LOGGED.store(0, Ordering::Relaxed);
-        return Some(fills);
-    }
-    None
-}
-
-/// One line for the main player's gear pack, on the first update of a smithy session that has a
-/// fresh node, so a wrong `owned` answer can be traced to the read behind it. Returns false when a
-/// fresh node is still waiting for its first update. Called from `forge_onUpdate`, never a hook.
-pub fn node_gear_log() -> bool {
-    if !node_fresh() {
-        return false;
-    }
-    if NODE_GEAR_LOGGED.swap(1, Ordering::Relaxed) != 0 {
-        return true;
-    }
-    match main_player_param() {
-        None => log::error!("Wishlist gear: the main player's pack is unreadable"),
-        Some(param) => {
-        let kind = byte(param + PARAM_KIND).unwrap_or(0);
-        let index =
-            core::array::from_fn(|slot| memory::half(param + PARAM_INDEX + slot as u32 * 2).unwrap_or(0));
-        let raw = memory::half(param + PARAM_GEAR + 4).unwrap_or(0);
-        let number = memory::half(param + PARAM_GEAR + 6).unwrap_or(0);
-        let [a, b, c, d, e, f, g] = index;
-        log::info!(
-            "Wishlist gear kind={kind} idx={a:04X},{b:04X},{c:04X},{d:04X},{e:04X},{f:04X},{g:04X} wep={raw:04X}/{}/{}",
-            ((raw >> 5) & 0x1f) + 1,
-            number
-        );
-        }
-    }
-    true
+/// The update clock the node's freshness is measured on. Called from `forge_onUpdate`, never from a hook.
+pub fn node_update() {
+    NODE_UPDATES.fetch_add(1, Ordering::Relaxed);
 }
 
 /// The main player's gear pack, read the way the game's `sPlayer::getMainPlayer` (main+0x276278)
@@ -659,7 +613,6 @@ pub fn finished(this: u32, decoration: bool) {
     let Some(row) = selected(this, kind, index) else {
         return;
     };
-    FINISH_KEY.store(row.key, Ordering::Relaxed);
     if listed(row.key) {
         FINISHED.push(row.key);
     }
@@ -748,8 +701,6 @@ const QUEST_MENU_VTABLE: u32 = 0x177aeb8;
 const NOTES: u32 = 5; // top menu index (+0x4c) of Hunter's Notes
 const NOTES_ROW: u32 = 6; // after the game's six rows
 const B: u32 = 0x4000;
-/// Row and help array counts, `rows << 16 | helps`, kept for one log line.
-pub static NOTES_COUNTS: AtomicU32 = AtomicU32::new(0);
 
 /// The page's words in the game's language: the session's language byte (+0xa5 of the object behind
 /// `SESSION_CELL`), as `cQuestData::getMessage` 0x37a2e4 reads it: 2 French, 3 Spanish, 4 German,
@@ -917,7 +868,6 @@ pub fn notes_fill(this: u32) {
     ) else {
         return;
     };
-    NOTES_COUNTS.store((count.min(0xffff) << 16) | helps.min(0xffff), Ordering::Relaxed);
     if rows == 0 || help == 0 || count <= NOTES_ROW || helps <= NOTES_ROW {
         return;
     }
@@ -1082,9 +1032,6 @@ const DESCRIPTION_MODE: u32 = 2; // the mode the village pouch fill passes to 0x
 #[repr(C, align(4))]
 struct Gear([u8; 44]);
 static mut ROW_GEAR: [Gear; 8] = [const { Gear([0; 44]) }; 8];
-/// Equipment names of the last fill, for one log line: `rows << 8 | empty`, and the first empty key.
-pub static NOTES_NAMES: AtomicU32 = AtomicU32::new(0);
-pub static NOTES_EMPTY_KEY: AtomicU32 = AtomicU32::new(0);
 const ROWS_PER_PAGE: u32 = 8;
 /// Which list the page shows: 0 entries, 1 materials. Game thread only (the runner and draw hooks).
 static NOTES_LIST: AtomicU32 = AtomicU32::new(0);
@@ -1246,7 +1193,6 @@ fn fill(pouch: u32, cursor: u32) {
     let list = NOTES_LIST.load(Ordering::Relaxed);
     let page = memory::half(cursor + 0x10).unwrap_or(0) as u32;
     let first = page * ROWS_PER_PAGE;
-    let (mut gear_rows, mut empty, mut empty_key) = (0u32, 0u32, 0u32);
     for row in 0..ROWS_PER_PAGE {
         let index = (first + row) as usize;
         let entry = list_row(list, index);
@@ -1272,13 +1218,6 @@ fn fill(pouch: u32, cursor: u32) {
         gear.0 = [0; 44];
         if list == 0 && entry.is_some() && item == 0 {
             let key = KEYS[index].load(Ordering::Relaxed);
-            gear_rows += 1;
-            if name[0] == 0 {
-                empty += 1;
-                if empty_key == 0 {
-                    empty_key = key;
-                }
-            }
             let (level, category, number) = (key >> 24 & 0x3f, key >> 16 & 0x1f, key & 0xffff);
             gear.0[4..6].copy_from_slice(&((category | level << 5) as u16).to_le_bytes());
             gear.0[6..8].copy_from_slice(&(number as u16).to_le_bytes());
@@ -1288,10 +1227,6 @@ fn fill(pouch: u32, cursor: u32) {
         if let Some(instance) = row_instance(row) {
             call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
         }
-    }
-    if list == 0 {
-        NOTES_EMPTY_KEY.store(empty_key, Ordering::Relaxed);
-        NOTES_NAMES.store(1 << 16 | gear_rows << 8 | empty, Ordering::Relaxed);
     }
     select(pouch, cursor);
 }
@@ -1659,8 +1594,8 @@ fn notice_text(out: &mut [u8; NOTICE_BYTES], name: &[u8], key: u32) {
     }
     out[len] = 0;
 }
-/// Called from `forge_onUpdate`. Returns how many lines an arrival queued, once per arrival.
-pub fn notices_update() -> Option<u32> {
+/// Called from `forge_onUpdate`.
+pub fn notices_update() {
     let kind = hunter_kind();
     if kind == Some(QUEST_ADD_ITEM) {
         NOTICE_ARMED.store(true, Ordering::Relaxed);
@@ -1669,10 +1604,9 @@ pub fn notices_update() -> Option<u32> {
         TOWN_UPDATES.store(0, Ordering::Relaxed);
         // Lines not yet taken when the hunter leaves are dropped, not carried into a quest.
         NOTICE_NEXT.store(NOTICE_COUNT.load(Ordering::Relaxed), Ordering::Relaxed);
-        return None;
+        return;
     }
     let stayed = TOWN_UPDATES.load(Ordering::Relaxed);
-    let mut queued = None;
     if stayed < ARRIVAL_UPDATES {
         TOWN_UPDATES.store(stayed + 1, Ordering::Relaxed);
         if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire) {
@@ -1690,7 +1624,6 @@ pub fn notices_update() -> Option<u32> {
             }
             NOTICE_COUNT.store(n as u32, Ordering::Relaxed);
             NOTICE_NEXT.store(0, Ordering::Relaxed);
-            queued = Some(n as u32);
         }
     }
     let (mut next, count) = (NOTICE_NEXT.load(Ordering::Relaxed), NOTICE_COUNT.load(Ordering::Relaxed));
@@ -1708,5 +1641,4 @@ pub fn notices_update() -> Option<u32> {
         call0(0x65dd24);
         NOTICE_NEXT.store(next, Ordering::Relaxed);
     }
-    queued
 }
