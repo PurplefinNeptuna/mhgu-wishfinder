@@ -558,5 +558,11 @@
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
     "files": "recomplog.txt copied to work/wishfinder/runs/r43-recomp-2026-11-10.txt; installed NRO e18a7523f98f26245dd41cc545938ec0ba7733a15bd8c893eb1c8fb8b5f3b4d1; 'Wishlist r43 loaded', 'Wishlist arrival: 0 ready lines queued', 'Wishlist arrival: 1 ready lines queued'",
     "report": "The tester: \"r43 is good, please make ready to distribute one\"."
+  },
+  "runtime_r47_2026_11_11": {
+    "date": "2026-11-11",
+    "target": "Eden, with My Weapon Tree 0.59, the My Weapon Tree bridge r7 and the KatSmithy bridge r16",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r47-eden-2026-11-11.txt; installed wishfinder.nro 93f9ee2c2bb9e9d1\u2026, wishfinder_mwt_bridge.nro aa6a325151421b69\u2026 and wishfinder_katsmithy_bridge.nro 02d25a1381dc3a14\u2026 equal the r47, r7 and r16 candidates; My Weapon Tree 0.59 (my_weapon_tree.nro 3ab99521\u2026). The log holds no WishFinder or bridge line: Forge's config filters info, and none logged an error.",
+    "report": "The tester: \"tested wishfinder with my-weapon-tree in eden, synced work as expected, and decorations (which using vanilla menu) can be wishlisted, and notified when can be crafted.\" Also: \"you dont add synced wishlist to wish list, and wishlist notifications, only wishlist materials for quest finder marks. also you dont add wishlish help to both crafting and upgrade weapon/armor too. all of them happened if my-weapon-tree detected which is right.\""
   }
 }
