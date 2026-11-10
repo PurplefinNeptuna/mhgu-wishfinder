@@ -343,6 +343,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             calls.append('notes-count');ret(cpu,int(r[1]==5));return
         if site in (0x790414,0x677ee0):calls.append('notes-game-page');ret(cpu,0);return
         if site==0x5bb5ac:calls.append('pouch-drawn');ret(cpu);return
+        if site==0x66fd7c:calls.append('notes-game-help');ret(cpu);return
         # The Item Pouch screen's game side, as the page drives it.
         if address==GAME+0x1869ec:assert r[0]==MENU+0x220;calls.append('pouch-open');ret(cpu);return
         if address==GAME+0x188bec:assert r[0]==MENU+0x220;calls.append('pouch-close');ret(cpu);return
@@ -528,9 +529,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(10 if mwt or kat else 11) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(11 if mwt or kat else 12) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('Wishlist: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('Wishlist: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -540,7 +541,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
@@ -587,14 +588,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # Wishlist installs last, and its trampoline runs their hook before ours.
-            assert hook_count==11 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+10*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==12 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+11*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so Wishlist takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==10 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==10,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==11 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==11 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==11,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==12 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
@@ -968,6 +969,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The count hook resizes through the game's own cursor setter: rows and rows per page.
         assert menu_call('wl_notes_count_'+where,5)==1
         assert struct.unpack('<H',u.mem_read(MENU+0xfc+0x14,2))[0]==7 and read(MENU+0xfc+0xe)&255==7,where
+        # The submenu help line (level 1): the game's reader skips row 6's 0xff entry, Wishlist writes its own.
+        # Index = row +0x109 + page +0x10a x per page +0x10c; row 5 on the same page is the game's.
+        word(MENU+0x48,1);half(MENU+0x10c,7);u.mem_write(MENU+0x109,b'\5\0');help_lines.clear();menu_call('wl_notes_help')
+        assert help_lines==[] and calls[-1]=='notes-game-help'
+        u.mem_write(MENU+0x109,b'\6');menu_call('wl_notes_help');assert help_lines==['View your wishlist and the materials it needs.'],help_lines
+        word(MENU+0x48,0);help_lines.clear();menu_call('wl_notes_help');assert help_lines==[];word(MENU+0x48,1)
         # Opening row 6 opens the pouch screen with the entries: equipment rows have no item, the decoration does.
         word(MENU+0x50,6);word(MENU+0x58,0);press(0);pouch_texts.clear();described.clear();box[341]=1;box[396]=2
         assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
@@ -1046,6 +1053,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             # The game's language (the session's byte +0xa5, 4 German): the row, title, help and Remove follow it.
             u.mem_write(MEMBER+0xa5,b'\x04');word(MENU+0x4c,5);word(MENU+0xcc,7);menu_rows[0]=6;menu_call('wl_notes_fill_'+where)
             assert text(u,read(ROWS_AT+52))=='Wunschliste'
+            help_lines.clear();menu_call('wl_notes_help');assert help_lines==['Zeigt deine Wunschliste und die benötigten Materialien.'],help_lines
             word(MENU+0x50,6);word(MENU+0x58,0);press(0);side_texts.clear();menu_call('wl_notes_page_'+where)
             assert text(u,read(POUCH_OBJECT+0xb8))=='Wunschliste' and help_lines[-1].startswith('Ausrüstung und Dekorationen')
             press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0x4000);menu_call('wl_notes_page_'+where)

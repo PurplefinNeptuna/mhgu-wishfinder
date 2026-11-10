@@ -745,6 +745,8 @@ struct Words {
     titles: [&'static str; 2],
     help: [&'static str; 2],
     remove: &'static str,
+    /// The start menu's help line for the Wishlist row.
+    row_help: &'static str,
 }
 const WORDS: [Words; 7] = [
     Words {
@@ -755,6 +757,7 @@ const WORDS: [Words; 7] = [
             "The materials your wishlist needs and how many you own.\r\nA red number means you need more. Press L or R to go back.\0",
         ],
         remove: "Remove\0",
+        row_help: "View your wishlist and the materials it needs.\0",
     },
     Words {
         label: "Liste de souhaits\0",
@@ -764,6 +767,7 @@ const WORDS: [Words; 7] = [
             "Les matériaux nécessaires et ceux que vous possédez.\r\nUn nombre rouge signifie qu'il en manque. L ou R : retour.\0",
         ],
         remove: "Retirer\0",
+        row_help: "Consultez votre liste de souhaits et les matériaux nécessaires.\0",
     },
     Words {
         label: "Lista de deseos\0",
@@ -773,6 +777,7 @@ const WORDS: [Words; 7] = [
             "Los materiales que necesita tu lista y cuántos tienes.\r\nUn número rojo indica que te faltan. L o R: volver.\0",
         ],
         remove: "Quitar\0",
+        row_help: "Consulta tu lista de deseos y los materiales que necesita.\0",
     },
     Words {
         label: "Wunschliste\0",
@@ -782,6 +787,7 @@ const WORDS: [Words; 7] = [
             "Die benötigten Materialien und wie viele du hast.\r\nEine rote Zahl heißt, dass dir welche fehlen. L oder R: zurück.\0",
         ],
         remove: "Entfernen\0",
+        row_help: "Zeigt deine Wunschliste und die benötigten Materialien.\0",
     },
     Words {
         label: "Lista dei desideri\0",
@@ -791,6 +797,7 @@ const WORDS: [Words; 7] = [
             "I materiali necessari e quanti ne possiedi.\r\nUn numero rosso indica che ne mancano. L o R: indietro.\0",
         ],
         remove: "Rimuovi\0",
+        row_help: "Consulta la lista dei desideri e i materiali necessari.\0",
     },
     Words {
         label: "願望清單\0",
@@ -800,6 +807,7 @@ const WORDS: [Words; 7] = [
             "願望清單所需的素材與持有數量。\r\n紅色數字表示數量不足。按L或R返回。\0",
         ],
         remove: "移除\0",
+        row_help: "可由此檢視願望清單與所需素材。\0",
     },
     Words {
         label: "愿望清单\0",
@@ -809,6 +817,7 @@ const WORDS: [Words; 7] = [
             "愿望清单所需的素材与持有数量。\r\n红色数字表示数量不足。按L或R返回。\0",
         ],
         remove: "移除\0",
+        row_help: "可由此查看愿望清单与所需素材。\0",
     },
 ];
 fn words() -> &'static Words {
@@ -895,6 +904,28 @@ pub fn notes_count(this: u32, index: u32) {
     }
     let size: unsafe extern "C" fn(u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x670098) as usize) };
     unsafe { size(this, NOTES_ROW + 1, 1) };
+}
+/// The help bar's text: CommonMsg 14 is "%s", formatted with Wishlist's line, as 0x65e67c does.
+fn help_line(text: &'static str) {
+    let help: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
+    unsafe { help(4, 0, 1, 14, 0, 1, text.as_ptr() as u32) };
+}
+/// After the submenu's help reader 0x66fd7c (slot 0x8c, run at menu level 1 when the cursor moves):
+/// it skips the row's help entry that the fill marked 0xff, so Wishlist writes its row's line. The
+/// reader's index is cursor row +0x109 + page +0x10a x rows per page +0x10c.
+pub fn notes_help(this: u32) {
+    if !notes_menu(this) || memory::word(this + 0x48) != Some(1) || notes_entry(this).is_none() {
+        return;
+    }
+    let (Some(row), Some(page), Some(per)) =
+        (byte(this + 0x109), byte(this + 0x10a), memory::half(this + 0x10c))
+    else {
+        return;
+    };
+    if (page as u32 * per as u32 + row as u32) & 0xffff == NOTES_ROW {
+        help_line(words().row_help);
+    }
 }
 /// The page shows the game's Item Pouch screen (start menu slot 4, `cUIOItemPouch`), opened with the
 /// pouch page's own open step on the controller embedded at menu+0x220 and never stepped, so nothing
@@ -1151,10 +1182,7 @@ fn show_list(pouch: u32, cursor: u32, list: u32) {
     NOTES_LIST.store(list, Ordering::Relaxed);
     let title = words().titles[list as usize & 1].as_ptr() as u32;
     let _ = write_word(pouch + POUCH_TITLE, title);
-    // The help bar's text: CommonMsg 14 is "%s", formatted with Wishlist's line, as 0x65e67c does.
-    let help: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
-        unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
-    unsafe { help(4, 0, 1, 14, 0, 1, words().help[list as usize & 1].as_ptr() as u32) };
+    help_line(words().help[list as usize & 1]);
     call4(0x54edec, cursor, ROWS_PER_PAGE, 1, 0);
     call4(0x54ee34, cursor, list_len(list).max(1), 3, 0);
     fill(pouch, cursor);
