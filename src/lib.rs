@@ -113,6 +113,16 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         log::info!("Wishlist smithy node: {fills} fills in that session");
     }
     native::node_gear_log();
+    // Hunter's Notes: how many equipment names of the last page came back empty, once per fill.
+    let names = native::NOTES_NAMES.swap(0, Ordering::Relaxed);
+    if names != 0 {
+        log::info!(
+            "Wishlist Hunter's Notes: equipment rows={} empty names={} first empty key={:08X}",
+            names >> 8 & 0xff,
+            names & 0xff,
+            native::NOTES_EMPTY_KEY.load(Ordering::Relaxed)
+        );
+    }
     // Hunter's Notes: the menu's row and help array sizes, once. Seven or more each is the row's gate.
     let counts = native::NOTES_COUNTS.load(Ordering::Relaxed);
     if counts != 0 && !NOTES_LOGGED.swap(true, Ordering::Relaxed) {

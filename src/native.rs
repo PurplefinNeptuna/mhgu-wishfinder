@@ -776,6 +776,9 @@ const HELP: [&[u8]; 2] = [
 #[repr(C, align(4))]
 struct Gear([u8; 44]);
 static mut ROW_GEAR: [Gear; 8] = [const { Gear([0; 44]) }; 8];
+/// Equipment names of the last fill, for one log line: `rows << 8 | empty`, and the first empty key.
+pub static NOTES_NAMES: AtomicU32 = AtomicU32::new(0);
+pub static NOTES_EMPTY_KEY: AtomicU32 = AtomicU32::new(0);
 const ROWS_PER_PAGE: u32 = 8;
 const TITLES: [&[u8]; 2] = [b"Wishlist\0", b"Wishlist Materials\0"];
 /// Which list the page shows: 0 entries, 1 materials. Game thread only (the runner and draw hooks).
@@ -853,6 +856,7 @@ fn fill(pouch: u32, cursor: u32) {
     let list = NOTES_LIST.load(Ordering::Relaxed);
     let page = memory::half(cursor + 0x10).unwrap_or(0) as u32;
     let first = page * ROWS_PER_PAGE;
+    let (mut gear_rows, mut empty, mut empty_key) = (0u32, 0u32, 0u32);
     for row in 0..ROWS_PER_PAGE {
         let index = (first + row) as usize;
         let entry = list_row(list, index);
@@ -876,6 +880,13 @@ fn fill(pouch: u32, cursor: u32) {
         gear.0 = [0; 44];
         if list == 0 && entry.is_some() && item == 0 {
             let key = KEYS[index].load(Ordering::Relaxed);
+            gear_rows += 1;
+            if name[0] == 0 {
+                empty += 1;
+                if empty_key == 0 {
+                    empty_key = key;
+                }
+            }
             let (level, category, number) = (key >> 24 & 0x3f, key >> 16 & 0x1f, key & 0xffff);
             gear.0[4..6].copy_from_slice(&((category | level << 5) as u16).to_le_bytes());
             gear.0[6..8].copy_from_slice(&(number as u16).to_le_bytes());
@@ -887,6 +898,10 @@ fn fill(pouch: u32, cursor: u32) {
         if let Some(instance) = row_instance(row) {
             call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
         }
+    }
+    if list == 0 {
+        NOTES_EMPTY_KEY.store(empty_key, Ordering::Relaxed);
+        NOTES_NAMES.store(1 << 16 | gear_rows << 8 | empty, Ordering::Relaxed);
     }
     select(pouch, cursor);
 }
@@ -1025,6 +1040,9 @@ pub fn notes_pouch_drawn(pouch: u32) {
             && let Some(instance) = row_instance(row)
         {
             call4(0x56e530, pouch, instance, 1, 1);
+            // The name part too: the game's equipment name setter makes its part visible after the text
+            // (0x56e810), and in a quest a row with no item draws without its name otherwise.
+            call4(0x56e530, pouch, instance, ROW_NAME_PART, 1);
             let icon: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) =
                 unsafe { core::mem::transmute((base() + 0x56ea38) as usize) };
             unsafe { icon(pouch, instance, 1, gear.0.as_ptr() as u32, 0, 1) };

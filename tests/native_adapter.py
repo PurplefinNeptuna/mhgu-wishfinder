@@ -967,6 +967,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         icons.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
         assert icons[(POUCH_OBJECT,rows[0])]==(7|1<<5,59) and icons[(POUCH_OBJECT,rows[2])]==(18|4<<5,6),icons
         assert icons[(POUCH_OBJECT,rows[0],1,'shown')]==1 and (POUCH_OBJECT,rows[1]) not in icons and (POUCH_OBJECT,rows[3]) not in icons
+        assert icons[(POUCH_OBJECT,rows[0],2,'shown')]==1 and icons[(POUCH_OBJECT,rows[2],2,'shown')]==1,'equipment names stay visible'
+        logged=len(startup_logs);tick()
+        if log_level<=1:assert "Wishlist Hunter's Notes: equipment rows=2 empty names=0 first empty key=00000000" in startup_logs[logged:],startup_logs[logged:]
         assert [row_item(i)[0] for i in range(4)]==[0,2825,0,0] and [row_text(i) for i in range(4)]==['Giant\'s Tower','Crisis Jwl 1','Giant\'s Tower',''],[row_text(i) for i in range(4)]
         assert described==['hide'],'an equipment row has no item description'
         # Down to the decoration: the window comes back with its description.

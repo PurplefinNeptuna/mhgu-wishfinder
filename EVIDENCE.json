@@ -462,5 +462,11 @@
     "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
     "files": "recomplog.txt copied to work/wishlist/runs/r22-pouch-cleanup-2026-11-10.txt (sha256 2c2e64dc71bf50c2...); installed wishlist.nro 9f73ae334a80a244... (r22); `Wishlist r22 loaded`, `Wishlist Hunter's Notes: rows=7 help=7`",
     "report": "The tester: \"weapon/armor still invisible, its not because the gray color, i even think grey color is good to differentiate between crafting possible or not, e.g. color white denote crafting possible (enough materials), gray denote crafting not possible yet. difference with wishlist material counting, crafting possible does not means it has material needed is enough for all wishlist\" and \"also about help, use newline for both please, and humanizer for the text, currently it have bad writings\". Quest screenshot: help line shown, decoration rows shown, equipment rows blank, Sort guide still at the bottom right."
+  },
+  "runtime_r23_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp beside KatSmithy, KatLib and bridge r12",
+    "files": "recomplog.txt copied to work/wishlist/runs/r23-icons-2026-11-10.txt (sha256 b9a3f74088b908c1...); installed wishlist.nro 98b0ecaf068976de... (r23); `Wishlist r23 loaded`",
+    "report": "The tester: \"weapon/armor name still missing\". Quest screenshot: equipment icons shown (General's Bayonet, Rathalos pieces), names blank; decorations named; two-line help shown; no Sort guide."
   }
 }
