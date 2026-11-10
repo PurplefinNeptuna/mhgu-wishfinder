@@ -534,5 +534,11 @@
     "target": "MHGU Recomp (with KatSmithy and bridge r14)",
     "files": "recomplog.txt copied mid-session to work/wishlist/runs/r37-recomp-2026-11-10.txt (sha256 ee63af4aec5fe069...) and in full after exit to work/wishlist/runs/r37-recomp-full-2026-11-10.txt; installed wishlist.nro 4988054652b9c8f4... (the r37 delivery); 'Wishlist r37 loaded', five 'Wishlist arrival: 1 ready lines queued', player vtables 0x1748534, 0x1748974 and the quest hunter's 0x17515ec (KatSmithy's player_state lines), no 'Wishlist pickup jingle' line",
     "report": "The tester: \"it notify for each time i transition to other area, so too much, i want only at first after load save and every finish quest only\", and \"also in r37, i gather shiny beetle which needed in wishlist, but no jingle sound change\"."
+  },
+  "runtime_r39_2026_11_10": {
+    "date": "2026-11-10",
+    "target": "MHGU Recomp (with KatSmithy and bridge r14)",
+    "files": "recomplog.txt copied to work/wishlist/runs/r39-recomp-2026-11-10.txt; 'Wishlist r39 loaded', 'Wishlist arrival: 2 ready lines queued', 1654 diagnostic lines: one add ('Wishlist add item=16 amount=-1 needed=false at=6075'), no 'Wishlist sound slot' line, many 'Wishlist sound realtime' lines, no 'Wishlist pickup jingle' line",
+    "report": "The tester: \"still not working, shiny beetle still sound normal (its needed in wishlist)\"."
   }
 }
