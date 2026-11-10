@@ -1028,13 +1028,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         for i,c in coloured.items():
             owned=pouch.get(items[i][0],0)+box.get(items[i][0],0);assert items[i][1]==owned
         # Short of 341 (need 1, own 0) is red; 396 (need 2, own 5 in the box) is normal. Turn pages to find both.
-        seen={}
+        seen={};counts_shown={}
         for _ in range(read(CURSOR+0x12)&0xffff):
             pouch_colours.clear();call(MODULE+names['wl_notes_pouch'],POUCH_OBJECT)
             for i in range(8):
-                if (POUCH_OBJECT,rows[i],3) in pouch_colours:seen[row_item(i)[0]]=pouch_colours[(POUCH_OBJECT,rows[i],3)]
+                if (POUCH_OBJECT,rows[i],3) in pouch_colours:
+                    seen[row_item(i)[0]]=pouch_colours[(POUCH_OBJECT,rows[i],3)];counts_shown[row_item(i)[0]]=pouch_texts.get((POUCH_OBJECT,rows[i],3))
             press(0x20);menu_call('wl_notes_page_'+where);press(0)
         assert seen.get(341)==0x7000+3 and seen.get(396)==0x7000,seen
+        # The count reads owned/needed: 341 own 0 of 1, 396 own 5 of 2.
+        assert counts_shown.get(341)=='0/1' and counts_shown.get(396)=='5/2',counts_shown
         # B gives the screen back: the game's title and blank rows, and the cancel tone.
         sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2] and calls.count('pouch-close')==1;press(0)
         assert read(POUCH_OBJECT+0xb8)==0 and all(row_item(i)==(0,0) and row_text(i)=='' for i in range(8))

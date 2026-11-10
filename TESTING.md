@@ -1,7 +1,7 @@
-# Testing Wishlist r33
+# Testing Wishlist r34
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishlist` r33 installed. Send the emulator's log afterwards
+`wishlist` r34 installed. Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -20,7 +20,7 @@ These run anywhere, KatSmithy or not.
    to craft.". Up/down moves, left/right turns 8-row pages (`1 / N` in the header), with the game's
    own sounds.
 3. **Materials.** Press R (or L). The title becomes "Wishlist Materials" and the rows are every material your list
-   needs, with how many you own (pouch plus box): red when that is below what the list needs, white otherwise. The box
+   needs, its count as owned/needed (owned is pouch plus box, `22/1` is 22 owned of 1 needed), right-aligned as the game aligns counts: red when that is below what the list needs, white otherwise. The box
    below describes the selected material. R or L again goes back to the entries.
 4. **Remove.** On the entries list, press A on an entry: a small menu like the pouch's Discard menu opens with
    one line, Remove. A removes the entry (the list below moves up); B closes the menu and keeps it. A step that
@@ -127,7 +127,7 @@ answers with match what you see on screen.
 
 | Line | Meaning |
 | --- | --- |
-| `Wishlist r33 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `Wishlist r34 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `Wishlist Hunter's Notes: equipment rows=N empty names=M first empty key=K` | Logged each time the entry page fills. M counts entries with no stored name whose game lookup also failed; it should stay 0, in a quest too. K is the first one's key. |
 | `Wishlist Hunter's Notes: rows=N help=M` | The start menu's submenu row and help array sizes, logged once. The Wishlist row needs both at 7 or more. |
 | `Wishlist: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

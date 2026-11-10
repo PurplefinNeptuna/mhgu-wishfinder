@@ -1096,6 +1096,32 @@ fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32) {
     }
     out[len] = 0;
 }
+/// "owned/needed" and a NUL, in decimal: two u16 values need at most 12 bytes.
+fn owned_needed(owned: u32, needed: u32) -> [u8; 16] {
+    let mut out = [0u8; 16];
+    let mut len = 0;
+    for (i, mut n) in [owned, needed].into_iter().enumerate() {
+        if i == 1 {
+            out[len] = b'/';
+            len += 1;
+        }
+        let mut digits = [0u8; 10];
+        let mut d = 0;
+        loop {
+            digits[d] = b'0' + (n % 10) as u8;
+            d += 1;
+            n /= 10;
+            if n == 0 {
+                break;
+            }
+        }
+        for k in (0..d).rev() {
+            out[len] = digits[k];
+            len += 1;
+        }
+    }
+    out
+}
 /// Write the eight rows of the cursor's page, and point the description box at the selected row.
 fn fill(pouch: u32, cursor: u32) {
     let list = NOTES_LIST.load(Ordering::Relaxed);
@@ -1410,6 +1436,10 @@ pub fn notes_pouch_drawn(pouch: u32) {
         let count = memory::half(pouch + POUCH_ROWS + row * 6 + 2).unwrap_or(0) as u32;
         let index = if count < need { COLOUR_RED } else { COLOUR_NORMAL };
         if let Some(instance) = row_instance(row) {
+            // The draw just wrote the owned count (0x56fde0 formats it into the same text setter); this
+            // frame shows "owned/needed" instead.
+            let text = owned_needed(count, need);
+            call4(0x56e808, pouch, instance, ROW_COUNT_PART, text.as_ptr() as u32);
             let colour = call2(0x560e90, 0, index);
             call4(0x56e6fc, pouch, instance, ROW_COUNT_PART, colour);
         }
