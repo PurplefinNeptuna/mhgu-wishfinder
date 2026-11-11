@@ -24,6 +24,10 @@ const TYPE_ESL: u32 = 0x32ca_92f8;
 const TYPE_HAGI: u32 = 0x33a8_4e14;
 const TYPE_IPL: u32 = 0x25fd_693f;
 const TYPE_FISH: u32 = 0x3e0e_02fc;
+/// `rStageAreaInfo`: per area, typed points; kinds 10 and 11 are fishing spots (24 of the fish table's 25
+/// map-area pairs hold one, no other area does). Points from +0x1c, 28 bytes each, the kind at +16.
+const TYPE_SIS: u32 = 0x0653_75d5;
+const FISHING_SPOTS: [u16; 2] = [10, 11];
 /// questLink slot names, in file order: 15 slots of 20 bytes after an 8-byte header, the name at +4.
 const LINK: [&str; 15] =
     ["b1", "b2", "b3", "b4", "b5", "z1", "z2", "z3", "rem1", "rem2", "add1", "add2", "sub", "supp", "plus"];
@@ -196,9 +200,10 @@ type Gathering = Vec<(Vec<u8>, BTreeSet<u16>)>;
 pub struct Builder {
     files: Vec<String>,
     next: usize,
-    fish: Option<Vec<(u8, u8, [u8; 20])>>,
+    fish: Option<Vec<Fish>>,
     carves: BTreeMap<String, Carves>,
     gathering: BTreeMap<u8, Gathering>,
+    spots: BTreeMap<u8, BTreeSet<u8>>,
     records: BTreeMap<u32, Lists>,
     /// Files the generator would stop on: a quest, monster or map file it cannot read.
     pub skipped: u32,
@@ -216,6 +221,7 @@ impl Builder {
             fish: None,
             carves: BTreeMap::new(),
             gathering: BTreeMap::new(),
+            spots: BTreeMap::new(),
             records: BTreeMap::new(),
             skipped: 0,
         }
@@ -285,7 +291,25 @@ impl Builder {
         ) else {
             return Ok(Some(None));
         };
-        let Some(m) = mib(&data.data) else { return Ok(None) };
+        let Some(mut m) = mib(&data.data) else { return Ok(None) };
+        let (mut gather_map, mut fish_areas) = (m.map, None);
+        if let Some((swaps, alias)) = crate::definitive_edition::quest(m.quest)
+            && swaps.iter().all(|(stand, _)| m.monsters.contains(stand))
+        {
+            // The mod swaps each stand-in boss for its monster at spawn, and on the alias stage loads its area.
+            for monster in m.monsters.iter_mut() {
+                if let Some(&(_, real)) = swaps.iter().find(|(stand, _)| stand == monster) {
+                    *monster = real;
+                }
+            }
+            if let Some((stage, folder)) = alias
+                && stage == m.map
+                && fs.read(&format!("{MAP_DIR}/m{folder:02}.arc"), 0, &mut [0; 4])
+            {
+                gather_map = folder;
+                fish_areas = Some(self.fishing_spots(fs, folder)?);
+            }
+        }
         let mut names: BTreeMap<&str, &[u8]> = BTreeMap::new();
         for (i, slot) in LINK.iter().enumerate() {
             let at = 8 + i * 20 + 4;
@@ -342,13 +366,13 @@ impl Builder {
                 }
             }
         }
-        lists[5] = self.gather(fs, m.map, m.pick)?;
+        lists[5] = self.gather(fs, gather_map, m.pick)?;
         lists[6] = self
             .fish
             .iter()
             .flatten()
-            .filter(|(map, level, _)| *map == m.map && *level == m.fish)
-            .flat_map(|(_, _, rates)| rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEM_BASE + i as u16))
+            .filter(|f| f.map == m.map && f.level == m.fish && fish_areas.as_ref().is_none_or(|a: &BTreeSet<u8>| a.contains(&f.area)))
+            .flat_map(|Fish { rates, .. }| rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEM_BASE + i as u16))
             .collect();
         Ok(Some(Some((m.quest, lists))))
     }
@@ -383,6 +407,29 @@ impl Builder {
             self.carves.insert(String::from(name), tables);
         }
         Ok(self.carves[name].get(&level).cloned().unwrap_or_default())
+    }
+
+    /// Areas of `m<folder>`'s area info that hold a fishing spot.
+    fn fishing_spots(&mut self, fs: &mut impl Romfs, folder: u8) -> Result<BTreeSet<u8>, Error> {
+        if !self.spots.contains_key(&folder) {
+            let mut areas = BTreeSet::new();
+            if let Read::Entries(found) = entries(fs, &format!("{MAP_DIR}/m{folder:02}.arc"), &[TYPE_SIS])? {
+                for e in found {
+                    let last = e.name.rsplit(|&b| b == b'\\').next().unwrap_or(&e.name);
+                    // The area number: the first `a` followed by two digits (`m24a03d-info`).
+                    let Some(area) = last.windows(3).find(|w| w[0] == b'a' && w[1].is_ascii_digit() && w[2].is_ascii_digit())
+                    else {
+                        continue;
+                    };
+                    let count = u32_at(&e.data, 0x18).unwrap_or(0) as usize;
+                    if (0..count).any(|i| u16_at(&e.data, 0x1c + i * 28 + 16).is_some_and(|k| FISHING_SPOTS.contains(&k))) {
+                        areas.insert((area[1] - b'0') * 10 + (area[2] - b'0'));
+                    }
+                }
+            }
+            self.spots.insert(folder, areas);
+        }
+        Ok(self.spots[&folder].clone())
     }
 
     fn gather(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<BTreeSet<u16>, Error> {
@@ -448,9 +495,17 @@ fn ipl(d: &[u8]) -> Option<BTreeSet<u16>> {
     Some(items)
 }
 
-/// `loc/arc/quest.arc`'s fishing table: f32, u32 count, count 24-byte rows {u8 map, 2 bytes,
+/// One fishing table row: the map and area it fishes in, its level and 20 rates.
+struct Fish {
+    map: u8,
+    area: u8,
+    level: u8,
+    rates: [u8; 20],
+}
+
+/// `loc/arc/quest.arc`'s fishing table: f32, u32 count, count 24-byte rows {u8 map, u8 area, u8 kind,
 /// u8 level, 20 rates}; a rate above 0 gives fish item 362 + index.
-fn fish_table(fs: &mut impl Romfs) -> Result<Vec<(u8, u8, [u8; 20])>, Error> {
+fn fish_table(fs: &mut impl Romfs) -> Result<Vec<Fish>, Error> {
     let Read::Entries(found) = entries(fs, QUEST_LIST, &[TYPE_FISH])? else { return Err(Error::QuestList) };
     let fish = found.first().ok_or(Error::QuestList)?;
     let d = &fish.data;
@@ -460,7 +515,7 @@ fn fish_table(fs: &mut impl Romfs) -> Result<Vec<(u8, u8, [u8; 20])>, Error> {
     }
     Ok(d[8..]
         .chunks_exact(24)
-        .map(|r| (r[0], r[3], r[4..24].try_into().unwrap()))
+        .map(|r| Fish { map: r[0], area: r[1], level: r[3], rates: r[4..24].try_into().unwrap() })
         .collect())
 }
 
@@ -506,9 +561,11 @@ impl Fingerprint {
     }
 }
 
-/// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table.
+/// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table. The version is
+/// part of the fingerprint and names the build rules, so a table saved under other rules is built again:
+/// 2 adds the Definitive Edition stand-ins and areas (`definitive_edition`).
 pub const CACHE_MAGIC: &[u8; 4] = b"WLQC";
-pub const CACHE_VERSION: u32 = 1;
+pub const CACHE_VERSION: u32 = 2;
 const CACHE_HEAD: usize = 20;
 
 pub fn cache_bytes(fingerprint: u64, table: &[u8]) -> Vec<u8> {
@@ -669,6 +726,54 @@ mod tests {
         let t = decode(&bytes);
         assert_eq!(t[&101], [vec![1300], vec![1300], vec![1302], vec![], vec![], vec![1303], vec![364]]);
         assert_eq!(t[&102][2], Vec::<u16>::new(), "no monster, no carves");
+    }
+
+    /// Area info with one point of `kind` (`rStageAreaInfo` v6: points from +0x1c, kind at +16).
+    fn sis(kind: u16) -> Vec<u8> {
+        let mut d = vec![0u8; 0x1c + 28 + 12];
+        d[..4].copy_from_slice(b"SIS\0");
+        d[0x18] = 1;
+        d[0x1c + 16..0x1c + 18].copy_from_slice(&kind.to_le_bytes());
+        d
+    }
+
+    #[test]
+    fn a_definitive_edition_quest_takes_its_monster_and_area_only_with_its_stand_in() {
+        let mut fs = romfs();
+        // Quest 11491 names Kushala (0x18) on the Fortress (26); the mod spawns Gogmazios (0x59) in its m28.
+        let mut q = quest(11491, 0x18);
+        let mib_at = 12 + 3 * ENTRY;
+        q[mib_at + 20] = 26;
+        fs.0.insert(format!("{QUEST_DIR}/q0011491.arc"), q);
+        let mut gog = hagi();
+        gog[28..30].copy_from_slice(&2977u16.to_le_bytes());
+        fs.0.insert(format!("{ENEMY_DIR}/em089_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, gog)]));
+        fs.0.insert(format!("{ENEMY_DIR}/em024_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, hagi())]));
+        let mut ipl28 = ipl();
+        ipl28[0x24 + 10..0x24 + 12].copy_from_slice(&1716u16.to_le_bytes());
+        fs.0.insert(format!("{MAP_DIR}/m26.arc"), arc(&[("m26\\m26_low", TYPE_IPL, ipl())]));
+        fs.0.insert(
+            format!("{MAP_DIR}/m28.arc"),
+            arc(&[("m26d\\m26d_low", TYPE_IPL, ipl28), ("stage\\m26d\\m26a00d\\m26a00d-info", TYPE_SIS, sis(1))]),
+        );
+        let mut fish = fish();
+        fish[8] = 26; // the fishing row now fishes in the Fortress, area 0
+        fs.0.insert(QUEST_LIST.into(), arc(&[("fish", TYPE_FISH, fish)]));
+        let build = |fs: &mut Files| {
+            let mut b = Builder::new([String::from("q0011491.arc")]);
+            assert_eq!(b.step(fs, 1), Ok(true));
+            decode(&b.finish())[&11491].clone()
+        };
+        let swapped = build(&mut fs);
+        assert_eq!(swapped[2], [2977], "Gogmazios' carves, not Kushala's");
+        assert_eq!(swapped[5], [1716], "its own area's gathering");
+        assert_eq!(swapped[6], Vec::<u16>::new(), "no fishing spot in that area");
+        // The same quest naming another boss is not the mod's layout: the game's rules hold.
+        let mut other = quest(11491, 7);
+        other[mib_at + 20] = 26;
+        fs.0.insert(format!("{QUEST_DIR}/q0011491.arc"), other);
+        let plain = build(&mut fs);
+        assert_eq!((plain[2].clone(), plain[5].clone(), plain[6].clone()), (vec![1302], vec![1303], vec![364]));
     }
 
     #[test]

@@ -7,11 +7,19 @@ fishing. Rank comes from the
 quest's own mHagiLv, mPickLv and mFishingLv. The layouts and the reward rules are in
 DEVELOPMENT.md.
 """
-import argparse, struct, zlib
+import argparse, re, struct, zlib
 from pathlib import Path
 
 TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_ESL=0x1bbfd18e,0x00e0bb1c,0x5b3c302d,0x32ca92f8
 TYPE_HAGI,TYPE_IPL,TYPE_FISH=0x33a84e14,0x25fd693f,0x3e0e02fc
+# rStageAreaInfo: per area, points of a kind; kinds 10 and 11 are fishing spots (24 of the fish table's 25
+# map-area pairs have one, no other area does).
+TYPE_SIS,FISHING_SPOTS=0x065375d5,(10,11)
+# MHGU Definitive Edition 2.0.0's stand-in quests, from core/src/definitive_edition.rs (the plugin's copy).
+DEFINITIVE={int(q):([(int(a,16),int(b,16)) for a,b in re.findall(r'\(0x([0-9a-f]+), 0x([0-9a-f]+)\)',swaps)],
+                    (int(stage),int(folder)) if stage else None)
+            for q,swaps,stage,folder in re.findall(r'^    \((\d+), &\[(.*?)\], (?:None|Some\(\((\d+), (\d+)\)\))\),',
+                (Path(__file__).resolve().parents[1]/'core/src/definitive_edition.rs').read_text(),re.M)}
 # questLink slots, 20 bytes each after an 8-byte header.
 LINK=['b1','b2','b3','b4','b5','z1','z2','z3','rem1','rem2','add1','add2','sub','supp','plus']
 GATHER_FILE={0:'easy',1:'low',2:'high',3:'tuto',4:'clct1',5:'clct2',6:'clct3',9:'g'}
@@ -87,7 +95,18 @@ class Sources:
         fish=next(raw for _,_,raw in entries(root/'loc/arc/quest.arc',{TYPE_FISH}))
         _,count=struct.unpack_from('<fI',fish)
         if len(fish)!=8+count*24: raise ValueError('Unexpected fish table size')
-        self.fish=[(fish[8+i*24],fish[11+i*24],fish[12+i*24:32+i*24]) for i in range(count)]
+        self.fish=[(fish[8+i*24],fish[9+i*24],fish[11+i*24],fish[12+i*24:32+i*24]) for i in range(count)]
+        self.spots={}
+    def fishing_spots(self,folder):
+        """Areas of map_com m<folder> whose area info holds a fishing spot."""
+        if folder not in self.spots:
+            areas=set();path=self.root/f'loc/arc/stage/map_com/m{folder:02d}.arc'
+            if path.exists():
+                for entry,_,d in entries(path,{TYPE_SIS}):
+                    a=re.search(r'a(\d\d)',entry.split('\\')[-1]);count=struct.unpack_from('<I',d,0x18)[0]
+                    if a and any(struct.unpack_from('<H',d,0x1c+i*28+16)[0] in FISHING_SPOTS for i in range(count)):areas.add(int(a.group(1)))
+            self.spots[folder]=areas
+        return self.spots[folder]
     def carve(self,name,level):
         if name not in self.carves:
             tables={};path=self.root/'arc/enemy'/(name+'.arc')
@@ -115,8 +134,9 @@ class Sources:
                     tables[entry.rsplit('_',1)[-1]]=items
             self.gather[map_no]=tables
         return self.gather[map_no].get(GATHER_FILE.get(pick,''),set())
-    def fishing(self,map_no,level):
-        return {FISH_ITEM_BASE+i for m,lv,rates in self.fish if m==map_no and lv==level for i,v in enumerate(rates) if v}
+    def fishing(self,map_no,level,areas=None):
+        return {FISH_ITEM_BASE+i for m,area,lv,rates in self.fish if m==map_no and lv==level and (areas is None or area in areas)
+                for i,v in enumerate(rates) if v}
 
 def quest_record(path,sources):
     wanted={TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_ESL}
@@ -125,6 +145,13 @@ def quest_record(path,sources):
     links=[d for _,k,d in found if k==TYPE_LINK]
     if not data or not links: return None
     m=mib(data[0]);link=links[0]
+    gather_map,fish_areas=m['map'],None
+    swaps,alias=DEFINITIVE.get(m['quest'],([],None))
+    if swaps and all(stand in m['monsters'] for stand,_ in swaps):
+        # The mod swaps each stand-in boss for its monster at spawn, and on the alias stage loads its own area.
+        m['monsters']=[dict(swaps).get(x,x) for x in m['monsters']]
+        if alias and alias[0]==m['map'] and (sources.root/f'loc/arc/stage/map_com/m{alias[1]:02d}.arc').exists():
+            gather_map,fish_areas=alias[1],sources.fishing_spots(alias[1])
     names=dict(zip(LINK,[link[8+i*20+4:8+i*20+20].split(b'\0')[0].decode() for i in range(15)]))
     rems={n.split('\\')[-1]:d for n,k,d in found if k==TYPE_REM}
     guaranteed,possible=rewards(names,rems)
@@ -142,7 +169,7 @@ def quest_record(path,sources):
             for i in range(struct.unpack_from('<H',d,offset+8)[0]):
                 member=struct.unpack_from('<H',d,offset+10+i*36)[0]
                 if member>>8==0x10: small|=sources.carve(f'ems{member&0xff:03d}_00',m['hagi'])
-    return m['quest'],[guaranteed,possible,large,small,chance,sources.gathering(m['map'],m['pick']),sources.fishing(m['map'],m['fish'])]
+    return m['quest'],[guaranteed,possible,large,small,chance,sources.gathering(gather_map,m['pick']),sources.fishing(m['map'],m['fish'],fish_areas)]
 
 def pack(records):
     records=sorted(records);head=bytearray(b'WLQT');head+=struct.pack('<II',2,len(records))

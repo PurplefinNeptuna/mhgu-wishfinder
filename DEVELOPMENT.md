@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r51 DEVELOPMENT, candidate at `build/wishfinder/candidates/r51/`, run on Eden beside MHGU Definitive Edition 2.0.0 with no play report: the quest table built in the game equalled the host build and the weapon table built from the loaded tables (`EVIDENCE.json`). It builds the quest table from the game's files at the first start, with a bottom-left progress window (section Quest table), takes the item limit from the loaded item table and builds the weapon step table from the Smithy tables the game has loaded (section Live item count and weapon table), so quests, items and gear a mod adds count. The last gameplay-accepted build is r47 (`build/wishfinder/candidates/r47/`), on Eden beside My Weapon Tree 0.59 and on MHGU Recomp beside KatSmithy (`EVIDENCE.json`). The mod is named WishFinder: `wishfinder.nro`, `plugins/wishfinder/`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API. Fourteen hooks. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r52 DEVELOPMENT, candidate at `build/wishfinder/candidates/r52/`, not run. It builds the quest table from the game's files at the first start, with a bottom-left progress window, and reads MHGU Definitive Edition 2.0.0's stand-in quests as the mod plays them (section Quest table); it takes the item limit from the loaded item table and builds the weapon step table from the Smithy tables the game has loaded (section Live item count and weapon table). r51 ran on Eden beside Definitive Edition with no play report (`EVIDENCE.json`). The last gameplay-accepted build is r47 (`build/wishfinder/candidates/r47/`). The mod is named WishFinder: `wishfinder.nro`, `plugins/wishfinder/`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API. Fourteen hooks. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -69,6 +69,7 @@ its header says version 5 so a wrong file is refused.
 | --- | --- |
 | `core/src/store.rs` | The list, keys, summed needs |
 | `core/src/quests.rs` | Quest table reader and source order |
+| `core/src/definitive_edition.rs` | MHGU Definitive Edition 2.0.0's stand-in quests and areas, read by both quest builders |
 | `core/src/quest_build.rs` | The quest table from the game's files, as `generate_quests.py` builds it; fingerprint and saved-file format |
 | `core/examples/build_quests.rs` | Host run of that builder over a dump, compared with `quests.bin` |
 | `core/src/weapon_build.rs` | The weapon step table from Smithy records, as `generate_weapon_path.py` builds it |
@@ -244,7 +245,13 @@ The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_
 - **Progress window**, while building: `settings::progress` from `forge_onImGuiFreeRender` (render thread) reads `native::BUILD_DONE` / `BUILD_TOTAL` only and draws an input-less, auto-sized window 16 px from the main viewport's bottom-left work corner (pivot 0, 1): one text line and an `igProgressBar`. It calls nothing that mints an object in MHGU Recomp's 8192-slot ImGui mirror pool (`igGetMainViewport` reuses one mirror). Plugin and Forge are both soft-float (`llvm-floatabi soft`, Forge `-mfloat-abi=softfp`), so `ImVec2` and `float` arguments pass in core registers.
 - **Done**: the table is published, then saved only with 1 MiB of save data left free after it (`nn::fs::GetFreeSpaceSize`). A failed unpack or an unreadable fishing table stops the build with no table; an unreadable quest, monster or map file is left out and counted (`skipped`).
 
-On the dump the builder gives `quests.bin`'s bytes (384,108, 1,854 files); over 1.4.0 plus Definitive Edition 2.0.0, the 393,376 bytes `generate_quests.py` gives for the merged tree (1,893 files). A mod's edit that keeps every file size is not seen until the saved file is deleted.
+**Definitive Edition's stand-in quests.** The mod's quests name a game boss it swaps for its own monster at spawn (Kushala 0x18 for Gogmazios 0x59, Zinogre 0x39 for Stygian Zinogre 0x139, Gendrome 0xf for Dalamadur's tail ...), and for three monsters run on an area of its own in place of a game stage: the Fortress (26) loads `m28` (Battlequarters), the Sanctuary (18) `m29` (Speartip Crag), the Ruined Pinnacle (24) `m30` (Heaven's Mount), whose map files keep the game stage's internal names. `core/src/definitive_edition.rs` lists its 39 quests from its `allocations.toml` (`standin_id`, `standin_alt`, `quests`, `stage_alias`; tails with their monster), and both builders read it:
+- An entry applies only when every stand-in it names is one of the quest's boss records (all 39 do in 2.0.0); then each stand-in record reads as its monster for carves.
+- On the alias stage, with `m<folder>` installed, gathering comes from that map file, and fishing keeps the stage's fish rows (the mod keeps the stage number) only for areas whose `m<folder>` area info (`rStageAreaInfo`, type `0x065375d5`) holds a fishing spot. Fishing spots are points of kind 10 or 11 (points from +0x1c, 28 bytes, kind at +16): 24 of the fish table's 25 map-area pairs hold one and no other area does (map 12 area 2 is the exception, so the rule stays off for game stages). None of the three areas holds one.
+- The file test (a clear target no quest's boss record spawns) finds 37 of the 39 but misses 10776 and 10782 and picks the wrong stand-in in 10778 (`0x439`) and 10780 (`0x4`), so it is not used.
+- `quest_build::CACHE_VERSION` names these rules; a table saved under other rules is built again.
+
+On the dump the builder gives `quests.bin`'s bytes (384,108, 1,854 files); over 1.4.0 plus Definitive Edition 2.0.0, the 393,044 bytes `generate_quests.py` gives for the merged tree (1,893 files), its 39 quests with their own monsters' carves. A mod's edit that keeps every file size is not seen until the saved file is deleted.
 
 Intruders: the packed mib holds, after the five 13-byte monsters, Zako 3, two EmSet records 10, BossRush 1 and five Appear records 25, then mStrayRand, mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5. `0x3ab588` weights slots 3..5 by mStrayRand_3..5, and `0x3aca9c` lets one come when `rand % 100 < mStrayRand`. A slot counts as an intruder when mStrayRand and its own chance are nonzero and not both 100; other slots, and slots 1 and 2, count as large monsters. 189 quests have intruder carves. The branch at `0x3aca50` through `0x3ab2b4(2, 1)` and the limits are unread.
 
@@ -288,6 +295,7 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 
 - **Read the row's map or cache with a fixed size.** Other plugins add children. Key Quest Markers r19 and earlier did, and crash beside this mod when this mod inserts first.
 - **Hook `0x65f808`.** It starts with PC-relative loads.
+- **Find Definitive Edition's stand-ins from the quest files alone.** Its own table gives 4 quests no file rule gets right (10776, 10778, 10780, 10782).
 - **Use `i32::saturating_add`/`saturating_sub`, or rely on `-dsp` to stop them.** They emit QADD/QSUB, which stop the game on Ryubing 1.3.3, and in ARM mode LLVM gates them on v5TE, not on DSP.
 - **Use the yellow flag at (424,95)-(472,152) for the pin.** Coloured art cannot tint by source.
 - **Take `forge_onUpdate`'s argument as seconds.** It is `sMain::mDeltaTime` (main+0x68), a frame count: 2.0 per frame at 30 fps.

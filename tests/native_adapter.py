@@ -1372,13 +1372,13 @@ def fingerprint(files):
     def feed(b):
         nonlocal h
         for x in b:h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',2,1))
+    feed(b'WLQT'+struct.pack('<II',2,2))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))
         for name,size in listing:feed(name.encode()+b'\0'+struct.pack('<Q',size))
     feed(b'loc/arc/quest.arc\0'+struct.pack('<Q',len(files['loc/arc/quest.arc'])));return h
-def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',1,fingerprint(files),len(table))+table
+def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',2,fingerprint(files),len(table))+table
 def quest_arc(quest,monster,reward):
     mib=bytearray(213);mib[12:16]=struct.pack('<I',quest);mib[20]=1;mib[47]=1;mib[100:102]=struct.pack('<H',monster)
     link=bytearray(8+15*20);link[8+8*20+4:8+8*20+9]=b'rem_a'

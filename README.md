@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r51.zip`.
+2. Extract `wishfinder-r52.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -140,7 +140,9 @@ got, and quest icons show once it's done. It saves the
 result as `wishfinder_quests.bin` in MHGU's save folder and uses it at later starts.
 When you add, remove or update a mod that changes those files, WishFinder reads them
 again on its own. That's how quests a mod adds, such as MHGU Definitive Edition's, get
-icons too. A mod that edits a quest file without changing its size isn't noticed: delete
+icons too. Definitive Edition's quests list a game monster that it swaps for its own when the
+quest starts, and some run on its new areas; WishFinder knows its 2.0.0 quests, so their icons
+show its monsters' carves and its areas' gathering. A mod that edits a quest file without changing its size isn't noticed: delete
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every
