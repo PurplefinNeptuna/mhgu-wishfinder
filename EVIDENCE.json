@@ -570,5 +570,12 @@
     "target": "MHGU Recomp, with KatSmithy and KatLib, the KatSmithy bridge r16 and the My Weapon Tree bridge r7 (My Weapon Tree excluded by run.sh)",
     "files": "recomplog.txt copied to work/wishfinder/runs/r47-recomp-2026-11-11.txt; loaded wishfinder.nro 93f9ee2c2bb9e9d1\u2026, wishfinder_katsmithy_bridge.nro 02d25a1381dc3a14\u2026 and wishfinder_mwt_bridge.nro aa6a325151421b69\u2026, equal to the candidates; 'WishFinder r47 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', KatSmithy's hook[0]..hook[3] each 'guard OK' then 'installed' (smithy_win main+0x6f1ae8, smithy_list main+0x6f31d8, win_factory main+0x55e4f8, player_state main+0x2831e0), no GUARD MISMATCH, 'Kat bridge r16: WishFinder API version 7', 'Kat bridge: KatSmithy detected by file', 'Kat bridge pins: on (slot 0x036149f8 was 0x030012d0)', 'WishFinder bridge: no My Weapon Tree; the bridge stays off'.",
     "report": "The tester: \"tested wishfinder + katsmithy on mhgurecomp. wishlist in crafting weapon/armor worked, chain crafting work. notification work. chain removal protection in hunter notes worked, removal in katsmithy or hunter notes worked\"."
+  },
+  "runtime_r47_de_eden_2026_11_11": {
+    "date": "2026-11-11",
+    "target": "Eden, with MHGU Definitive Edition 2.0.0 added that day (its IPS FB08F1D20FD1204FE7070672777F869B.ips db7c8d9b\u2026 and subsdk1 555c2d98\u2026) beside the r47 set",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r47-eden-de-2026-11-11.txt; installed wishfinder.nro 93f9ee2c2bb9e9d1\u2026, the r47 candidate. The log has 'Applying IPS patch from mod \"MHGU Definitive Edition\"' on main.",
+    "report": "The user: \"my wishfinder doesn't work in eden\". The log: '[ERROR] WishFinder: MHGU 1.4.0 code mismatch at a required function' (and '[ERROR] [village-quests-in-hub] Inactive: build or code signature mismatch').",
+    "finding": "The only IPS record inside a WishFinder window writes e28ff771 at main+0xb80fd0, the atlas lookup's first word; r47 accepts only exact bytes or a Forge hook there. r48 accepts that word (DEVELOPMENT.md, Other mods in the checked windows)."
   }
 }

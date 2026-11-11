@@ -70,7 +70,7 @@ FREQUENCY=19200000
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
-              weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True):
+              weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -94,6 +94,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Copy every checked window, including non-hook constructor signatures first.
     for raw in re.findall(r'\(\s*0x([0-9a-f]+)',(MOD/'src/signatures.rs').read_text()):
         offset=int(raw,16);u.mem_write(GAME+offset,native_image[offset:offset+32])
+    # MHGU Definitive Edition's IPS jump over the atlas lookup's first word; the call is still served below.
+    if definitive:u.mem_write(GAME+0xb80fd0,struct.pack('<I',0xe28ff771))
     imports={};next_import=ENGINE+0x300
     for name,e,*_ in nro.symbols:
         if name and not e[5]:imports[name.decode()]=next_import;next_import+=4
@@ -1254,6 +1256,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('missing table: capture still works and no pins',table_ok=None),
          test_case('damaged table: no pins and one log line',table_ok=False),
          test_case('startup log line at INFO',log_level=1),
+         test_case('MHGU Definitive Edition jump over the atlas lookup: starts and pins',definitive=True,log_level=1),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),
           test_case('KatSmithy installed: hook chained, crafting left to it, upgrades ours',kat=True,log_level=1),
           test_case('KatSmithy probe off in its ini: the smithy hook arrives after the wait',kat=True,probe=False,log_level=1),

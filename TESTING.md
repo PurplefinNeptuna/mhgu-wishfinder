@@ -1,10 +1,17 @@
-# Testing WishFinder r47
+# Testing WishFinder r48
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r47 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r48 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
+
+## With and without MHGU Definitive Edition
+
+1. **With it.** On Eden, with `MHGU Definitive Edition` 2.0.0 enabled beside `wishfinder`, start the game. The log has no
+   `WishFinder: MHGU 1.4.0 code mismatch at a required function` line. Put an item on the list in the smithy: the pin
+   shows on its icon. Open the quest counter: a quest that gives a missing material has its icon.
+2. **Without it.** Disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 
 ## Ready popups
 
@@ -135,7 +142,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r47 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r48 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder: quests.bin not found; quest pins are off` | The table file is missing from the package. |
 | `WishFinder: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an old file left in place. |

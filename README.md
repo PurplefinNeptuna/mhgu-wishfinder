@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r47.zip`.
+2. Extract `wishfinder-r48.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -164,6 +164,12 @@ Other mods can add items to the list. An item a mod adds for you, as if you had
 pressed the right stick, joins your own list. A mod can also keep its own items on the
 list; those show in **Plugin UI > WishFinder** with the mod's tag, change only through
 that mod, and aren't saved.
+
+WishFinder works with or without MHGU Definitive Edition 2.0.0. That mod changes the start of
+a game function WishFinder calls to draw its icons, and WishFinder accepts that one change. A
+later Definitive Edition that changes the function differently turns WishFinder off at start-up,
+with "code mismatch at a required function" in the log, instead of risking a crash. Play with
+Definitive Edition is untested.
 
 Native Switch compatibility is unconfirmed.
 
