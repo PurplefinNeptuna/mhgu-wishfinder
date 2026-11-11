@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r48.zip`.
+2. Extract `wishfinder-r49.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -128,12 +128,19 @@ A missing or damaged file uses defaults, and any setting the file lacks gets its
 Close the emulator before updating or removing the mod. To update, replace its
 `wishfinder` folder with the one from the new ZIP. To remove it, disable the
 package or delete its folder from the emulator's mod directory. Your list stays
-in `wishfinder.ini` until you delete that file.
+in `wishfinder.ini` until you delete that file. `wishfinder_quests.bin` beside it
+holds only the quest data WishFinder read, so you can delete it at any time.
 
 ## Compatibility and known issues
 
-Quest data comes from the unmodified game. Mods that change quests, monster
-drops or gathering won't change which quests get a pin.
+The quest icons come from the game's own quest, monster and map files, including
+any mod's copies of them. WishFinder reads those files the first time the game starts
+with it, which takes a few seconds; quest icons show once that's done. It saves the
+result as `wishfinder_quests.bin` in MHGU's save folder and uses it at later starts.
+When you add, remove or update a mod that changes those files, WishFinder reads them
+again on its own. That's how quests a mod adds, such as MHGU Definitive Edition's, get
+icons too. A mod that edits a quest file without changing its size isn't noticed: delete
+`wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every
 language's files. Other languages are untested in play.

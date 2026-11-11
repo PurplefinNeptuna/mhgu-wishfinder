@@ -1,13 +1,42 @@
 //! Checked file adapter. Forge owns the counted save-data mount.
 //! Stock ScopedMount panics on mount failure; Reader asserts on short reads,
 //! Writer ignores partial writes, and neither exposes checked flush/commit.
-//! Only these missing error paths use the verified ARM32 SDK ABI.
-use alloc::vec::Vec;
-use core::ffi::c_char;
+//! Only these missing error paths use the verified ARM32 SDK ABI. Forge 1.5.1's `fs` module
+//! also has no directory listing, offset read, free-space query or decompression, which the
+//! quest table build needs, so those use the game's SDK too: `nn::fs` and
+//! `nn::util::DecompressZlib`, all exported by its `sdk` module (`scripts/verify.py`).
+use alloc::{format, string::String, vec, vec::Vec};
+use core::ffi::{CStr, c_char};
+use wishfinder_core::quest_build::Romfs;
 use wishfinder_core::text::{Files, MAX_FILE_BYTES};
 const PATH: &[u8] = b"savedata:/wishfinder.ini\0";
 pub const TABLE_BYTES_MAX: usize = 4 * 1024 * 1024;
+/// The quest table built from the game's files, beside the save (`quest_build::cache_bytes`).
+const CACHE_PATH: &CStr = c"savedata:/wishfinder_quests.bin";
+/// Room left after the cache, so the game's own save always fits.
+const CACHE_HEADROOM: i64 = 1 << 20;
+/// `nn::fs::DirectoryEntry` (nnheaders `fs_types.h`, libnx `FsDirectoryEntry`): name at 0
+/// (0x301 bytes), type byte at 0x304 (1 = file), s64 size at 0x308.
+const DIRECTORY_ENTRY: usize = 0x310;
+const DIRECTORY_BATCH: usize = 32;
+/// `OpenDirectoryMode_File`.
+const FILES_ONLY: i32 = 2;
+/// zlib 1.2.8's inflate state and 32 KiB window, from the work buffer by `0x41ee0`'s bump
+/// allocator, which hands out NULL past its end, so a short buffer fails, never overruns.
+pub const ZLIB_WORK: usize = 64 * 1024;
 unsafe extern "C" {
+    #[link_name = "_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci"]
+    fn open_directory(handle: *mut u32, path: *const c_char, mode: i32) -> u32;
+    #[link_name = "_ZN2nn2fs13ReadDirectoryEPxPNS0_14DirectoryEntryENS0_15DirectoryHandleEx"]
+    fn read_directory(count: *mut i64, entries: *mut u8, handle: u32, max: i64) -> u32;
+    #[link_name = "_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE"]
+    fn close_directory(handle: u32);
+    #[link_name = "_ZN2nn2fs16GetFreeSpaceSizeEPxPKc"]
+    fn free_space(out: *mut i64, path: *const c_char) -> u32;
+    /// (out, out size, packed, packed size, work, work size): true when inflate reached the
+    /// stream's end (sdk `0x42024`, worker `0x42054`, window bits 15). It reports no length.
+    #[link_name = "_ZN2nn4util14DecompressZlibEPvjPKvjS1_j"]
+    fn decompress_zlib(out: *mut u8, out_len: u32, packed: *const u8, packed_len: u32, work: *mut u8, work_len: u32) -> bool;
     #[link_name = "_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev"]
     fn disable_abort(previous: *mut u32);
     #[link_name = "_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE"]
@@ -86,16 +115,179 @@ fn read_file(path: *const c_char, limit: usize, out: &mut Vec<u8>) -> Result<boo
         Ok(true)
     }
 }
-/// `app:` is Forge's RomFS mount, read-only and always mounted, with mod layers applied.
-pub fn read_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
-    let _storage = Storage::new();
-    read_file(
-        c"app:/nativeNX/plugins/wishfinder/quests.bin".as_ptr(),
-        TABLE_BYTES_MAX,
-        out,
-    )
+struct Directory(u32);
+impl Drop for Directory {
+    fn drop(&mut self) {
+        unsafe { close_directory(self.0) }
+    }
 }
-/// The smithy's craft and upgrade steps, beside `quests.bin`.
+/// The files directly in `dir` (an `app:/` path), as (name, size). None when it cannot be listed.
+pub fn list_files(dir: &str) -> Option<Vec<(String, u64)>> {
+    let _storage = Storage::new();
+    let path = format!("{dir}\0");
+    // u64 words: the SDK stores each entry's s64 size at an 8-aligned offset.
+    let mut buffer = vec![0u64; DIRECTORY_ENTRY / 8 * DIRECTORY_BATCH];
+    let mut out = Vec::new();
+    // SAFETY: the path is NUL terminated; the buffer holds DIRECTORY_BATCH entries and the SDK
+    // writes at most the count it is given; the handle is closed by Directory's Drop.
+    unsafe {
+        let mut handle = 0;
+        if open_directory(&mut handle, path.as_ptr().cast(), FILES_ONLY) != 0 {
+            return None;
+        }
+        let handle = Directory(handle);
+        loop {
+            let mut count = 0i64;
+            if read_directory(&mut count, buffer.as_mut_ptr().cast(), handle.0, DIRECTORY_BATCH as i64) != 0 {
+                return None;
+            }
+            if count <= 0 {
+                break;
+            }
+            let bytes = core::slice::from_raw_parts(buffer.as_ptr().cast::<u8>(), buffer.len() * 8);
+            for entry in bytes.chunks_exact(DIRECTORY_ENTRY).take(count.min(DIRECTORY_BATCH as i64) as usize) {
+                let name = entry[..0x301].split(|&b| b == 0).next().unwrap_or(&[]);
+                let size = i64::from_le_bytes(entry[0x308..0x310].try_into().unwrap());
+                if entry[0x304] == 1
+                    && size >= 0
+                    && let Ok(name) = core::str::from_utf8(name)
+                {
+                    out.push((String::from(name), size as u64));
+                }
+            }
+            // Far past any game folder (1,857 quest files): a listing that never ends is refused.
+            if out.len() > 65536 {
+                return None;
+            }
+        }
+    }
+    Some(out)
+}
+/// The size of one `app:/` file, None when it cannot be opened.
+pub fn file_size(path: &str) -> Option<u64> {
+    let _storage = Storage::new();
+    let path = format!("{path}\0");
+    // SAFETY: NUL-terminated path; the handle is closed by Handle's Drop.
+    unsafe {
+        let mut handle = 0;
+        if open(&mut handle, path.as_ptr().cast(), 1) != 0 {
+            return None;
+        }
+        let handle = Handle(handle);
+        let mut len = 0i64;
+        (size(&mut len, handle.0) == 0 && len >= 0).then_some(len as u64)
+    }
+}
+/// The game's files under `app:/nativeNX/`, for one build step. Keeps the last file open,
+/// because each archive is read in a few pieces; Drop closes it and restores the FS context.
+pub struct GameFiles<'a> {
+    open: Option<(String, Handle, u64)>,
+    work: &'a mut [u8],
+    _storage: Storage,
+}
+impl<'a> GameFiles<'a> {
+    pub fn new(work: &'a mut [u8]) -> Self {
+        Self { open: None, work, _storage: Storage::new() }
+    }
+}
+impl Drop for GameFiles<'_> {
+    fn drop(&mut self) {
+        // The handle closes before Storage restores the context.
+        self.open = None;
+    }
+}
+impl Romfs for GameFiles<'_> {
+    fn read(&mut self, path: &str, offset: u32, out: &mut [u8]) -> bool {
+        if self.open.as_ref().is_none_or(|(p, _, _)| p != path) {
+            self.open = None;
+            let full = format!("app:/nativeNX/{path}\0");
+            // SAFETY: NUL-terminated path; the handle is owned by Handle's Drop.
+            unsafe {
+                let mut handle = 0;
+                if open(&mut handle, full.as_ptr().cast(), 1) != 0 {
+                    return false;
+                }
+                let handle = Handle(handle);
+                let mut len = 0i64;
+                if size(&mut len, handle.0) != 0 || len < 0 {
+                    return false;
+                }
+                self.open = Some((String::from(path), handle, len as u64));
+            }
+        }
+        let Some((_, handle, len)) = &self.open else { return false };
+        if offset as u64 + out.len() as u64 > *len {
+            return false;
+        }
+        // SAFETY: the buffer is valid for out.len() bytes and the range lies inside the file.
+        out.is_empty() || unsafe { read(handle.0, offset as i64, out.as_mut_ptr(), out.len() as u32) == 0 }
+    }
+    fn inflate(&mut self, packed: &[u8], out: &mut [u8]) -> bool {
+        // SAFETY: every buffer is valid for the length passed; the SDK allocates only inside work.
+        unsafe {
+            decompress_zlib(
+                out.as_mut_ptr(),
+                out.len() as u32,
+                packed.as_ptr(),
+                packed.len() as u32,
+                self.work.as_mut_ptr(),
+                self.work.len() as u32,
+            )
+        }
+    }
+}
+/// The saved quest table, if there is one. Ok(false): none, or the save data is not mounted.
+pub fn read_cache(out: &mut Vec<u8>) -> Result<bool, &'static str> {
+    let _storage = Storage::new();
+    if !forge::fs::savedata::mount() {
+        return Ok(false);
+    }
+    let result = read_file(CACHE_PATH.as_ptr(), TABLE_BYTES_MAX + 64, out);
+    forge::fs::savedata::unmount();
+    result
+}
+/// Save the built quest table beside the save, only while the save data keeps CACHE_HEADROOM free.
+pub fn write_cache(bytes: &[u8]) -> Result<(), &'static str> {
+    let _storage = Storage::new();
+    if !forge::fs::savedata::mount() {
+        return Err("Could not mount the save data for the quest table");
+    }
+    let result = unsafe { write_cache_mounted(bytes) };
+    forge::fs::savedata::unmount();
+    result
+}
+/// SAFETY: the save data is mounted and no other handle to CACHE_PATH is open.
+unsafe fn write_cache_mounted(bytes: &[u8]) -> Result<(), &'static str> {
+    unsafe {
+        let mut free = 0i64;
+        if free_space(&mut free, c"savedata:/".as_ptr()) != 0 {
+            return Err("Could not read the save data's free space");
+        }
+        if free < bytes.len() as i64 + CACHE_HEADROOM {
+            return Err("Not enough save data space to keep the quest table; it is rebuilt each start");
+        }
+        {
+            let path = CACHE_PATH.as_ptr();
+            let mut handle = 0;
+            if open(&mut handle, path, 2) != 0 && (create(path, bytes.len() as i64) != 0 || open(&mut handle, path, 2) != 0) {
+                return Err("Could not open the quest table file for writing");
+            }
+            let handle = Handle(handle);
+            let option = 1u32; // SDK WriteOption::Flush.
+            if resize(handle.0, bytes.len() as i64) != 0
+                || write(handle.0, 0, bytes.as_ptr(), bytes.len() as u32, &option) != 0
+                || flush(handle.0) != 0
+            {
+                return Err("Could not write the quest table file");
+            }
+        }
+        if commit(c"savedata".as_ptr()) != 0 {
+            return Err("Could not commit the quest table file");
+        }
+        Ok(())
+    }
+}
+/// The smithy's craft and upgrade steps, shipped beside the NRO.
 pub fn read_weapon_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
     let _storage = Storage::new();
     read_file(

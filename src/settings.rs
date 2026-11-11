@@ -1,7 +1,7 @@
 //! Forge callbacks own the list, drafts and file I/O under a mutex. Native hooks
 //! never touch this module: they use the atomics and mailboxes in `native`.
 use crate::{config, native};
-use alloc::{boxed::Box, format, string::String, vec::Vec};
+use alloc::{boxed::Box, format, string::String, vec, vec::Vec};
 use core::{
     cell::UnsafeCell,
     ffi::CStr,
@@ -10,6 +10,7 @@ use core::{
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishfinder_core::{
     api::weapon_category,
+    quest_build::{self, Builder, Fingerprint},
     quests::{SOURCES, Table},
     weapon_path,
     store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
@@ -19,6 +20,16 @@ use wishfinder_core::{
 const RETRY_SECONDS: f32 = 1.0;
 const CYCLE_SECONDS: f32 = 1.0;
 const TABLE_TRIES: u32 = 30;
+/// Quest files read per update while the table builds: 232 updates for 1.4.0's 1,854.
+const QUEST_FILES_PER_UPDATE: usize = 8;
+
+/// The quest table: read back from the save when the game's files are unchanged, otherwise
+/// built from them a few files per update. Pins wait until it is published.
+enum Quests {
+    Start,
+    Building { builder: Builder, fingerprint: u64, work: Vec<u8>, updates: u32 },
+    Done,
+}
 
 struct State {
     store: Store,
@@ -35,6 +46,7 @@ struct State {
     cycle: f32,
     last_tick: u64,
     table_tries: u32,
+    quests: Quests,
     weapon_tries: u32,
     feedback: &'static str,
     reported: &'static str,
@@ -64,6 +76,7 @@ pub fn init() {
             cycle: 0.0,
             last_tick: 0,
             table_tries: 0,
+            quests: Quests::Start,
             weapon_tries: 0,
             feedback: "",
             reported: "",
@@ -149,31 +162,84 @@ fn report(state: &mut State, message: &'static str) {
         log::error!("WishFinder: {message}");
     }
 }
-fn load_table(state: &mut State) {
-    if !native::TABLE.load(Ordering::Relaxed).is_null() || state.table_tries >= TABLE_TRIES {
+/// The files the table is built from, fingerprinted by name and size, and the quest file names.
+fn list_quest_files() -> Option<(u64, Vec<String>)> {
+    let mut fingerprint = Fingerprint::default();
+    let mut quests = None;
+    for dir in [quest_build::QUEST_DIR, quest_build::ENEMY_DIR, quest_build::MAP_DIR] {
+        let mut files = config::list_files(&format!("app:/nativeNX/{dir}"))?;
+        fingerprint.directory(dir, &mut files);
+        if dir == quest_build::QUEST_DIR {
+            quests = Some(files.into_iter().map(|(name, _)| name).collect());
+        }
+    }
+    let list = quest_build::QUEST_LIST;
+    fingerprint.file(list, config::file_size(&format!("app:/nativeNX/{list}"))?);
+    Some((fingerprint.value(), quests?))
+}
+fn publish_table(bytes: Vec<u8>) -> bool {
+    // The bytes and view live for the process: rows read them from hooks.
+    let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+    match Table::parse(bytes) {
+        Some(table) => {
+            native::TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
+            true
+        }
+        None => false,
+    }
+}
+/// Once a second until it starts: the save data is mounted once the list has loaded.
+fn start_quests(state: &mut State) {
+    if !matches!(state.quests, Quests::Start) || state.table_tries >= TABLE_TRIES {
         return;
     }
     state.table_tries += 1;
-    let mut bytes = Vec::new();
-    let result = config::read_table(&mut bytes);
-    let give_up = state.table_tries >= TABLE_TRIES;
-    match result {
+    let Some((fingerprint, names)) = list_quest_files() else {
+        if state.table_tries >= TABLE_TRIES {
+            state.quests = Quests::Done;
+            report(state, "the game's quest files could not be listed; quest pins are off");
+        }
+        return;
+    };
+    let mut saved = Vec::new();
+    if let Ok(true) = config::read_cache(&mut saved)
+        && let Some(table) = quest_build::cache_table(&saved, fingerprint)
+        && publish_table(table.to_vec())
+    {
+        log::info!("WishFinder quest table read from the save");
+        state.quests = Quests::Done;
+        return;
+    }
+    let builder = Builder::new(names);
+    log::info!("WishFinder building the quest table from {} quest files", builder.total());
+    state.quests = Quests::Building { builder, fingerprint, work: vec![0; config::ZLIB_WORK], updates: 0 };
+}
+/// Every update while building; the rest of the update waits for nothing here.
+fn build_quests(state: &mut State) {
+    let Quests::Building { builder, fingerprint, work, updates } = &mut state.quests else { return };
+    *updates += 1;
+    let step = builder.step(&mut config::GameFiles::new(work), QUEST_FILES_PER_UPDATE);
+    let (fingerprint, updates) = (*fingerprint, *updates);
+    match step {
+        Ok(false) => {}
         Ok(true) => {
-            // The bytes and view live for the process: rows read them from hooks.
-            let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
-            match Table::parse(bytes) {
-                Some(table) => {
-                    native::TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
-                }
-                None => {
-                    state.table_tries = TABLE_TRIES;
-                    report(state, "quests.bin is damaged; quest pins are off");
-                }
+            let table = builder.finish();
+            let (files, skipped) = (builder.total(), builder.skipped);
+            state.quests = Quests::Done;
+            let saved = quest_build::cache_bytes(fingerprint, &table);
+            if !publish_table(table) {
+                report(state, "the quest table built from the game's files is empty; quest pins are off");
+                return;
+            }
+            log::info!("WishFinder quest table built: {files} quest files, {skipped} skipped, {updates} updates");
+            if let Err(reason) = config::write_cache(&saved) {
+                report(state, reason);
             }
         }
-        Ok(false) if give_up => report(state, "quests.bin not found; quest pins are off"),
-        Err(reason) if give_up => report(state, reason),
-        _ => {}
+        Err(error) => {
+            state.quests = Quests::Done;
+            report(state, error.message());
+        }
     }
 }
 fn load_weapon_table(state: &mut State) {
@@ -296,12 +362,15 @@ pub fn update() {
         let tick = state.retry <= 0.0;
         if tick {
             state.retry = RETRY_SECONDS;
-            load_table(state);
             load_weapon_table(state);
             if !state.loaded {
                 load_list(state);
             }
+            if state.loaded {
+                start_quests(state);
+            }
         }
+        build_quests(state);
         if !state.loaded {
             return;
         }

@@ -77,8 +77,11 @@ def verify():
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
         raise ValueError('Settings/config integration imports missing')
     if 'forge_onImGuiFreeRender' in exports: raise ValueError('Native pins and the Hunter\'s Notes page must not use free rendering')
-    expected={'romfs/nativeNX/plugins/wishfinder.nro','romfs/nativeNX/plugins/wishfinder/quests.bin',
-              'romfs/nativeNX/plugins/wishfinder/weaponPath.bin'}
+    # The quest table is built in the game from its own files, through these SDK exports.
+    builder={'_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci','_ZN2nn2fs13ReadDirectoryEPxPNS0_14DirectoryEntryENS0_15DirectoryHandleEx',
+             '_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE','_ZN2nn2fs16GetFreeSpaceSizeEPxPKc','_ZN2nn4util14DecompressZlibEPvjPKvjS1_j'}
+    if not builder<=imports:raise ValueError('Quest table builder imports missing: '+str(builder-imports))
+    expected={'romfs/nativeNX/plugins/wishfinder.nro','romfs/nativeNX/plugins/wishfinder/weaponPath.bin'}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
     if actual!=expected:raise ValueError('Unexpected runtime payload files')
     resources=json.loads((BUILD_ROOT/'resource.json').read_text())

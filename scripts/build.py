@@ -47,8 +47,9 @@ def doctor():
 
 def prepare():
     doctor()
-    # quests.bin holds game-derived IDs, so it is generated from the user's dump,
-    # pinned as an input and shipped beside the NRO instead of living in Git.
+    # quests.bin holds game-derived IDs, so it is generated from the user's dump and pinned as an
+    # input. It is not shipped: the plugin builds the same bytes from the game's files at its first
+    # start, and the test below holds its builder to this file.
     from generate_quests import pack
     table=input_path('quests.bin').read_bytes()
     weapon=input_path('weaponPath.bin').read_bytes()
@@ -80,8 +81,7 @@ def build():
     dest=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro'
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/output.name,dest)
     (dest.parent/'wishfinder').mkdir(exist_ok=True)
-    for name in ('quests.bin','weaponPath.bin'):
-        shutil.copy2(input_path(name),dest.parent/'wishfinder'/name)
+    shutil.copy2(input_path('weaponPath.bin'),dest.parent/'wishfinder'/'weaponPath.bin')
     record('build.json',{'version':VERSION,'status':'BUILT','nro_sha256':digest(dest),'forge_rs_revision':
         'd1865b68e9b194eb3eacc8bd71bbf601a5fac63e','runtime_active':True,'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})
 
@@ -91,6 +91,14 @@ def test():
         run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/manifest,
              '--target','x86_64-unknown-linux-gnu'],cwd=MOD.parent,env=env)
     run([PYTHON,MOD/'tests/table.py'])
+    # The plugin's quest table builder over the same dump must give generate_quests.py's bytes.
+    romfs=CONFIG.get('romfs')
+    if not romfs: raise ValueError('Set romfs in build.local.json to the dump quests.bin was generated from')
+    built=BUILD_ROOT/'quest-build.bin'
+    run([rust/'cargo','run','-q','--release','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/'core/Cargo.toml',
+         '--target','x86_64-unknown-linux-gnu','--example','build_quests','--',romfs,built],cwd=MOD.parent,env=env)
+    if digest(built)!=digest(input_path('quests.bin')):raise ValueError('The plugin builder and generate_quests.py disagree')
+    record('quest-build.json',{'status':'PASSED','sha256':digest(built),'bytes':built.stat().st_size})
     run([PYTHON,MOD/'tests/weapon_path.py'])
     arm_python=CONFIG.get('arm_python',ROOT/'tools/mwc-analysis-venv/bin/python')
     run([arm_python,MOD/'tests/arm.py'])

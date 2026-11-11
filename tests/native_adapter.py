@@ -5,7 +5,7 @@ Forge/kernel/MT factories and GPU commands are doubles; game archive bytes are
 unchanged. Native prepaint dispatch, texture draw and quad generation execute;
 world transforms, bounding-box calculation and actual pixels are not simulated.
 """
-import json,struct,subprocess,sys,re
+import json,struct,subprocess,sys,re,tempfile,zlib
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import MOD,BUILD_ROOT,CONFIG,VERSION,input_path
@@ -14,7 +14,7 @@ from mhgu_binary import Nro,main_image
 from build import record,digest
 from gui_layout import Gui
 from mhgu_assets import read_arc
-from generate_quests import pack
+from generate_quests import pack,build as generate_quests,TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_HAGI,TYPE_IPL,TYPE_FISH
 from generate_weapon_path import pack as steps_pack
 import unicorn
 from unicorn import arm_const as arm
@@ -70,7 +70,8 @@ FREQUENCY=19200000
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
-              weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False):
+              weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
+              quest_build=False,free_space=32<<20):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -198,6 +199,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
+    # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
+    files=dict(ROMFS_BUILD if quest_build else ROMFS_CACHED)
+    if table_ok is False:files['loc/arc/quest.arc']=arc_file([])
+    cache_disk=None if quest_build or table_ok is None else (saved_quests(files,TABLE) if table_ok else b'WLQC'+bytes(16))
+    directories={};cache_commits=0;last_write=None;app_reads=[]
     allocations={};freed=[];created=[];drawn=[];object_attempts=0;mapping_allocations=[];styles={};quads=[];fitting=False;fit_factors=[]
     # Isolate native colour/mask dispatch and geometry from GPU command encoding.
     # Model an active vertex-buffer frame and an already-bound texture shader.
@@ -224,7 +230,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         raise AssertionError('unterminated string')
     def trace(cpu,address,size,_):
         nonlocal object_attempts,factory_index,hook_count,draw_object,vertex_offset
-        nonlocal disk,next_handle,mounted,contexts,commits,tree_balance
+        nonlocal disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write
         r=[cpu.reg_read(x)for x in REGS[:4]]
         if address==RETURN or (fitting and address==GAME+0xa423cc):cpu.emu_stop();return
         if fitting and address==GAME+0xa45b58:
@@ -251,9 +257,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE':assert r[0]==0x123;contexts-=1;ret(cpu);return
         if imported=='_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci':
             path=text(cpu,r[1])
-            if path=='app:/nativeNX/plugins/wishfinder/quests.bin':
-                if table_bytes is None:ret(cpu,0x202);return
-                assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='table';word(r[0],handle);ret(cpu);return
+            if path=='savedata:/wishfinder_quests.bin':
+                assert mounted>0
+                if cache_disk is None:ret(cpu,0x202);return
+                handle=next_handle;next_handle+=1;handles[handle]=('cache',r[2]);word(r[0],handle);ret(cpu);return
+            if path.startswith('app:/nativeNX/') and path!='app:/nativeNX/plugins/wishfinder/weaponPath.bin':
+                rel=path[len('app:/nativeNX/'):]
+                if rel not in files:ret(cpu,0x202);return
+                assert r[2]==1;app_reads.append(rel);handle=next_handle;next_handle+=1;handles[handle]=('romfs',rel);word(r[0],handle);ret(cpu);return
             if path=='app:/nativeNX/plugins/wishfinder/weaponPath.bin':
                 if weapon_bytes is None:ret(cpu,0x202);return
                 assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='weapon';word(r[0],handle);ret(cpu);return
@@ -266,25 +277,64 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             if fs_fail=='size':ret(cpu,1);return
             cpu.mem_write(r[0],struct.pack('<q',len(payload(handles[r[1]]))));ret(cpu);return
         if imported=='_ZN2nn2fs10CreateFileEPKcx':
+            if text(cpu,r[0])=='savedata:/wishfinder_quests.bin':
+                assert mounted>0
+                if cache_disk is not None:ret(cpu,1);return
+                cache_disk=b'';ret(cpu);return
             if disk is not None or fs_fail=='create':ret(cpu,1);return
             disk=b'';ret(cpu);return
         if imported=='_ZN2nn2fs11SetFileSizeENS0_10FileHandleEx':
             assert r[0] in handles and r[3]==0
+            if isinstance(handles[r[0]],tuple):
+                assert handles[r[0]]==('cache',2);cache_disk=(cache_disk+bytes(r[2]))[:r[2]];ret(cpu);return
             if fs_fail=='resize':ret(cpu,1);return
             disk=(disk+bytes(r[2]))[:r[2]];ret(cpu);return
         if imported in ['_ZN2nn2fs8ReadFileENS0_10FileHandleExPvj','_ZN2nn2fs9WriteFileENS0_10FileHandleExPKvjRKNS0_11WriteOptionE']:
-            assert r[0] in handles and r[2:]==[0,0];sp=cpu.reg_read(arm.UC_ARM_REG_SP)
+            # The i64 offset is r2/r3 (AAPCS); the buffer and length are on the stack.
+            assert r[0] in handles;offset=r[2]|r[3]<<32;sp=cpu.reg_read(arm.UC_ARM_REG_SP)
             buffer,length=struct.unpack('<2I',cpu.mem_read(sp,8))
             if 'ReadFile' in imported:
-                if fs_fail=='read':ret(cpu,1);return
-                content=payload(handles[r[0]])[:length]
-                if fs_fail=='verify':content=b'!'+content[1:]
+                if fs_fail=='read' and not isinstance(handles[r[0]],tuple):ret(cpu,1);return
+                whole=payload(handles[r[0]]);assert offset+length<=len(whole),('read past the end',handles[r[0]],offset,length)
+                content=whole[offset:offset+length]
+                if fs_fail=='verify' and not isinstance(handles[r[0]],tuple):content=b'!'+content[1:]
                 cpu.mem_write(buffer,content);ret(cpu);return
-            assert read(read(sp+8))==1
+            assert offset==0 and read(read(sp+8))==1
+            if isinstance(handles[r[0]],tuple):
+                assert handles[r[0]]==('cache',2);cache_disk=bytes(cpu.mem_read(buffer,length));last_write='cache';ret(cpu);return
             if fs_fail=='write':ret(cpu,1);return
-            disk=bytes(cpu.mem_read(buffer,length));ret(cpu);return
-        if imported=='_ZN2nn2fs9FlushFileENS0_10FileHandleE':ret(cpu,int(fs_fail=='flush'));return
-        if imported=='_ZN2nn2fs14CommitSaveDataEPKc':assert not handles;commits+=1;ret(cpu,int(fs_fail=='commit'));return
+            disk=bytes(cpu.mem_read(buffer,length));last_write='ini';ret(cpu);return
+        if imported=='_ZN2nn2fs9FlushFileENS0_10FileHandleE':ret(cpu,int(fs_fail=='flush' and not isinstance(handles.get(r[0]),tuple)));return
+        if imported=='_ZN2nn2fs14CommitSaveDataEPKc':
+            assert not handles and text(cpu,r[0])=='savedata'
+            if last_write=='cache':cache_commits+=1;last_write=None;ret(cpu);return
+            commits+=1;last_write=None;ret(cpu,int(fs_fail=='commit'));return
+        if imported=='_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci':
+            path=text(cpu,r[1]);assert path.startswith('app:/nativeNX/') and r[2]==2,(path,r[2])
+            rel=path[len('app:/nativeNX/'):]
+            if table_ok is None:ret(cpu,0x202);return
+            # Reversed, so only a sorted fingerprint matches the saved one.
+            listing=sorted(((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==rel),reverse=True)
+            handle=next_handle;next_handle+=1;directories[handle]=listing;word(r[0],handle);ret(cpu);return
+        if imported=='_ZN2nn2fs13ReadDirectoryEPxPNS0_14DirectoryEntryENS0_15DirectoryHandleEx':
+            # (s64* count, entries, handle in r2, s64 max on the stack: r3 is skipped for the pair).
+            assert r[2] in directories;sp=cpu.reg_read(arm.UC_ARM_REG_SP);most=struct.unpack('<q',cpu.mem_read(sp,8))[0]
+            assert r[1]%8==0,'entries must be 8-aligned'
+            batch,directories[r[2]]=directories[r[2]][:most],directories[r[2]][most:]
+            for i,(name,size) in enumerate(batch):
+                entry=bytearray(0x310);entry[:len(name)]=name.encode();entry[0x304]=1;entry[0x308:0x310]=struct.pack('<q',size)
+                cpu.mem_write(r[1]+i*0x310,bytes(entry))
+            cpu.mem_write(r[0],struct.pack('<q',len(batch)));ret(cpu);return
+        if imported=='_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE':assert r[0] in directories;del directories[r[0]];ret(cpu);return
+        if imported=='_ZN2nn2fs16GetFreeSpaceSizeEPxPKc':
+            assert text(cpu,r[1])=='savedata:/' and mounted>0;cpu.mem_write(r[0],struct.pack('<q',free_space));ret(cpu);return
+        if imported=='_ZN2nn4util14DecompressZlibEPvjPKvjS1_j':
+            sp=cpu.reg_read(arm.UC_ARM_REG_SP);work,work_len=struct.unpack('<2I',cpu.mem_read(sp,8))
+            assert work and work_len==0x10000,(hex(work),work_len)
+            try:out=zlib.decompress(bytes(cpu.mem_read(r[2],r[3])))
+            except zlib.error:ret(cpu,0);return
+            if len(out)!=r[1]:ret(cpu,0);return
+            cpu.mem_write(r[0],out);ret(cpu,1);return
         if imported in ['igSetCurrentContext','igSetAllocatorFunctions']:ret(cpu);return
         if imported=='forge_fs_fileExists':
             path=text(cpu,r[0])
@@ -510,11 +560,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         except unicorn.UcError as error:
             raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
-    table_bytes=TABLE if table_ok else (None if table_ok is None else b'WLQT'+b'\0'*20)
     weapon_bytes={'ok':STEPS,'missing':None,'magic':b'WLQT'+b'\0'*20,
                   'version':b'WLWP'+struct.pack('<II',1,1)+b'\0'*8}[weapon]
     def payload(handle):
-        return weapon_bytes if handle=='weapon' else (table_bytes if handle=='table' else disk)
+        if isinstance(handle,tuple):return files[handle[1]] if handle[0]=='romfs' else cache_disk
+        return weapon_bytes if handle=='weapon' else disk
     disk=saved;picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
     pouch={};box={}
     word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP)
@@ -858,10 +908,28 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # A saved list comes back: pins show without any capture this session.
         row7();assert len(created)==2*7,len(created)
         press(0);CASES+=1;return {'case':label,'reloaded':True}
+    if quest_build:
+        # First start: the table is built from the game's files and saved beside the save.
+        assert not directories and not handles and mounted==contexts==0
+        saved_table=saved_quests(files,QUEST_EXPECTED)
+        if free_space>=len(saved_table)+(1<<20):
+            assert cache_disk==saved_table and cache_commits==1,(cache_disk and cache_disk[:24],cache_commits)
+        else:
+            assert cache_disk is None and cache_commits==0
+            assert sum('Not enough save data space' in m for m in startup_logs)==1,startup_logs[-3:]
+        built=[m for m in startup_logs if m.startswith('WishFinder quest table built')]
+        assert built==(['WishFinder quest table built: 2 quest files, 0 skipped, 1 updates'] if log_level<=1 else []),startup_logs[-4:]
+        assert {'loc/arc/quest.arc','loc/arc/quest/q0000207.arc','arc/enemy/em007_00.arc','loc/arc/stage/map_com/m01.arc'}<=set(app_reads)
+        assert 'loc/arc/quest/vq.arc' not in app_reads,'only q*.arc are quest files'
+        row7();assert created,'a quest the built table lists gets its pin'
+        reads=len(app_reads);tick(3);assert len(app_reads)==reads,'the table is built once'
+        CASES+=1;return {'case':label,'quest_table_built':QUEST_EXPECTED.hex()[:16]}
+    if not quest_build and table_ok:
+        assert 'loc/arc/quest/q0000101.arc' not in app_reads,'a matching saved table is used as is'
     if table_ok is not True:
         press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick(2);row7()
         assert not created and not [p for p in states if read(p+0x50) in (SHADOW_ID,PIN_ID)]
-        assert sum('quests.bin' in m for m in startup_logs)<=1
+        assert sum('quest pins are off' in m or 'fishing table' in m for m in startup_logs)<=1,startup_logs[-3:]
         CASES+=1;return {'case':label,'pins_off':True}
     # Capture refuses everything but a pressed R3 on a list row of the smithy.
     press(0);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds
@@ -1231,6 +1299,49 @@ IDS=[207,105,303,206,213,202,0,402]
 def lists(g=(),r=(),l=(),s=(),c=(),a=(),f=()):return [set(g),set(r),set(l),set(s),set(c),set(a),set(f)]
 TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,lists(a=[1303])),
             (202,lists(r=[2],c=[537],a=[375])),(402,lists(f=[375]))])
+# The quest table builder's inputs, under app:/nativeNX/, in the ARC 17 layout with zlib entries.
+QUEST_DIRS=['loc/arc/quest','arc/enemy','loc/arc/stage/map_com']
+def arc_file(entries):
+    head=b'ARC\0'+struct.pack('<HH',17,len(entries))+bytes(4);offset=12+80*len(entries);table=body=b''
+    for name,kind,content in entries:
+        packed=zlib.compress(content)
+        table+=name.encode().ljust(64,b'\0')+struct.pack('<4I',kind,len(packed),len(content)|0x40000000,offset)
+        offset+=len(packed);body+=packed
+    return head+table+body
+def fingerprint(files):
+    # core::quest_build::Fingerprint, written again so the cached cases start from a saved table;
+    # the build case checks the plugin writes these very bytes.
+    h=0xcbf29ce484222325
+    def feed(b):
+        nonlocal h
+        for x in b:h=((h^x)*0x100000001b3)&0xffffffffffffffff
+    feed(b'WLQT'+struct.pack('<II',2,1))
+    for d in QUEST_DIRS:
+        listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
+        feed(d.encode()+struct.pack('<Q',len(listing)))
+        for name,size in listing:feed(name.encode()+b'\0'+struct.pack('<Q',size))
+    feed(b'loc/arc/quest.arc\0'+struct.pack('<Q',len(files['loc/arc/quest.arc'])));return h
+def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',1,fingerprint(files),len(table))+table
+def quest_arc(quest,monster,reward):
+    mib=bytearray(213);mib[12:16]=struct.pack('<I',quest);mib[20]=1;mib[47]=1;mib[100:102]=struct.pack('<H',monster)
+    link=bytearray(8+15*20);link[8+8*20+4:8+8*20+9]=b'rem_a'
+    rem=bytearray(40);rem[8:10]=bytes([1,2]);rem[24:28]=struct.pack('<HBB',reward,1,50);rem[28:32]=bytes([0,0,0,255])
+    return arc_file([('quest\\q\\data',TYPE_MIB,bytes(mib)),('quest\\q\\link',TYPE_LINK,bytes(link)),('quest\\rem\\rem_a',TYPE_REM,bytes(rem))])
+def fish_list(rows):
+    return arc_file([('quest\\fish',TYPE_FISH,struct.pack('<fI',1.0,len(rows))+b''.join(rows))])
+HAGI=bytearray(26+80*4);HAGI[26]=10;HAGI[28:30]=struct.pack('<H',1303)
+IPL=bytearray(0x24+16);IPL[0x10]=1;IPL[0x14]=8;IPL[0x24:0x2c]=struct.pack('<II',8,2);IPL[0x2c]=30;IPL[0x2e:0x30]=struct.pack('<H',537);IPL[0x30]=255
+FISH_ROW=bytes([1,0,0,0])+bytes(13)+b'\x05'+bytes(6)
+ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/quest/q0000101.arc':b'not read when the save holds the table'}
+ROMFS_BUILD={'loc/arc/quest.arc':fish_list([FISH_ROW]),'loc/arc/quest/q0000207.arc':quest_arc(207,7,1300),
+             'loc/arc/quest/q0000105.arc':quest_arc(105,0,0),'loc/arc/quest/vq.arc':arc_file([]),
+             'arc/enemy/em007_00.arc':arc_file([('em007\\hagi_s0',TYPE_HAGI,bytes(HAGI))]),
+             'loc/arc/stage/map_com/m01.arc':arc_file([('m01\\m01_low',TYPE_IPL,bytes(IPL))])}
+with tempfile.TemporaryDirectory() as root:
+    for rel,content in ROMFS_BUILD.items():
+        path=Path(root)/'nativeNX'/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(content)
+    QUEST_EXPECTED=generate_quests(root)
+assert QUEST_EXPECTED==pack([(105,lists(a=[537],f=[375])),(207,lists(g=[1300],r=[1300],l=[1303],a=[537],f=[375]))]),'generate_quests.py reads the fixture as designed'
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
 # One class per weapon table the cases stand on: table 7 (category 14) and table 13 (category 20).
 STEPS=steps_pack([(7,{(6,1):({413:3,1403:6,1409:4,1412:2},1,(7,1,3)),(6,2):({414:3,1409:4},1,(0,0,0)),
@@ -1253,8 +1364,10 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('first texture allocation failure leaves the row untouched',fail_object=True),
          test_case('second texture allocation failure leaves the row untouched',fail_at=2),
          test_case('cache allocation failure',fail_cache=True),test_case('map allocation failure',fail_mapping=True),
-         test_case('missing table: capture still works and no pins',table_ok=None),
-         test_case('damaged table: no pins and one log line',table_ok=False),
+         test_case('quest files cannot be listed: capture still works and no pins',table_ok=None),
+         test_case('damaged saved table and no fishing table: no pins and one log line',table_ok=False),
+         test_case('first start builds the quest table from the game files and saves it',quest_build=True,saved=SAVED,log_level=1),
+         test_case('first start with a full save: the table is built but not saved',quest_build=True,saved=SAVED,free_space=1<<20),
          test_case('startup log line at INFO',log_level=1),
          test_case('MHGU Definitive Edition jump over the atlas lookup: starts and pins',definitive=True,log_level=1),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),

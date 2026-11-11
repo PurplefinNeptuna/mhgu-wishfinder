@@ -1,7 +1,7 @@
-# Testing WishFinder r48
+# Testing WishFinder r49
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r48 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r49 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -12,6 +12,25 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
    `WishFinder: MHGU 1.4.0 code mismatch at a required function` line. Put an item on the list in the smithy: the pin
    shows on its icon. Open the quest counter: a quest that gives a missing material has its icon.
 2. **Without it.** Disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
+
+## The quest table
+
+The quest table is built from the game's files the first time, then read from the save. Set
+`level = info` in Forge's `config.ini` to see the lines below.
+
+1. **First start.** Close the emulator and delete `wishfinder_quests.bin` from the save folder if
+   it is there (on Eden, the MHGU folder under `~/.local/share/eden/nand/user/save/`). Start the
+   game. The log should show `WishFinder building the quest table from 1854 quest files` and, a few
+   seconds later, `WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates`. Quest
+   icons on the counter should be as before. The save folder should now hold
+   `wishfinder_quests.bin`, 384,128 bytes.
+2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and
+   the icons show at once.
+3. **With MHGU Definitive Edition 2.0.0.** Enable it and start: the table is built again, from
+   1893 quest files, and the saved file becomes 393,396 bytes. Its quests on the counter get icons
+   for vanilla materials on your list. Disable it again and the next start builds the vanilla table.
+4. **MHGU Recomp.** Do step 1 there. Report any `import ... is not provided` line in `recomplog.txt`
+   that names `nn::fs` or `nn::util`, and any `quest files could not be listed` line.
 
 ## Ready popups
 
@@ -142,10 +161,17 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r48 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r49 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
-| `WishFinder: quests.bin not found; quest pins are off` | The table file is missing from the package. |
-| `WishFinder: quests.bin is damaged; quest pins are off` | The table is not version 2, for example an old file left in place. |
+| `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
+| `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |
+| `WishFinder quest table read from the save` | The saved table matched the game's files. Hidden by the default filter. |
+| `WishFinder: the game's quest files could not be listed; quest pins are off` | Listing `loc/arc/quest`, `arc/enemy` or `loc/arc/stage/map_com` failed 30 times, a second apart. |
+| `WishFinder: the game's quest list file has no readable fishing table` | `loc/arc/quest.arc` is missing or not the known layout. The build stopped; no quest pins. |
+| `WishFinder: a game file did not unpack` | The game's `DecompressZlib` refused an entry. The build stopped; no quest pins. |
+| `WishFinder: the quest table built from the game's files is empty; quest pins are off` | No quest file gave a record. |
+| `WishFinder: Not enough save data space to keep the quest table; it is rebuilt each start` | Quest pins work; the table is not saved. |
+| `WishFinder: Could not ... the quest table file` | Saving the table failed. Quest pins work this session; the next start builds it again. |
 | `WishFinder pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `WishFinder pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
 | `WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |

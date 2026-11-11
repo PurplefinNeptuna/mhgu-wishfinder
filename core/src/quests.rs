@@ -1,4 +1,6 @@
-//! Read-only view of `quests.bin`: which items each quest can give, by source.
+//! Read-only view of the quest table: which items each quest can give, by source. The plugin
+//! builds it from the game's files (`quest_build`); `scripts/generate_quests.py` writes the same
+//! bytes from a dump as `quests.bin`, the test input it is held to.
 //!
 //! Little-endian. Header `WLQT`, u32 version, u32 quest count; then count pairs of
 //! {u32 quest ID, u32 record offset} sorted by ID; each record is, for every source

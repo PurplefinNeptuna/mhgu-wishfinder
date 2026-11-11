@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r48 DEVELOPMENT, candidate at `build/wishfinder/candidates/r48/`, not run. It is r47 plus one change: the window check also accepts MHGU Definitive Edition's jump over the atlas lookup (section Other mods in the checked windows). The last gameplay-accepted build is r47 (`build/wishfinder/candidates/r47/`), which ran on Eden beside My Weapon Tree 0.59 and on MHGU Recomp beside KatSmithy (`EVIDENCE.json`). The mod is named WishFinder: `wishfinder.nro`, `plugins/wishfinder/`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API; an old `wishlist.ini` is not read, and the in-game page keeps its wishlist words. Fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs, and `TESTING.md` holds the tester steps.
+**Current state.** r49 DEVELOPMENT, candidate at `build/wishfinder/candidates/r49/`, not run. It builds the quest table in the game from the game's files, mod layers included, at its first start and whenever those files change, and saves it as `savedata:/wishfinder_quests.bin` (section Quest table); `quests.bin` no longer ships. r48 (not run) added the Definitive Edition window. The last gameplay-accepted build is r47 (`build/wishfinder/candidates/r47/`), on Eden beside My Weapon Tree 0.59 and on MHGU Recomp beside KatSmithy (`EVIDENCE.json`). The mod is named WishFinder: `wishfinder.nro`, `plugins/wishfinder/`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API. Fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs, and `TESTING.md` holds the tester steps.
 
 ## What it does
 
@@ -26,7 +26,7 @@ WishFinder owns the game knowledge; `mods/wishfinder-katsmithy-bridge` reads it 
 
 ## Build and validate
 
-Copy `build.local.example.json` to `build.local.json` and set the tools, the input folder and `romfs`. Inputs are copied `main`, `sdk`, a matching Forge NSO named `forge`, `common_eng.arc` (read-only row fixture), `quests.bin` and `weaponPath.bin`.
+Copy `build.local.example.json` to `build.local.json` and set the tools, the input folder and `romfs`. Inputs are copied `main`, `sdk`, a matching Forge NSO named `forge`, `common_eng.arc` (read-only row fixture), `quests.bin` (the test input the plugin's quest table builder must equal) and `weaponPath.bin`.
 
 ```sh
 ./build.sh table    # regenerate quests.bin and weaponPath.bin from romfs; update their pins in dependencies.lock.json
@@ -38,7 +38,8 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 ```
 
 `quests.bin` and `weaponPath.bin` hold game-derived IDs, so they are generated from the user's dump and stay out of
-Git. `weaponPath.bin` version 5 comes from the Smithy's own RomFS tables, **one row per step of the
+Git; only `weaponPath.bin` ships. `./build.sh test` runs `core/examples/build_quests.rs`, the plugin's builder over `romfs` with
+`std::fs` and the system zlib, and fails unless its bytes equal `quests.bin`. `weaponPath.bin` version 5 comes from the Smithy's own RomFS tables, **one row per step of the
 weapon list**, with an eight-byte head `{u16 number, u16 level | 0x8000, u8 items, 3 parent bytes}`
 and four bytes per item; the `0x8000` bit says a create row prices that step, and levels stay 1..15. Level 1 of a number the `weaponCreateW<table>.wcd` file prices (`rWeaponCreateData`, 38-byte rows
 keyed `mLevel, mNo`, four items `{u16 item, u8 count, u8 key}` at +6) is **crafted** and takes that row. Every
@@ -67,7 +68,9 @@ its header says version 5 so a wrong file is refused.
 | File | Holds |
 | --- | --- |
 | `core/src/store.rs` | The list, keys, summed needs |
-| `core/src/quests.rs` | `quests.bin` reader and source order |
+| `core/src/quests.rs` | Quest table reader and source order |
+| `core/src/quest_build.rs` | The quest table from the game's files, as `generate_quests.py` builds it; fingerprint and saved-file format |
+| `core/examples/build_quests.rs` | Host run of that builder over a dump, compared with `quests.bin` |
 | `core/src/weapon_path.rs` | `weaponPath.bin` reader: refuses a wrong magic or version and any offset past the file, then answers one step by `(number, level)` and whether a create row prices it |
 | `tests/weapon_path.py` | `weaponPath.bin` craft rows, two upgrade steps, no double count, one step per row and no Scrap |
 | `core/src/text.rs` | `wishfinder.ini` format, load and save order |
@@ -76,7 +79,7 @@ its header says version 5 so a wrong file is refused.
 | `src/gui.rs` | Pin creation on a row |
 | `src/settings.rs` | List ownership, file I/O and the panel, under a mutex |
 | `src/hooks.rs` | Install, rollback and detours |
-| `scripts/generate_quests.py` | `quests.bin` from a dumped RomFS |
+| `scripts/generate_quests.py` | `quests.bin` from a dumped RomFS: the reference the plugin's builder is held to |
 | `scripts/generate_weapon_path.py` | `weaponPath.bin` from a dumped RomFS |
 
 Hooks take no locks and do no file I/O. They read the published atomics and push to two mailboxes; `forge_onUpdate` applies those, publishes, and saves.
@@ -220,7 +223,14 @@ Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native 
 
 ## Quest table
 
-`quests.bin` version 2, shipped at `app:/nativeNX/plugins/wishfinder/quests.bin`. Record order: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing.
+Table version 2 (`core/src/quests.rs`). Record order: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing.
+
+The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_quests`):
+- **Start**, once a second after the list loads, up to 30 tries: list `app:/nativeNX/loc/arc/quest`, `arc/enemy` and `loc/arc/stage/map_com` (`nn::fs::OpenDirectory`, files only, 32 entries a call) and take `loc/arc/quest.arc`'s size. FNV-1a 64 over the table and cache versions, each directory's sorted (name, size) and that size is the fingerprint. A saved `savedata:/wishfinder_quests.bin` (`WLQC`, u32 version 1, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
+- **Building**, every update: 8 `q*.arc` files in name order, 232 updates for 1.4.0's 1,854. Each archive's table is read, then only the wanted entries at their offsets, unpacked by the game's `nn::util::DecompressZlib` (sdk `0x42024`) with a 64 KiB work buffer (zlib 1.2.8 inflate state and 32 KiB window, bump-allocated by `0x41ee0`, NULL past the end). Unpacked size is `flags & 0x1fff_ffff`, and every entry read is zlib (14,154 of 14,154 in 1.4.0 with Definitive Edition 2.0.0).
+- **Done**: the table is published, then saved only with 1 MiB of save data left free after it (`nn::fs::GetFreeSpaceSize`). A failed unpack or an unreadable fishing table stops the build with no table; an unreadable quest, monster or map file is left out and counted (`skipped`).
+
+On the dump the builder gives `quests.bin`'s bytes (384,108, 1,854 files); over 1.4.0 plus Definitive Edition 2.0.0, the 393,376 bytes `generate_quests.py` gives for the merged tree (1,893 files). A mod's edit that keeps every file size is not seen until the saved file is deleted.
 
 Intruders: the packed mib holds, after the five 13-byte monsters, Zako 3, two EmSet records 10, BossRush 1 and five Appear records 25, then mStrayRand, mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5. `0x3ab588` weights slots 3..5 by mStrayRand_3..5, and `0x3aca9c` lets one come when `rand % 100 < mStrayRand`. A slot counts as an intruder when mStrayRand and its own chance are nonzero and not both 100; other slots, and slots 1 and 2, count as large monsters. 189 quests have intruder carves. The branch at `0x3aca50` through `0x3ab2b4(2, 1)` and the limits are unread.
 
@@ -302,6 +312,8 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
 - Runs on Ryujinx and Switch hardware, and game languages other than English.
 - A run beside MHGU Definitive Edition 2.0.0 (`TESTING.md`).
+- Definitive Edition's own items (2991..3054, appended to the loaded item table at boot) are dropped by `ITEM_MAX` 0xbae in `native.rs` and `api.rs`, so its recipes lose those materials; the game's live item count would replace that constant. Its weapons and armor are appended to the loaded smithy tables at each town load and are not in `weaponPath.bin`, so chains and the bridge calls refuse them.
+- The quest table build has run only on the host and in the adapter. Unmeasured in the game: its time per update on each emulator, and whether MHGU Recomp's `app:/` listing works. Recomp's `runtime/romfs.c` builds the directory tables the game's own RomFS code walks (inference from its source). If listing fails there, quest pins are off.
 - Beside KatSmithy, KatSmithy's guarded probes install and its smithy window probe runs through WishFinder's hook (`EVIDENCE.json`). Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
 - Save-slot identity is not used: one list per save file, by the user's decision.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be WishFinder paths.
