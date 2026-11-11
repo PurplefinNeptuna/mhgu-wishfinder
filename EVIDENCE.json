@@ -611,5 +611,15 @@
     "log": "'WishFinder r54 loaded'; 'WishFinder building the quest table from 1893 quest files'; 'WishFinder weapon table built from the game's files: 16698 rows'; 'WishFinder quest table built: 1893 quest files, 0 skipped, 237 updates'; 'WishFinder weapon table built from the loaded smithy tables: 17061 rows'. No WishFinder error.",
     "save": "wishfinder_quests.bin rewritten 12:27, 393,064 bytes: the r52 rules' table with Definitive Edition (393,044 plus the 20-byte head).",
     "not_shown": "KatSmithy and My Weapon Tree chains on Definitive Edition gear (neither installed; both bridges stayed off), Ryubing and MHGU Recomp."
+  },
+  "runtime_r54_recomp_2026_11_11": {
+    "date": "2026-11-11",
+    "status": "ACCEPTED",
+    "target": "MHGU Recomp without MHGU Definitive Edition, on the save last written by the Eden run beside it; KatSmithy with bridge r16, village-quests-in-hub r6",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r54-recomp-2026-11-11.txt; installed wishfinder.nro 3519963fd1d63a0b..., the r54 candidate, alone in plugins/",
+    "report": "The tester: \"its working for recomp (i tried without DE) cache got rebuild (or it isnt transferred by the launch script) and works good, although the save i use a bit corrupted because it has unknown items from DE\".",
+    "log": "'WishFinder r54 loaded'; 'WishFinder building the quest table from 1854 quest files'; 'WishFinder weapon table built from the game's files: 16698 rows'; 'Kat bridge pins: on (slot 0x036149f8 was 0x030012d0)'; 'WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates'. No WishFinder error. The log ends at the title movie: no 'built from the loaded smithy tables' line.",
+    "save": "run.sh copied Eden's 393,064-byte Definitive Edition table in (kept in save-backups/eden/20261111-124031/); its fingerprint did not match the game's files, so WishFinder rebuilt it: 384,128 bytes at 12:38, equal past its 20-byte head to the shipped vanilla quests.bin, then copied back to Eden.",
+    "not_shown": "The weapon table from the loaded tables on MHGU Recomp; Ryubing. The unknown items are Definitive Edition's item IDs in the save, which 1.4.0 alone does not define."
   }
 }
