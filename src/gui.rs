@@ -11,7 +11,7 @@ const TEXTURE_BYTES: usize = 304;
 const MAX_NODES: u32 = 64;
 /// Item icon cells in `HD_cmn_icon_GSM_NOMIP`, 32 texels each, ten per row: the cell of an
 /// item's `mIconType`. Grey art the game tints with each item's colour. By `quests::shape`:
-/// ticket (36) for rewards, head (13) for monsters, pickaxe (21) for gathering, fish (2).
+/// ticket (36) for rewards, monster part (13) for monsters, pickaxe (21) for gathering, fish (2).
 /// English and every other language's atlas hold the same pixels in these four cells.
 pub const QUEST_ICONS: [[f32; 4]; 4] = [
     [192., 96., 224., 128.],

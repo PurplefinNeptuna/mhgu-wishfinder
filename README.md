@@ -45,9 +45,9 @@ The icon's shape says how the quest gives the material, and its colour how sure 
 | --- | --- | --- |
 | Ticket | Gold | A reward you always get for slaying the target |
 | Ticket | Orange | Any other reward, including repel and subquest rewards |
-| Head | Red | Carving or breaking a large monster that is part of the quest |
-| Head | Green | Carving a small monster |
-| Head | Purple | Carving a large monster that only sometimes intrudes |
+| Monster part | Red | Carving or breaking a large monster that is part of the quest |
+| Monster part | Green | Carving a small monster |
+| Monster part | Purple | Carving a large monster that only sometimes intrudes |
 | Pickaxe | Teal | Gathering |
 | Fish | Blue | Fishing |
 

@@ -80,8 +80,8 @@ These run anywhere, KatSmithy or not.
    entry gone.
 4. **Quest icons.** Put Firestone on the list, through any item that needs it, and
    own fewer than it needs. Open the counter that lists it. "Fight or Uragaan!" should take
-   turns once a second between an orange ticket, a red head and a teal pickaxe.
-   "You're under a Rath" should take turns between a purple head (an intruder) and a
+   turns once a second between an orange ticket, a red monster part and a teal pickaxe.
+   "You're under a Rath" should take turns between a purple monster part (an intruder) and a
    teal pickaxe. Each icon should stay for about a second, not flicker. Each has a
    black shadow.
 5. **Shape and colour.** Check that a fish icon shows on a fishing-only quest and a
@@ -90,7 +90,7 @@ These run anywhere, KatSmithy or not.
 6. **Paging.** Scroll the counter. Icons follow their quests and never stick to a
    reused row. In the smithy, the paw-shield pin stays on its item as before.
 7. **Sources.** Turn "Monster: large intruder" off, then Save & apply. The purple
-   head goes from "You're under a Rath", leaving the pickaxe alone without switching.
+   monster part goes from "You're under a Rath", leaving the pickaxe alone without switching.
 8. **Owned counts.** Get enough of one material. Reopen the counter, and its icons
    should go.
 9. **Finished items.** Craft a listed weapon, armor piece, decoration and upgrade.
