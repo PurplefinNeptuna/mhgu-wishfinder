@@ -601,5 +601,15 @@
     "target": "Eden with MHGU Definitive Edition 2.0.0, r53 installed",
     "report": "The user sent a screenshot of the bottom-left window: 'WishFinder is reading the game's files (735 of 1940)' above a bar at 38%, and wrote \"lol, the bar kinda ugly lmao\", then \"not styling, but margins kinda off, left and right has different spaces\".",
     "finding": "1940 is 47 Smithy table entries plus Definitive Edition 2.0.0's 1,893 quest files, the predicted total of one bar over both builds. The bar was 320 px wide under a wider text line, so its right margin exceeded the left; r54 makes it fill the content width."
+  },
+  "runtime_r54_eden_2026_11_11": {
+    "date": "2026-11-11",
+    "status": "ACCEPTED",
+    "target": "Eden with MHGU Definitive Edition 2.0.0 (MHGUDE, its IPS applied to main), village-quests-in-hub r6, both bridges; Forge config level = info",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r54-eden-de-2026-11-11.txt; installed wishfinder.nro 3519963fd1d63a0b..., the r54 candidate, alone in plugins/",
+    "report": "The tester: \"ran, them in eden, which has DE, and all run perfectly\".",
+    "log": "'WishFinder r54 loaded'; 'WishFinder building the quest table from 1893 quest files'; 'WishFinder weapon table built from the game's files: 16698 rows'; 'WishFinder quest table built: 1893 quest files, 0 skipped, 237 updates'; 'WishFinder weapon table built from the loaded smithy tables: 17061 rows'. No WishFinder error.",
+    "save": "wishfinder_quests.bin rewritten 12:27, 393,064 bytes: the r52 rules' table with Definitive Edition (393,044 plus the 20-byte head).",
+    "not_shown": "KatSmithy and My Weapon Tree chains on Definitive Edition gear (neither installed; both bridges stayed off), Ryubing and MHGU Recomp."
   }
 }
