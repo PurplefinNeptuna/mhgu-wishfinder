@@ -595,5 +595,11 @@
     "log": "'WishFinder r51 loaded' (7.98 s), 'WishFinder weaponPath v5 rows=16698 classes=19' (8.41 s), 'WishFinder quest table read from the save' (8.43 s), 'WishFinder weapon table built from the loaded smithy tables: 17061 rows' (39.83 s), after Definitive Edition's smithy appends at 37 s. No WishFinder error.",
     "finding": "17061 = 16698 + 363. Definitive Edition's log for that town load appends 223 weaponProcessW records (223 new number-level steps), 76 weaponCreateW records (on level-1 keys its process records already hold, so no new rows) and 70 armorCreateA records of two series numbers each (140 pieces): 223 + 140 = 363.",
     "not_shown": "The progress window (the table came from the save this run), quest pins on Definitive Edition quests, chains through a bridge, Ryubing and MHGU Recomp."
+  },
+  "runtime_r53_eden_2026_11_11": {
+    "date": "2026-11-11",
+    "target": "Eden with MHGU Definitive Edition 2.0.0, r53 installed",
+    "report": "The user sent a screenshot of the bottom-left window: 'WishFinder is reading the game's files (735 of 1940)' above a bar at 38%, and wrote \"lol, the bar kinda ugly lmao\", then \"not styling, but margins kinda off, left and right has different spaces\".",
+    "finding": "1940 is 47 Smithy table entries plus Definitive Edition 2.0.0's 1,893 quest files, the predicted total of one bar over both builds. The bar was 320 px wide under a wider text line, so its right margin exceeded the left; r54 makes it fill the content width."
   }
 }

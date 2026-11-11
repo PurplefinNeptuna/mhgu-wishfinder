@@ -366,7 +366,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='igSetNextWindowBgAlpha':ret(cpu);return
         if imported=='igBegin':drawn_windows.append(('begin',text(cpu,r[0]),r[2]));ret(cpu,1);return
         if imported=='igEnd':drawn_windows.append(('end',));ret(cpu);return
-        if imported=='igProgressBar':drawn_windows.append(('bar',struct.unpack('<f',struct.pack('<I',r[0]))[0]));ret(cpu);return
+        if imported=='igProgressBar':
+            f=lambda v:struct.unpack('<f',struct.pack('<I',v))[0]
+            drawn_windows.append(('bar',f(r[0]),f(r[1]),f(r[2])));ret(cpu);return
         if imported=='igButton':
             label=text(cpu,r[0])
             hit=(label.startswith('Save & apply') and save_clicked) or (label.startswith('Reset') and reset_clicked) or (label.startswith('Remove') and remove_clicked)
@@ -699,6 +701,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert drawn_windows[1][:2]==('begin','##wishfinder-quest-table') and drawn_windows[-1]==('end',),drawn_windows
         assert panel_text==["WishFinder is reading the game's files (40 of 69)"],panel_text
         assert abs(drawn_windows[2][1]-40/69)<1e-6,drawn_windows
+        # -FLT_MIN wide: the bar fills the content width, so its right margin matches the left one.
+        assert drawn_windows[2][2]==-1.1754943508222875e-38 and drawn_windows[2][3]==0.0,drawn_windows[2]
         tick();drawn_windows.clear();call(MODULE+names['forge_onImGuiFreeRender'])
         assert not drawn_windows,'nothing is drawn once the table is built'
         assert [m for m in startup_logs if m.startswith('WishFinder quest table built')]==['WishFinder quest table built: 22 quest files, 0 skipped, 3 updates'],startup_logs[-3:]

@@ -1,7 +1,7 @@
-# Testing WishFinder r53
+# Testing WishFinder r54
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r53 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r54 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -23,8 +23,8 @@ The quest table is built from the game's files the first time, then read from th
    game. The log should show `WishFinder building the quest table from 1854 quest files` and, a few
    seconds later, `WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates`. Meanwhile a
    small window at the bottom left reads `WishFinder is reading the game's files (N of 1901)` (the 47
-   smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar, and
-   goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
+   smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
+   that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
    icons on the counter should be as before. The save folder should now hold
    `wishfinder_quests.bin`, 384,128 bytes.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and
@@ -180,7 +180,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r53 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r54 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |

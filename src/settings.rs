@@ -524,7 +524,9 @@ pub fn progress() {
     let flags = W::NoDecoration | W::NoInputs | W::AlwaysAutoResize | W::NoSavedSettings | W::NoFocusOnAppearing | W::NoNav;
     if ui::begin(c"##wishfinder-quest-table", None, flags) {
         ui::text(&format!("WishFinder is reading the game's files ({done} of {total})"));
-        ui::progress_bar(done as f32 / total as f32, ImVec2 { x: 320.0, y: 0.0 }, None);
+        // -FLT_MIN fills the content width, so the bar ends where the text line does and both sides keep
+        // the window's own padding.
+        ui::progress_bar(done as f32 / total as f32, ImVec2 { x: -f32::MIN_POSITIVE, y: 0.0 }, None);
     }
     ui::end();
 }
