@@ -586,5 +586,14 @@
     "log": "No WishFinder line at level error: no 'code mismatch at a required function' and no quest table or weapon table error. Info lines (build start and end, weapon table) are filtered at that level.",
     "save": "savedata wishfinder_quests.bin written 11:30:08, about 29 s after launch: 393,396 bytes, WLQC version 1, fingerprint 0x83dfc0bd119abc75, 1,888 quest records; its table equals the host build over 1.4.0 plus Definitive Edition 2.0.0 byte for byte (sha256 c6968b127fb480a3...). wishfinder.ini saved 11:30:55 holds entry = 000E0086 3022:2 3021:5 3023:6 3028:1 | Brimstren Drakebone, a level-1 craft of category 14 number 134 whose four materials are Definitive Edition items above 2990.",
     "not_shown": "Whether the progress window showed, whether the weapon table was built from the loaded Smithy tables (its info line is filtered), quest pins on Definitive Edition quests, and anything on Ryubing or MHGU Recomp."
+  },
+  "runtime_r51_eden_2_2026_11_11": {
+    "date": "2026-11-11",
+    "target": "Eden with MHGU Definitive Edition 2.0.0 (MHGUDE), My Weapon Tree disabled, both bridges, village-quests-in-hub r6; Forge config level = info",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r51-eden-de-2-2026-11-11.txt; installed wishfinder.nro a5bcffde..., the r51 candidate",
+    "report": "The user: \"check again\". No observation of play was reported.",
+    "log": "'WishFinder r51 loaded' (7.98 s), 'WishFinder weaponPath v5 rows=16698 classes=19' (8.41 s), 'WishFinder quest table read from the save' (8.43 s), 'WishFinder weapon table built from the loaded smithy tables: 17061 rows' (39.83 s), after Definitive Edition's smithy appends at 37 s. No WishFinder error.",
+    "finding": "17061 = 16698 + 363. Definitive Edition's log for that town load appends 223 weaponProcessW records (223 new number-level steps), 76 weaponCreateW records (on level-1 keys its process records already hold, so no new rows) and 70 armorCreateA records of two series numbers each (140 pieces): 223 + 140 = 363.",
+    "not_shown": "The progress window (the table came from the save this run), quest pins on Definitive Edition quests, chains through a bridge, Ryubing and MHGU Recomp."
   }
 }
