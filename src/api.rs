@@ -58,7 +58,7 @@ pub unsafe extern "C" fn wishfinder_add(entry: *const ApiEntry) -> bool {
 
 /// Adds `entry` to the player's list when it is not there yet, and marks it as a chain target: while
 /// it is listed, every step on the way to it refuses removal by the player, and removing it takes
-/// those steps with it. The steps are worked out from `weaponPath.bin`, so this is for weapon steps.
+/// those steps with it. The steps are worked out from the weapon step table, so this is for weapon steps.
 /// # Safety
 /// `entry` points at one readable `WishFinderEntry`.
 #[unsafe(no_mangle)]

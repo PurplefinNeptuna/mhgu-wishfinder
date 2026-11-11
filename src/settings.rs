@@ -31,8 +31,19 @@ enum Quests {
     Done,
 }
 
-/// The weapon step table from the Smithy tables the game has loaded, once per session. Until then
-/// the shipped `weaponPath.bin` answers, which is the same table for an unmodded game.
+/// Table entries read per update while the weapon table builds from the game's files: 6 updates.
+const WEAPON_ENTRIES_PER_UPDATE: usize = 8;
+
+/// The weapon step table from the game's own files, at every start (47 table entries, so no saved
+/// copy). It answers until a town load replaces it with the tables the game has loaded.
+enum WeaponFiles {
+    Start,
+    Building { files: weapon_build::FromFiles, work: Vec<u8> },
+    Done,
+}
+
+/// The weapon step table from the Smithy tables the game has loaded, once per session, which holds
+/// rows a mod appends in memory too.
 enum Smithy {
     /// The record count of the last read, 0 before one; a build waits for two reads that agree.
     Waiting(usize),
@@ -56,7 +67,7 @@ struct State {
     table_tries: u32,
     quests: Quests,
     smithy: Smithy,
-    weapon_tries: u32,
+    weapon_files: WeaponFiles,
     feedback: &'static str,
     reported: &'static str,
 }
@@ -87,7 +98,7 @@ pub fn init() {
             table_tries: 0,
             quests: Quests::Start,
             smithy: Smithy::Waiting(0),
-            weapon_tries: 0,
+            weapon_files: WeaponFiles::Start,
             feedback: "",
             reported: "",
         }),
@@ -222,20 +233,66 @@ fn start_quests(state: &mut State) {
     }
     let builder = Builder::new(names);
     log::info!("WishFinder building the quest table from {} quest files", builder.total());
-    native::BUILD_DONE.store(0, Ordering::Relaxed);
-    native::BUILD_TOTAL.store(builder.total() as u32, Ordering::Release);
     state.quests = Quests::Building { builder, fingerprint, work: vec![0; config::ZLIB_WORK], updates: 0 };
 }
-/// Every update while building; the rest of the update waits for nothing here.
+/// One progress bar for the start's work, shown only while the quest table builds: the weapon
+/// table's entries and the quest files together, so it only ever fills.
+fn publish_progress(state: &State) {
+    let Quests::Building { builder, .. } = &state.quests else {
+        native::BUILD_TOTAL.store(0, Ordering::Release);
+        return;
+    };
+    let weapon = match &state.weapon_files {
+        WeaponFiles::Building { files, .. } => files.done(),
+        _ => weapon_build::ENTRIES,
+    };
+    native::BUILD_DONE.store((weapon + builder.done()) as u32, Ordering::Relaxed);
+    native::BUILD_TOTAL.store((weapon_build::ENTRIES + builder.total()) as u32, Ordering::Release);
+}
+/// Every update while either table builds, each by its own share; the rest of the update waits for
+/// nothing here.
+fn run_builds(state: &mut State) {
+    if matches!(state.weapon_files, WeaponFiles::Start) {
+        state.weapon_files = WeaponFiles::Building { files: Default::default(), work: vec![0; config::ZLIB_WORK] };
+    }
+    if let WeaponFiles::Building { files, work } = &mut state.weapon_files {
+        let step = files.step(&mut config::GameFiles::new(work), WEAPON_ENTRIES_PER_UPDATE);
+        match step.and_then(|done| if done { files.finish().map(Some) } else { Ok(None) }) {
+            Ok(None) => {}
+            Ok(Some(bytes)) => {
+                state.weapon_files = WeaponFiles::Done;
+                publish_weapon_table(state, bytes, "the game's files");
+            }
+            Err(error) => {
+                state.weapon_files = WeaponFiles::Done;
+                report(state, error.message());
+            }
+        }
+    }
+    build_quests(state);
+    publish_progress(state);
+}
+/// Publish a weapon step table, replacing the one before. The bytes live for the process: readers
+/// keep the table the pointer named when they loaded it.
+fn publish_weapon_table(state: &mut State, bytes: Vec<u8>, from: &str) {
+    let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+    match weapon_path::Table::load(bytes) {
+        Ok(table) => {
+            log::info!("WishFinder weapon table built from {from}: {} rows", table.rows());
+            native::WEAPON_TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
+            // Chain targets loaded before the table protect their steps from now on.
+            if state.loaded {
+                publish_list(state);
+            }
+        }
+        Err(_) => report(state, "the weapon table built from the smithy tables is damaged"),
+    }
+}
 fn build_quests(state: &mut State) {
     let Quests::Building { builder, fingerprint, work, updates } = &mut state.quests else { return };
     *updates += 1;
     let step = builder.step(&mut config::GameFiles::new(work), QUEST_FILES_PER_UPDATE);
-    native::BUILD_DONE.store(builder.done() as u32, Ordering::Relaxed);
     let (fingerprint, updates) = (*fingerprint, *updates);
-    if !matches!(step, Ok(false)) {
-        native::BUILD_TOTAL.store(0, Ordering::Release);
-    }
     match step {
         Ok(false) => {}
         Ok(true) => {
@@ -258,56 +315,6 @@ fn build_quests(state: &mut State) {
         }
     }
 }
-fn load_weapon_table(state: &mut State) {
-    if !native::WEAPON_TABLE.load(Ordering::Relaxed).is_null() || state.weapon_tries >= TABLE_TRIES {
-        return;
-    }
-    state.weapon_tries += 1;
-    let mut bytes = Vec::new();
-    let result = config::read_weapon_table(&mut bytes);
-    let give_up = state.weapon_tries >= TABLE_TRIES;
-    match result {
-        Ok(true) => {
-            // The bytes live for the process: the step lookup reads them through the pointer.
-            let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
-            match weapon_path::Table::load(bytes) {
-                Ok(table) => {
-                    log::info!(
-                        "WishFinder weaponPath v{} rows={} classes={}",
-                        weapon_path::VERSION,
-                        table.rows(),
-                        table.len()
-                    );
-                    native::WEAPON_TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
-                    // Chain targets loaded before the table protect their steps from now on.
-                    if state.loaded {
-                        publish_list(state);
-                    }
-                }
-                Err(reason) => {
-                    state.weapon_tries = TABLE_TRIES;
-                    report(
-                        state,
-                        match reason {
-                            weapon_path::Error::Magic => {
-                                "weaponPath.bin is not a WishFinder weapon table; weapon steps are off"
-                            }
-                            weapon_path::Error::Version => {
-                                "weaponPath.bin is the wrong version; weapon steps are off"
-                            }
-                            weapon_path::Error::Damaged => {
-                                "weaponPath.bin is damaged; weapon steps are off"
-                            }
-                        },
-                    );
-                }
-            }
-        }
-        Ok(false) if give_up => report(state, "weaponPath.bin not found; weapon steps are off"),
-        Err(reason) if give_up => report(state, reason),
-        _ => {}
-    }
-}
 /// Once a second until built: the Smithy tables load with each town area, so this waits for one.
 fn build_weapon_table(state: &mut State) {
     let Smithy::Waiting(last) = state.smithy else { return };
@@ -321,19 +328,9 @@ fn build_weapon_table(state: &mut State) {
         return;
     }
     state.smithy = Smithy::Done;
-    let bytes = match weapon_build::build(&weapons, &armor) {
-        Ok(bytes) => bytes,
-        Err(error) => return report(state, error.message()),
-    };
-    // The bytes live for the process: readers keep the table the pointer named when they loaded it.
-    let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
-    match weapon_path::Table::load(bytes) {
-        Ok(table) => {
-            log::info!("WishFinder weapon table built from the loaded smithy tables: {} rows", table.rows());
-            native::WEAPON_TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
-            publish_list(state);
-        }
-        Err(_) => report(state, "the weapon table built from the smithy tables is damaged; the shipped one stays"),
+    match weapon_build::build(&weapons, &armor) {
+        Ok(bytes) => publish_weapon_table(state, bytes, "the loaded smithy tables"),
+        Err(error) => report(state, error.message()),
     }
 }
 fn load_list(state: &mut State) {
@@ -407,7 +404,6 @@ pub fn update() {
         if tick {
             state.retry = RETRY_SECONDS;
             native::refresh_item_max();
-            load_weapon_table(state);
             if !state.loaded {
                 load_list(state);
             }
@@ -416,7 +412,7 @@ pub fn update() {
                 build_weapon_table(state);
             }
         }
-        build_quests(state);
+        run_builds(state);
         if !state.loaded {
             return;
         }
@@ -527,7 +523,7 @@ pub fn progress() {
     ui::set_next_window_bg_alpha(0.75);
     let flags = W::NoDecoration | W::NoInputs | W::AlwaysAutoResize | W::NoSavedSettings | W::NoFocusOnAppearing | W::NoNav;
     if ui::begin(c"##wishfinder-quest-table", None, flags) {
-        ui::text(&format!("WishFinder is reading the game's quest files ({done} of {total})"));
+        ui::text(&format!("WishFinder is reading the game's files ({done} of {total})"));
         ui::progress_bar(done as f32 / total as f32, ImVec2 { x: 320.0, y: 0.0 }, None);
     }
     ui::end();

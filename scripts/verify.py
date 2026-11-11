@@ -81,17 +81,15 @@ def verify():
     builder={'_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci','_ZN2nn2fs13ReadDirectoryEPxPNS0_14DirectoryEntryENS0_15DirectoryHandleEx',
              '_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE','_ZN2nn2fs16GetFreeSpaceSizeEPxPKc','_ZN2nn4util14DecompressZlibEPvjPKvjS1_j'}
     if not builder<=imports:raise ValueError('Quest table builder imports missing: '+str(builder-imports))
-    expected={'romfs/nativeNX/plugins/wishfinder.nro','romfs/nativeNX/plugins/wishfinder/weaponPath.bin'}
+    expected={'romfs/nativeNX/plugins/wishfinder.nro'}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
     if actual!=expected:raise ValueError('Unexpected runtime payload files')
     resources=json.loads((BUILD_ROOT/'resource.json').read_text())
     if resources['archive_replacements']!=0:
         raise ValueError('Unexpected archive replacement')
-    # The version the reader accepts, and the exact file it ships beside the NRO.
+    # The version the reader accepts, and the test input the in-game builders are held to.
     if resources.get('weapon_table_version')!=5 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
         raise ValueError('weaponPath.bin version or fingerprint differs')
-    if digest(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder/weaponPath.bin')!=digest(input_path('weaponPath.bin')):
-        raise ValueError('Staged weaponPath.bin differs from the pinned input')
     record('verify.json',{'status':'PASSED','nro_sha256':digest(nro_path),'elf_sha256':digest(elf),
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':windows,'hook_abi_bytes':24,
         'ordinary_hook_slots':4,'texture_constructor':'0xa4f60c','texture_dti_placement_virtual':False,'forge_trampoline_bytes':32,'forge_pool_chunk_bytes':16384,

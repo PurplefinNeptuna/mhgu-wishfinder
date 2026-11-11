@@ -95,41 +95,77 @@ fn until_nul(bytes: &[u8]) -> &[u8] {
     bytes.split(|&b| b == 0).next().unwrap_or(&[])
 }
 
-/// The ARC table and only the wanted entries, so a large archive stays cheap.
-fn entries(fs: &mut impl Romfs, path: &str, wanted: &[u32]) -> Result<Read, Error> {
+/// One ARC table record: its name, type, and where its zlib stream lies.
+pub struct ArcRecord {
+    pub name: Vec<u8>,
+    pub kind: u32,
+    size: usize,
+    unpacked: usize,
+    offset: u32,
+}
+
+pub enum ArcTable {
+    Absent,
+    /// Not an ARC 17 file, or a table past the file.
+    Malformed,
+    Records(Vec<ArcRecord>),
+}
+
+/// The ARC table alone, so a large archive costs only its 80 bytes per entry.
+pub fn arc_table(fs: &mut impl Romfs, path: &str) -> ArcTable {
     let mut head = [0u8; 12];
     if !fs.read(path, 0, &mut head) {
-        return Ok(Read::Absent);
+        return ArcTable::Absent;
     }
     if &head[..4] != b"ARC\0" || u16_at(&head, 4) != Some(17) {
-        return Ok(Read::Malformed);
+        return ArcTable::Malformed;
     }
     let count = u16_at(&head, 6).unwrap_or(0) as usize;
     let mut table = vec![0u8; count * ENTRY];
     if !fs.read(path, 12, &mut table) {
-        return Ok(Read::Malformed);
+        return ArcTable::Malformed;
     }
+    ArcTable::Records(
+        table
+            .chunks_exact(ENTRY)
+            .map(|r| ArcRecord {
+                name: until_nul(&r[..64]).to_vec(),
+                kind: u32_at(r, 64).unwrap_or(0),
+                size: u32_at(r, 68).unwrap_or(0) as usize,
+                unpacked: (u32_at(r, 72).unwrap_or(0) & 0x1fff_ffff) as usize,
+                offset: u32_at(r, 76).unwrap_or(0),
+            })
+            .collect(),
+    )
+}
+
+/// One record's bytes, unpacked. Ok(None) when it lies past the file or is implausibly large.
+pub fn arc_unpack(fs: &mut impl Romfs, path: &str, record: &ArcRecord) -> Result<Option<Vec<u8>>, Error> {
+    if record.size > ENTRY_MAX || record.unpacked > ENTRY_MAX {
+        return Ok(None);
+    }
+    let mut packed = vec![0u8; record.size];
+    if !fs.read(path, record.offset, &mut packed) {
+        return Ok(None);
+    }
+    let mut data = vec![0u8; record.unpacked];
+    if !fs.inflate(&packed, &mut data) {
+        return Err(Error::Inflate);
+    }
+    Ok(Some(data))
+}
+
+/// The ARC table and only the wanted entries, so a large archive stays cheap.
+fn entries(fs: &mut impl Romfs, path: &str, wanted: &[u32]) -> Result<Read, Error> {
+    let records = match arc_table(fs, path) {
+        ArcTable::Absent => return Ok(Read::Absent),
+        ArcTable::Malformed => return Ok(Read::Malformed),
+        ArcTable::Records(records) => records,
+    };
     let mut out = Vec::new();
-    for record in table.chunks_exact(ENTRY) {
-        let kind = u32_at(record, 64).unwrap_or(0);
-        if !wanted.contains(&kind) {
-            continue;
-        }
-        let size = u32_at(record, 68).unwrap_or(0) as usize;
-        let unpacked = (u32_at(record, 72).unwrap_or(0) & 0x1fff_ffff) as usize;
-        let offset = u32_at(record, 76).unwrap_or(0);
-        if size > ENTRY_MAX || unpacked > ENTRY_MAX {
-            return Ok(Read::Malformed);
-        }
-        let mut packed = vec![0u8; size];
-        if !fs.read(path, offset, &mut packed) {
-            return Ok(Read::Malformed);
-        }
-        let mut data = vec![0u8; unpacked];
-        if !fs.inflate(&packed, &mut data) {
-            return Err(Error::Inflate);
-        }
-        out.push(Entry { name: until_nul(&record[..64]).to_vec(), kind, data });
+    for record in records.into_iter().filter(|r| wanted.contains(&r.kind)) {
+        let Some(data) = arc_unpack(fs, path, &record)? else { return Ok(Read::Malformed) };
+        out.push(Entry { name: record.name, kind: record.kind, data });
     }
     Ok(Read::Entries(out))
 }

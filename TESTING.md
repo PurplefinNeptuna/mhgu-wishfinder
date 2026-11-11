@@ -1,7 +1,7 @@
-# Testing WishFinder r52
+# Testing WishFinder r53
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r52 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r53 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -22,8 +22,9 @@ The quest table is built from the game's files the first time, then read from th
    it is there (on Eden, the MHGU folder under `~/.local/share/eden/nand/user/save/`). Start the
    game. The log should show `WishFinder building the quest table from 1854 quest files` and, a few
    seconds later, `WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates`. Meanwhile a
-   small window at the bottom left reads `WishFinder is reading the game's quest files (N of 1854)`
-   above a filling bar, and goes away when the table is built. It shows with Forge's menu closed. Quest
+   small window at the bottom left reads `WishFinder is reading the game's files (N of 1901)` (the 47
+   smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar, and
+   goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
    icons on the counter should be as before. The save folder should now hold
    `wishfinder_quests.bin`, 384,128 bytes.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and
@@ -179,7 +180,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r52 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r53 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |
@@ -188,8 +189,8 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 | `WishFinder: the game's quest list file has no readable fishing table` | `loc/arc/quest.arc` is missing or not the known layout. The build stopped; no quest pins. |
 | `WishFinder: a game file did not unpack` | The game's `DecompressZlib` refused an entry. The build stopped; no quest pins. |
 | `WishFinder: the quest table built from the game's files is empty; quest pins are off` | No quest file gave a record. |
-| `WishFinder weapon table built from the loaded smithy tables: N rows` | The Smithy tables the game loaded replaced the shipped `weaponPath.bin`. Hidden by the default filter. |
-| `WishFinder: a weapon derives into one with no level 1 step` (or `an armor piece is listed twice`, `a smithy table has no rows`, `a smithy row is out of range`) | The loaded tables broke one of the table's rules; the shipped `weaponPath.bin` stays for the session. |
+| `WishFinder weapon table built from the loaded smithy tables: N rows` | The Smithy tables the game loaded replaced the table from the game's files. Hidden by the default filter. |
+| `WishFinder: a weapon derives into one with no level 1 step` (or `an armor piece is listed twice`, `a smithy table has no rows`, `a smithy row is out of range`) | The loaded tables broke one of the table's rules; the table from the game's files stays for the session. |
 | `WishFinder: Not enough save data space to keep the quest table; it is rebuilt each start` | Quest pins work; the table is not saved. |
 | `WishFinder: Could not ... the quest table file` | Saving the table failed. Quest pins work this session; the next start builds it again. |
 | `WishFinder pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
@@ -199,10 +200,8 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so WishFinder deferred. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. WishFinder should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |
 | `WishFinder smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
-| `WishFinder weaponPath v5 rows=16698 classes=19` | The smithy step table loaded: its rows and classes (weapons and armor). Forge's default filter hides this one. |
-| `WishFinder: weaponPath.bin not found; weapon steps are off` | The file is not in the package or not readable; the bridge's step lookups then all fail. |
-| `WishFinder: weaponPath.bin is the wrong version; weapon steps are off` | A file from another build is in place; nothing is read from it. |
-| `WishFinder: weaponPath.bin is damaged; weapon steps are off` | The file is cut short or its rows do not add up; nothing is read from it. |
+| `WishFinder weapon table built from the game's files: 16698 rows` | The smithy step table, built at every start from `blacksmith.arc` and `resident.arc` (16698 rows on 1.4.0; Definitive Edition's gear comes at the town load). Hidden by the default filter. |
+| `WishFinder: the game's smithy tables are not in its files` | A table entry or archive is missing; weapon steps wait for a town load. |
 | `WishFinder: Could not write wishfinder.ini` | A save failed. It retries once a second. |
 
 No other WishFinder line should appear in normal play: the per-visit and per-press lines of the test builds are gone.

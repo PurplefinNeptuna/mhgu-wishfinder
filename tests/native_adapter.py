@@ -15,7 +15,7 @@ from build import record,digest
 from gui_layout import Gui
 from mhgu_assets import read_arc
 from generate_quests import pack,build as generate_quests,TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_HAGI,TYPE_IPL,TYPE_FISH
-from generate_weapon_path import pack as steps_pack
+from generate_weapon_path import build as generate_weapon_path
 import unicorn
 from unicorn import arm_const as arm
 MODULE,ENGINE,RETURN,STACK,GAME,DATA=0x31000000,0x32000000,0x32000100,0x41010000,0x33000000,0x34000000
@@ -205,6 +205,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if overlay:files.update({f'loc/arc/quest/q0000{900+k}.arc':quest_arc(900+k,0,0) for k in range(20)})
     drawn_windows=[]
     if table_ok is False:files['loc/arc/quest.arc']=arc_file([])
+    if weapon=='missing':files.pop('arc/facility/blacksmith.arc')
+    if weapon=='incomplete':
+        files['loc/arc/resident.arc']=arc_file([('table\\'+n,0,d) for n,(_,d) in SMITHY_TABLE_FILES.items() if 'BaseData' in n and n!='weapon13BaseData'])
     cache_disk=None if quest_build or table_ok is None else (saved_quests(files,TABLE) if table_ok else b'WLQC'+bytes(16))
     directories={};cache_commits=0;last_write=None;app_reads=[]
     # The Smithy tables the game has loaded: none until a case loads them, as before a town area.
@@ -266,13 +269,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                 assert mounted>0
                 if cache_disk is None:ret(cpu,0x202);return
                 handle=next_handle;next_handle+=1;handles[handle]=('cache',r[2]);word(r[0],handle);ret(cpu);return
-            if path.startswith('app:/nativeNX/') and path!='app:/nativeNX/plugins/wishfinder/weaponPath.bin':
+            assert path!='app:/nativeNX/plugins/wishfinder/weaponPath.bin','nothing ships beside the NRO'
+            if path.startswith('app:/nativeNX/'):
                 rel=path[len('app:/nativeNX/'):]
                 if rel not in files:ret(cpu,0x202);return
                 assert r[2]==1;app_reads.append(rel);handle=next_handle;next_handle+=1;handles[handle]=('romfs',rel);word(r[0],handle);ret(cpu);return
-            if path=='app:/nativeNX/plugins/wishfinder/weaponPath.bin':
-                if weapon_bytes is None:ret(cpu,0x202);return
-                assert r[2]==1;handle=next_handle;next_handle+=1;handles[handle]='weapon';word(r[0],handle);ret(cpu);return
             assert path=='savedata:/wishfinder.ini' and mounted>0
             if disk is None or fs_fail=='open':ret(cpu,0x202);return
             handle=next_handle;next_handle+=1;handles[handle]=r[2];word(r[0],handle);ret(cpu);return
@@ -580,11 +581,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         except unicorn.UcError as error:
             raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
-    weapon_bytes={'ok':STEPS,'missing':None,'magic':b'WLQT'+b'\0'*20,
-                  'version':b'WLWP'+struct.pack('<II',1,1)+b'\0'*8}[weapon]
     def payload(handle):
         if isinstance(handle,tuple):return files[handle[1]] if handle[0]=='romfs' else cache_disk
-        return weapon_bytes if handle=='weapon' else disk
+        return disk
     disk=saved;picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
     pouch={};box={}
     word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP)
@@ -693,12 +692,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     tick();assert mounted==contexts==0 and disk==saved
     fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
     if overlay:
-        # Two updates into a 22-file build, 8 files each: the bottom-left window shows 16 of 22.
+        # One bar for both builds: the weapon table started an update before the list (no save needed),
+        # so 3 x 8 of its 47 entries and 2 x 8 of the 22 quest files are read: 40 of 69.
         panel_text.clear();call(MODULE+names['forge_onImGuiFreeRender'])
         pos=drawn_windows[0];assert pos[0]=='pos' and pos[1:]==(16.0,704.0,1,0.0,1.0),drawn_windows
         assert drawn_windows[1][:2]==('begin','##wishfinder-quest-table') and drawn_windows[-1]==('end',),drawn_windows
-        assert panel_text==["WishFinder is reading the game's quest files (16 of 22)"],panel_text
-        assert abs(drawn_windows[2][1]-16/22)<1e-6,drawn_windows
+        assert panel_text==["WishFinder is reading the game's files (40 of 69)"],panel_text
+        assert abs(drawn_windows[2][1]-40/69)<1e-6,drawn_windows
         tick();drawn_windows.clear();call(MODULE+names['forge_onImGuiFreeRender'])
         assert not drawn_windows,'nothing is drawn once the table is built'
         assert [m for m in startup_logs if m.startswith('WishFinder quest table built')]==['WishFinder quest table built: 22 quest files, 0 skipped, 3 updates'],startup_logs[-3:]
@@ -708,7 +708,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             word(resource+0x64,len(records)//SMITHY_SIZES[resource]);word(resource+0x6c,resource+0x100);u.mem_write(resource+0x100,records)
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
         entry=lambda:struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
-        assert ret_of('wishfinder_weapon_step',14,6,2,ENTRY),'the shipped table answers before a town load'
+        tick(6)  # 47 table entries, 8 an update
+        assert ret_of('wishfinder_weapon_step',14,6,2,ENTRY),"the table from the game's files answers before a town load"
         assert not ret_of('wishfinder_weapon_step',14,50,1,ENTRY),'a step only the loaded tables hold'
         smithy_loaded[0]=True;tick()
         assert held[0]==released[0]==len(SMITHY_RESOURCES) and not ret_of('wishfinder_weapon_step',14,50,1,ENTRY),'one read builds nothing'
@@ -718,7 +719,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert ret_of('wishfinder_armor_piece',2,7,ENTRY) and entry()[1:9]==(407,519,0,0,1,1,0,0),entry()
         assert not ret_of('wishfinder_weapon_step',14,6,2,ENTRY),'the loaded tables replace the shipped one'
         built=[m for m in startup_logs if m.startswith('WishFinder weapon table built')]
-        assert built==(['WishFinder weapon table built from the loaded smithy tables: 22 rows'] if log_level<=1 else []),startup_logs[-3:]
+        assert built==([f"WishFinder weapon table built from the game's files: {STEPS_ROWS} rows",'WishFinder weapon table built from the loaded smithy tables: 22 rows'] if log_level<=1 else []),startup_logs[-3:]
         tick(3);assert held[0]==released[0]==2*len(SMITHY_RESOURCES),'built once, no reference kept'
         CASES+=1;return {'case':label,'smithy_tables':len(SMITHY_RESOURCES)}
     pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
@@ -813,12 +814,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert not ret_of('wishfinder_search',0,(1<<24)|(14<<16)|6),'and its kind 0 twin'
             assert not [m for m in startup_logs if 'finish key' in m],startup_logs[-3:]
         else:
-            # No table: one line says what went wrong, and no step reads.
-            line={'missing':'weaponPath.bin not found; weapon steps are off',
-                  'version':'weaponPath.bin is the wrong version; weapon steps are off',
-                  'magic':'weaponPath.bin is not a WishFinder weapon table; weapon steps are off'}[weapon]
-            tick(30)  # a missing file is retried until the mod gives up on it
-            assert sum(line in m for m in startup_logs)==1,startup_logs[-3:]
+            # No table: one line says what went wrong, and no step reads until a town load.
+            tick(30)
+            assert sum("the game's smithy tables are not in its files" in m for m in startup_logs)==1,startup_logs[-3:]
         # The weapon a level-1 step derives from, and its absence for a craft the list prices.
         def parent(category,number,level):
             ok=ret_of('wishfinder_weapon_parent',category,number,level,ENTRY)
@@ -973,7 +971,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert {'loc/arc/quest.arc','loc/arc/quest/q0000207.arc','arc/enemy/em007_00.arc','loc/arc/stage/map_com/m01.arc'}<=set(app_reads)
         assert 'loc/arc/quest/vq.arc' not in app_reads,'only q*.arc are quest files'
         row7();assert created,'a quest the built table lists gets its pin'
-        reads=len(app_reads);tick(3);assert len(app_reads)==reads,'the table is built once'
+        quest_reads=lambda:[r for r in app_reads if r.startswith(('loc/arc/quest','arc/enemy/','loc/arc/stage/'))]
+        reads=len(quest_reads());tick(3);assert len(quest_reads())==reads,'the quest table is built once'
         CASES+=1;return {'case':label,'quest_table_built':QUEST_EXPECTED.hex()[:16]}
     if not quest_build and table_ok:
         assert 'loc/arc/quest/q0000101.arc' not in app_reads,'a matching saved table is used as is'
@@ -1429,11 +1428,44 @@ with tempfile.TemporaryDirectory() as root:
     QUEST_EXPECTED=generate_quests(root)
 assert QUEST_EXPECTED==pack([(105,lists(a=[537],f=[375])),(207,lists(g=[1300],r=[1300],l=[1303],a=[537],f=[375]))]),'generate_quests.py reads the fixture as designed'
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
-# One class per weapon table the cases stand on: table 7 (category 14) and table 13 (category 20).
-STEPS=steps_pack([(7,{(6,1):({413:3,1403:6,1409:4,1412:2},1,(7,1,3)),(6,2):({414:3,1409:4},1,(0,0,0)),
-                       (7,1):({420:4},0,(0,0,0))}),
-                  (13,{(12,2):({599:4,409:2},1,(0,0,0)),(12,3):({710:3,602:1},1,(0,0,0))}),
-                  (0x102,{(1172,1):({1300:2,1303:3},0,(0,0,0))})])
+# The Smithy tables in the game's files, in their file layouts: table 7 (category 14) and table 13
+# (category 20) hold the rows the cases stand on, every other class one placeholder row (a class with
+# none is refused). Table 7's BaseData record 1 derives into number 6 at its level 3.
+def table_file(records):return struct.pack('<fI',1.0,len(records))+b''.join(records)
+def create_rec(level,number,items):
+    r=bytearray(38);r[0:4]=struct.pack('<HH',level,number)
+    for k,(item,count) in enumerate(items):r[6+k*4:9+k*4]=struct.pack('<HB',item,count)
+    return bytes(r)
+def process_rec(number,level,items):
+    r=bytearray(32);r[0:4]=struct.pack('<HH',number,level)
+    for k,(item,count) in enumerate(items):r[4+k*3:7+k*3]=struct.pack('<HB',item,count)
+    return bytes(r)
+def armor_rec(numbers,items):
+    r=bytearray(42);r[0:2*len(numbers)]=struct.pack(f'<{len(numbers)}H',*numbers)
+    for k,(item,count) in enumerate(items):r[10+k*4:13+k*4]=struct.pack('<HB',item,count)
+    return bytes(r)
+SMITHY_TABLE_FILES={}
+for table in (0,1,2,3,4,6,7,8,9,10,11,12,13,14):
+    if table==7:
+        creates=[create_rec(1,7,[(420,4)])];steps=[process_rec(6,1,[(413,3),(1403,6),(1409,4),(1412,2)]),process_rec(6,2,[(414,3),(1409,4)])]
+        bases=[bytes(10),bytes([3,6])+bytes(8)]
+    elif table==13:
+        creates=[];steps=[process_rec(12,2,[(599,4),(409,2)]),process_rec(12,3,[(710,3),(602,1)])];bases=[bytes(10)]
+    else:
+        creates=[];steps=[process_rec(1,1,[(100,1)])];bases=[bytes(10)]
+    SMITHY_TABLE_FILES[f'weaponCreateW{table:02d}']=('wcd',table_file(creates))
+    SMITHY_TABLE_FILES[f'weaponProcessW{table:02d}']=('wpd',table_file(steps))
+    SMITHY_TABLE_FILES[f'weapon{table:02d}BaseData']=(f'w{table:02d}d',table_file(bases))
+for p in range(5):
+    SMITHY_TABLE_FILES[f'armorCreateA0{p}']=('acrd',table_file([armor_rec([1172],[(1300,2),(1303,3)])] if p==1 else [armor_rec([1],[(200,2)])]))
+SMITHY_ARCS={'arc/facility/blacksmith.arc':arc_file([('table\\'+n,0,d) for n,(_,d) in SMITHY_TABLE_FILES.items() if 'BaseData' not in n]),
+             'loc/arc/resident.arc':arc_file([('table\\'+n,0,d) for n,(_,d) in SMITHY_TABLE_FILES.items() if 'BaseData' in n])}
+with tempfile.TemporaryDirectory() as root:
+    (Path(root)/'nativeNX/table').mkdir(parents=True)
+    for n,(ext,d) in SMITHY_TABLE_FILES.items():(Path(root)/'nativeNX/table'/f'{n}.{ext}').write_bytes(d)
+    STEPS=generate_weapon_path(root)
+ROMFS_CACHED.update(SMITHY_ARCS);ROMFS_BUILD.update(SMITHY_ARCS)
+STEPS_ROWS=sum(struct.unpack_from('<HHII',STEPS,12+16*i)[2] for i in range(struct.unpack_from('<I',STEPS,8)[0]))
 NOTICES=(b"[Sources]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\nentry = 40070008 318:5 0:0 0:0 0:0 | Defender\n"
          b"entry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\nentry = 000E0006 413:3 0:0 0:0 0:0 | Step\n"
          b"entry = 410E0006 414:3 0:0 0:0 0:0 | Step\ntarget = 410E0006\n")
@@ -1468,8 +1500,8 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('Kat bridge API: an empty equipment box falls back to the weapon in hand',kat=True,bridge=True,log_level=1),
          test_case('Kat bridge API: both gear packs are unreadable',kat=True,bridge=True,gear=False,owned=[(14,3,6)]),
          test_case('Kat bridge API: no equipment box is registered',kat=True,bridge=True,singletons=False),
-         test_case('Kat bridge API: a version 1 weapon table is refused',kat=True,bridge=True,weapon='version',steps_ok=False),
-         test_case('Kat bridge API: no weapon table at all',kat=True,bridge=True,weapon='missing',steps_ok=False),
+         test_case('Kat bridge API: a smithy table missing from the game files is refused',kat=True,bridge=True,weapon='incomplete',steps_ok=False),
+         test_case('Kat bridge API: no smithy archive at all',kat=True,bridge=True,weapon='missing',steps_ok=False),
          test_case('first malformed trampoline rolls back',fail_hook=1),test_case('last malformed trampoline rolls back all eleven',fail_hook=11)]
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
        'gpu_commands':'doubles','runtime_test':'NOT RUN'})

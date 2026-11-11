@@ -287,15 +287,6 @@ unsafe fn write_cache_mounted(bytes: &[u8]) -> Result<(), &'static str> {
         Ok(())
     }
 }
-/// The smithy's craft and upgrade steps, shipped beside the NRO.
-pub fn read_weapon_table(out: &mut Vec<u8>) -> Result<bool, &'static str> {
-    let _storage = Storage::new();
-    read_file(
-        c"app:/nativeNX/plugins/wishfinder/weaponPath.bin".as_ptr(),
-        TABLE_BYTES_MAX,
-        out,
-    )
-}
 impl Files for Storage {
     fn mount(&mut self) -> bool {
         forge::fs::savedata::mount()

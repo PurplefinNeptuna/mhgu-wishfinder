@@ -80,8 +80,8 @@ def build():
     if digest(MOD/'Cargo.lock')!=lock: raise ValueError('Cargo.lock changed during build')
     dest=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro'
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/output.name,dest)
-    (dest.parent/'wishfinder').mkdir(exist_ok=True)
-    shutil.copy2(input_path('weaponPath.bin'),dest.parent/'wishfinder'/'weaponPath.bin')
+    # Nothing ships beside the NRO: both tables are built in the game from its own files.
+    if (dest.parent/'wishfinder').exists():shutil.rmtree(dest.parent/'wishfinder')
     record('build.json',{'version':VERSION,'status':'BUILT','nro_sha256':digest(dest),'forge_rs_revision':
         'd1865b68e9b194eb3eacc8bd71bbf601a5fac63e','runtime_active':True,'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})
 
