@@ -1,17 +1,10 @@
 # Testing WishFinder r47
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r47 installed, and no `wishlist` or `wishlist-*` folder left from before the rename (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r47 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
-
-## The new name
-
-1. **Name.** Forge's overlay lists **Plugin UI > WishFinder** and the log has `WishFinder r47 loaded`. In the game the page keeps
-   its wishlist words: the Hunter's Notes row and the page say "Wishlist", the button guide "Toggle Wishlist".
-2. **New save file.** The list starts empty: the old `wishlist.ini` is not read. Add an item, press Save & apply in
-   the panel ("Applied; saved to wishfinder.ini"), restart, and the item is still there.
 
 ## Ready popups
 
@@ -103,7 +96,7 @@ These run anywhere, KatSmithy or not.
 
 My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
-12. **My Weapon Tree, its screens.** Install My Weapon Tree 0.50 beside it. Its weapon tree and armor
+12. **My Weapon Tree, its screens.** Install My Weapon Tree 0.59 beside it. Its weapon tree and armor
     forge should work as without WishFinder, including steering the game's list. R3 there
     does only what My Weapon Tree does.
 13. **My Weapon Tree, ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds

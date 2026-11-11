@@ -121,8 +121,7 @@ Smithy shows as 1), of equipment type `07` and number `003B`; the second is an u
 step (kind `4` is kind 1 in the top two bits) reaching level 1 of number `0008` of type
 `07`, and the panel shows it as `Upgrade: Defender lv1`. Unused material slots read `0:0`.
 
-A missing or damaged file uses defaults. A file from an older version keeps its
-settings and gets the default for any setting it lacks.
+A missing or damaged file uses defaults, and any setting the file lacks gets its default.
 
 ## Update and removal
 
@@ -151,8 +150,8 @@ smithy itself and refuses a spot it did not find untouched, so WishFinder waits 
 KatSmithy to take its hook and then takes its own a few seconds after the game starts,
 which keeps KatSmithy working.
 
-A separate bridge mod, wishfinder-katsmithy-bridge, reads the smithy row through this version of
-WishFinder so a right-stick press inside KatSmithy's weapon tree can be answered. It needs WishFinder r18 or later: that API is version 7, which names the weapon each smithy step derives
+A separate bridge mod, wishfinder-katsmithy-bridge, reads the smithy row through
+WishFinder so a right-stick press inside KatSmithy's weapon tree can be answered. WishFinder's API names the weapon each smithy step derives
 from, whether the game makes each step as a craft or an upgrade, keeps a queued weapon line
 together as a chain, and gives the armor pieces of KatSmithy's armor page, one piece or a whole set.
 
