@@ -181,7 +181,7 @@ later Definitive Edition that changes the function differently turns WishFinder 
 with "code mismatch at a required function" in the log, instead of risking a crash. Its new
 weapons, armor and materials work like the game's own: WishFinder reads the Smithy's recipes
 from the game once you enter a village or hub, so the right stick, chains and the bridges
-cover them. Play with Definitive Edition is untested.
+cover them. Chains on Definitive Edition gear through either bridge are untested.
 
 Native Switch compatibility is unconfirmed.
 
