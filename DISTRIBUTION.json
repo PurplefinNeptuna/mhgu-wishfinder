@@ -90,10 +90,10 @@
   "notices": [
     "mods/wishfinder/DISTRIBUTION_NOTICES.md",
     "mods/wishfinder/LICENSE",
-    "mods/wishfinder/vendor/forge-rs/LICENSE",
+    "mods/wishfinder/licenses/FORGE-RS-MIT.txt",
     "mods/wishfinder/vendor/libnx/LICENSE-MIT",
     "mods/wishfinder/licenses/FORGE-MIT.txt",
-    "mods/wishfinder/vendor/crates/log-0.4.34/LICENSE-MIT",
+    "mods/wishfinder/licenses/LOG-MIT.txt",
     "mods/wishfinder/licenses/RUST-MIT.txt",
     "mods/wishfinder/licenses/UNICODE-3.0.txt",
     "mods/wishfinder/licenses/COMPILER_BUILTINS.txt"

@@ -29,6 +29,7 @@ WishFinder owns the game knowledge; `mods/wishfinder-katsmithy-bridge` reads it 
 Copy `build.local.example.json` to `build.local.json` and set the tools, the input folder and `romfs`. Inputs are copied `main`, `sdk`, a matching Forge NSO named `forge`, `common_eng.arc` (read-only row fixture), `quests.bin` (the test input the plugin's quest table builder must equal) and `weaponPath.bin`.
 
 ```sh
+./build.sh fetch    # once: downloads forge-rs and crates into vendor/
 ./build.sh table    # regenerate quests.bin and weaponPath.bin from romfs; update their pins in dependencies.lock.json
 ./build.sh doctor
 ./build.sh build
