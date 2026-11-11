@@ -33,7 +33,7 @@ pub unsafe extern "C" fn wishfinder_sync(owner: u32, entries: *const ApiEntry, c
     for (i, slot) in batch.entries[..count].iter_mut().enumerate() {
         // SAFETY: the whole range was checked readable and aligned above.
         let api = unsafe { core::ptr::read_volatile(entries.add(i)) };
-        *slot = to_entry(owner, &api);
+        *slot = to_entry(owner, &api, native::item_max() as u16);
     }
     native::SYNC.push(batch)
 }
@@ -49,7 +49,7 @@ pub unsafe extern "C" fn wishfinder_add(entry: *const ApiEntry) -> bool {
     // SAFETY: the record was checked readable and aligned above.
     let api = unsafe { core::ptr::read_volatile(entry) };
     let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
-    if listed as usize >= MAX_ENTRIES || !native::REQUESTS.push(Request::Add(to_entry(OWN, &api))) {
+    if listed as usize >= MAX_ENTRIES || !native::REQUESTS.push(Request::Add(to_entry(OWN, &api, native::item_max() as u16))) {
         return false;
     }
     native::ADDS_QUEUED.fetch_add(1, Ordering::Relaxed);
@@ -71,7 +71,7 @@ pub unsafe extern "C" fn wishfinder_target(entry: *const ApiEntry) -> bool {
     let api = unsafe { core::ptr::read_volatile(entry) };
     let fresh = !native::listed(api.key);
     let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
-    if (fresh && listed as usize >= MAX_ENTRIES) || !native::REQUESTS.push(Request::Target(to_entry(OWN, &api))) {
+    if (fresh && listed as usize >= MAX_ENTRIES) || !native::REQUESTS.push(Request::Target(to_entry(OWN, &api, native::item_max() as u16))) {
         return false;
     }
     if fresh {

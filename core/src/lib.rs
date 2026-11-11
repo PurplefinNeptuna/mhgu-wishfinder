@@ -7,6 +7,7 @@ pub mod quest_build;
 pub mod quests;
 pub mod store;
 pub mod text;
+pub mod weapon_build;
 pub mod weapon_path;
 
 /// MHGU Definitive Edition's IPS replaces the first word of the atlas lookup at main+0xb80fd0

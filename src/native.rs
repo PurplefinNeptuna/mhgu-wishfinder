@@ -26,7 +26,30 @@ const BOX_CELL: u32 = 0x1858438;
 const EQUIP_CELL: u32 = 0x1856b18;
 const ITEM_CELL: u32 = 0x18583a8;
 const ITEM_TEXT_CELL: u32 = 0x18583ac;
-const ITEM_MAX: u32 = 0xbae;
+/// sItem `+0x1c` holds `rItemData`. The game's record lookup `0x192530` (from `0x194228`) refuses an ID
+/// at or past `[table + 0x64]` and reads 56-byte records at `[table + 0x6c]`: 2991 records in 1.4.0,
+/// more when a mod appends items (MHGU Definitive Edition 2.0.0: 3055).
+const ITEM_TABLE: u32 = 0x1c;
+const ITEM_RECORDS: u32 = 0x64;
+const VANILLA_ITEM_MAX: u32 = 0xbae;
+/// Highest item ID the loaded item table holds, refreshed by `refresh_item_max` from `forge_onUpdate`
+/// so hooks read one atomic instead of three mapping queries.
+static ITEM_MAX: AtomicU32 = AtomicU32::new(VANILLA_ITEM_MAX);
+pub fn item_max() -> u32 {
+    ITEM_MAX.load(Ordering::Relaxed)
+}
+/// Once a second: the table's own count, or 1.4.0's while the table is not loaded yet. Item IDs
+/// are 12 bits in the box and the obtained map, so a count past 4096 is not trusted.
+pub fn refresh_item_max() {
+    let count = cell(ITEM_CELL)
+        .and_then(|items| memory::word(items.checked_add(ITEM_TABLE)?))
+        .and_then(|table| memory::word(table.checked_add(ITEM_RECORDS)?));
+    let max = match count {
+        Some(count) if (VANILLA_ITEM_MAX + 1..=4096).contains(&count) => count - 1,
+        _ => VANILLA_ITEM_MAX,
+    };
+    ITEM_MAX.store(max, Ordering::Relaxed);
+}
 // The main player's gear pack, found the way the game's `sPlayer::getMainPlayer` (main+0x276278)
 // does; `param + 0x18` holds three 44-byte gear entries, the weapon in hand among them, which
 // `wishfinder_weapon_owned` reads beside the box. Bytes: work/wishfinder-katsmithy-bridge/FINDINGS.md, "The equipment box".
@@ -149,7 +172,7 @@ fn node(this: u32, state: u32) {
     for (i, slot) in NODE_ITEMS.iter().enumerate() {
         let at = craft.as_ref().map(|c| c.row + 0x14 + i as u32 * 4);
         let pair = at.and_then(|at| Some((memory::half(at)?, byte(at + 2)?)));
-        let (item, count) = pair.filter(|&(item, count)| item != 0 && item as u32 <= ITEM_MAX && count != 0).unwrap_or((0, 0));
+        let (item, count) = pair.filter(|&(item, count)| item != 0 && item as u32 <= item_max() && count != 0).unwrap_or((0, 0));
         slot.store((item as u32) << 8 | count as u32, Ordering::Relaxed);
     }
     NODE_KEY.store(craft.map_or(0, |c| c.key), Ordering::Relaxed);
@@ -298,7 +321,7 @@ fn name_at(pointer: u32) -> [u8; wishfinder_core::store::NAME_BYTES] {
 /// data+8 times two in the resident item-name table. Safe off the GUI thread: the
 /// table is resident and both functions only read it.
 pub fn item_name(item: u16) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> {
-    if item == 0 || item as u32 > ITEM_MAX {
+    if item == 0 || item as u32 > item_max() {
         return None;
     }
     let items = cell(ITEM_CELL)?;
@@ -504,7 +527,7 @@ pub fn smithy(this: u32) {
         let (Some(item), Some(count)) = (memory::half(at), byte(at + 2)) else {
             return;
         };
-        if item != 0 && item as u32 <= ITEM_MAX && count != 0 {
+        if item != 0 && item as u32 <= item_max() && count != 0 {
             *slot = Material { item, count };
             any = true;
         }

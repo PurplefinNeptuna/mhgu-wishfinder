@@ -45,7 +45,7 @@ GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
 TOWN_VT,QUEST_VT=DATA+0x304000,DATA+0x304400
 # The pouch screen's GUI holder, with node 0 and node 39 positions at +0x100 and +0x110.
 POUCH_GUI=DATA+0x305000
-SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800])
+SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME,ITEM_TABLE=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800,0xfc00])
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
 EQUIP_BOX,PLAYER,PLAYER_BASE,SESSION,MEMBER,STATUS,NODE,ENTRY,PACK=(DATA+0x1b0000,DATA+0x1d0000,DATA+0x1d1000,
@@ -71,7 +71,7 @@ FREQUENCY=19200000
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
-              quest_build=False,free_space=32<<20):
+              quest_build=False,free_space=32<<20,item_count=None,smithy=False):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -204,6 +204,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if table_ok is False:files['loc/arc/quest.arc']=arc_file([])
     cache_disk=None if quest_build or table_ok is None else (saved_quests(files,TABLE) if table_ok else b'WLQC'+bytes(16))
     directories={};cache_commits=0;last_write=None;app_reads=[]
+    # The Smithy tables the game has loaded: none until a case loads them, as before a town area.
+    smithy_loaded=[False];held=[0];released=[0]
     allocations={};freed=[];created=[];drawn=[];object_attempts=0;mapping_allocations=[];styles={};quads=[];fitting=False;fit_factors=[]
     # Isolate native colour/mask dispatch and geometry from GPU command encoding.
     # Model an active vertex-buffer frame and an already-bound texture shader.
@@ -478,6 +480,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x5c55b0:assert r[0]==SIDE_LIST;side_texts[r[1]]=text(cpu,r[2]);ret(cpu);return
         if address==GAME+0x56e704:rarities[(r[0],r[1],r[2])]=r[3];ret(cpu);return
         if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
+        if address==GAME+0x152960:
+            # The game's find by file ID: a loaded resource with one reference taken, or 0.
+            if smithy_loaded[0] and r[1] in SMITHY_RESOURCES:held[0]+=1;ret(cpu,SMITHY_RESOURCES[r[1]]);return
+            ret(cpu,0);return
+        if address==GAME+0x887660:assert r[0] in SMITHY_RESOURCES.values();released[0]+=1;ret(cpu);return
         if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
         if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
         if address==GAME+0x546f28:assert r[0]==HOLDER;ret(cpu,gui_identity);return
@@ -581,6 +588,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     for i,(kind,level,number) in enumerate(owned):
         half(EQUIP_BOX+0x1c+i*44+4,kind|(level<<5));half(EQUIP_BOX+0x1c+i*44+6,number)
     word(GAME+0x18583a8,ITEMS);word(GAME+0x18583ac,ITEM_TEXT)
+    # The loaded rItemData behind sItem +0x1c, its record count at +0x64 (none: 1.4.0's bound applies).
+    if item_count:word(ITEMS+0x1c,ITEM_TABLE);word(ITEM_TABLE+0x64,item_count)
     word(EQUIP_OBJECT,VFT+0xb00);word(VFT+0xb00+0xbc,GAME+0x1090)
     # Rarity and description virtuals, and the equipment text table the game unloads in a quest.
     word(VFT+0xb00+0x1c,GAME+0x1f90);word(VFT+0xb00+0xc0,GAME+0x1f94);word(GAME+0x1856b1c,0)
@@ -670,6 +679,24 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Storage not ready: nothing is lost, and the list loads once it is.
     tick();assert mounted==contexts==0 and disk==saved
     fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
+    if smithy:
+        for resource,records in SMITHY_TABLES:
+            word(resource+0x64,len(records)//SMITHY_SIZES[resource]);word(resource+0x6c,resource+0x100);u.mem_write(resource+0x100,records)
+        ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
+        entry=lambda:struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
+        assert ret_of('wishfinder_weapon_step',14,6,2,ENTRY),'the shipped table answers before a town load'
+        assert not ret_of('wishfinder_weapon_step',14,50,1,ENTRY),'a step only the loaded tables hold'
+        smithy_loaded[0]=True;tick()
+        assert held[0]==released[0]==len(SMITHY_RESOURCES) and not ret_of('wishfinder_weapon_step',14,50,1,ENTRY),'one read builds nothing'
+        tick();assert held[0]==released[0]==2*len(SMITHY_RESOURCES)
+        assert ret_of('wishfinder_weapon_step',14,50,1,ENTRY) and entry()[0]==(14<<16)|50 and entry()[1:9]==(413,1403,0,0,3,6,0,0),entry()
+        assert ret_of('wishfinder_weapon_parent',14,51,1,ENTRY) and read(ENTRY)==(14<<16)|(50<<8)|1,('the derive pair names the parent',hex(read(ENTRY)))
+        assert ret_of('wishfinder_armor_piece',2,7,ENTRY) and entry()[1:9]==(407,519,0,0,1,1,0,0),entry()
+        assert not ret_of('wishfinder_weapon_step',14,6,2,ENTRY),'the loaded tables replace the shipped one'
+        built=[m for m in startup_logs if m.startswith('WishFinder weapon table built')]
+        assert built==(['WishFinder weapon table built from the loaded smithy tables: 22 rows'] if log_level<=1 else []),startup_logs[-3:]
+        tick(3);assert held[0]==released[0]==2*len(SMITHY_RESOURCES),'built once, no reference kept'
+        CASES+=1;return {'case':label,'smithy_tables':len(SMITHY_RESOURCES)}
     pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
     if mwt or kat:
         if probe:
@@ -948,6 +975,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     smithy_row(0x03,materials=());call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[3];sounds.clear()
     assert calls.count('smithy-original')==12 and read(MODULE+names['wl_smithy_original'])==ENGINE+0x810
     tick();assert disk==saved,'refused captures changed the file'
+    if item_count is not None:
+        # A material past 1.4.0's last item (2990) is kept only while the loaded table holds it.
+        smithy_row(0x03,materials=((1300,5),(3000,2),(537,5),(375,1)));call(MODULE+names['wl_smithy'],SMITHY);tick()
+        kept=b" 1300:5 3000:2 537:5 375:1 | " if item_count>3000 else b" 1300:5 0:0 537:5 375:1 | "
+        assert disk is not None and kept in disk,disk
+        CASES+=1;return {'case':label,'item_max':(item_count or 2991)-1}
     # A real capture: sound, then saved on the next update, from the row's own fields.
     smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY)
     assert sounds==[1] and lookups==[(7,59)];sounds.clear();assert disk==saved
@@ -1332,6 +1365,35 @@ def fish_list(rows):
 HAGI=bytearray(26+80*4);HAGI[26]=10;HAGI[28:30]=struct.pack('<H',1303)
 IPL=bytearray(0x24+16);IPL[0x10]=1;IPL[0x14]=8;IPL[0x24:0x2c]=struct.pack('<II',8,2);IPL[0x2c]=30;IPL[0x2e:0x30]=struct.pack('<H',537);IPL[0x30]=255
 FISH_ROW=bytes([1,0,0,0])+bytes(13)+b'\x05'+bytes(6)
+# Loaded Smithy tables in the game's layout (DTI offsets): one resource per file ID, its count at
+# +0x64 and records at [+0x6c]. Every class gets one create and one process row for number 1; table 07
+# (category 14) adds number 50 crafted at level 1 and number 51 derived from 50 at its level 1.
+def create(level,number,items):
+    r=bytearray(44);r[4:8]=struct.pack('<HH',level,number)
+    for k,(item,count) in enumerate(items):r[10+k*2:12+k*2]=struct.pack('<H',item);r[18+k]=count
+    return bytes(r)
+def process(number,level,items):
+    r=bytearray(36);r[4:8]=struct.pack('<HH',number,level)
+    for k,(item,count) in enumerate(items):r[8+k*2:10+k*2]=struct.pack('<H',item);r[16+k]=count
+    return bytes(r)
+def base(derive,long=False):
+    r=bytearray(40);at=26 if long else 28
+    for k,(level,target) in enumerate(derive):r[at+k]=level;r[at+5+k]=target
+    return bytes(r)
+def armor_create(numbers,items):
+    r=bytearray(48);r[4:4+2*len(numbers)]=struct.pack(f'<{len(numbers)}H',*numbers)
+    for k,(item,count) in enumerate(items):r[14+k*2:16+k*2]=struct.pack('<H',item);r[22+k]=count
+    return bytes(r)
+SMITHY_TABLES=[];SMITHY_RESOURCES={};SMITHY_SIZES={}
+for i,table in enumerate([0,1,2,3,4,6,7,8,9,10,11,12,13,14]):
+    rows=[create(1,1,[(100,1)])]+([create(1,50,[(413,3),(1403,6)])] if table==7 else [])
+    steps=[process(1,1,[])]+([process(51,1,[(420,4)])] if table==7 else [])
+    bases=[base([]),base([])]+([base([])]*48+[base([(1,51)],long=table in (4,6))] if table==7 else [])
+    for file,records,size in ((0xf4a4+i,b''.join(rows),44),(0xf4b8+i,b''.join(steps),36),(0xdde4+i,b''.join(bases),40)):
+        resource=DATA+0x800000+len(SMITHY_TABLES)*0x1000;SMITHY_RESOURCES[file]=resource;SMITHY_SIZES[resource]=size;SMITHY_TABLES.append((resource,records))
+for p in range(5):
+    resource=DATA+0x800000+len(SMITHY_TABLES)*0x1000;SMITHY_RESOURCES[0xf4b2+p]=resource;SMITHY_SIZES[resource]=48
+    SMITHY_TABLES.append((resource,armor_create([1]+([7] if p==1 else []),[(519,1),(407,1)] if p==1 else [(200,2)])))
 ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/quest/q0000101.arc':b'not read when the save holds the table'}
 ROMFS_BUILD={'loc/arc/quest.arc':fish_list([FISH_ROW]),'loc/arc/quest/q0000207.arc':quest_arc(207,7,1300),
              'loc/arc/quest/q0000105.arc':quest_arc(105,0,0),'loc/arc/quest/vq.arc':arc_file([]),
@@ -1368,6 +1430,9 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('damaged saved table and no fishing table: no pins and one log line',table_ok=False),
          test_case('first start builds the quest table from the game files and saves it',quest_build=True,saved=SAVED,log_level=1),
          test_case('first start with a full save: the table is built but not saved',quest_build=True,saved=SAVED,free_space=1<<20),
+         test_case('a mod appends items: a material past 2990 is kept while the item table holds it',item_count=3055),
+         test_case('the loaded smithy tables replace the shipped weapon table once two reads agree',smithy=True,log_level=1),
+         test_case('no item table loaded: 1.4.0 bound, a material past 2990 is dropped',item_count=0),
          test_case('startup log line at INFO',log_level=1),
          test_case('MHGU Definitive Edition jump over the atlas lookup: starts and pins',definitive=True,log_level=1),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),

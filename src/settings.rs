@@ -1,6 +1,6 @@
 //! Forge callbacks own the list, drafts and file I/O under a mutex. Native hooks
 //! never touch this module: they use the atomics and mailboxes in `native`.
-use crate::{config, native};
+use crate::{config, native, smithy_tables};
 use alloc::{boxed::Box, format, string::String, vec, vec::Vec};
 use core::{
     cell::UnsafeCell,
@@ -12,7 +12,7 @@ use wishfinder_core::{
     api::weapon_category,
     quest_build::{self, Builder, Fingerprint},
     quests::{SOURCES, Table},
-    weapon_path,
+    weapon_build, weapon_path,
     store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
     text::{self, Settings},
 };
@@ -28,6 +28,14 @@ const QUEST_FILES_PER_UPDATE: usize = 8;
 enum Quests {
     Start,
     Building { builder: Builder, fingerprint: u64, work: Vec<u8>, updates: u32 },
+    Done,
+}
+
+/// The weapon step table from the Smithy tables the game has loaded, once per session. Until then
+/// the shipped `weaponPath.bin` answers, which is the same table for an unmodded game.
+enum Smithy {
+    /// The record count of the last read, 0 before one; a build waits for two reads that agree.
+    Waiting(usize),
     Done,
 }
 
@@ -47,6 +55,7 @@ struct State {
     last_tick: u64,
     table_tries: u32,
     quests: Quests,
+    smithy: Smithy,
     weapon_tries: u32,
     feedback: &'static str,
     reported: &'static str,
@@ -77,6 +86,7 @@ pub fn init() {
             last_tick: 0,
             table_tries: 0,
             quests: Quests::Start,
+            smithy: Smithy::Waiting(0),
             weapon_tries: 0,
             feedback: "",
             reported: "",
@@ -292,6 +302,34 @@ fn load_weapon_table(state: &mut State) {
         _ => {}
     }
 }
+/// Once a second until built: the Smithy tables load with each town area, so this waits for one.
+fn build_weapon_table(state: &mut State) {
+    let Smithy::Waiting(last) = state.smithy else { return };
+    let Some((weapons, armor)) = smithy_tables::read() else {
+        state.smithy = Smithy::Waiting(0);
+        return;
+    };
+    let size = smithy_tables::size(&weapons, &armor);
+    if size != last {
+        state.smithy = Smithy::Waiting(size);
+        return;
+    }
+    state.smithy = Smithy::Done;
+    let bytes = match weapon_build::build(&weapons, &armor) {
+        Ok(bytes) => bytes,
+        Err(error) => return report(state, error.message()),
+    };
+    // The bytes live for the process: readers keep the table the pointer named when they loaded it.
+    let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+    match weapon_path::Table::load(bytes) {
+        Ok(table) => {
+            log::info!("WishFinder weapon table built from the loaded smithy tables: {} rows", table.rows());
+            native::WEAPON_TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
+            publish_list(state);
+        }
+        Err(_) => report(state, "the weapon table built from the smithy tables is damaged; the shipped one stays"),
+    }
+}
 fn load_list(state: &mut State) {
     match text::load(&mut config::Storage::new()) {
         Ok(found) => {
@@ -362,12 +400,14 @@ pub fn update() {
         let tick = state.retry <= 0.0;
         if tick {
             state.retry = RETRY_SECONDS;
+            native::refresh_item_max();
             load_weapon_table(state);
             if !state.loaded {
                 load_list(state);
             }
             if state.loaded {
                 start_quests(state);
+                build_weapon_table(state);
             }
         }
         build_quests(state);

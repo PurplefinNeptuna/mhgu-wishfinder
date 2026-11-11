@@ -46,15 +46,12 @@ pub const SOUND_ACCEPT: u8 = 0;
 pub const SOUND_CANCEL: u8 = 1;
 pub const SOUND_DENY: u8 = 2;
 
-/// Highest item ID the game's item table holds.
-pub const ITEM_MAX: u16 = 0xbae;
-
-/// An entry as the list keeps it. Materials outside the item table, or with no count,
-/// become empty slots.
-pub fn to_entry(owner: u32, api: &ApiEntry) -> Entry {
+/// An entry as the list keeps it. Materials past `item_max`, the loaded item table's last ID, or
+/// with no count, become empty slots.
+pub fn to_entry(owner: u32, api: &ApiEntry, item_max: u16) -> Entry {
     let mut materials = [Material::default(); 4];
     for (slot, (&item, &count)) in materials.iter_mut().zip(api.items.iter().zip(&api.counts)) {
-        if item != 0 && item <= ITEM_MAX && count != 0 {
+        if item != 0 && item <= item_max && count != 0 {
             *slot = Material { item, count };
         }
     }
@@ -111,12 +108,14 @@ mod tests {
         let mut name = [0u8; 48];
         name[..9].copy_from_slice(b"Defender\n");
         let api = ApiEntry { key: 9, items: [318, 0, 0xbaf, 321], counts: [5, 3, 1, 0], name };
-        let entry = to_entry(7, &api);
+        let entry = to_entry(7, &api, 0xbae);
         assert_eq!((entry.key, entry.owner, entry.name_str()), (9, 7, "Defender"));
         assert_eq!(entry.materials[0], Material { item: 318, count: 5 });
         assert!(entry.materials[1..].iter().all(|m| *m == Material::default()));
         let full = ApiEntry { name: [b'x'; 48], ..api };
-        assert_eq!(to_entry(7, &full).name_str().len(), 47, "an unterminated name stops at the buffer");
+        assert_eq!(to_entry(7, &full, 0xbae).name_str().len(), 47, "an unterminated name stops at the buffer");
+        let appended = to_entry(7, &api, 0xc2e);
+        assert_eq!(appended.materials[2], Material { item: 0xbaf, count: 1 }, "a mod's appended item is kept");
     }
     #[test]
     fn owner_tags_read_as_text() {

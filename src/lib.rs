@@ -9,6 +9,7 @@ mod memory;
 mod native;
 mod settings;
 mod signatures;
+mod smithy_tables;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 static REPORTED: AtomicU32 = AtomicU32::new(0);
 /// The smithy hook still to install once the smithy's own mod has taken its hook; see `hooks`.

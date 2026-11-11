@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r49.zip`.
+2. Extract `wishfinder-r50.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -175,8 +175,10 @@ that mod, and aren't saved.
 WishFinder works with or without MHGU Definitive Edition 2.0.0. That mod changes the start of
 a game function WishFinder calls to draw its icons, and WishFinder accepts that one change. A
 later Definitive Edition that changes the function differently turns WishFinder off at start-up,
-with "code mismatch at a required function" in the log, instead of risking a crash. Play with
-Definitive Edition is untested.
+with "code mismatch at a required function" in the log, instead of risking a crash. Its new
+weapons, armor and materials work like the game's own: WishFinder reads the Smithy's recipes
+from the game once you enter a village or hub, so the right stick, chains and the bridges
+cover them. Play with Definitive Edition is untested.
 
 Native Switch compatibility is unconfirmed.
 

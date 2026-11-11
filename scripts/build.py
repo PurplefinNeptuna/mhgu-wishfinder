@@ -99,6 +99,12 @@ def test():
          '--target','x86_64-unknown-linux-gnu','--example','build_quests','--',romfs,built],cwd=MOD.parent,env=env)
     if digest(built)!=digest(input_path('quests.bin')):raise ValueError('The plugin builder and generate_quests.py disagree')
     record('quest-build.json',{'status':'PASSED','sha256':digest(built),'bytes':built.stat().st_size})
+    # The plugin's weapon step builder over the same dump's tables must give generate_weapon_path.py's bytes.
+    steps=BUILD_ROOT/'weapon-build.bin'
+    run([rust/'cargo','run','-q','--release','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/'core/Cargo.toml',
+         '--target','x86_64-unknown-linux-gnu','--example','build_weapon_path','--',romfs,steps],cwd=MOD.parent,env=env)
+    if digest(steps)!=digest(input_path('weaponPath.bin')):raise ValueError('The plugin weapon builder and generate_weapon_path.py disagree')
+    record('weapon-build.json',{'status':'PASSED','sha256':digest(steps),'bytes':steps.stat().st_size})
     run([PYTHON,MOD/'tests/weapon_path.py'])
     arm_python=CONFIG.get('arm_python',ROOT/'tools/mwc-analysis-venv/bin/python')
     run([arm_python,MOD/'tests/arm.py'])

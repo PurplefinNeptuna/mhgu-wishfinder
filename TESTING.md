@@ -1,7 +1,7 @@
-# Testing WishFinder r49
+# Testing WishFinder r50
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r49 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r50 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -31,6 +31,19 @@ The quest table is built from the game's files the first time, then read from th
    for vanilla materials on your list. Disable it again and the next start builds the vanilla table.
 4. **MHGU Recomp.** Do step 1 there. Report any `import ... is not provided` line in `recomplog.txt`
    that names `nn::fs` or `nn::util`, and any `quest files could not be listed` line.
+
+## Items and gear a mod adds
+
+With `level = info` set as above:
+
+1. **Weapon table.** Load a save and enter the village or hub. Within two seconds the log should show
+   `WishFinder weapon table built from the loaded smithy tables: 16698 rows` on an unmodded game, and
+   a higher number with MHGU Definitive Edition 2.0.0. It shows once per session.
+2. **Definitive Edition gear.** With Definitive Edition enabled, R3 on one of its weapons or armor
+   pieces in the Smithy lists it with all its materials, its own items included (they are item IDs
+   2991 and up). In **Plugin UI > WishFinder** its materials show as owned/needed like any other.
+3. **Bridges.** Queue one of its weapons from KatSmithy's tree or My Weapon Tree: the chain shows
+   `(chain)` and `(needed for ...)` as for a game weapon.
 
 ## Ready popups
 
@@ -161,7 +174,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r49 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r50 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |
@@ -170,6 +183,8 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 | `WishFinder: the game's quest list file has no readable fishing table` | `loc/arc/quest.arc` is missing or not the known layout. The build stopped; no quest pins. |
 | `WishFinder: a game file did not unpack` | The game's `DecompressZlib` refused an entry. The build stopped; no quest pins. |
 | `WishFinder: the quest table built from the game's files is empty; quest pins are off` | No quest file gave a record. |
+| `WishFinder weapon table built from the loaded smithy tables: N rows` | The Smithy tables the game loaded replaced the shipped `weaponPath.bin`. Hidden by the default filter. |
+| `WishFinder: a weapon derives into one with no level 1 step` (or `an armor piece is listed twice`, `a smithy table has no rows`, `a smithy row is out of range`) | The loaded tables broke one of the table's rules; the shipped `weaponPath.bin` stays for the session. |
 | `WishFinder: Not enough save data space to keep the quest table; it is rebuilt each start` | Quest pins work; the table is not saved. |
 | `WishFinder: Could not ... the quest table file` | Saving the table failed. Quest pins work this session; the next start builds it again. |
 | `WishFinder pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |

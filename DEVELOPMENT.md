@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r49 DEVELOPMENT, candidate at `build/wishfinder/candidates/r49/`, not run. It builds the quest table in the game from the game's files, mod layers included, at its first start and whenever those files change, and saves it as `savedata:/wishfinder_quests.bin` (section Quest table); `quests.bin` no longer ships. r48 (not run) added the Definitive Edition window. The last gameplay-accepted build is r47 (`build/wishfinder/candidates/r47/`), on Eden beside My Weapon Tree 0.59 and on MHGU Recomp beside KatSmithy (`EVIDENCE.json`). The mod is named WishFinder: `wishfinder.nro`, `plugins/wishfinder/`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API. Fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs, and `TESTING.md` holds the tester steps.
+**Current state.** r50 DEVELOPMENT, candidate at `build/wishfinder/candidates/r50/`, not run. On top of r49 (not run: the quest table built in the game, section Quest table), it takes the item limit from the loaded item table and builds the weapon step table from the Smithy tables the game has loaded (section Live item count and weapon table), so a mod's appended items and gear count. The last gameplay-accepted build is r47 (`build/wishfinder/candidates/r47/`), on Eden beside My Weapon Tree 0.59 and on MHGU Recomp beside KatSmithy (`EVIDENCE.json`). The mod is named WishFinder: `wishfinder.nro`, `plugins/wishfinder/`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API. Fourteen hooks. It needs Key Quest Markers r20 or later beside it. DISTRIBUTION.json is authoritative, EVIDENCE.json holds every version's runs, and `TESTING.md` holds the tester steps.
 
 ## What it does
 
@@ -71,6 +71,9 @@ its header says version 5 so a wrong file is refused.
 | `core/src/quests.rs` | Quest table reader and source order |
 | `core/src/quest_build.rs` | The quest table from the game's files, as `generate_quests.py` builds it; fingerprint and saved-file format |
 | `core/examples/build_quests.rs` | Host run of that builder over a dump, compared with `quests.bin` |
+| `core/src/weapon_build.rs` | The weapon step table from Smithy records, as `generate_weapon_path.py` builds it |
+| `src/smithy_tables.rs` | The game's loaded Smithy and BaseData tables, taken and released through its own lookup |
+| `core/examples/build_weapon_path.rs` | Host run of that builder over a dump, compared with `weaponPath.bin` |
 | `core/src/weapon_path.rs` | `weaponPath.bin` reader: refuses a wrong magic or version and any offset past the file, then answers one step by `(number, level)` and whether a create row prices it |
 | `tests/weapon_path.py` | `weaponPath.bin` craft rows, two upgrade steps, no double count, one step per row and no Scrap |
 | `core/src/text.rs` | `wishfinder.ini` format, load and save order |
@@ -221,6 +224,16 @@ Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native 
 - **Colour.** The game multiplies vertex colour (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white or grey.
 - **Position.** (4, 0) on quest rows and (-8, -4) on smithy rows, local to the row's parent node, accepted by the user on Eden.
 
+## Live item count and weapon table
+
+**Item limit.** `native::item_max`, refreshed once a second from `forge_onUpdate` (`refresh_item_max`): `[[[main+0x18583a8] + 0x1c] + 0x64] - 1`, the loaded `rItemData`'s record count, which the game's lookup `0x192530` (from `0x194228`) bounds IDs by; 1.4.0's 2990 while the table is not loaded or reads past 4096. 2991 records in 1.4.0, 3055 with MHGU Definitive Edition 2.0.0 (its boot log). Captures, the smithy node, item names and API entries (`api::to_entry`) use it.
+
+**Weapon table.** `settings::build_weapon_table`, once a second after the list loads, until built once per session (`src/smithy_tables.rs` has the native contract):
+- Each table comes from `0x152960(0, file ID)`, the Smithy window's own lookup (`0x6f0870`): file table `0x15a0ce0`, then the resource manager's find `0xbcba9c` (`sResource` vtable `0x1795948` slot 0x38), which never loads and returns a loaded resource with `+0x48` raised, or 0. Each is copied and released through `0x887660` (slot 0x3c, `0xbc8414`), as the window's destructor `0x6f02fc` does.
+- File IDs, matched by `~crc32` of the archive path against the file table: `table\weaponCreateW..` 0xf4a4.., `armorCreateA00..04` 0xf4b2.., `decoCreate` 0xf4b7, `weaponProcessW..` 0xf4b8.., `armorProcessA00` 0xf4c6 in `arc/facility/blacksmith.arc` (loaded with a town area); `weaponNNBaseData` 0xdde4.. in `loc/arc/resident.arc`. Weapon runs follow `weapon_build::TABLES`.
+- Count at `+0x64`, contiguous records at `[+0x6c]` (getters `0x192530`, `0x4c0090`). Offsets from the DTI: `cWeaponCreateData` 44 bytes (`mLv +4`, `mNo +6`, `mItem +10`, `mNum +18`), `cWeaponProcessData` 36 (`mNo +4`, `mLv +6`, `mItem +8`, `mNum +16`), `cArmorCreateData` 48 (`mNo[4] +4`, `mItem +14`, `mNum +22`), `cWeaponNNBaseData` 40 (`mDeriveLv[5] +28`, `mDeriveID[5] +33`; `+26`/`+31` for tables 04 and 06, `cLongWeaponBase`).
+- A build waits for two reads with the same record count, then `weapon_build::build` (the generator's rules) replaces the shipped `weaponPath.bin` behind `native::WEAPON_TABLE` and the list is republished. Until then the shipped table answers; on 1.4.0 both are the same bytes (`core/examples/build_weapon_path.rs`, 348,220 bytes), the loose `nativeNX/table/` files equalling the archive entries (47 of 47).
+
 ## Quest table
 
 Table version 2 (`core/src/quests.rs`). Record order: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing.
@@ -312,7 +325,8 @@ Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inferen
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
 - Runs on Ryujinx and Switch hardware, and game languages other than English.
 - A run beside MHGU Definitive Edition 2.0.0 (`TESTING.md`).
-- Definitive Edition's own items (2991..3054, appended to the loaded item table at boot) are dropped by `ITEM_MAX` 0xbae in `native.rs` and `api.rs`, so its recipes lose those materials; the game's live item count would replace that constant. Its weapons and armor are appended to the loaded smithy tables at each town load and are not in `weaponPath.bin`, so chains and the bridge calls refuse them.
+- The live item count and weapon table have run only in the adapter, over tables laid out from the DTI. A run should show `WishFinder weapon table built from the loaded smithy tables: 16698 rows` on entering a town in 1.4.0 (10,911 weapon steps and 5,787 armor pieces, the 348,220-byte table), more with Definitive Edition and Definitive Edition's gear listing from the Smithy and through the bridges.
+- `weaponPath.bin` still ships, as the table before the first town load. Dropping it needs the chain actions it answers on the title screen refused until the loaded tables are read.
 - The quest table build has run only on the host and in the adapter. Unmeasured in the game: its time per update on each emulator, and whether MHGU Recomp's `app:/` listing works. Recomp's `runtime/romfs.c` builds the directory tables the game's own RomFS code walks (inference from its source). If listing fails there, quest pins are off.
 - Beside KatSmithy, KatSmithy's guarded probes install and its smithy window probe runs through WishFinder's hook (`EVIDENCE.json`). Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
 - Save-slot identity is not used: one list per save file, by the user's decision.
