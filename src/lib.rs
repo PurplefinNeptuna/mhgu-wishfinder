@@ -153,3 +153,7 @@ pub unsafe extern "C" fn forge_onImGuiInit(
 fn panel() {
     settings::panel();
 }
+#[forge::imgui_free_render]
+fn progress() {
+    settings::progress();
+}

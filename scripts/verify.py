@@ -25,7 +25,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(nro_path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from staged NRO/current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','init','fini','wishfinder_api_version','wishfinder_sync','wishfinder_search','wishfinder_add','wishfinder_remove','wishfinder_smithy_node','wishfinder_weapon_owned','wishfinder_weapon_step','wishfinder_weapon_parent','wishfinder_smithy_sound','wishfinder_target','wishfinder_protected','wishfinder_smithy_entry','wishfinder_armor_piece'}:raise ValueError('Unexpected plugin exports: '+str(exports))
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender','forge_onImGuiFreeRender','init','fini','wishfinder_api_version','wishfinder_sync','wishfinder_search','wishfinder_add','wishfinder_remove','wishfinder_smithy_node','wishfinder_weapon_owned','wishfinder_weapon_step','wishfinder_weapon_parent','wishfinder_smithy_sound','wishfinder_target','wishfinder_protected','wishfinder_smithy_entry','wishfinder_armor_piece'}:raise ValueError('Unexpected plugin exports: '+str(exports))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
     if imports-available:raise ValueError('Unresolved native imports: '+str(imports-available))
@@ -72,11 +72,11 @@ def verify():
         if (m:=re.search(r'\t(u?q(?:d?add|d?sub|add8|add16|sub8|sub16|asx|sax))(?:eq|ne|cs|hs|cc|lo|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)?\t',line))
         and m.group(1) not in supported]
     if saturating:raise ValueError('Saturating DSP instructions Ryubing cannot run: '+str(saturating))
-    if imports&{'igBegin','forge_graphics_getContext','forge_config_create'}:
+    # igBegin draws only the quest table build's progress window (settings::progress).
+    if imports&{'forge_graphics_getContext','forge_config_create'}:
         raise ValueError('Unrequested settings/overlay dependency')
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
         raise ValueError('Settings/config integration imports missing')
-    if 'forge_onImGuiFreeRender' in exports: raise ValueError('Native pins and the Hunter\'s Notes page must not use free rendering')
     # The quest table is built in the game from its own files, through these SDK exports.
     builder={'_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci','_ZN2nn2fs13ReadDirectoryEPxPNS0_14DirectoryEntryENS0_15DirectoryHandleEx',
              '_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE','_ZN2nn2fs16GetFreeSpaceSizeEPxPKc','_ZN2nn4util14DecompressZlibEPvjPKvjS1_j'}

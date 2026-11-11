@@ -46,6 +46,7 @@ TOWN_VT,QUEST_VT=DATA+0x304000,DATA+0x304400
 # The pouch screen's GUI holder, with node 0 and node 39 positions at +0x100 and +0x110.
 POUCH_GUI=DATA+0x305000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME,ITEM_TABLE=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800,0xfc00])
+VIEWPORT=DATA+0x7f0000
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
 EQUIP_BOX,PLAYER,PLAYER_BASE,SESSION,MEMBER,STATUS,NODE,ENTRY,PACK=(DATA+0x1b0000,DATA+0x1d0000,DATA+0x1d1000,
@@ -71,7 +72,7 @@ FREQUENCY=19200000
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
-              quest_build=False,free_space=32<<20,item_count=None,smithy=False):
+              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -201,6 +202,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
     files=dict(ROMFS_BUILD if quest_build else ROMFS_CACHED)
+    if overlay:files.update({f'loc/arc/quest/q0000{900+k}.arc':quest_arc(900+k,0,0) for k in range(20)})
+    drawn_windows=[]
     if table_ok is False:files['loc/arc/quest.arc']=arc_file([])
     cache_disk=None if quest_build or table_ok is None else (saved_quests(files,TABLE) if table_ok else b'WLQC'+bytes(16))
     directories={};cache_commits=0;last_write=None;app_reads=[]
@@ -353,6 +356,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='igCheckbox':
             if toggle_off is not None and text(cpu,r[0]).endswith('##wl-on%d'%toggle_off):u.mem_write(r[1],b'\0');ret(cpu,1);return
             ret(cpu);return
+        # The build overlay (soft-float ABI, as Forge is built: ImVec2 and float in core registers).
+        if imported=='igGetMainViewport':
+            u.mem_write(VIEWPORT,struct.pack('<II10f',0,0,0,0,1280,720,1,1,0,0,1280,720));ret(cpu,VIEWPORT);return
+        if imported=='igSetNextWindowPos':
+            f=lambda v:struct.unpack('<f',struct.pack('<I',v))[0];sp=cpu.reg_read(arm.UC_ARM_REG_SP)
+            drawn_windows.append(('pos',f(r[0]),f(r[1]),r[2],f(r[3]),struct.unpack('<f',cpu.mem_read(sp,4))[0]));ret(cpu);return
+        if imported=='igSetNextWindowBgAlpha':ret(cpu);return
+        if imported=='igBegin':drawn_windows.append(('begin',text(cpu,r[0]),r[2]));ret(cpu,1);return
+        if imported=='igEnd':drawn_windows.append(('end',));ret(cpu);return
+        if imported=='igProgressBar':drawn_windows.append(('bar',struct.unpack('<f',struct.pack('<I',r[0]))[0]));ret(cpu);return
         if imported=='igButton':
             label=text(cpu,r[0])
             hit=(label.startswith('Save & apply') and save_clicked) or (label.startswith('Reset') and reset_clicked) or (label.startswith('Remove') and remove_clicked)
@@ -679,6 +692,17 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Storage not ready: nothing is lost, and the list loads once it is.
     tick();assert mounted==contexts==0 and disk==saved
     fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
+    if overlay:
+        # Two updates into a 22-file build, 8 files each: the bottom-left window shows 16 of 22.
+        panel_text.clear();call(MODULE+names['forge_onImGuiFreeRender'])
+        pos=drawn_windows[0];assert pos[0]=='pos' and pos[1:]==(16.0,704.0,1,0.0,1.0),drawn_windows
+        assert drawn_windows[1][:2]==('begin','##wishfinder-quest-table') and drawn_windows[-1]==('end',),drawn_windows
+        assert panel_text==["WishFinder is reading the game's quest files (16 of 22)"],panel_text
+        assert abs(drawn_windows[2][1]-16/22)<1e-6,drawn_windows
+        tick();drawn_windows.clear();call(MODULE+names['forge_onImGuiFreeRender'])
+        assert not drawn_windows,'nothing is drawn once the table is built'
+        assert [m for m in startup_logs if m.startswith('WishFinder quest table built')]==['WishFinder quest table built: 22 quest files, 0 skipped, 3 updates'],startup_logs[-3:]
+        CASES+=1;return {'case':label,'overlay':True}
     if smithy:
         for resource,records in SMITHY_TABLES:
             word(resource+0x64,len(records)//SMITHY_SIZES[resource]);word(resource+0x6c,resource+0x100);u.mem_write(resource+0x100,records)
@@ -1432,6 +1456,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('first start with a full save: the table is built but not saved',quest_build=True,saved=SAVED,free_space=1<<20),
          test_case('a mod appends items: a material past 2990 is kept while the item table holds it',item_count=3055),
          test_case('the loaded smithy tables replace the shipped weapon table once two reads agree',smithy=True,log_level=1),
+         test_case('a first-start build shows its progress at the bottom left, then nothing',quest_build=True,overlay=True,log_level=1),
          test_case('no item table loaded: 1.4.0 bound, a material past 2990 is dropped',item_count=0),
          test_case('startup log line at INFO',log_level=1),
          test_case('MHGU Definitive Edition jump over the atlas lookup: starts and pins',definitive=True,log_level=1),

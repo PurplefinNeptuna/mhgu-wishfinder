@@ -222,6 +222,8 @@ fn start_quests(state: &mut State) {
     }
     let builder = Builder::new(names);
     log::info!("WishFinder building the quest table from {} quest files", builder.total());
+    native::BUILD_DONE.store(0, Ordering::Relaxed);
+    native::BUILD_TOTAL.store(builder.total() as u32, Ordering::Release);
     state.quests = Quests::Building { builder, fingerprint, work: vec![0; config::ZLIB_WORK], updates: 0 };
 }
 /// Every update while building; the rest of the update waits for nothing here.
@@ -229,7 +231,11 @@ fn build_quests(state: &mut State) {
     let Quests::Building { builder, fingerprint, work, updates } = &mut state.quests else { return };
     *updates += 1;
     let step = builder.step(&mut config::GameFiles::new(work), QUEST_FILES_PER_UPDATE);
+    native::BUILD_DONE.store(builder.done() as u32, Ordering::Relaxed);
     let (fingerprint, updates) = (*fingerprint, *updates);
+    if !matches!(step, Ok(false)) {
+        native::BUILD_TOTAL.store(0, Ordering::Release);
+    }
     match step {
         Ok(false) => {}
         Ok(true) => {
@@ -499,6 +505,33 @@ fn level_label(key: u32) -> String {
     }
 }
 const REMOVE_LABELS: usize = MAX_ENTRIES;
+/// Forge's free-render pass, every frame on the render thread: while the quest table builds, a small
+/// window at the bottom left with the files read so far, and nothing otherwise. It reads only the
+/// two progress atomics and mints no ImGui object (no font, texture or context call), so MHGU
+/// Recomp's shared mirror pool keeps its size; the viewport it reads is one reused mirror.
+pub fn progress() {
+    use forge::{
+        imgui as ui,
+        sys::imgui::{ImGuiCond, ImGuiWindowFlags as W, ImVec2, igGetMainViewport},
+    };
+    let total = native::BUILD_TOTAL.load(Ordering::Acquire);
+    if total == 0 {
+        return;
+    }
+    let done = native::BUILD_DONE.load(Ordering::Relaxed).min(total);
+    // SAFETY: the current ImGui context is Forge's; the viewport lives for the whole frame.
+    let Some(viewport) = (unsafe { igGetMainViewport().as_ref() }) else { return };
+    const MARGIN: f32 = 16.0;
+    let corner = ImVec2 { x: viewport.WorkPos.x + MARGIN, y: viewport.WorkPos.y + viewport.WorkSize.y - MARGIN };
+    ui::set_next_window_pos(corner, ImGuiCond::Always, ImVec2 { x: 0.0, y: 1.0 });
+    ui::set_next_window_bg_alpha(0.75);
+    let flags = W::NoDecoration | W::NoInputs | W::AlwaysAutoResize | W::NoSavedSettings | W::NoFocusOnAppearing | W::NoNav;
+    if ui::begin(c"##wishfinder-quest-table", None, flags) {
+        ui::text(&format!("WishFinder is reading the game's quest files ({done} of {total})"));
+        ui::progress_bar(done as f32 / total as f32, ImVec2 { x: 320.0, y: 0.0 }, None);
+    }
+    ui::end();
+}
 /// Invoked inside Forge's Plugin UI. The paired guard preserves TreePop on every
 /// opened path; closing this tree never disables capture or pins.
 pub fn panel() {

@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r50.zip`.
+2. Extract `wishfinder-r51.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -135,7 +135,8 @@ holds only the quest data WishFinder read, so you can delete it at any time.
 
 The quest icons come from the game's own quest, monster and map files, including
 any mod's copies of them. WishFinder reads those files the first time the game starts
-with it, which takes a few seconds; quest icons show once that's done. It saves the
+with it, which takes a few seconds. A small window at the bottom left shows how far it has
+got, and quest icons show once it's done. It saves the
 result as `wishfinder_quests.bin` in MHGU's save folder and uses it at later starts.
 When you add, remove or update a mod that changes those files, WishFinder reads them
 again on its own. That's how quests a mod adds, such as MHGU Definitive Edition's, get

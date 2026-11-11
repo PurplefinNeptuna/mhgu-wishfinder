@@ -35,6 +35,10 @@ const VANILLA_ITEM_MAX: u32 = 0xbae;
 /// Highest item ID the loaded item table holds, refreshed by `refresh_item_max` from `forge_onUpdate`
 /// so hooks read one atomic instead of three mapping queries.
 static ITEM_MAX: AtomicU32 = AtomicU32::new(VANILLA_ITEM_MAX);
+/// The quest table build's progress for the overlay: quest files read, of `BUILD_TOTAL`. A total of
+/// 0 means no build runs. Written by `forge_onUpdate`, read by the render thread.
+pub static BUILD_DONE: AtomicU32 = AtomicU32::new(0);
+pub static BUILD_TOTAL: AtomicU32 = AtomicU32::new(0);
 pub fn item_max() -> u32 {
     ITEM_MAX.load(Ordering::Relaxed)
 }
