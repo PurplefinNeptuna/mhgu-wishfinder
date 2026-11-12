@@ -156,6 +156,17 @@ fn read_file(path: *const c_char, limit: usize, out: &mut Vec<u8>) -> Result<boo
         Ok(true)
     }
 }
+/// WishFinder's text file for a language code (`lang::CODES`), from the plugin's folder in the RomFS. Ok(None) when
+/// the file is absent; Err when it cannot be read, is too large or is not UTF-8.
+pub fn read_lang(code: &str) -> Result<Option<String>, &'static str> {
+    let _storage = Storage::new();
+    let path = format!("app:/nativeNX/plugins/wishfinder/lang/lang_{code}.txt\0");
+    let mut bytes = Vec::new();
+    if !read_file(path.as_ptr().cast(), wishfinder_core::lang::MAX_FILE_BYTES, &mut bytes)? {
+        return Ok(None);
+    }
+    String::from_utf8(bytes).map(Some).map_err(|_| "a text file is not UTF-8")
+}
 struct Directory(u32);
 impl Drop for Directory {
     fn drop(&mut self) {

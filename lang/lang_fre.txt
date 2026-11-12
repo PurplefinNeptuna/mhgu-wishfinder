@@ -1,0 +1,173 @@
+# WishFinder text, French. UTF-8.
+# Each [key] holds the English (eng) and the French (fre); the game shows fre.
+# An empty or missing translation shows the English. \n is a line break.
+
+## The welcome window, shown once per launch after loading a save.
+
+[welcome.title1]
+eng = Welcome to WishFinder
+fre = Bienvenue dans WishFinder
+
+[welcome.title2]
+eng = Add Gear at the Smithy
+fre = Ajouter de l'équipement à la forge
+
+[welcome.title3]
+eng = Check Your Wishlist
+fre = Consulter votre liste de souhaits
+
+[welcome.title4]
+eng = Find the Quests
+fre = Trouver les quêtes
+
+[welcome.hello]
+eng = Welcome, Hunter!
+fre = Bienvenue, chasseur !
+
+[welcome.thanks]
+eng = Thanks for installing WishFinder.
+fre = Merci d'avoir installé WishFinder.
+
+[welcome.intro]
+eng = Add the gear you want to your wishlist. WishFinder adds up the materials it needs and shows which quests give the ones you're missing.
+fre = Ajoutez l'équipement que vous voulez à votre liste de souhaits. WishFinder additionne les matériaux nécessaires et indique les quêtes qui donnent ceux qui vous manquent.
+
+[welcome.step1]
+eng = Pick gear at the smithy
+fre = Choisir l'équipement à la forge
+
+[welcome.step2]
+eng = Check your wishlist
+fre = Consulter la liste de souhaits
+
+[welcome.step3]
+eng = Take the marked quests
+fre = Faire les quêtes marquées
+
+[welcome.smithy1]
+eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgrade.
+fre = Dans la liste de la forge, sélectionnez une arme, une pièce d'armure, un joyau ou une amélioration.
+
+[welcome.smithy2]
+eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+fre = Appuyez sur le stick droit. Un son retentit et une épingle apparaît sur l'icône de l'objet. Le guide des boutons l'affiche comme Souhait oui/non.
+
+[welcome.smithy3]
+eng = Press it again to remove the item. Anything you craft leaves the list on its own.
+fre = Appuyez de nouveau pour retirer l'objet. Ce que vous fabriquez quitte la liste tout seul.
+
+[welcome.list1]
+eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
+fre = Ouvrez le menu, allez dans Compendium et choisissez Liste de souhaits, sous Mode d'emploi.
+
+[welcome.list2]
+eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+fre = Les objets blancs sont fabricables maintenant, les gris pas encore. Pour en retirer un, appuyez sur A et choisissez Retirer.
+
+[welcome.list3]
+eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
+fre = Appuyez sur R pour voir les matériaux en possédés/nécessaires. Un nombre rouge signifie qu'il vous en faut plus. Appuyez sur L pour revenir.
+
+[welcome.quests]
+eng = At the quest counter, quests that can give you a missing material get an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how you get it:
+fre = Au comptoir des quêtes, les quêtes qui peuvent vous donner un matériau manquant ont une icône. Les lignes de rang, d'étoiles et d'événement en ont une aussi, pour savoir où chercher. L'icône indique comment l'obtenir :
+
+[welcome.legend1]
+eng = Guaranteed reward
+fre = Récompense assurée
+
+[welcome.legend2]
+eng = Chance reward
+fre = Récompense possible
+
+[welcome.legend3]
+eng = Carving or breaking a large monster
+fre = Découpe ou casse d'un grand monstre
+
+[welcome.legend4]
+eng = Carving a small monster
+fre = Découpe d'un petit monstre
+
+[welcome.legend5]
+eng = Carving a monster that may intrude
+fre = Découpe d'un monstre qui peut s'inviter
+
+[welcome.legend6]
+eng = Gathering
+fre = Cueillette
+
+[welcome.legend7]
+eng = Gathering in the secret area only
+fre = Cueillette dans la zone secrète seulement
+
+[welcome.legend8]
+eng = Fishing
+fre = Pêche
+
+[welcome.popup]
+eng = After you load your save and after each quest, a popup lists what you can craft now.
+fre = Après le chargement de votre sauvegarde et après chaque quête, une fenêtre liste ce que vous pouvez fabriquer.
+
+[welcome.note]
+eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
+fre = Les images de ces pages sont dessinées par WishFinder pour ressembler aux écrans du jeu.
+
+[welcome.never]
+eng = Never show again
+fre = Ne plus afficher
+
+[welcome.close]
+eng = Close Menu
+fre = Fermer le menu
+
+## The Wishlist row in Hunter's Notes and its page. \n is a line break.
+
+[notes.row]
+eng = Wishlist
+fre = Liste de souhaits
+
+[notes.title]
+eng = Wishlist
+fre = Liste de souhaits
+
+[notes.title_materials]
+eng = Wishlist Materials
+fre = Matériaux nécessaires
+
+[notes.help]
+eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+fre = L'équipement et les joyaux que vous voulez fabriquer.\nGris : pas encore fabricable.
+
+[notes.help_materials]
+eng = The materials your wishlist needs and how many you own.\nA red number means you need more.
+fre = Les matériaux nécessaires et ceux que vous possédez.\nUn nombre rouge signifie qu'il en manque.
+
+[notes.remove]
+eng = Remove
+fre = Retirer
+
+[notes.row_help]
+eng = View your wishlist and the materials it needs.
+fre = Consultez votre liste de souhaits et les matériaux nécessaires.
+
+## The page's button guide labels, kept short.
+
+[guide.entries]
+eng = Wishlist
+fre = Souhaits
+
+[guide.materials]
+eng = Material
+fre = Matériaux
+
+## The smithy's button guide label for the right stick.
+
+[smithy.toggle]
+eng = Toggle Wishlist
+fre = Souhait oui/non
+
+## The ready-to-craft popup. {name} is the item and its level, shown in red.
+
+[popup.line]
+eng = {name} is ready to craft.
+fre = Vous pouvez fabriquer : {name}

@@ -204,6 +204,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
     files=dict(ROMFS_BUILD if quest_build else ROMFS_CACHED)
+    # The shipped text files, which the plugin reads once the session shows the game's language.
+    files.update({f'plugins/wishfinder/lang/{p.name}':p.read_bytes() for p in (MOD/'lang').glob('lang_*.txt')})
     if overlay:files.update({f'loc/arc/quest/q0000{900+k}.arc':quest_arc(900+k,0,0) for k in range(20)})
     drawn_windows=[]
     if table_ok is False:files['loc/arc/quest.arc']=arc_file([])
@@ -593,8 +595,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         u.hook_add(unicorn.UC_HOOK_CODE,trace,None,begin,end)
     def call(address,a=0,b=0,c=0,d=0):
         u.reg_write(arm.UC_ARM_REG_SP,STACK);u.reg_write(arm.UC_ARM_REG_LR,RETURN);u.reg_write(arm.UC_ARM_REG_R0,a);u.reg_write(arm.UC_ARM_REG_R1,b);u.reg_write(arm.UC_ARM_REG_R2,c);u.reg_write(arm.UC_ARM_REG_R3,d)
-        # The icon atlas read (2 MiB unpacked and cut, once per launch) is the longest single update.
-        try:u.emu_start(address,RETURN+4,count=40000000)
+        # The welcome window's pictures (three texture entries streamed, 9 MiB here, and nine text tables, once per launch)
+        # are the longest single update.
+        try:u.emu_start(address,RETURN+4,count=400000000)
         except unicorn.UcError as error:
             raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
@@ -950,8 +953,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         tick();assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==1 and popups==[],popups
         tick(30);assert popups==[],'the popup waits for the window'
         # The game's legend icons, read once when the window opened: the four cells, untiled, in order.
-        strip=read(native('10ICON_STRIP'));assert strip and read(native('9ICON_CELL'))==96 and bytes(u.mem_read(strip,len(ICON_STRIP)))==ICON_STRIP
-        assert app_reads.count('eng/arc/resident_eng.arc')>=1 and not [m for m in startup_logs if 'icon' in m],startup_logs[-3:]
+        # The pictures' pieces and names, read once when the window opened: published with the atlas's pixels, every
+        # texture streamed and every text table found (no log line). The cut itself is checked in core::texture.
+        assets=read(native('9IMITATION'));assert assets and read(assets),'the packed atlas'
+        assert 'loc/arc/quest/gq.arc' in app_reads and not [m for m in startup_logs if 'pictures' in m or 'plain shapes' in m],startup_logs[-3:]
         # While blocked, the hook after sPad::move empties the nine pad records' input (66 bytes from +400 of
         # each 2896-byte record from +0x40) and leaves the rest of the object alone.
         pad=DATA+0xc00000;u.mem_write(pad,b'\xab'*0x6000)
@@ -1009,7 +1014,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # Another language follows its own word order: French puts the name last.
         word(PLAYER_BASE,QUEST_VT);tick();u.mem_write(MEMBER+0xa5,b'\x02');word(PLAYER_BASE,TOWN_VT);popups.clear();tick(90)
         assert popups[1][2]=="</COL>Vous pouvez fabriquer : <COL FF0000FF>Defender lv1",popups
-        u.mem_write(MEMBER+0xa5,b'\x00')
+        u.mem_write(MEMBER+0xa5,b'\x00');tick(40)
         # Leaving before the game takes the lines drops them.
         word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();popup_refuse[0]=1000;tick(90);word(PLAYER_BASE,QUEST_VT);popup_refuse[0]=0;tick(3)
         assert popups==[],'no lines carried into a quest'
@@ -1331,7 +1336,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(MENU+0xcc,7);word(MENU+0x4c,4);menu_call('wl_notes_fill_'+where);assert read(ROWS_AT+52)==DATA+0x2fe000
         if where=='lobby':
             # The game's language (the session's byte +0xa5, 4 German): the row, title, help and Remove follow it.
-            u.mem_write(MEMBER+0xa5,b'\x04');word(MENU+0x4c,5);word(MENU+0xcc,7);menu_rows[0]=6;menu_call('wl_notes_fill_'+where)
+            # The text file is read on the settings tick after the language shows, about a second later.
+            u.mem_write(MEMBER+0xa5,b'\x04');tick(40);assert 'plugins/wishfinder/lang/lang_ger.txt' in app_reads
+            word(MENU+0x4c,5);word(MENU+0xcc,7);menu_rows[0]=6;menu_call('wl_notes_fill_'+where)
             assert text(u,read(ROWS_AT+52))=='Wunschliste'
             help_lines.clear();menu_call('wl_notes_help');assert help_lines==['Zeigt deine Wunschliste und die benötigten Materialien.'],help_lines
             word(MENU+0x50,6);word(MENU+0x58,0);press(0);side_texts.clear();menu_call('wl_notes_page_'+where)
@@ -1339,7 +1346,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0x4000);menu_call('wl_notes_page_'+where)
             press(0x4000);menu_call('wl_notes_page_'+where);press(0)
             assert side_texts=={0:'Entfernen'} and read(POUCH_OBJECT+0xb8)==0,side_texts
-            u.mem_write(MEMBER+0xa5,b'\x00')
+            u.mem_write(MEMBER+0xa5,b'\x00');tick(40)
         if where=='quest':
             # A on an entry opens the side menu with one entry, Remove; A there removes it, and the page refills
             # once the list is published, the next entry moving up.
@@ -1497,11 +1504,21 @@ for y in range(H):
     for x in range(W):
         at=gob_offset(x,y);ATLAS_TEXELS[at:at+4]=bytes((x&255,x>>8,y&255,y>>8))
 ATLAS_HEAD=b'TEX\0'+bytes(4)+struct.pack('<I',1|W<<6|H<<19)+bytes([1,7])+bytes(10)
-ICON_ARC=arc_file([('eng\\GUI\\99_texture\\HD_cmn_icon_GSM_NOMIP',0x241f5deb,ATLAS_HEAD+bytes(ATLAS_TEXELS))])
-# The strip the window gets: ticket 36, head 13, pickaxe 21, fish 2, 96-texel cells from y 832, ten to a row.
-ICON_STRIP=b''.join(struct.pack('<HH',(i%10)*96+x,832+(i//10)*96+y) for y in range(96) for i in (36,13,21,2) for x in range(96))
+# The rest of what the welcome window's pictures read from the game: the quest counter's and the lobby's BC3 atlases
+# (blank blocks), and the English text tables, string i of each reading as its table's letter and i.
+def gmd(strings):
+    text=b''.join(x.encode()+b'\0' for x in strings)
+    head=bytearray(0x28);head[:4]=b'GMD\0';head[0x18:0x1c]=struct.pack('<I',len(strings));head[0x20:0x24]=struct.pack('<I',len(text))
+    return bytes(head)+text
+def bc3(w,h):return b'TEX\0'+bytes(4)+struct.pack('<I',1|w<<6|h<<19)+bytes([1,0x17])+bytes(10)+bytes(w*h)
+TEXT_TABLES={'weapon13MsgData':('W',498),'itemData':('I',900),'CommonMsg':('C',198),'StartMenuMsg':('S',568)}
+ICON_ARC=arc_file([('eng\\GUI\\99_texture\\HD_cmn_icon_GSM_NOMIP',0x241f5deb,ATLAS_HEAD+bytes(ATLAS_TEXELS)),
+                   ('eng\\GUI\\99_texture\\HD_questCounter_BM_NOMIP',0x241f5deb,bc3(1024,1024)),
+                   ('eng\\GUI\\99_texture\\HD_lobby00_BM_NOMIP',0x241f5deb,bc3(512,512))]+
+                  [(f'eng\\table\\{t}_eng',0x242bb29a,gmd([f'{c}{i}' for i in range(n)])) for t,(c,n) in TEXT_TABLES.items()])
+QUEST_TEXT=arc_file([(f'eng\\quest\\questData\\questData_{q:07}_eng',0x242bb29a,gmd([f'Q{q}','',''])) for q in (10754,10756,10759,10760,10762,10763,10764,10765)])
 ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000101.arc':b'not read when the save holds the table',
-              'eng/arc/resident_eng.arc':ICON_ARC}
+              'eng/arc/resident_eng.arc':ICON_ARC,'loc/arc/quest/gq.arc':QUEST_TEXT}
 ROMFS_BUILD={'loc/arc/quest.arc':fish_list([FISH_ROW]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000207.arc':quest_arc(207,7,1300),
              'loc/arc/quest/q0000105.arc':quest_arc(105,0,0),'loc/arc/quest/vq.arc':arc_file([]),
              'arc/enemy/em007_00.arc':arc_file([('em007\\hagi_s0',TYPE_HAGI,bytes(HAGI))]),

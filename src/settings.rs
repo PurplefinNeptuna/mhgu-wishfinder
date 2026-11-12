@@ -65,6 +65,9 @@ struct State {
     events_logged: bool,
     /// The welcome window's icons have been read (or failed) this launch.
     icons_tried: bool,
+    /// The language whose text file was last read, and whether a failure was logged.
+    language: Option<usize>,
+    language_logged: bool,
     retry: f32,
     cycle: f32,
     last_tick: u64,
@@ -98,6 +101,8 @@ pub fn init() {
             list_changed: false,
             events_logged: false,
             icons_tried: false,
+            language: None,
+            language_logged: false,
             retry: 0.0,
             cycle: 0.0,
             last_tick: 0,
@@ -430,7 +435,10 @@ pub fn update() {
         }
         run_builds(state);
         read_event_quests(state);
-        read_icons(state);
+        read_imitation(state);
+        if tick {
+            load_language(state);
+        }
         if !state.loaded {
             return;
         }
@@ -668,21 +676,67 @@ pub fn panel() {
         }
     });
 }
-/// The game's legend icons, once, when the welcome window first opens: the atlas entry streamed, four cells
-/// kept. On failure the window draws its own shapes; the reason is logged once.
-fn read_icons(state: &mut State) {
+/// The game language's text file, when the session first shows the language and whenever it changes: the in-game
+/// words (their English stays compiled in as the fallback) and the welcome window's. A missing file falls back to
+/// English's; without that the welcome window stays closed. The first failure is logged.
+fn load_language(state: &mut State) {
+    let Some(language) = native::session_language() else { return };
+    if state.language == Some(language) {
+        return;
+    }
+    state.language = Some(language);
+    let code = wishfinder_core::lang::CODES[language];
+    let (file, used) = match config::read_lang(code) {
+        Ok(Some(file)) => (Ok(file), code),
+        Ok(None) if code != "eng" => (config::read_lang("eng").and_then(|f| f.ok_or("no English text file")), "eng"),
+        Ok(None) => (Err("no English text file"), code),
+        Err(reason) => (Err(reason), code),
+    };
+    let reason = match file {
+        Ok(file) => {
+            let text = wishfinder_core::lang::parse(&file, used);
+            native::publish_words(&text);
+            if crate::welcome::publish(&text) {
+                if used == code {
+                    return;
+                }
+                "this language has no text file; using English"
+            } else {
+                "the text file lacks a welcome window line; the window stays closed"
+            }
+        }
+        Err(reason) => reason,
+    };
+    if !state.language_logged {
+        state.language_logged = true;
+        log::error!("WishFinder: lang_{code}.txt: {reason}");
+    }
+}
+/// The welcome window's imitation assets, once, when the window first opens: the texture pieces (each texture entry
+/// streamed, only the pieces kept) and the example names in the window's language (each text table unpacked whole,
+/// at most 330 KB, then dropped). Either can fail alone; the window then draws plain shapes or leaves names out, and
+/// the reason is logged once.
+fn read_imitation(state: &mut State) {
+    use wishfinder_core::imitation;
     if state.icons_tried || !native::WELCOME_OPEN.load(Ordering::Acquire) {
         return;
     }
     state.icons_tried = true;
-    let mut work = vec![0; config::ZLIB_WORK];
-    match wishfinder_core::icons::load(&mut config::GameFiles::new(&mut work)) {
-        Ok((strip, cell)) => {
-            native::ICON_CELL.store(cell as u32, Ordering::Relaxed);
-            native::ICON_STRIP.store(Box::leak(strip.into_boxed_slice()).as_mut_ptr(), Ordering::Release);
+    // The stream needs no SDK work buffer (`GameFiles::inflate_each`); whole tables do.
+    let (pixels, places) = match imitation::atlas(&mut config::GameFiles::new(&mut [])) {
+        Ok(atlas) => (Box::leak(atlas.pixels.into_boxed_slice()).as_mut_ptr(), atlas.places),
+        Err(reason) => {
+            log::error!("WishFinder: {reason}; the welcome window draws plain shapes");
+            (core::ptr::null_mut(), [wishfinder_core::texture::rect(0, 0, 0, 0); imitation::PIECES])
         }
-        Err(reason) => log::error!("WishFinder: {reason}; the welcome window draws its own icons"),
-    }
+    };
+    let code = wishfinder_core::lang::CODES[(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(6)];
+    let mut work = vec![0; config::ZLIB_WORK];
+    let names = imitation::names(&mut config::GameFiles::new(&mut work), code)
+        .map_err(|reason| log::error!("WishFinder: {reason}; the welcome window's pictures go without names"))
+        .ok();
+    let assets = native::Imitation { pixels: core::sync::atomic::AtomicPtr::new(pixels), places, names };
+    native::IMITATION.store(Box::into_raw(Box::new(assets)), Ordering::Release);
 }
 /// The downloaded event quests, once each time a counter page opens: one read of the game's save file's
 /// slot headers. The first failure is logged; the rows then go without event quests.

@@ -12,17 +12,22 @@ use forge::{
     sys::imgui::{
         ImDrawFlags, ImDrawList_AddText_FontPtr, ImGuiBackendFlags, ImTextureData, ImTextureData_Create,
         ImTextureData_GetPixels, ImTextureData_GetTexRef, ImTextureData_ImTextureData, ImTextureData_destroy,
-        ImTextureFormat, igRegisterUserTexture, igUnregisterUserTexture, ImFont as RawFont, ImFontConfig_ImFontConfig, ImFontConfig_destroy,
+        ImTextureFormat, ImTextureStatus, ImTextureData_SetStatus, ImFontAtlas_RemoveFont, igRegisterUserTexture,
+        igRemoveContextHook, igUnregisterUserTexture, ImFont as RawFont, ImFontConfig_ImFontConfig, ImFontConfig_destroy,
         ImFontFlags, ImFont_CalcTextSizeA, ImGuiContext, ImGuiContextHook, ImGuiContextHookType, ImVec2,
         igAddContextHook, igGetCurrentContext,
     },
 };
-use wishfinder_core::{icons, wrap::wrap};
+use alloc::string::String;
+use wishfinder_core::{
+    imitation::{self, Piece},
+    texture::Rect,
+    wrap::wrap,
+};
 
-/// The window's words in the game's language, in `native::language` order. The menu names are the
-/// game's own (`StartMenuMsg`: Hunter's Notes, Manual); the rest are WishFinder's translations, in the
-/// terms of `native::WORDS`.
-struct Words {
+/// The window's words, from the game language's text file (`lang/lang_<code>.txt`, keys `welcome.*`), leaked once
+/// read. The window opens only once they are published, so it never shows partial text.
+pub struct Words {
     titles: [&'static str; 4],
     hello: &'static str,
     thanks: &'static str,
@@ -34,242 +39,62 @@ struct Words {
     /// In `LEGEND` order.
     legend: [&'static str; 8],
     popup: &'static str,
+    /// Under the pages: the pictures are WishFinder's imitations of the game's screens.
+    note: &'static str,
     never: &'static str,
     close: &'static str,
+    /// The in-game words the pictures show: the Hunter's Notes row, the two page titles, the popup's line.
+    row: &'static str,
+    list_title: &'static str,
+    materials_title: &'static str,
+    popup_line: &'static str,
 }
-const WORDS: [Words; 7] = [
-    Words {
-        titles: ["Welcome to WishFinder", "Add Gear in the Smithy", "Check Your Wishlist", "Find the Quests"],
-        hello: "Welcome, Hunter!",
-        thanks: "Thank you for installing WishFinder!",
-        intro: "Put the gear you want on a wishlist. WishFinder adds up the materials and marks the quests that can give you what you're short of.",
-        steps: ["Pick gear in the smithy", "Check your Wishlist", "Hunt the marked quests"],
-        smithy: [
-            "Highlight a weapon, armor piece, decoration or upgrade in the smithy's list.",
-            "Click the right stick (Toggle Wishlist). You hear a sound, and a pin appears on the item's icon.",
-            "Click it again to take the item off. Once you craft an item, it leaves the list by itself.",
-        ],
-        list: [
-            "Open the menu and choose Hunter's Notes, then Wishlist, below Manual.",
-            "White entries can be crafted now, grey ones not yet. Press A on one and choose Remove to take it off.",
-            "Press R for the materials as owned/needed. A red number means you're short. L goes back.",
-        ],
-        quests: "At the quest counter, a quest that can give you a material you're short of gets an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how:",
-        legend: [
-            "Reward you always get",
-            "Chance reward",
-            "Large monster carves and breaks",
-            "Small monster carves",
-            "Carves from a possible intruder",
-            "Gathering",
-            "Gathering only in the secret area",
-            "Fishing",
-        ],
-        popup: "After you load your save and after each quest, a popup lists what's ready to craft.",
-        never: "Never show again",
-        close: "Close Menu",
-    },
-    Words {
-        titles: ["Bienvenue dans WishFinder", "Ajouter de l'équipement à la forge", "Consulter la liste de souhaits", "Trouver les quêtes"],
-        hello: "Bienvenue, chasseur !",
-        thanks: "Merci d'avoir installé WishFinder !",
-        intro: "Ajoutez l'équipement que vous voulez à une liste de souhaits. WishFinder additionne les matériaux et signale les quêtes qui peuvent vous donner ce qui vous manque.",
-        steps: ["Choisir l'équipement à la forge", "Consulter la liste de souhaits", "Faire les quêtes signalées"],
-        smithy: [
-            "Sélectionnez une arme, une pièce d'armure, un joyau ou une amélioration dans la liste de la forge.",
-            "Cliquez sur le stick droit (Souhait oui/non). Un son retentit et une épingle apparaît sur l'icône de l'objet.",
-            "Cliquez de nouveau pour le retirer. Une fois l'objet fabriqué, il quitte la liste de lui-même.",
-        ],
-        list: [
-            "Ouvrez le menu, puis Compendium > Liste de souhaits, sous Mode d'emploi.",
-            "Les entrées blanches sont fabricables maintenant, les grises pas encore. Appuyez sur A sur une entrée et choisissez Retirer pour l'enlever.",
-            "Appuyez sur R pour voir les matériaux possédés/nécessaires. Un nombre rouge signifie qu'il en manque. L pour revenir.",
-        ],
-        quests: "Au comptoir des quêtes, une quête qui peut vous donner un matériau manquant reçoit une icône. Les lignes de rang, d'étoiles et d'événement en reçoivent aussi, pour savoir où chercher. L'icône indique comment :",
-        legend: [
-            "Récompense assurée",
-            "Récompense possible",
-            "Découpe et casse de grands monstres",
-            "Découpe de petits monstres",
-            "Découpe d'un intrus possible",
-            "Cueillette",
-            "Cueillette dans la zone secrète seulement",
-            "Pêche",
-        ],
-        popup: "Après le chargement de la sauvegarde et après chaque quête, une fenêtre liste ce que vous pouvez fabriquer.",
-        never: "Ne plus afficher",
-        close: "Fermer le menu",
-    },
-    Words {
-        titles: ["Bienvenido a WishFinder", "Añadir equipo en la herrería", "Consultar la lista de deseos", "Encontrar misiones"],
-        hello: "¡Bienvenido, cazador!",
-        thanks: "¡Gracias por instalar WishFinder!",
-        intro: "Pon el equipo que quieres en una lista de deseos. WishFinder suma los materiales y marca las misiones que pueden darte lo que te falta.",
-        steps: ["Elige equipo en la herrería", "Consulta tu lista de deseos", "Haz las misiones marcadas"],
-        smithy: [
-            "Selecciona un arma, una pieza de armadura, una joya o una mejora en la lista de la herrería.",
-            "Pulsa el stick derecho (Deseo sí/no). Oirás un sonido y aparecerá una chincheta en el icono del objeto.",
-            "Vuelve a pulsarlo para quitarlo. Cuando fabriques el objeto, saldrá de la lista solo.",
-        ],
-        list: [
-            "Abre el menú y elige Notas de cazador > Lista de deseos, debajo de Manual.",
-            "Las entradas blancas se pueden fabricar ya; las grises, todavía no. Pulsa A sobre una y elige Quitar para eliminarla.",
-            "Pulsa R para ver los materiales como tienes/necesitas. Un número rojo indica que te faltan. L vuelve atrás.",
-        ],
-        quests: "En el mostrador de misiones, una misión que puede darte un material que te falta lleva un icono. Las filas de rango, estrellas y eventos también, para que sepas dónde mirar. El icono indica cómo:",
-        legend: [
-            "Recompensa segura",
-            "Recompensa posible",
-            "Despiece y roturas de monstruos grandes",
-            "Despiece de monstruos pequeños",
-            "Despiece de un posible intruso",
-            "Recogida",
-            "Recogida solo en la zona secreta",
-            "Pesca",
-        ],
-        popup: "Al cargar la partida y tras cada misión, una ventana muestra lo que ya puedes fabricar.",
-        never: "No volver a mostrar",
-        close: "Cerrar menú",
-    },
-    Words {
-        titles: ["Willkommen bei WishFinder", "Ausrüstung in der Schmiede hinzufügen", "Wunschliste ansehen", "Quests finden"],
-        hello: "Willkommen, Jäger!",
-        thanks: "Danke, dass du WishFinder installiert hast!",
-        intro: "Setz die gewünschte Ausrüstung auf eine Wunschliste. WishFinder zählt die Materialien zusammen und markiert die Quests, die dir geben können, was dir fehlt.",
-        steps: ["Ausrüstung in der Schmiede wählen", "Wunschliste ansehen", "Markierte Quests spielen"],
-        smithy: [
-            "Wähle in der Liste der Schmiede eine Waffe, ein Rüstungsteil, eine Dekoration oder eine Verbesserung.",
-            "Drück den rechten Stick (Wunsch ja/nein). Ein Ton erklingt und auf dem Symbol erscheint eine Nadel.",
-            "Drück ihn erneut, um den Eintrag zu entfernen. Sobald du ihn schmiedest, verschwindet er von selbst.",
-        ],
-        list: [
-            "Öffne das Menü und wähle Jägernotizen > Wunschliste, unter Anleitung.",
-            "Weiße Einträge kannst du jetzt schmieden, graue noch nicht. Drück A auf einem Eintrag und wähle Entfernen.",
-            "Drück R für die Materialien als Besitz/Bedarf. Eine rote Zahl heißt, dass dir welche fehlen. L geht zurück.",
-        ],
-        quests: "Am Quest-Schalter bekommt eine Quest ein Symbol, wenn sie dir ein fehlendes Material geben kann. Auch die Rang-, Stern- und Event-Zeilen bekommen eins, damit du weißt, wo du suchen musst. Das Symbol zeigt, wie:",
-        legend: [
-            "Sichere Belohnung",
-            "Mögliche Belohnung",
-            "Schnitzen und Brechen großer Monster",
-            "Schnitzen kleiner Monster",
-            "Schnitzen eines möglichen Eindringlings",
-            "Sammeln",
-            "Sammeln nur im geheimen Gebiet",
-            "Angeln",
-        ],
-        popup: "Nach dem Laden des Spielstands und nach jeder Quest zeigt ein Fenster, was du schmieden kannst.",
-        never: "Nicht mehr anzeigen",
-        close: "Menü schließen",
-    },
-    Words {
-        titles: ["Benvenuto in WishFinder", "Aggiungi equipaggiamento alla fucina", "Consulta la lista dei desideri", "Trova le missioni"],
-        hello: "Benvenuto, cacciatore!",
-        thanks: "Grazie per aver installato WishFinder!",
-        intro: "Metti l'equipaggiamento che vuoi in una lista dei desideri. WishFinder somma i materiali e segna le missioni che possono darti ciò che ti manca.",
-        steps: ["Scegli l'equipaggiamento alla fucina", "Consulta la lista dei desideri", "Affronta le missioni segnate"],
-        smithy: [
-            "Seleziona un'arma, un pezzo d'armatura, una decorazione o un potenziamento nella lista della fucina.",
-            "Premi la levetta destra (Desiderio sì/no). Senti un suono e sull'icona compare una puntina.",
-            "Premila di nuovo per toglierlo. Quando crei l'oggetto, esce dalla lista da solo.",
-        ],
-        list: [
-            "Apri il menu e scegli Note di caccia > Lista dei desideri, sotto Manuale.",
-            "Le voci bianche si possono creare ora, quelle grigie non ancora. Premi A su una voce e scegli Rimuovi per toglierla.",
-            "Premi R per vedere i materiali come posseduti/necessari. Un numero rosso indica che ne mancano. L torna indietro.",
-        ],
-        quests: "Al bancone delle missioni, una missione che può darti un materiale che ti manca ha un'icona. Anche le righe di grado, stelle ed eventi ne hanno una, così sai dove guardare. L'icona indica come:",
-        legend: [
-            "Ricompensa sicura",
-            "Ricompensa possibile",
-            "Intaglio e rotture di mostri grandi",
-            "Intaglio di mostri piccoli",
-            "Intaglio di un possibile intruso",
-            "Raccolta",
-            "Raccolta solo nell'area segreta",
-            "Pesca",
-        ],
-        popup: "Dopo aver caricato il salvataggio e dopo ogni missione, una finestra elenca ciò che puoi creare.",
-        never: "Non mostrare più",
-        close: "Chiudi menu",
-    },
-    Words {
-        titles: ["歡迎使用 WishFinder", "在加工屋加入裝備", "查看願望清單", "尋找任務"],
-        hello: "歡迎，獵人！",
-        thanks: "感謝你安裝 WishFinder！",
-        intro: "把想要的裝備加入願望清單。WishFinder 會加總所需素材，並標示能取得不足素材的任務。",
-        steps: ["在加工屋選擇裝備", "查看願望清單", "前往有標示的任務"],
-        smithy: [
-            "在加工屋的清單中選擇武器、防具、裝飾品或強化。",
-            "按下右類比搖桿（切換願望清單）。會響起音效，物品圖示上出現圖釘。",
-            "再按一次即可移除。製作完成後，物品會自動從清單移除。",
-        ],
-        list: [
-            "打開選單，選擇獵人筆記 > 願望清單，位於使用說明書下方。",
-            "白色項目現在就能製作，灰色則還不行。在項目上按 A 並選擇移除即可刪除。",
-            "按 R 查看素材的持有/所需數量。紅色數字表示數量不足。按 L 返回。",
-        ],
-        quests: "在任務櫃台，能取得不足素材的任務會顯示圖示。等級、星級與活動的列也會顯示，方便你知道該往哪找。圖示代表取得方式：",
-        legend: [
-            "必定獲得的報酬",
-            "機率獲得的報酬",
-            "大型魔物的剝取與部位破壞",
-            "小型魔物的剝取",
-            "可能亂入的魔物的剝取",
-            "採集",
-            "僅在秘境的採集",
-            "釣魚",
-        ],
-        popup: "讀取存檔後以及每次任務結束後，會有視窗列出現在可以製作的物品。",
-        never: "不再顯示",
-        close: "關閉選單",
-    },
-    Words {
-        titles: ["欢迎使用 WishFinder", "在加工屋加入装备", "查看愿望清单", "寻找任务"],
-        hello: "欢迎，猎人！",
-        thanks: "感谢你安装 WishFinder！",
-        intro: "把想要的装备加入愿望清单。WishFinder 会汇总所需素材，并标示能获得不足素材的任务。",
-        steps: ["在加工屋选择装备", "查看愿望清单", "前往有标示的任务"],
-        smithy: [
-            "在加工屋的列表中选择武器、防具、装饰品或强化。",
-            "按下右摇杆（切换愿望清单）。会响起音效，物品图标上出现图钉。",
-            "再按一次即可移除。制作完成后，物品会自动从清单移除。",
-        ],
-        list: [
-            "打开菜单，选择猎人笔记 > 愿望清单，位于使用说明书下方。",
-            "白色项目现在就能制作，灰色则还不行。在项目上按 A 并选择移除即可删除。",
-            "按 R 查看素材的持有/所需数量。红色数字表示数量不足。按 L 返回。",
-        ],
-        quests: "在任务柜台，能获得不足素材的任务会显示图标。等级、星级与活动的行也会显示，方便你知道该去哪里找。图标代表获得方式：",
-        legend: [
-            "必定获得的报酬",
-            "概率获得的报酬",
-            "大型怪物的剥取与部位破坏",
-            "小型怪物的剥取",
-            "可能乱入的怪物的剥取",
-            "采集",
-            "仅在秘境的采集",
-            "钓鱼",
-        ],
-        popup: "读取存档后以及每次任务结束后，会有窗口列出现在可以制作的物品。",
-        never: "不再显示",
-        close: "关闭菜单",
-    },
-];
+static WORDS: AtomicPtr<Words> = AtomicPtr::new(core::ptr::null_mut());
+pub fn ready() -> bool {
+    !WORDS.load(Ordering::Acquire).is_null()
+}
+/// Publish the window's words from a parsed language file. False (nothing published) when a key is missing.
+pub fn publish(text: &wishfinder_core::lang::Text) -> bool {
+    fn leak(value: &str) -> &'static str {
+        alloc::boxed::Box::leak(alloc::string::String::from(value).into_boxed_str())
+    }
+    let get = |key: &str| text.get(&alloc::format!("welcome.{key}")).map(leak);
+    let many = |prefix: &str, n: usize| -> Option<alloc::vec::Vec<&'static str>> { (1..=n).map(|i| get(&alloc::format!("{prefix}{i}"))).collect() };
+    let words = (|| {
+        Some(Words {
+            titles: many("title", 4)?.try_into().ok()?,
+            hello: get("hello")?,
+            thanks: get("thanks")?,
+            intro: get("intro")?,
+            steps: many("step", 3)?.try_into().ok()?,
+            smithy: many("smithy", 3)?.try_into().ok()?,
+            list: many("list", 3)?.try_into().ok()?,
+            quests: get("quests")?,
+            legend: many("legend", 8)?.try_into().ok()?,
+            popup: get("popup")?,
+            note: get("note")?,
+            never: get("never")?,
+            close: get("close")?,
+            row: text.get("notes.row").map(leak)?,
+            list_title: text.get("notes.title").map(leak)?,
+            materials_title: text.get("notes.title_materials").map(leak)?,
+            popup_line: text.get("popup.line").map(leak)?,
+        })
+    })();
+    match words {
+        Some(words) => {
+            WORDS.store(alloc::boxed::Box::into_raw(alloc::boxed::Box::new(words)), Ordering::Release);
+            true
+        }
+        None => false,
+    }
+}
 
 /// The legend's sources, in `quests` order, as the README lists them with secret area gathering beside
 /// gathering; and the shape each one draws.
 const LEGEND: [usize; 8] = [0, 1, 2, 3, 4, 5, 7, 6];
-/// In `icons::ICONS` order, which is the order of the game's cells in the strip.
-#[derive(Clone, Copy)]
-enum Shape {
-    Ticket,
-    Monster,
-    Pickaxe,
-    Fish,
-}
-const SHAPES: [Shape; 8] =
-    [Shape::Ticket, Shape::Ticket, Shape::Monster, Shape::Monster, Shape::Monster, Shape::Pickaxe, Shape::Fish, Shape::Pickaxe];
+/// Each source's pin: the game's piece, by `quests` order.
+const SHAPES: [Piece; 8] = [Piece::Ticket, Piece::Ticket, Piece::Head, Piece::Head, Piece::Head, Piece::Pickaxe, Piece::Fish, Piece::Pickaxe];
 
 /// The CJK subsets beside the NRO, Traditional and Simplified, each cut by `scripts/cjk_fonts.py` to
 /// the characters of their `WORDS` entry. Forge's own font (Roboto) has no CJK glyphs.
@@ -309,7 +134,7 @@ fn this_context() {
             font.store(core::ptr::null_mut(), Ordering::Relaxed);
             tried.store(false, Ordering::Relaxed);
         }
-        ICON_TEXTURE.store(core::ptr::null_mut(), Ordering::Relaxed);
+        ATLAS_TEXTURE.store(core::ptr::null_mut(), Ordering::Relaxed);
         // SAFETY: the hook record is copied by ImGui; the callback touches only an atomic.
         unsafe {
             let hook = ImGuiContextHook {
@@ -324,30 +149,38 @@ fn this_context() {
     }
 }
 
-/// The game's icons (`native::ICON_STRIP`, `ICON_CELL` texels a cell) as a texture of this context, made once the strip is read. Null
-/// until then, or when the renderer cannot take textures: the legend then draws its own shapes.
-static ICON_TEXTURE: AtomicPtr<ImTextureData> = AtomicPtr::new(core::ptr::null_mut());
-fn icon_texture() -> *mut ImTextureData {
-    let made = ICON_TEXTURE.load(Ordering::Relaxed);
-    let strip = native::ICON_STRIP.load(Ordering::Acquire);
-    if !made.is_null() || strip.is_null() || get_io().BackendFlags.0 & ImGuiBackendFlags::RendererHasTextures.0 == 0 {
+/// The imitation atlas (`native::IMITATION`'s pieces) as a texture of this context, made once the pieces are read; its
+/// pixels go back to the heap as soon as the texture holds them. Null until then, or when the pieces could not be read
+/// or the renderer cannot take textures: the window then draws plain shapes in their place.
+static ATLAS_TEXTURE: AtomicPtr<ImTextureData> = AtomicPtr::new(core::ptr::null_mut());
+/// The texture's context shutdown hook, removed when the window frees the texture itself.
+static ATLAS_HOOK: AtomicU32 = AtomicU32::new(0);
+fn atlas_texture() -> *mut ImTextureData {
+    let made = ATLAS_TEXTURE.load(Ordering::Relaxed);
+    // SAFETY: published once, never freed.
+    let Some(assets) = (unsafe { native::IMITATION.load(Ordering::Acquire).as_ref() }) else { return made };
+    let pixels = assets.pixels.load(Ordering::Acquire);
+    if !made.is_null() || pixels.is_null() || get_io().BackendFlags.0 & ImGuiBackendFlags::RendererHasTextures.0 == 0 {
         return made;
     }
-    // SAFETY: Forge's context and allocator are current; the strip is four cells of `ICON_CELL` leaked for the process;
-    // the texture is registered with this context and destroyed by its shutdown hook (Damage Numbers' pattern).
+    let bytes = imitation::ATLAS_WIDTH * imitation::ATLAS_HEIGHT * 4;
+    // SAFETY: Forge's context and allocator are current; the pixels are `bytes` leaked by `settings::read_imitation`;
+    // the texture is registered with this context and destroyed by `release` or its shutdown hook.
     unsafe {
         let texture = ImTextureData_ImTextureData();
         if texture.is_null() {
             return texture;
         }
-        let cell = native::ICON_CELL.load(Ordering::Relaxed) as usize;
-        ImTextureData_Create(texture, ImTextureFormat::RGBA32, (icons::ICONS.len() * cell) as i32, cell as i32);
-        let pixels = ImTextureData_GetPixels(texture).cast::<u8>();
-        if pixels.is_null() {
+        ImTextureData_Create(texture, ImTextureFormat::RGBA32, imitation::ATLAS_WIDTH as i32, imitation::ATLAS_HEIGHT as i32);
+        let to = ImTextureData_GetPixels(texture).cast::<u8>();
+        if to.is_null() {
             ImTextureData_destroy(texture);
             return core::ptr::null_mut();
         }
-        core::ptr::copy_nonoverlapping(strip, pixels, icons::ICONS.len() * cell * cell * 4);
+        core::ptr::copy_nonoverlapping(pixels, to, bytes);
+        if assets.pixels.compare_exchange(pixels, core::ptr::null_mut(), Ordering::AcqRel, Ordering::Relaxed).is_ok() {
+            drop(alloc::boxed::Box::from_raw(core::ptr::slice_from_raw_parts_mut(pixels, bytes)));
+        }
         igRegisterUserTexture(texture);
         let hook = ImGuiContextHook {
             HookId: 0,
@@ -356,9 +189,45 @@ fn icon_texture() -> *mut ImTextureData {
             Callback: Some(texture_ended),
             UserData: texture.cast(),
         };
-        igAddContextHook(igGetCurrentContext(), &hook);
-        ICON_TEXTURE.store(texture, Ordering::Relaxed);
+        ATLAS_HOOK.store(igAddContextHook(igGetCurrentContext(), &hook), Ordering::Relaxed);
+        ATLAS_TEXTURE.store(texture, Ordering::Relaxed);
         texture
+    }
+}
+/// Frames since the window closed. The window shows once per launch, so on closing it gives back what it holds: the
+/// icon texture (after `RELEASE_FRAMES`, so no frame still in flight samples it: Forge's backend frees a texture in
+/// `WantDestroy` once `UnusedFrames` > 0, and ImGui counts those only for its own atlases) and the CJK fonts.
+static CLOSED_FRAMES: AtomicU32 = AtomicU32::new(0);
+const RELEASE_FRAMES: u32 = 3;
+fn release() {
+    if CLOSED_FRAMES.load(Ordering::Relaxed) < RELEASE_FRAMES {
+        CLOSED_FRAMES.fetch_add(1, Ordering::Relaxed);
+        return;
+    }
+    let texture = ATLAS_TEXTURE.load(Ordering::Relaxed);
+    // SAFETY: the texture is this context's (`this_context` forgets it otherwise), registered by `atlas_texture`.
+    unsafe {
+        if let Some(t) = texture.as_mut() {
+            match t.Status {
+                ImTextureStatus::Destroyed => {
+                    igRemoveContextHook(igGetCurrentContext(), ATLAS_HOOK.load(Ordering::Relaxed));
+                    igUnregisterUserTexture(texture);
+                    ImTextureData_destroy(texture);
+                    ATLAS_TEXTURE.store(core::ptr::null_mut(), Ordering::Relaxed);
+                }
+                ImTextureStatus::WantDestroy => {}
+                _ => {
+                    ImTextureData_SetStatus(texture, ImTextureStatus::WantDestroy);
+                    t.UnusedFrames = 1;
+                }
+            }
+        }
+        for font in &FONTS {
+            let loaded = font.swap(core::ptr::null_mut(), Ordering::Relaxed);
+            if !loaded.is_null() {
+                ImFontAtlas_RemoveFont(get_io().Fonts, loaded);
+            }
+        }
     }
 }
 unsafe extern "C" fn texture_ended(_context: *mut ImGuiContext, hook: *mut ImGuiContextHook) {
@@ -428,12 +297,21 @@ const WIDTH: f32 = X1 - X0 - 80.0;
 const FOOTER: f32 = Y1 - 150.0;
 const CX: f32 = (X0 + X1) / 2.0;
 
+/// The text sizes the window draws, in 1920x1080 units. ImGui bakes every size's glyphs into Forge's shared atlas,
+/// which the game's heap holds for the session, so every size snaps to one of these five.
+const SIZES: [f32; 5] = [16.0, 24.0, 28.0, 34.0, 48.0];
+fn snap(size: f32) -> f32 {
+    SIZES.iter().copied().fold(SIZES[0], |best, s| if (s - size).abs() < (best - size).abs() { s } else { best })
+}
+
 struct Canvas {
     list: DrawList,
     /// The current context's font for this language (`font`), valid for this frame.
     font: *mut RawFont,
-    /// The game's icons (`icon_texture`), or null.
-    icons: *mut ImTextureData,
+    /// The imitation atlas (`atlas_texture`), or null.
+    atlas: *mut ImTextureData,
+    places: Option<&'static [Rect; imitation::PIECES]>,
+    names: Option<&'static imitation::Names>,
     scale: f32,
     left: f32,
     top: f32,
@@ -460,10 +338,12 @@ impl Canvas {
         };
         measured.x / self.scale
     }
-    /// One line with the mockup's drop shadow; `align` 0 left, 0.5 centred, 1 right, `y` its top.
-    fn text(&self, x: f32, y: f32, size: f32, color: u32, align: f32, text: &str) {
+    /// One line, with the mockup's drop shadow when `shadow`; `align` 0 left, 0.5 centred, 1 right, `y` its top.
+    fn line(&self, x: f32, y: f32, size: f32, color: u32, align: f32, shadow: bool, text: &str) {
+        let size = snap(size);
         let x = x - self.width(size, text) * align;
-        for (dx, color) in [(2.0, SHADOW), (0.0, color)] {
+        let passes: &[(f32, u32)] = if shadow { &[(2.0, SHADOW), (0.0, color)] } else { &[(0.0, color)] };
+        for &(dx, color) in passes {
             // SAFETY: the draw list and font belong to the current frame's context; the range is the slice.
             unsafe {
                 ImDrawList_AddText_FontPtr(
@@ -480,8 +360,12 @@ impl Canvas {
             };
         }
     }
+    fn text(&self, x: f32, y: f32, size: f32, color: u32, align: f32, text: &str) {
+        self.line(x, y, size, color, align, true, text);
+    }
     /// Wrapped lines; returns the y after the last one.
     fn paragraph(&self, x: f32, y: f32, width: f32, size: f32, color: u32, align: f32, text: &str) -> f32 {
+        let size = snap(size);
         let mut y = y;
         for line in wrap(text, width, |part| self.width(size, part)) {
             self.text(x, y, size, color, align, line);
@@ -494,43 +378,71 @@ impl Canvas {
         self.list.add_circle_filled(self.p(x, y), r, MAROON, 24);
         self.list.add_circle(self.p(x, y), r, YELLOW, 24, 3.0 * self.scale);
         let digit = ["1", "2", "3"][(number as usize - 1).min(2)];
-        let size = radius * 1.3;
-        self.text(x, y - size * 0.55, size, YELLOW, 0.5, digit);
+        let size = snap(radius * 1.3);
+        self.text(x, y - size * 0.58, size, YELLOW, 0.5, digit);
     }
-    /// A legend icon, 40 units square: the game's own art tinted as the game tints it (vertex colour times
-    /// the grey texel), or a drawn shape when the art could not be read.
-    fn icon(&self, shape: Shape, x: f32, y: f32, color: u32) {
-        if !self.icons.is_null() {
-            let (k, n) = (shape as usize as f32, icons::ICONS.len() as f32);
-            // SAFETY: the texture is registered with the current context and lives until its shutdown.
-            let texture = unsafe { ImTextureData_GetTexRef(self.icons) };
-            self.list.add_image(texture, self.p(x, y), self.p(x + 40.0, y + 40.0), ImVec2::new(k / n, 0.0), ImVec2::new((k + 1.0) / n, 1.0), color);
+    /// A piece of the imitation atlas over (x0, y0)..(x1, y1), tinted as the game tints it (vertex colour times the
+    /// texel), from texel `u0..u1` of its width (0..1 for all of it). False when the atlas is not there.
+    fn piece_part(&self, piece: Piece, x0: f32, y0: f32, x1: f32, y1: f32, u: (f32, f32), color: u32) -> bool {
+        let (Some(places), false) = (self.places, self.atlas.is_null()) else { return false };
+        let r = places[piece as usize];
+        let (aw, ah) = (imitation::ATLAS_WIDTH as f32, imitation::ATLAS_HEIGHT as f32);
+        let (ua, ub) = (r.x as f32 + u.0 * r.w as f32, r.x as f32 + u.1 * r.w as f32);
+        // SAFETY: the texture is registered with the current context and lives until `release` or its shutdown.
+        let texture = unsafe { ImTextureData_GetTexRef(self.atlas) };
+        let (v0, v1) = (r.y as f32 / ah, (r.y + r.h) as f32 / ah);
+        self.list.add_image(texture, self.p(x0, y0), self.p(x1, y1), ImVec2::new(ua / aw, v0), ImVec2::new(ub / aw, v1), color);
+        true
+    }
+    fn piece(&self, piece: Piece, x: f32, y: f32, w: f32, h: f32, color: u32) -> bool {
+        self.piece_part(piece, x, y, x + w, y + h, (0.0, 1.0), color)
+    }
+    /// The counter's ribbon or row: its notched cap kept to scale, the body stretched to `w`.
+    fn stretch(&self, piece: Piece, cap: f32, x: f32, y: f32, w: f32, h: f32, color: u32, fallback: u32) {
+        let Some(r) = self.places.map(|p| p[piece as usize]) else { return self.rect(x, y, x + w, y + h, fallback) };
+        if self.atlas.is_null() || r.w == 0 {
+            return self.rect(x, y, x + w, y + h, fallback);
+        }
+        let left = cap * h / r.h as f32;
+        let split = cap / r.w as f32;
+        self.piece_part(piece, x, y, x + left, y + h, (0.0, split), color);
+        // The body stops a texel short of the edge, as the game's own row does not repeat its right border.
+        self.piece_part(piece, x + left, y, x + w, y + h, (split, 1.0 - 1.0 / r.w as f32), color);
+    }
+    /// A legend or pin icon: the game's own art, or a drawn shape when the art could not be read.
+    fn icon(&self, piece: Piece, x: f32, y: f32, size: f32, color: u32) {
+        if self.piece(piece, x, y, size, size, color) {
             return;
         }
-        let s = self.scale;
+        let k = size / 40.0;
+        let s = self.scale * k;
         let l = &self.list;
-        let p = |dx: f32, dy: f32| self.p(x + dx, y + dy);
-        match shape {
-            Shape::Ticket => {
+        let p = |dx: f32, dy: f32| self.p(x + dx * k, y + dy * k);
+        match piece {
+            Piece::Ticket => {
                 l.add_rect_filled(p(2.0, 8.0), p(38.0, 32.0), color, 3.0 * s);
                 l.add_circle_filled(p(2.0, 20.0), 5.0 * s, BODY, 12);
                 l.add_circle_filled(p(38.0, 20.0), 5.0 * s, BODY, 12);
             }
-            Shape::Monster => {
+            Piece::Head => {
                 l.add_circle_filled(p(20.0, 23.0), 13.0 * s, color, 20);
                 l.add_triangle_filled(p(9.0, 16.0), p(5.0, 3.0), p(17.0, 11.0), color);
                 l.add_triangle_filled(p(31.0, 16.0), p(35.0, 3.0), p(23.0, 11.0), color);
             }
-            Shape::Pickaxe => {
+            Piece::Pickaxe => {
                 l.add_line(p(10.0, 36.0), p(26.0, 10.0), color, 5.0 * s);
                 l.add_bezier_quadratic(p(6.0, 18.0), p(22.0, 0.0), p(38.0, 14.0), color, 5.0 * s, 12);
             }
-            Shape::Fish => {
+            Piece::Fish => {
                 l.add_ellipse_filled(p(17.0, 20.0), ImVec2::new(13.0 * s, 8.0 * s), color, 0.0, 20);
                 l.add_triangle_filled(p(27.0, 20.0), p(38.0, 11.0), p(38.0, 29.0), color);
                 l.add_circle_filled(p(10.0, 18.0), 2.0 * s, BODY, 8);
             }
+            _ => {}
         }
+    }
+    fn name(&self, pick: impl Fn(&imitation::Names) -> &str) -> &str {
+        self.names.map_or("", pick)
     }
 }
 
@@ -604,8 +516,13 @@ pub fn render() {
             HELD_FRAMES.store(0, Ordering::Relaxed);
             native::INPUT_BLOCKED.store(false, Ordering::Release);
         }
+        if native::WELCOME_SHOWN.load(Ordering::Relaxed) {
+            this_context();
+            release();
+        }
         return;
     }
+    native::WELCOME_SHOWN.store(true, Ordering::Relaxed);
     input();
     if !native::WELCOME_OPEN.load(Ordering::Acquire) {
         return;
@@ -615,13 +532,18 @@ pub fn render() {
         return;
     }
     this_context();
-    let language = (native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(WORDS.len() - 1);
-    let words = &WORDS[language];
+    let language = native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize;
+    // SAFETY: published once and never freed; the window opens only after it is.
+    let Some(words) = (unsafe { WORDS.load(Ordering::Acquire).as_ref() }) else { return };
     let scale = (display.x / 1920.0).min(display.y / 1080.0);
+    // SAFETY: published once, never freed.
+    let assets = unsafe { native::IMITATION.load(Ordering::Acquire).as_ref() };
     let canvas = Canvas {
         list: DrawList::background(),
         font: font(language),
-        icons: icon_texture(),
+        atlas: atlas_texture(),
+        places: assets.map(|a| &a.places),
+        names: assets.and_then(|a| a.names.as_ref()),
         scale,
         left: (display.x - 1920.0 * scale) / 2.0,
         top: (display.y - 1080.0 * scale) / 2.0,
@@ -630,8 +552,8 @@ pub fn render() {
     frame(&canvas, words, page);
     match page {
         0 => welcome_page(&canvas, words),
-        1 => steps_page(&canvas, &words.smithy),
-        2 => steps_page(&canvas, &words.list),
+        1 => smithy_page(&canvas, words),
+        2 => list_page(&canvas, words),
         _ => quests_page(&canvas, words),
     }
     footer(&canvas, words);
@@ -641,24 +563,18 @@ fn frame(c: &Canvas, words: &Words, page: u32) {
     // No dimming or blur behind the window: MHGU's own menus have none.
     c.rect(X0, Y0, X1, Y1, BODY);
     c.list.add_rect(c.p(X0, Y0), c.p(X1, Y1), BLACK, 0.0, 6.0 * c.scale, ImDrawFlags::None);
-    // Rails: red over green on top, green over red below.
-    for (y, flip) in [(Y0 - 14.0, false), (Y1 + 1.0, true)] {
-        c.rect(X0, y, X1, y + 13.0, BLACK);
-        let (red, green) = if flip { ((y + 5.0, y + 11.0), (y + 2.0, y + 4.0)) } else { ((y + 3.0, y + 9.0), (y + 9.0, y + 11.0)) };
-        c.rect(X0 + 8.0, red.0, X1 - 8.0, red.1, RED);
-        c.rect(X0 + 8.0, green.0, X1 - 8.0, green.1, GREEN);
-    }
+    rails(c, X0, X1, Y0 - 14.0, Y1 + 1.0, 8.0);
     for (x, y) in [(X0, Y0 - 7.0), (X1, Y0 - 7.0), (X0, Y1 + 7.0), (X1, Y1 + 7.0)] {
         c.rect(x - 15.0, y - 15.0, x + 15.0, y + 15.0, BLACK);
         c.rect(x - 11.0, y - 11.0, x + 11.0, y + 11.0, YELLOW);
         c.rect(x - 6.0, y - 6.0, x + 6.0, y + 6.0, BLACK);
     }
     c.rect(X0 + 6.0, Y0 + 6.0, X1 - 6.0, Y0 + 76.0, MAROON);
-    c.text(X0 + 26.0, Y0 + 19.0, 38.0, YELLOW, 0.0, words.titles[page as usize]);
+    c.text(X0 + 26.0, Y0 + 21.0, 34.0, YELLOW, 0.0, words.titles[page as usize]);
     let label = alloc::format!("{}  /  {PAGES}", page + 1);
     let right = X1 - 70.0;
-    c.text(right, Y0 + 19.0, 38.0, WHITE, 1.0, &label);
-    let w = c.width(38.0, &label);
+    c.text(right, Y0 + 21.0, 34.0, WHITE, 1.0, &label);
+    let w = c.width(34.0, &label);
     for (x, sign, on) in [(right - w - 30.0, -1.0f32, page > 0), (right + 25.0, 1.0, page + 1 < PAGES)] {
         let color = if on { YELLOW } else { DIM };
         let (tip, back) = (c.p(x + 10.0 * sign, Y0 + 41.0), [c.p(x - 8.0 * sign, Y0 + 25.0), c.p(x - 8.0 * sign, Y0 + 57.0)]);
@@ -667,8 +583,19 @@ fn frame(c: &Canvas, words: &Words, page: u32) {
     c.rect(X0 + 6.0, Y0 + 76.0, X1 - 6.0, Y0 + 80.0, SEPARATOR);
 }
 
+/// The game's menu rails: a black band with a red rail over a green one on top, flipped below.
+fn rails(c: &Canvas, x0: f32, x1: f32, top: f32, bottom: f32, inset: f32) {
+    for (y, flip) in [(top, false), (bottom, true)] {
+        c.rect(x0, y, x1, y + 13.0, BLACK);
+        let (red, green) = if flip { ((y + 5.0, y + 11.0), (y + 2.0, y + 4.0)) } else { ((y + 3.0, y + 9.0), (y + 9.0, y + 11.0)) };
+        c.rect(x0 + inset, red.0, x1 - inset, red.1, RED);
+        c.rect(x0 + inset, green.0, x1 - inset, green.1, GREEN);
+    }
+}
+
 fn footer(c: &Canvas, words: &Words) {
     let on_close = ON_CLOSE.load(Ordering::Relaxed);
+    c.text(CX, FOOTER - 36.0, 24.0, GREY, 0.5, words.note);
     c.rect(X0 + 6.0, FOOTER, X1 - 6.0, FOOTER + 4.0, SEPARATOR);
     if !on_close {
         c.rect(X0 + 6.0, FOOTER + 4.0, X1 - 6.0, FOOTER + 72.0, GOLD);
@@ -681,7 +608,7 @@ fn footer(c: &Canvas, words: &Words) {
         let points = [c.p(bx + 7.0, by + 15.0), c.p(bx + 13.0, by + 23.0), c.p(bx + 25.0, by + 6.0)];
         c.list.add_polyline(&points, YELLOW, 5.0 * c.scale, ImDrawFlags::None);
     }
-    c.text(bx + 48.0, by - 3.0, 32.0, WHITE, 0.0, words.never);
+    c.text(bx + 48.0, by - 1.0, 28.0, WHITE, 0.0, words.never);
     c.rect(X0 + 6.0, FOOTER + 72.0, X1 - 6.0, FOOTER + 76.0, SEPARATOR);
     if on_close {
         c.rect(X0 + 6.0, FOOTER + 76.0, X1 - 6.0, Y1 - 6.0, GOLD);
@@ -689,47 +616,365 @@ fn footer(c: &Canvas, words: &Words) {
     c.text(CX, (FOOTER + 76.0 + Y1 - 6.0) / 2.0 - 20.0, 34.0, WHITE, 0.5, words.close);
 }
 
-fn welcome_page(c: &Canvas, words: &Words) {
-    c.text(CX, BODY_Y + 5.0, 56.0, YELLOW, 0.5, words.hello);
-    c.text(CX, BODY_Y + 85.0, 32.0, WHITE, 0.5, words.thanks);
-    let y = c.paragraph(CX, BODY_Y + 145.0, 1000.0, 28.0, GREY, 0.5, words.intro);
-    // The three steps the next pages explain, as numbered cards with arrows between.
-    let (card, gap) = (300.0, (WIDTH - 900.0) / 2.0);
-    let top = y + 50.0;
-    for (i, step) in words.steps.iter().enumerate() {
-        let x = LX + i as f32 * (card + gap);
-        c.rect(x, top, x + card, top + 220.0, rgba(60, 34, 40, 230));
-        c.list.add_rect(c.p(x, top), c.p(x + card, top + 220.0), BLACK, 0.0, 3.0 * c.scale, ImDrawFlags::None);
-        c.badge(x + card / 2.0, top + 60.0, 34.0, i as u32 + 1);
-        c.paragraph(x + card / 2.0, top + 115.0, card - 30.0, 27.0, WHITE, 0.5, step);
-        if i < 2 {
-            let (ax, ay) = (x + card + gap / 2.0, top + 110.0);
-            c.list.add_triangle_filled(c.p(ax - 14.0, ay - 22.0), c.p(ax + 14.0, ay), c.p(ax - 14.0, ay + 22.0), YELLOW);
+/// An imitation panel at (x, y) in page units, drawn in its own units scaled by `k`, clipped to its `w` x `h`.
+struct Panel<'a> {
+    c: &'a Canvas,
+    x: f32,
+    y: f32,
+    k: f32,
+}
+impl Panel<'_> {
+    fn at(c: &Canvas, x: f32, y: f32, w: f32, h: f32, max_w: f32, max_h: f32) -> Panel<'_> {
+        let k = (max_w / w).min(max_h / h);
+        c.list.push_clip_rect(c.p(x, y - 6.0 * k), c.p(x + w * k, y + h * k + 6.0 * k), true);
+        Panel { c, x, y, k }
+    }
+    fn end(self) {
+        self.c.list.pop_clip_rect();
+    }
+    fn px(&self, x: f32) -> f32 {
+        self.x + x * self.k
+    }
+    fn py(&self, y: f32) -> f32 {
+        self.y + y * self.k
+    }
+    fn rect(&self, x0: f32, y0: f32, x1: f32, y1: f32, color: u32) {
+        self.c.rect(self.px(x0), self.py(y0), self.px(x1), self.py(y1), color);
+    }
+    /// Text whose vertical middle is `mid`, at `size` panel units snapped to the window's sizes.
+    fn text(&self, x: f32, mid: f32, size: f32, color: u32, align: f32, shadow: bool, text: &str) {
+        let size = snap(size * self.k);
+        self.c.line(self.px(x), self.py(mid) - size * 0.62, size, color, align, shadow, text);
+    }
+    fn piece(&self, piece: Piece, x: f32, y: f32, w: f32, h: f32, color: u32) {
+        self.c.piece(piece, self.px(x), self.py(y), w * self.k, h * self.k, color);
+    }
+}
+
+/// One row of a menu panel.
+struct Row<'a> {
+    icon: Option<(Piece, u32)>,
+    pin: bool,
+    name: &'a str,
+    right: Option<(String, u32)>,
+    on: bool,
+    cursor: bool,
+}
+fn row(name: &str) -> Row<'_> {
+    Row { icon: None, pin: false, name, right: None, on: true, cursor: false }
+}
+/// The game's menu list, as the smithy's and the Hunter's Notes pages draw it: rails above and below with their
+/// corner pieces, a maroon title bar, dark rows split by lines, the cursor's row gold. Panel units.
+const ROW_H: f32 = 54.0;
+fn menu_panel(p: &Panel, w: f32, h: f32, title: Option<&str>, page: Option<(u32, u32)>, rows: &[Row]) -> f32 {
+    p.rect(0.0, 0.0, w, h, rgba(36, 22, 28, 215));
+    for (y, flip) in [(0.0f32, false), (h - 14.0, true)] {
+        p.rect(0.0, y, w, y + 13.0, BLACK);
+        let (red, green) = if flip { ((y + 5.0, y + 11.0), (y + 2.0, y + 4.0)) } else { ((y + 3.0, y + 9.0), (y + 9.0, y + 11.0)) };
+        p.rect(10.0, red.0, w - 11.0, red.1, RED);
+        p.rect(10.0, green.0, w - 11.0, green.1, GREEN);
+        for x in [0.0, w - 22.0] {
+            p.rect(x, y - 4.0, x + 21.0, y + 17.0, BLACK);
+            p.rect(x + 3.0, y - 1.0, x + 18.0, y + 14.0, YELLOW);
+            p.rect(x + 7.0, y + 3.0, x + 14.0, y + 10.0, BLACK);
         }
     }
+    p.rect(4.0, 14.0, 8.0, h - 15.0, BLACK);
+    p.rect(w - 9.0, 14.0, w - 5.0, h - 15.0, BLACK);
+    let mut y = 18.0;
+    if let Some(title) = title {
+        p.rect(9.0, y, w - 10.0, y + 56.0, MAROON);
+        p.text(22.0, y + 28.0, 30.0, YELLOW, 0.0, true, title);
+        if let Some((at, of)) = page {
+            let label = alloc::format!("{at}  /  {of}");
+            let size = snap(30.0 * p.k);
+            let tw = p.c.width(size, &label) / p.k;
+            p.text(w - 58.0, y + 28.0, 30.0, WHITE, 1.0, true, &label);
+            for (ax, s) in [(w - 58.0 - tw - 26.0, -1.0f32), (w - 36.0, 1.0)] {
+                let pts = [p.c.p(p.px(ax - 8.0 * s), p.py(y + 14.0)), p.c.p(p.px(ax + 8.0 * s), p.py(y + 28.0)), p.c.p(p.px(ax - 8.0 * s), p.py(y + 42.0))];
+                p.c.list.add_polyline(&pts, YELLOW, 6.0 * p.k * p.c.scale, ImDrawFlags::None);
+            }
+        }
+        y += 56.0;
+    }
+    for r in rows {
+        p.rect(9.0, y, w - 10.0, y + 3.0, SEPARATOR);
+        y += 3.0;
+        if r.cursor {
+            p.rect(9.0, y, w - 10.0, y + ROW_H - 1.0, rgba(190, 158, 22, 255));
+        }
+        let mut x = 18.0;
+        if let Some((icon, tint)) = r.icon {
+            p.piece(icon, x, y + (ROW_H - 44.0) / 2.0, 44.0, 44.0, tint);
+            x += 50.0;
+        }
+        if r.pin {
+            // The game's smithy pin sits on the icon's top-left corner, its top level with the row's.
+            p.piece(Piece::Shield, 14.0, y + 3.0, 22.0, 29.0, PIN_GOLD);
+        }
+        let fill = if r.on { WHITE } else { GREY };
+        p.text(x, y + ROW_H / 2.0, 29.0, fill, 0.0, true, r.name);
+        if let Some((right, color)) = &r.right {
+            p.text(w - 24.0, y + ROW_H / 2.0, 29.0, if r.on { *color } else { GREY }, 1.0, true, right);
+        }
+        y += ROW_H;
+    }
+    y
+}
+/// The game's price format (`%dz`) around a number.
+fn price(c: &Canvas, zenny: u32) -> String {
+    let format = c.name(|n| n.common.first().map_or("", String::as_str));
+    let format = if format.contains("%d") { format } else { "%dz" };
+    format.replacen("%d", &alloc::format!("{zenny}"), 1)
+}
+const PIN_GOLD: u32 = rgba(255, 200, 0, 255);
+const PIN_ORANGE: u32 = rgba(255, 128, 32, 255);
+const PIN_RED: u32 = rgba(232, 64, 64, 255);
+const SHORT: u32 = rgba(230, 40, 30, 255);
+/// Example tints, as the game tints these items and weapons (read off the game's screens).
+const GLAIVE: u32 = rgba(225, 225, 225, 255);
+
+/// The smithy's Insect Glaive list with two items pinned and the cursor on one.
+const SMITHY: (f32, f32) = (600.0, 690.0);
+fn smithy_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
+    let p = Panel::at(c, x, y, SMITHY.0, SMITHY.1, max_w, max_h);
+    let weapon = |i: usize| c.name(move |n| n.weapons.get(i).map_or("", String::as_str));
+    let prices = [1275, 1500, 1650, 1350, 1650, 1650, 1650, 1800];
+    let rows: alloc::vec::Vec<Row> = (0..8)
+        .map(|i| {
+            let on = i != 3 && i != 5;
+            Row {
+                icon: Some((Piece::Glaive, if on { GLAIVE } else { rgba(150, 150, 150, 255) })),
+                pin: i == 3 || i == 6,
+                name: weapon(i),
+                right: Some((price(c, prices[i]), WHITE)),
+                on,
+                cursor: i == 6,
+            }
+        })
+        .collect();
+    let title = c.name(|n| n.common.get(1).map_or("", String::as_str));
+    let y0 = menu_panel(&p, SMITHY.0, SMITHY.1, Some(title), Some((1, 4)), &rows);
+    // The detail strip: the highlighted item's icon, name and how many are owned.
+    p.rect(9.0, y0, SMITHY.0 - 10.0, y0 + 3.0, SEPARATOR);
+    p.piece(Piece::Glaive, 24.0, y0 + 18.0, 64.0, 64.0, GLAIVE);
+    p.text(130.0, y0 + 34.0, 27.0, WHITE, 0.0, true, weapon(6));
+    let owned = alloc::format!("{}  0", c.name(|n| n.common.get(2).map_or("", String::as_str)));
+    p.text(130.0, y0 + 84.0, 27.0, WHITE, 0.0, true, &owned);
+    let height = SMITHY.1 * p.k;
+    p.end();
+    height
+}
+/// Hunter's Notes with the Wishlist row under Manual, the cursor on it.
+const NOTES: (f32, f32) = (360.0, 18.0 + 7.0 * 57.0 + 14.0);
+fn notes_panel(c: &Canvas, words: &Words, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
+    let p = Panel::at(c, x, y, NOTES.0, NOTES.1, max_w, max_h);
+    let mut rows: alloc::vec::Vec<Row> = (0..6).map(|i| row(c.name(move |n| n.menu.get(i).map_or("", String::as_str)))).collect();
+    rows.push(Row { cursor: true, ..row(words.row) });
+    menu_panel(&p, NOTES.0, NOTES.1, None, None, &rows);
+    let height = NOTES.1 * p.k;
+    p.end();
+    height
+}
+/// The Wishlist page: an upgrade line under the cursor, white when it can be made now, grey when not.
+const LIST: (f32, f32) = (500.0, 18.0 + 56.0 + 5.0 * 57.0 + 20.0);
+fn list_panel(c: &Canvas, words: &Words, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
+    let p = Panel::at(c, x, y, LIST.0, LIST.1, max_w, max_h);
+    let weapon = |i: usize| c.name(move |n| n.weapons.get(i).map_or("", String::as_str));
+    let entries = [(8, "[U]", 7, rgba(200, 200, 200, 255), false), (9, "[U]", 2, rgba(90, 190, 210, 255), false), (10, "[C]", 1, rgba(225, 215, 90, 255), true), (10, "[U]", 2, rgba(225, 215, 90, 255), false), (10, "[U]", 3, rgba(225, 215, 90, 255), false)];
+    let names: alloc::vec::Vec<String> = entries.iter().map(|&(i, kind, level, _, _)| alloc::format!("{kind} {} lv{level}", weapon(i))).collect();
+    let rows: alloc::vec::Vec<Row> = entries
+        .iter()
+        .zip(&names)
+        .enumerate()
+        .map(|(k, (&(_, _, _, tint, on), name))| Row { icon: Some((Piece::Glaive, tint)), on, cursor: k == 0, ..row(name) })
+        .collect();
+    menu_panel(&p, LIST.0, LIST.1, Some(words.list_title), None, &rows);
+    let height = LIST.1 * p.k;
+    p.end();
+    height
+}
+/// The Wishlist's materials as owned/needed, short ones red.
+fn materials_panel(c: &Canvas, words: &Words, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
+    let p = Panel::at(c, x, y, LIST.0, LIST.1, max_w, max_h);
+    let item = |i: usize| c.name(move |n| n.items.get(i).map_or("", String::as_str));
+    let entries = [
+        (Piece::Ore, rgba(60, 170, 110, 255), "10/10", false),
+        (Piece::Ore, rgba(230, 230, 230, 255), "0/2", true),
+        (Piece::Bone, rgba(240, 140, 60, 255), "261/3", false),
+        (Piece::Bone, rgba(90, 170, 220, 255), "2/6", true),
+        (Piece::Fluid, rgba(220, 70, 80, 255), "0/1", true),
+    ];
+    let rows: alloc::vec::Vec<Row> = entries
+        .iter()
+        .enumerate()
+        .map(|(i, &(icon, tint, count, short))| Row {
+            icon: Some((icon, tint)),
+            right: Some((String::from(count), if short { SHORT } else { WHITE })),
+            cursor: i == 0,
+            ..row(item(i))
+        })
+        .collect();
+    menu_panel(&p, LIST.0, LIST.1, Some(words.materials_title), Some((1, 3)), &rows);
+    let height = LIST.1 * p.k;
+    p.end();
+    height
+}
+/// The quest counter's star page: the ribbon with stars and the page box, paper rows with the hunt icon and pins.
+const COUNTER: (f32, f32) = (840.0, 630.0);
+fn counter_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
+    let p = Panel::at(c, x, y, COUNTER.0, COUNTER.1, max_w, max_h);
+    let k = p.k;
+    c.stretch(Piece::Ribbon, 26.0, p.px(20.0), p.py(14.0), (COUNTER.0 - 20.0) * k, 64.0 * k, WHITE, rgba(160, 225, 240, 255));
+    for star in 0..7 {
+        let (cx, cy, r) = (p.px(100.0 + star as f32 * 36.0), p.py(46.0), 17.0 * k);
+        let points: alloc::vec::Vec<ImVec2> = STAR
+            .iter()
+            .enumerate()
+            .map(|(i, &(cos, sin))| {
+                let d = if i % 2 == 0 { r } else { r * 0.45 };
+                c.p(cx + d * cos, cy + d * sin)
+            })
+            .collect();
+        // Not convex: drawn as five triangles around the centre.
+        for i in 0..10 {
+            c.list.add_triangle_filled(c.p(cx, cy), points[i], points[(i + 1) % 10], rgba(240, 88, 40, 255));
+        }
+    }
+    p.rect(COUNTER.0 - 160.0, 26.0, COUNTER.0 - 60.0, 68.0, rgba(242, 228, 190, 255));
+    p.text(COUNTER.0 - 110.0, 47.0, 28.0, rgba(90, 80, 70, 255), 0.5, false, "4 / 4");
+    for (ax, s) in [(COUNTER.0 - 180.0, -1.0f32), (COUNTER.0 - 40.0, 1.0)] {
+        let pts = [c.p(p.px(ax - 8.0 * s), p.py(30.0)), c.p(p.px(ax + 8.0 * s), p.py(47.0)), c.p(p.px(ax - 8.0 * s), p.py(64.0))];
+        c.list.add_polyline(&pts, rgba(240, 120, 30, 255), 7.0 * k * c.scale, ImDrawFlags::None);
+    }
+    let pins = [None, Some((Piece::Head, PIN_RED)), Some((Piece::Head, PIN_RED)), Some((Piece::Ticket, PIN_ORANGE)), None, None, Some((Piece::Ticket, PIN_ORANGE)), Some((Piece::Ticket, PIN_ORANGE))];
+    for (i, pin) in pins.iter().enumerate() {
+        let (row_y, selected) = (92.0 + i as f32 * 64.0, i == 1);
+        let row_x = if selected { 20.0 } else { 70.0 };
+        let shade = if selected { WHITE } else { rgba(205, 205, 205, 255) };
+        c.stretch(Piece::Row, 26.0, p.px(row_x), p.py(row_y), (COUNTER.0 - row_x) * k, 54.0 * k, shade, rgba(230, 230, 230, 255));
+        p.piece(Piece::Hunt, row_x + 44.0, row_y + 7.0, 40.0, 40.0, rgba(40, 80, 170, 255));
+        let name = c.name(move |n| n.quests.get(i).map_or("", String::as_str));
+        p.text(row_x + 96.0, row_y + 27.0, 28.0, if selected { rgba(70, 60, 55, 255) } else { rgba(95, 90, 85, 255) }, 0.0, false, name);
+        if let Some((icon, tint)) = *pin {
+            // The counter's pin sits on the row's notched left end, a little above the row, before the hunt icon.
+            p.piece(icon, row_x + 8.0, row_y - 2.0, 36.0, 36.0, SHADOW);
+            p.piece(icon, row_x + 6.0, row_y - 4.0, 36.0, 36.0, tint);
+        }
+    }
+    let height = COUNTER.1 * k;
+    p.end();
+    height
+}
+/// A five-pointed star's ten corners on the unit circle, from the top, clockwise: (cos, sin) of pi * (i / 5 - 1/2).
+const STAR: [(f32, f32); 10] = [(0.000000, -1.000000), (0.587785, -0.809017), (0.951057, -0.309017), (0.951057, 0.309017), (0.587785, 0.809017), (0.000000, 1.000000), (-0.587785, 0.809017), (-0.951057, 0.309017), (-0.951057, -0.309017), (-0.587785, -0.809017)];
+/// The game's centre popup: a translucent black box between gold rules, the item's name red.
+fn popup(c: &Canvas, words: &Words, cx: f32, y: f32) {
+    let name = alloc::format!("{} lv1", c.name(|n| n.weapons.get(6).map_or("", String::as_str)));
+    let (before, after) = words.popup_line.split_once("{name}").unwrap_or(("", words.popup_line));
+    let size = 28.0;
+    let (wb, wn, wa) = (c.width(size, before), c.width(size, &name), c.width(size, after));
+    let w = wb + wn + wa + 44.0;
+    let (x0, h) = (cx - w / 2.0, 64.0);
+    for ry in [y, y + h + 8.0] {
+        c.rect(x0 - 4.0, ry, x0 + w + 4.0, ry + 7.0, rgba(0, 0, 0, 230));
+        c.rect(x0 - 2.0, ry + 2.0, x0 + w + 2.0, ry + 5.0, rgba(222, 196, 70, 255));
+    }
+    c.rect(x0, y + 8.0, x0 + w, y + h + 8.0, rgba(0, 0, 0, 185));
+    let ty = y + 8.0 + h / 2.0 - size * 0.62;
+    c.text(x0 + 22.0, ty, size, WHITE, 0.0, before);
+    c.text(x0 + 22.0 + wb, ty, size, rgba(255, 20, 20, 255), 0.0, &name);
+    c.text(x0 + 22.0 + wb + wn, ty, size, WHITE, 0.0, after);
 }
 
-fn steps_page(c: &Canvas, steps: &[&str; 3]) {
-    let mut y = BODY_Y + 20.0;
-    for (i, step) in steps.iter().enumerate() {
-        c.badge(LX + 22.0, y + 20.0, 22.0, i as u32 + 1);
-        y = c.paragraph(LX + 64.0, y, WIDTH - 64.0, 30.0, WHITE, 0.0, step) + 40.0;
+fn arrow(c: &Canvas, x: f32, y: f32) {
+    c.list.add_triangle_filled(c.p(x - 14.0, y - 22.0), c.p(x + 14.0, y), c.p(x - 14.0, y + 22.0), YELLOW);
+}
+
+/// Page 1: the greeting, then the three steps the next pages explain, each with its picture.
+fn welcome_page(c: &Canvas, words: &Words) {
+    c.text(CX, BODY_Y + 5.0, 48.0, YELLOW, 0.5, words.hello);
+    c.text(CX, BODY_Y + 75.0, 28.0, WHITE, 0.5, words.thanks);
+    let y = c.paragraph(CX, BODY_Y + 125.0, 1000.0, 28.0, GREY, 0.5, words.intro) + 30.0;
+    // Room under the pictures for a badge and two lines of caption above the note.
+    let max_h = FOOTER - 60.0 - y - 120.0;
+    let widths = [SMITHY, LIST, COUNTER].map(|(w, h)| (300.0 / w).min(max_h / h) * w);
+    let gap = (WIDTH - widths.iter().sum::<f32>()) / 2.0;
+    let mut x = LX;
+    for (i, w) in widths.iter().enumerate() {
+        // Each picture sits at the middle of the row's height.
+        let (pw, ph) = [SMITHY, LIST, COUNTER][i];
+        let top = y + (max_h - ph * (300.0 / pw).min(max_h / ph)) / 2.0;
+        match i {
+            0 => smithy_panel(c, x, top, 300.0, max_h),
+            1 => list_panel(c, words, x, top, 300.0, max_h),
+            _ => counter_panel(c, x, top, 300.0, max_h),
+        };
+        // Badge, then the caption wrapped within the picture's third of the page and centred under it, so a long
+        // translation stays inside the window.
+        let column = WIDTH / 3.0 - 20.0;
+        let mid = (x + w / 2.0).clamp(LX + column / 2.0, X1 - 40.0 - column / 2.0);
+        let cy = y + max_h + 30.0;
+        c.badge(mid, cy, 17.0, i as u32 + 1);
+        c.paragraph(mid, cy + 22.0, column, 24.0, WHITE, 0.5, words.steps[i]);
+        if i < 2 {
+            arrow(c, x + w + gap / 2.0, y + max_h / 2.0);
+        }
+        x += w + gap;
     }
 }
 
+/// Page 2: the smithy list beside the three steps.
+fn smithy_page(c: &Canvas, words: &Words) {
+    smithy_panel(c, LX, BODY_Y, 560.0, 600.0);
+    let tx = LX + SMITHY.0 * (560.0 / SMITHY.0).min(600.0 / SMITHY.1) + 60.0;
+    let tw = X1 - 40.0 - tx;
+    let mut y = BODY_Y + 10.0;
+    for (i, step) in words.smithy.iter().enumerate() {
+        c.badge(tx + 20.0, y + 18.0, 20.0, i as u32 + 1);
+        y = c.paragraph(tx + 56.0, y, tw - 56.0, 28.0, WHITE, 0.0, step) + 30.0;
+    }
+}
+
+/// Page 3: the menu path, the Wishlist page and its materials, each with its step below.
+fn list_page(c: &Canvas, words: &Words) {
+    let cw = (WIDTH - 60.0) / 3.0;
+    let max_h = 400.0;
+    let sizes = [NOTES, LIST, LIST];
+    let tall = sizes.iter().map(|&(w, h)| (cw - 10.0) / w * h).fold(0.0f32, f32::max).min(max_h);
+    for (i, step) in words.list.iter().enumerate() {
+        let x = LX + i as f32 * (cw + 30.0);
+        let (w, h) = sizes[i];
+        let k = ((cw - 10.0) / w).min(max_h / h);
+        let (px, py) = (x + (cw - w * k) / 2.0, BODY_Y + tall - h * k);
+        match i {
+            0 => notes_panel(c, words, px, py, cw - 10.0, max_h),
+            1 => list_panel(c, words, px, py, cw - 10.0, max_h),
+            _ => materials_panel(c, words, px, py, cw - 10.0, max_h),
+        };
+        c.badge(x + 18.0, BODY_Y + tall + 40.0, 17.0, i as u32 + 1);
+        c.paragraph(x + 46.0, BODY_Y + tall + 24.0, cw - 46.0, 24.0, WHITE, 0.0, step);
+    }
+}
+
+/// Page 4: the counter beside the legend, then the popup.
 fn quests_page(c: &Canvas, words: &Words) {
-    let mut y = c.paragraph(LX, BODY_Y, WIDTH, 28.0, WHITE, 0.0, words.quests) + 10.0;
+    let height = counter_panel(c, LX, BODY_Y, 560.0, 430.0);
+    let tx = LX + 560.0 + 40.0;
+    let tw = X1 - 40.0 - tx;
+    let mut y = c.paragraph(tx, BODY_Y, tw, 24.0, WHITE, 0.0, words.quests) + 4.0;
     let enabled = native::ENABLED.load(Ordering::Relaxed);
     for (row, &source) in LEGEND.iter().enumerate() {
         let on = enabled & (1 << source) != 0;
-        // The colour each source's icons use (`native::COLORS` is 0xAABBGGRR, ImGui's order); an icon
-        // turned off in the settings shows faded.
+        // The colour each source's icons use (`native::COLORS` is 0xAABBGGRR, ImGui's order); an icon turned off
+        // in the settings shows faded.
         let color = native::COLORS[source].load(Ordering::Relaxed);
         let color = if on { color } else { color & 0x00ff_ffff | 0x5000_0000 };
-        c.icon(SHAPES[source], LX + 2.0, y + 2.0, SHADOW);
-        c.icon(SHAPES[source], LX, y, color);
-        c.text(LX + 58.0, y + 3.0, 27.0, if on { WHITE } else { GREY }, 0.0, words.legend[row]);
-        y += 47.0;
+        c.icon(SHAPES[source], tx + 2.0, y + 2.0, 34.0, SHADOW);
+        c.icon(SHAPES[source], tx, y, 34.0, color);
+        c.text(tx + 46.0, y + 3.0, 24.0, if on { WHITE } else { GREY }, 0.0, words.legend[row]);
+        y += 40.0;
     }
-    c.paragraph(LX, y + 20.0, WIDTH, 28.0, GREY, 0.0, words.popup);
+    let y = c.paragraph(LX, (BODY_Y + height).max(y) + 22.0, WIDTH, 24.0, GREY, 0.0, words.popup);
+    popup(c, words, CX, y + 4.0);
 }

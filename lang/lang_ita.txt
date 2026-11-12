@@ -1,0 +1,173 @@
+# WishFinder text, Italian. UTF-8.
+# Each [key] holds the English (eng) and the Italian (ita); the game shows ita.
+# An empty or missing translation shows the English. \n is a line break.
+
+## The welcome window, shown once per launch after loading a save.
+
+[welcome.title1]
+eng = Welcome to WishFinder
+ita = Benvenuto in WishFinder
+
+[welcome.title2]
+eng = Add Gear at the Smithy
+ita = Aggiungi equipaggiamento alla fucina
+
+[welcome.title3]
+eng = Check Your Wishlist
+ita = Consulta la lista dei desideri
+
+[welcome.title4]
+eng = Find the Quests
+ita = Trova le missioni
+
+[welcome.hello]
+eng = Welcome, Hunter!
+ita = Benvenuto, cacciatore!
+
+[welcome.thanks]
+eng = Thanks for installing WishFinder.
+ita = Grazie per aver installato WishFinder.
+
+[welcome.intro]
+eng = Add the gear you want to your wishlist. WishFinder adds up the materials it needs and shows which quests give the ones you're missing.
+ita = Aggiungi l'equipaggiamento che vuoi alla lista dei desideri. WishFinder somma i materiali necessari e mostra quali missioni danno quelli che ti mancano.
+
+[welcome.step1]
+eng = Pick gear at the smithy
+ita = Scegli l'equipaggiamento alla fucina
+
+[welcome.step2]
+eng = Check your wishlist
+ita = Consulta la lista dei desideri
+
+[welcome.step3]
+eng = Take the marked quests
+ita = Affronta le missioni segnate
+
+[welcome.smithy1]
+eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgrade.
+ita = Nella lista della fucina, seleziona un'arma, un pezzo d'armatura, una decorazione o un potenziamento.
+
+[welcome.smithy2]
+eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+ita = Premi la levetta destra. Senti un suono e sull'icona dell'oggetto compare una puntina. La guida dei tasti lo indica come Desiderio sì/no.
+
+[welcome.smithy3]
+eng = Press it again to remove the item. Anything you craft leaves the list on its own.
+ita = Premila di nuovo per togliere l'oggetto. Ciò che crei esce dalla lista da solo.
+
+[welcome.list1]
+eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
+ita = Apri il menu, vai in Note di caccia e scegli Lista dei desideri, la riga sotto Manuale.
+
+[welcome.list2]
+eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+ita = Le voci bianche si possono creare ora, quelle grigie non ancora. Per toglierne una, premi A e scegli Rimuovi.
+
+[welcome.list3]
+eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
+ita = Premi R per vedere i materiali come posseduti/necessari. Un numero rosso indica che te ne servono altri. Premi L per tornare.
+
+[welcome.quests]
+eng = At the quest counter, quests that can give you a missing material get an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how you get it:
+ita = Al bancone delle missioni, le missioni che possono darti un materiale mancante hanno un'icona. Anche le righe di grado, stelle ed eventi, così sai dove guardare. L'icona indica come ottenerlo:
+
+[welcome.legend1]
+eng = Guaranteed reward
+ita = Ricompensa sicura
+
+[welcome.legend2]
+eng = Chance reward
+ita = Ricompensa possibile
+
+[welcome.legend3]
+eng = Carving or breaking a large monster
+ita = Intaglio o rottura di un mostro grande
+
+[welcome.legend4]
+eng = Carving a small monster
+ita = Intaglio di un mostro piccolo
+
+[welcome.legend5]
+eng = Carving a monster that may intrude
+ita = Intaglio di un mostro che può intromettersi
+
+[welcome.legend6]
+eng = Gathering
+ita = Raccolta
+
+[welcome.legend7]
+eng = Gathering in the secret area only
+ita = Raccolta solo nell'area segreta
+
+[welcome.legend8]
+eng = Fishing
+ita = Pesca
+
+[welcome.popup]
+eng = After you load your save and after each quest, a popup lists what you can craft now.
+ita = Dopo aver caricato il salvataggio e dopo ogni missione, una finestra elenca ciò che puoi creare ora.
+
+[welcome.note]
+eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
+ita = Le immagini di queste pagine sono disegnate da WishFinder per somigliare alle schermate del gioco.
+
+[welcome.never]
+eng = Never show again
+ita = Non mostrare più
+
+[welcome.close]
+eng = Close Menu
+ita = Chiudi menu
+
+## The Wishlist row in Hunter's Notes and its page. \n is a line break.
+
+[notes.row]
+eng = Wishlist
+ita = Lista dei desideri
+
+[notes.title]
+eng = Wishlist
+ita = Lista dei desideri
+
+[notes.title_materials]
+eng = Wishlist Materials
+ita = Materiali necessari
+
+[notes.help]
+eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+ita = L'equipaggiamento e le decorazioni che vuoi creare.\nGrigio: non ancora creabile.
+
+[notes.help_materials]
+eng = The materials your wishlist needs and how many you own.\nA red number means you need more.
+ita = I materiali necessari e quanti ne possiedi.\nUn numero rosso indica che ne mancano.
+
+[notes.remove]
+eng = Remove
+ita = Rimuovi
+
+[notes.row_help]
+eng = View your wishlist and the materials it needs.
+ita = Consulta la lista dei desideri e i materiali necessari.
+
+## The page's button guide labels, kept short.
+
+[guide.entries]
+eng = Wishlist
+ita = Desideri
+
+[guide.materials]
+eng = Material
+ita = Materiali
+
+## The smithy's button guide label for the right stick.
+
+[smithy.toggle]
+eng = Toggle Wishlist
+ita = Desiderio sì/no
+
+## The ready-to-craft popup. {name} is the item and its level, shown in red.
+
+[popup.line]
+eng = {name} is ready to craft.
+ita = Puoi creare {name}.

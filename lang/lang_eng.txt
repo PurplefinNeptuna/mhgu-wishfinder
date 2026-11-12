@@ -1,0 +1,133 @@
+# WishFinder text, English. UTF-8.
+# Each [key] holds the English (eng), which the other files translate.
+# \n is a line break.
+
+## The welcome window, shown once per launch after loading a save.
+
+[welcome.title1]
+eng = Welcome to WishFinder
+
+[welcome.title2]
+eng = Add Gear at the Smithy
+
+[welcome.title3]
+eng = Check Your Wishlist
+
+[welcome.title4]
+eng = Find the Quests
+
+[welcome.hello]
+eng = Welcome, Hunter!
+
+[welcome.thanks]
+eng = Thanks for installing WishFinder.
+
+[welcome.intro]
+eng = Add the gear you want to your wishlist. WishFinder adds up the materials it needs and shows which quests give the ones you're missing.
+
+[welcome.step1]
+eng = Pick gear at the smithy
+
+[welcome.step2]
+eng = Check your wishlist
+
+[welcome.step3]
+eng = Take the marked quests
+
+[welcome.smithy1]
+eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgrade.
+
+[welcome.smithy2]
+eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+
+[welcome.smithy3]
+eng = Press it again to remove the item. Anything you craft leaves the list on its own.
+
+[welcome.list1]
+eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
+
+[welcome.list2]
+eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+
+[welcome.list3]
+eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
+
+[welcome.quests]
+eng = At the quest counter, quests that can give you a missing material get an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how you get it:
+
+[welcome.legend1]
+eng = Guaranteed reward
+
+[welcome.legend2]
+eng = Chance reward
+
+[welcome.legend3]
+eng = Carving or breaking a large monster
+
+[welcome.legend4]
+eng = Carving a small monster
+
+[welcome.legend5]
+eng = Carving a monster that may intrude
+
+[welcome.legend6]
+eng = Gathering
+
+[welcome.legend7]
+eng = Gathering in the secret area only
+
+[welcome.legend8]
+eng = Fishing
+
+[welcome.popup]
+eng = After you load your save and after each quest, a popup lists what you can craft now.
+
+[welcome.note]
+eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
+
+[welcome.never]
+eng = Never show again
+
+[welcome.close]
+eng = Close Menu
+
+## The Wishlist row in Hunter's Notes and its page. \n is a line break.
+
+[notes.row]
+eng = Wishlist
+
+[notes.title]
+eng = Wishlist
+
+[notes.title_materials]
+eng = Wishlist Materials
+
+[notes.help]
+eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+
+[notes.help_materials]
+eng = The materials your wishlist needs and how many you own.\nA red number means you need more.
+
+[notes.remove]
+eng = Remove
+
+[notes.row_help]
+eng = View your wishlist and the materials it needs.
+
+## The page's button guide labels, kept short.
+
+[guide.entries]
+eng = Wishlist
+
+[guide.materials]
+eng = Material
+
+## The smithy's button guide label for the right stick.
+
+[smithy.toggle]
+eng = Toggle Wishlist
+
+## The ready-to-craft popup. {name} is the item and its level, shown in red.
+
+[popup.line]
+eng = {name} is ready to craft.

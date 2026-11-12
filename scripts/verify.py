@@ -84,7 +84,7 @@ def verify():
     builder={'_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci','_ZN2nn2fs13ReadDirectoryEPxPNS0_14DirectoryEntryENS0_15DirectoryHandleEx',
              '_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE','_ZN2nn2fs16GetFreeSpaceSizeEPxPKc','_ZN2nn4util14DecompressZlibEPvjPKvjS1_j'}
     if not builder<=imports:raise ValueError('Quest table builder imports missing: '+str(builder-imports))
-    expected={'romfs/nativeNX/plugins/wishfinder.nro','manifest.txt','romfs/nativeNX/plugins/wishfinder/cjk-hant.otf','romfs/nativeNX/plugins/wishfinder/cjk-hans.otf'}
+    expected={'romfs/nativeNX/plugins/wishfinder.nro','manifest.txt','romfs/nativeNX/plugins/wishfinder/cjk-hant.otf','romfs/nativeNX/plugins/wishfinder/cjk-hans.otf'}|{f'romfs/nativeNX/plugins/wishfinder/lang/lang_{c}.txt' for c in ('eng','fre','spa','ger','ita','chT','chS')}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
     if actual!=expected:raise ValueError('Unexpected runtime payload files')
     if f'version="{VERSION}"' not in (source/'manifest.txt').read_text():raise ValueError('manifest.txt names another version')

@@ -816,5 +816,18 @@
     "log": "work/wishfinder/runs/r63-eden-2026-11-13.txt: 'WishFinder r63 loaded'; no icon atlas error line",
     "tester": "\"ok r63 works wonder.\"",
     "accepted": true
+  },
+  "static_r64": {
+    "date": "2026-11-13",
+    "nro_sha256": "c8cf14afae5322d476397a40c00a314523ae28e5c93da0fa88baa2849976dc4f",
+    "manifest_sha256": "a6150c16c934a004d790793f1a72e264e52ab247ec234de1004a75ae6feded6a",
+    "change": "imitation pages from the game's textures and text tables; paired English/translation text files for the window and the in-game strings; five text sizes; texture and CJK font freed on close",
+    "core_host_tests": "64 passed (texture: RGBA8 and BC3 pieces in any chunking, double size averaged back, refusals; imitation: packing, GMD string; lang: parse and fallback, every shipped file translates all 40 keys)",
+    "arm": "16 hooks in all GE patterns",
+    "adapter": "34 cases passed; German and French in-game words read from the shipped files on the settings tick; the welcome case streams three synthetic textures (1024x2048 RGBA8, 1024x1024 and 512x512 BC3) and nine text tables through the compiled plugin and publishes the atlas with no error",
+    "host": "core example over the 1.4.0 RomFS: all twelve pieces decoded and checked by eye; every example name read in all seven languages",
+    "host_render": "work/wishfinder/welcome-harness, production welcome.rs with host ImGui 1.92.8 and the production loaders over the RomFS: 4 pages x 7 languages; ImGui textures after all four pages 512x256 + 256x144 (Latin, 1.28 MiB) and 512x512 + 256x144 (Chinese, 2.28 MiB)",
+    "verify": "PASSED, 84 signature windows, payload with the seven text files, both CJK subsets holding every character of the Chinese files and example names (376 and 377)",
+    "runtime_test": "NOT RUN"
   }
 }

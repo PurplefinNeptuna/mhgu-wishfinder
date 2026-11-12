@@ -967,7 +967,7 @@ const B: u32 = 0x4000;
 /// The page's words in the game's language: the session's language byte (+0xa5 of the object behind
 /// `SESSION_CELL`), as `cQuestData::getMessage` 0x37a2e4 reads it: 2 French, 3 Spanish, 4 German,
 /// 5 Italian, 7 Traditional Chinese, 8 Simplified Chinese, anything else English. Game text is UTF-8.
-/// The translations are WishFinder's own; the Chinese use the game's word for decorations.
+/// The translations are WishFinder's own (`lang/lang_<code>.txt`); the Chinese use the game's word for decorations.
 struct Words {
     label: &'static str,
     titles: [&'static str; 2],
@@ -983,107 +983,82 @@ struct Words {
     /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName` 84).
     toggle: &'static str,
 }
-const WORDS: [Words; 7] = [
-    Words {
-        label: "Wishlist\0",
-        titles: ["Wishlist\0", "Wishlist Materials\0"],
-        help: [
-            "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet.\0",
-            "The materials your wishlist needs and how many you own.\r\nA red number means you need more.\0",
-        ],
-        remove: "Remove\0",
-        row_help: "View your wishlist and the materials it needs.\0",
-        toggle: "Toggle Wishlist\0",
-        guide: ["Wishlist\0", "Material\0"],
-        notice: ("", " is ready to craft."),
-    },
-    Words {
-        label: "Liste de souhaits\0",
-        titles: ["Liste de souhaits\0", "Matériaux nécessaires\0"],
-        help: [
-            "L'équipement et les joyaux que vous voulez fabriquer.\r\nGris : pas encore fabricable.\0",
-            "Les matériaux nécessaires et ceux que vous possédez.\r\nUn nombre rouge signifie qu'il en manque.\0",
-        ],
-        remove: "Retirer\0",
-        row_help: "Consultez votre liste de souhaits et les matériaux nécessaires.\0",
-        toggle: "Souhait oui/non\0",
-        guide: ["Souhaits\0", "Matériaux\0"],
-        notice: ("Vous pouvez fabriquer : ", ""),
-    },
-    Words {
-        label: "Lista de deseos\0",
-        titles: ["Lista de deseos\0", "Materiales necesarios\0"],
-        help: [
-            "El equipo y las joyas que quieres fabricar.\r\nGris: aún no se puede fabricar.\0",
-            "Los materiales que necesita tu lista y cuántos tienes.\r\nUn número rojo indica que te faltan.\0",
-        ],
-        remove: "Quitar\0",
-        row_help: "Consulta tu lista de deseos y los materiales que necesita.\0",
-        toggle: "Deseo sí/no\0",
-        guide: ["Deseos\0", "Materiales\0"],
-        notice: ("Ya puedes fabricar: ", "."),
-    },
-    Words {
-        label: "Wunschliste\0",
-        titles: ["Wunschliste\0", "Benötigte Materialien\0"],
-        help: [
-            "Ausrüstung und Dekorationen, die du schmieden willst.\r\nGrau: noch nicht schmiedbar.\0",
-            "Die benötigten Materialien und wie viele du hast.\r\nEine rote Zahl heißt, dass dir welche fehlen.\0",
-        ],
-        remove: "Entfernen\0",
-        row_help: "Zeigt deine Wunschliste und die benötigten Materialien.\0",
-        toggle: "Wunsch ja/nein\0",
-        guide: ["Wunschliste\0", "Materialien\0"],
-        notice: ("", " kann geschmiedet werden."),
-    },
-    Words {
-        label: "Lista dei desideri\0",
-        titles: ["Lista dei desideri\0", "Materiali necessari\0"],
-        help: [
-            "L'equipaggiamento e le decorazioni che vuoi creare.\r\nGrigio: non ancora creabile.\0",
-            "I materiali necessari e quanti ne possiedi.\r\nUn numero rosso indica che ne mancano.\0",
-        ],
-        remove: "Rimuovi\0",
-        row_help: "Consulta la lista dei desideri e i materiali necessari.\0",
-        toggle: "Desiderio sì/no\0",
-        guide: ["Desideri\0", "Materiali\0"],
-        notice: ("Puoi creare ", "."),
-    },
-    Words {
-        label: "願望清單\0",
-        titles: ["願望清單\0", "所需素材\0"],
-        help: [
-            "想製作的裝備與裝飾品。\r\n灰色表示目前還無法製作。\0",
-            "願望清單所需的素材與持有數量。\r\n紅色數字表示數量不足。\0",
-        ],
-        remove: "移除\0",
-        row_help: "可由此檢視願望清單與所需素材。\0",
-        toggle: "切換願望清單\0",
-        guide: ["願望清單\0", "所需素材\0"],
-        notice: ("可以製作", "了"),
-    },
-    Words {
-        label: "愿望清单\0",
-        titles: ["愿望清单\0", "所需素材\0"],
-        help: [
-            "想制作的装备与装饰品。\r\n灰色表示目前还无法制作。\0",
-            "愿望清单所需的素材与持有数量。\r\n红色数字表示数量不足。\0",
-        ],
-        remove: "移除\0",
-        row_help: "可由此查看愿望清单与所需素材。\0",
-        toggle: "切换愿望清单\0",
-        guide: ["愿望清单\0", "所需素材\0"],
-        notice: ("可以制作", "了"),
-    },
-];
+/// The compiled fallback, until the language file is read or when it cannot be.
+const ENGLISH: Words = Words {
+    label: "Wishlist\0",
+    titles: ["Wishlist\0", "Wishlist Materials\0"],
+    help: [
+        "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet.\0",
+        "The materials your wishlist needs and how many you own.\r\nA red number means you need more.\0",
+    ],
+    remove: "Remove\0",
+    row_help: "View your wishlist and the materials it needs.\0",
+    toggle: "Toggle Wishlist\0",
+    guide: ["Wishlist\0", "Material\0"],
+    notice: ("", " is ready to craft."),
+};
+/// The words from the game language's text file (`settings::load_language`), leaked for the process once read.
+static LOADED_WORDS: AtomicPtr<Words> = AtomicPtr::new(core::ptr::null_mut());
+/// Every set published this session, never freed: the game's UI may still point at an earlier set's text after a
+/// language change, and `ours`-style checks recognise WishFinder's text by its address.
+static PUBLISHED: [AtomicPtr<Words>; 8] = [const { AtomicPtr::new(core::ptr::null_mut()) }; 8];
 fn words() -> &'static Words {
-    &WORDS[language()]
+    // SAFETY: published once built and never freed.
+    unsafe { LOADED_WORDS.load(Ordering::Acquire).as_ref() }.unwrap_or(&ENGLISH)
 }
-/// The game's language as an index into `WORDS` (and the welcome window's words): 0 English, 1 French,
-/// 2 Spanish, 3 German, 4 Italian, 5 Traditional Chinese, 6 Simplified Chinese.
+/// The compiled English and every published set.
+fn all_words() -> impl Iterator<Item = &'static Words> {
+    // SAFETY: as `words`.
+    core::iter::once(&ENGLISH).chain(PUBLISHED.iter().filter_map(|p| unsafe { p.load(Ordering::Acquire).as_ref() }))
+}
+/// A file value as the game reads it: `\n` as the game's `\r\n`, NUL-terminated, leaked.
+fn game_text(value: &str) -> &'static str {
+    let mut owned = alloc::string::String::with_capacity(value.len() + 8);
+    for (i, part) in value.split('\n').enumerate() {
+        if i > 0 {
+            owned.push_str("\r\n");
+        }
+        owned.push_str(part);
+    }
+    owned.push('\0');
+    alloc::boxed::Box::leak(owned.into_boxed_str())
+}
+/// Publish the in-game words from a parsed language file; a key it lacks keeps the English.
+pub fn publish_words(text: &wishfinder_core::lang::Text) {
+    let get = |key: &str, english: &'static str| text.get(key).map_or(english, game_text);
+    let plain = |value: &str| -> &'static str { alloc::boxed::Box::leak(alloc::string::String::from(value).into_boxed_str()) };
+    // The popup's line is one template around `{name}`; its parts go into the line unterminated.
+    let notice = text
+        .get("popup.line")
+        .and_then(|line| line.split_once("{name}"))
+        .map_or(ENGLISH.notice, |(before, after)| (plain(before), plain(after)));
+    let words = Words {
+        label: get("notes.row", ENGLISH.label),
+        titles: [get("notes.title", ENGLISH.titles[0]), get("notes.title_materials", ENGLISH.titles[1])],
+        help: [get("notes.help", ENGLISH.help[0]), get("notes.help_materials", ENGLISH.help[1])],
+        remove: get("notes.remove", ENGLISH.remove),
+        row_help: get("notes.row_help", ENGLISH.row_help),
+        guide: [get("guide.entries", ENGLISH.guide[0]), get("guide.materials", ENGLISH.guide[1])],
+        notice,
+        toggle: get("smithy.toggle", ENGLISH.toggle),
+    };
+    let words = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(words));
+    // shortcut: past eight language changes in one session the oldest set stops being recognised; a session changes
+    // language at most once in play.
+    if let Some(slot) = PUBLISHED.iter().find(|p| p.load(Ordering::Relaxed).is_null()) {
+        slot.store(words, Ordering::Release);
+    }
+    LOADED_WORDS.store(words, Ordering::Release);
+}
+/// The game's language as an index into `lang::CODES`: 0 English, 1 French, 2 Spanish, 3 German, 4 Italian,
+/// 5 Traditional Chinese, 6 Simplified Chinese; English while the session cannot be read.
 pub fn language() -> usize {
-    let language = cell(SESSION_CELL).and_then(memory::word).and_then(|session| byte(session.checked_add(0xa5)?));
-    match language {
+    session_language().unwrap_or(0)
+}
+/// The same, None until the session object can be read.
+pub fn session_language() -> Option<usize> {
+    let language = cell(SESSION_CELL).and_then(memory::word).and_then(|session| byte(session.checked_add(0xa5)?))?;
+    Some(match Some(language) {
         Some(2) => 1,
         Some(3) => 2,
         Some(4) => 3,
@@ -1091,7 +1066,7 @@ pub fn language() -> usize {
         Some(7) => 5,
         Some(8) => 6,
         _ => 0,
-    }
+    })
 }
 fn notes_menu(this: u32) -> bool {
     let vtable = memory::word(this).map(|v| v.wrapping_sub(base()));
@@ -1117,7 +1092,7 @@ fn notes_entry(this: u32) -> Option<u32> {
     let rows = memory::word(this + 0xb0).filter(|&r| r != 0)?;
     let entry = rows + NOTES_ROW * 8;
     let text = memory::word(entry + 4)?;
-    WORDS.iter().any(|w| w.label.as_ptr() as u32 == text).then_some(entry)
+    all_words().any(|w| w.label.as_ptr() as u32 == text).then_some(entry)
 }
 /// After slot 0x9c filled the rows. The fill first copies one default entry over all seven, so in
 /// six-row mode rows 5 and 6 differ; the in-quest tutorial mode writes only two rows. The help
@@ -1191,7 +1166,7 @@ fn guide() -> Option<u32> {
     (manager != 0).then(|| call2(0x65cb3c, manager, GUIDE_OBJECT)).filter(|&g| g != 0)
 }
 fn wishfinder_label(text: u32) -> bool {
-    WORDS.iter().any(|w| [w.toggle, w.guide[0], w.guide[1]].iter().any(|l| l.as_ptr() as u32 == text))
+    all_words().any(|w| [w.toggle, w.guide[0], w.guide[1]].iter().any(|l| l.as_ptr() as u32 == text))
 }
 /// Leaves exactly `want` ({icon, label}) among the guide's extra entries that carry a WishFinder label, adding
 /// missing ones in order and leaving the game's own entries alone. An unwanted WishFinder entry is freed by hand
@@ -1759,7 +1734,7 @@ fn notes_step(this: u32) -> Option<u32> {
 /// the page), the screen is given back.
 pub fn notes_pouch_drawn(pouch: u32) {
     let title = memory::word(pouch + POUCH_TITLE);
-    let ours = WORDS.iter().flat_map(|w| w.titles).any(|t| title == Some(t.as_ptr() as u32));
+    let ours = all_words().flat_map(|w| w.titles).any(|t| title == Some(t.as_ptr() as u32));
     if NOTES_POUCH.load(Ordering::Relaxed) != pouch {
         if ours {
             release(pouch);
@@ -1883,7 +1858,7 @@ pub fn notices_update() {
             RENDER_SEEN.store(frames, Ordering::Relaxed);
         }
         let rendering = frames != RENDER_SEEN.load(Ordering::Relaxed);
-        if stayed + 1 == ARRIVAL_UPDATES && rendering && SETTINGS_LOADED.load(Ordering::Acquire) && WELCOME_PENDING.swap(false, Ordering::Relaxed) && WELCOME.load(Ordering::Acquire) {
+        if stayed + 1 == ARRIVAL_UPDATES && rendering && SETTINGS_LOADED.load(Ordering::Acquire) && crate::welcome::ready() && WELCOME_PENDING.swap(false, Ordering::Relaxed) && WELCOME.load(Ordering::Acquire) {
             WELCOME_LANGUAGE.store(language() as u32, Ordering::Relaxed);
             INPUT_BLOCKED.store(true, Ordering::Release);
             WELCOME_OPEN.store(true, Ordering::Release);
@@ -1932,6 +1907,8 @@ pub static SETTINGS_LOADED: AtomicBool = AtomicBool::new(false);
 pub static WELCOME: AtomicBool = AtomicBool::new(true);
 /// Once per launch: the first arrival after start-up uses it up.
 static WELCOME_PENDING: AtomicBool = AtomicBool::new(true);
+/// The window has been drawn at least once this launch (render thread), so closing it frees what it holds.
+pub static WELCOME_SHOWN: AtomicBool = AtomicBool::new(false);
 /// Set by the arrival, cleared by the window (render thread) when the player closes it.
 pub static WELCOME_OPEN: AtomicBool = AtomicBool::new(false);
 /// `language()` when the window opened, so the render thread reads no game memory.
@@ -1983,8 +1960,15 @@ pub fn clear_pads(pad: u32) {
     }
 }
 
-/// The game's legend icons for the welcome window: `icons::ICONS.len()` cells of `ICON_CELL` texels side by side,
-/// RGBA8, leaked for the process, published once by `settings` when the window opens (the cell size first);
-/// null until then or when they cannot be read.
-pub static ICON_STRIP: AtomicPtr<u8> = AtomicPtr::new(core::ptr::null_mut());
-pub static ICON_CELL: AtomicU32 = AtomicU32::new(0);
+/// The welcome window's imitation assets, read from the game by `settings::read_imitation` when the window opens and
+/// published once (never freed). C layout: the adapter test reads `pixels` at offset 0.
+#[repr(C)]
+pub struct Imitation {
+    /// The packed atlas, `imitation::ATLAS_WIDTH * ATLAS_HEIGHT * 4` bytes leaked; the render thread frees it as soon
+    /// as a texture holds it. Null when the pieces could not be read.
+    pub pixels: AtomicPtr<u8>,
+    pub places: [wishfinder_core::texture::Rect; wishfinder_core::imitation::PIECES],
+    /// The example names in the game's language; None when the game's tables could not be read.
+    pub names: Option<wishfinder_core::imitation::Names>,
+}
+pub static IMITATION: AtomicPtr<Imitation> = AtomicPtr::new(core::ptr::null_mut());

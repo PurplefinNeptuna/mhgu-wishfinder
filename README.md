@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r63.zip`.
+2. Extract `wishfinder-r64.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -22,7 +22,8 @@ pins the quests that can give you what you're short of.
 ## Usage
 
 The first time you arrive in the village or hub after loading a save, a welcome window walks you
-through the mod in four pages. Turn pages with the D-pad or L and R, move between **Never show again**
+through the mod in four pages. Its pictures look like the game's own screens: WishFinder draws them
+from your game's textures and names, in your game's language, while the window is open. Turn pages with the D-pad or L and R, move between **Never show again**
 and **Close Menu** with up and down, and press A. B closes it too. The game ignores your buttons while
 it is open. It comes back at the next game start unless you tick **Never show again**. To see it again
 after that, tick **Welcome window after loading a save** in **Plugin UI > WishFinder** and press
@@ -170,8 +171,24 @@ show its monsters' carves, breaks and captures, and its areas' gathering. A mod 
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every
-language's files. Other languages are untested in play. The welcome window's icons are read from your game's files, like the quest icons. It follows the game's language;
-for Chinese it uses the two Noto Sans CJK font files in the `wishfinder` folder beside the plugin.
+language's files. Other languages are untested in play. For Chinese the welcome window uses the two
+Noto Sans CJK font files in the `wishfinder` folder beside the plugin.
+
+### Text and translations
+
+Every word WishFinder shows in the game is in `wishfinder/lang/lang_<code>.txt` beside the plugin, one file
+per game language (`eng`, `fre`, `spa`, `ger`, `ita`, `chT`, `chS`). Each entry holds the English and its
+translation:
+
+```ini
+[smithy.toggle]
+eng = Toggle Wishlist
+fre = Souhait oui/non
+```
+
+Edit the translated line to change what the game shows; leave it empty to show the English. `\n` starts a new
+line. The Chinese font files hold only the characters WishFinder's own Chinese text uses, so a new character
+shows as a box in the welcome window until a WishFinder release adds it.
 
 With My Weapon Tree installed, its own screens handle weapon crafting, weapon
 upgrades and armor crafting, so the right stick does what My Weapon Tree does there.

@@ -87,12 +87,15 @@ def build():
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/output.name,dest)
     # Mod managers read manifest.txt beside romfs/ for the name, version and authors.
     shutil.copy2(MOD/'manifest.txt',BUILD_ROOT/'package/manifest.txt')
-    # Beside the NRO only the welcome window's CJK fonts (assets/, cut by scripts/cjk_fonts.py); both
+    # Beside the NRO the welcome window's CJK fonts (assets/, cut by scripts/cjk_fonts.py) and the text files; both
     # tables are built in the game from its own files.
     fonts=dest.parent/'wishfinder'
     if fonts.exists():shutil.rmtree(fonts)
     fonts.mkdir()
     for name in ('cjk-hant.otf','cjk-hans.otf'):shutil.copy2(MOD/'assets'/name,fonts/name)
+    # The text files, one per game language (lang/lang_<code>.txt), read by the plugin when the language is known.
+    (fonts/'lang').mkdir()
+    for path in sorted((MOD/'lang').glob('lang_*.txt')):shutil.copy2(path,fonts/'lang'/path.name)
     record('build.json',{'version':VERSION,'status':'BUILT','nro_sha256':digest(dest),'forge_rs_revision':
         'd1865b68e9b194eb3eacc8bd71bbf601a5fac63e','runtime_active':True,'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})
 

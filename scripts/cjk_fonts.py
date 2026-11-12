@@ -1,27 +1,60 @@
 #!/usr/bin/env python3
 """Cut the welcome window's two CJK fonts from Noto Sans CJK Medium.
 
-Each subset holds printable ASCII and every character of its language's entry in src/welcome.rs
-(index 5 Traditional, 6 Simplified), so a text change needs a new run. The name table is kept whole,
+Each subset holds printable ASCII and every character its language's text file shows (lang/lang_chT.txt,
+lang/lang_chS.txt) and every example name the window reads from the game (core/src/imitation.rs), so a text
+change needs a new run (verify.py refuses a font missing one). The name table is kept whole,
 which carries the SIL Open Font License and its URL (name IDs 13 and 14) inside each file.
 Run: python3 scripts/cjk_fonts.py /usr/share/fonts/noto-cjk/NotoSansCJK-Medium.ttc
 """
 import hashlib,json,re,subprocess,sys
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parent))
 from pathlib import Path
 from fontTools.ttLib import TTCollection
 
 MOD=Path(__file__).resolve().parents[1]
 FACES={'cjk-hant.otf':('Noto Sans CJK TC Medium',5),'cjk-hans.otf':('Noto Sans CJK SC Medium',6)}
 
-def entries():
-    """The string literals of each `Words { ... }` entry of the welcome window, in order."""
-    source=(MOD/'src/welcome.rs').read_text()
-    body=source[source.index('const WORDS: [Words; 7] = ['):source.index('\n];\n')]
-    return [re.findall(r'"((?:[^"\\]|\\.)*)"',block) for block in body.split('    Words {')[1:]]
+CODES=['eng','fre','spa','ger','ita','chT','chS']
+def shown(code):
+    """Every value the game shows for `code` (lang/lang_<code>.txt), parsed as core::lang::parse does."""
+    out={};key=eng=own=None
+    def close():
+        if key is not None and (own or eng) is not None and key not in out:out[key]=(own if own else eng).replace('\\n','\n')
+    for line in (MOD/'lang'/f'lang_{code}.txt').read_text(encoding='utf-8').splitlines():
+        line=line.rstrip('\r')
+        if line.startswith('#') or not line.strip():continue
+        if line.startswith('[') and line.endswith(']'):close();key,eng,own=line[1:-1].strip(),None,None
+        elif '=' in line:
+            name,value=line.split('=',1);name=name.strip();value=(value[1:] if value.startswith(' ') else value).rstrip()
+            if name=='eng':eng=value
+            if name==code and code!='eng':own=value
+    close();return out
+
+def game_names(code):
+    """The welcome window's example names in `code`, from the game's own text tables as core/src/imitation.rs reads
+    them (its TABLES and QUESTS give the entries), so a cut font can draw them."""
+    import re,struct
+    from pathlib import Path
+    from paths import CONFIG
+    from mhgu_assets import read_arc
+    source=(MOD/'core/src/imitation.rs').read_text()
+    tables=re.findall(r'\("(\w+)", &\[([\d, ]+)\]\)',source[source.index('const TABLES'):source.index('const QUESTS')])
+    quests=re.findall(r'\d+',source[source.index('const QUESTS'):].split('= [',1)[1].split('];',1)[0])
+    nativenx=Path(CONFIG['romfs'])/'nativeNX'
+    def string(data,i):
+        count,_,size=struct.unpack_from('<3I',data,0x18);assert data[:4]==b'GMD\0' and i<count
+        return data[len(data)-size:].split(b'\0')[i].decode('utf-8')
+    _,resident=read_arc(nativenx/code/'arc'/f'resident_{code}.arc')
+    by_name={name:e['data'] for (name,_),e in resident.items()}
+    out=[string(by_name[f'{code}\\table\\{t}_{code}'],int(i)) for t,ix in tables for i in ix.split(',')]
+    _,quest_arc=read_arc(nativenx/'loc/arc/quest/gq.arc')
+    by_name={name:e['data'] for (name,_),e in quest_arc.items()}
+    return out+[string(by_name[f'{code}\\quest\\questData\\questData_{int(q):07}_{code}'],0) for q in quests]
 
 def characters(index):
-    text=''.join(entries()[index])+''.join(chr(c) for c in range(0x20,0x7f))
-    return ''.join(sorted(set(text)))
+    text=''.join(shown(CODES[index]).values())+''.join(game_names(CODES[index]))+''.join(chr(c) for c in range(0x20,0x7f))
+    return ''.join(sorted(set(text)-{'\n'}))
 
 def main(ttc):
     collection=TTCollection(ttc)

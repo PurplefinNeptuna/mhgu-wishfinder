@@ -1,0 +1,173 @@
+# WishFinder text, Simplified Chinese. UTF-8.
+# Each [key] holds the English (eng) and the Simplified Chinese (chS); the game shows chS.
+# An empty or missing translation shows the English. \n is a line break.
+
+## The welcome window, shown once per launch after loading a save.
+
+[welcome.title1]
+eng = Welcome to WishFinder
+chS = 欢迎使用 WishFinder
+
+[welcome.title2]
+eng = Add Gear at the Smithy
+chS = 在加工屋加入装备
+
+[welcome.title3]
+eng = Check Your Wishlist
+chS = 查看愿望清单
+
+[welcome.title4]
+eng = Find the Quests
+chS = 寻找任务
+
+[welcome.hello]
+eng = Welcome, Hunter!
+chS = 欢迎，猎人！
+
+[welcome.thanks]
+eng = Thanks for installing WishFinder.
+chS = 感谢你安装 WishFinder。
+
+[welcome.intro]
+eng = Add the gear you want to your wishlist. WishFinder adds up the materials it needs and shows which quests give the ones you're missing.
+chS = 把想要的装备加入愿望清单。WishFinder 会汇总所需素材，并显示哪些任务能获得你缺少的素材。
+
+[welcome.step1]
+eng = Pick gear at the smithy
+chS = 在加工屋选择装备
+
+[welcome.step2]
+eng = Check your wishlist
+chS = 查看愿望清单
+
+[welcome.step3]
+eng = Take the marked quests
+chS = 前往有标示的任务
+
+[welcome.smithy1]
+eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgrade.
+chS = 在加工屋的列表中选择武器、防具、装饰品或强化。
+
+[welcome.smithy2]
+eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+chS = 按下右摇杆。会响起音效，物品图标上出现图钉。按键说明会显示为“切换愿望清单”。
+
+[welcome.smithy3]
+eng = Press it again to remove the item. Anything you craft leaves the list on its own.
+chS = 再按一次即可移除。制作完成的物品会自动从清单移除。
+
+[welcome.list1]
+eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
+chS = 打开菜单，进入猎人笔记，选择使用说明书下方的愿望清单。
+
+[welcome.list2]
+eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+chS = 白色项目现在就能制作，灰色则还不行。要移除时，按 A 并选择移除。
+
+[welcome.list3]
+eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
+chS = 按 R 查看素材的持有/所需数量。红色数字表示数量不足。按 L 返回。
+
+[welcome.quests]
+eng = At the quest counter, quests that can give you a missing material get an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how you get it:
+chS = 在任务柜台，能获得不足素材的任务会显示图标。等级、星级与活动的行也会显示，让你知道该去哪里找。图标代表获得方式：
+
+[welcome.legend1]
+eng = Guaranteed reward
+chS = 必定获得的报酬
+
+[welcome.legend2]
+eng = Chance reward
+chS = 概率获得的报酬
+
+[welcome.legend3]
+eng = Carving or breaking a large monster
+chS = 剥取或破坏大型怪物
+
+[welcome.legend4]
+eng = Carving a small monster
+chS = 剥取小型怪物
+
+[welcome.legend5]
+eng = Carving a monster that may intrude
+chS = 剥取可能乱入的怪物
+
+[welcome.legend6]
+eng = Gathering
+chS = 采集
+
+[welcome.legend7]
+eng = Gathering in the secret area only
+chS = 仅在秘境采集
+
+[welcome.legend8]
+eng = Fishing
+chS = 钓鱼
+
+[welcome.popup]
+eng = After you load your save and after each quest, a popup lists what you can craft now.
+chS = 读取存档后以及每次任务结束后，会有窗口列出现在可以制作的物品。
+
+[welcome.note]
+eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
+chS = 这些页面中的图片是 WishFinder 仿照游戏画面绘制的。
+
+[welcome.never]
+eng = Never show again
+chS = 不再显示
+
+[welcome.close]
+eng = Close Menu
+chS = 关闭菜单
+
+## The Wishlist row in Hunter's Notes and its page. \n is a line break.
+
+[notes.row]
+eng = Wishlist
+chS = 愿望清单
+
+[notes.title]
+eng = Wishlist
+chS = 愿望清单
+
+[notes.title_materials]
+eng = Wishlist Materials
+chS = 所需素材
+
+[notes.help]
+eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+chS = 想制作的装备与装饰品。\n灰色表示目前还无法制作。
+
+[notes.help_materials]
+eng = The materials your wishlist needs and how many you own.\nA red number means you need more.
+chS = 愿望清单所需的素材与持有数量。\n红色数字表示数量不足。
+
+[notes.remove]
+eng = Remove
+chS = 移除
+
+[notes.row_help]
+eng = View your wishlist and the materials it needs.
+chS = 可由此查看愿望清单与所需素材。
+
+## The page's button guide labels, kept short.
+
+[guide.entries]
+eng = Wishlist
+chS = 愿望清单
+
+[guide.materials]
+eng = Material
+chS = 所需素材
+
+## The smithy's button guide label for the right stick.
+
+[smithy.toggle]
+eng = Toggle Wishlist
+chS = 切换愿望清单
+
+## The ready-to-craft popup. {name} is the item and its level, shown in red.
+
+[popup.line]
+eng = {name} is ready to craft.
+chS = 可以制作{name}了

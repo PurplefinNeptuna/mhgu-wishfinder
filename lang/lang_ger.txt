@@ -1,0 +1,173 @@
+# WishFinder text, German. UTF-8.
+# Each [key] holds the English (eng) and the German (ger); the game shows ger.
+# An empty or missing translation shows the English. \n is a line break.
+
+## The welcome window, shown once per launch after loading a save.
+
+[welcome.title1]
+eng = Welcome to WishFinder
+ger = Willkommen bei WishFinder
+
+[welcome.title2]
+eng = Add Gear at the Smithy
+ger = Ausrüstung in der Schmiede hinzufügen
+
+[welcome.title3]
+eng = Check Your Wishlist
+ger = Wunschliste ansehen
+
+[welcome.title4]
+eng = Find the Quests
+ger = Quests finden
+
+[welcome.hello]
+eng = Welcome, Hunter!
+ger = Willkommen, Jäger!
+
+[welcome.thanks]
+eng = Thanks for installing WishFinder.
+ger = Danke, dass du WishFinder installiert hast.
+
+[welcome.intro]
+eng = Add the gear you want to your wishlist. WishFinder adds up the materials it needs and shows which quests give the ones you're missing.
+ger = Setz die gewünschte Ausrüstung auf deine Wunschliste. WishFinder zählt die nötigen Materialien zusammen und zeigt, welche Quests dir die fehlenden geben.
+
+[welcome.step1]
+eng = Pick gear at the smithy
+ger = Ausrüstung in der Schmiede wählen
+
+[welcome.step2]
+eng = Check your wishlist
+ger = Wunschliste ansehen
+
+[welcome.step3]
+eng = Take the marked quests
+ger = Markierte Quests annehmen
+
+[welcome.smithy1]
+eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgrade.
+ger = Wähle in der Liste der Schmiede eine Waffe, ein Rüstungsteil, eine Dekoration oder eine Verbesserung.
+
+[welcome.smithy2]
+eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+ger = Drück den rechten Stick. Ein Ton erklingt und auf dem Symbol erscheint eine Nadel. Die Tastenhilfe zeigt das als Wunsch ja/nein.
+
+[welcome.smithy3]
+eng = Press it again to remove the item. Anything you craft leaves the list on its own.
+ger = Drück ihn erneut, um den Eintrag zu entfernen. Was du schmiedest, verschwindet von selbst von der Liste.
+
+[welcome.list1]
+eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
+ger = Öffne das Menü, geh zu Jägernotizen und wähle Wunschliste, die Zeile unter Anleitung.
+
+[welcome.list2]
+eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+ger = Weiße Einträge kannst du jetzt schmieden, graue noch nicht. Zum Entfernen drück A und wähle Entfernen.
+
+[welcome.list3]
+eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
+ger = Drück R für die Materialien als Besitz/Bedarf. Eine rote Zahl heißt, dass dir welche fehlen. Mit L geht es zurück.
+
+[welcome.quests]
+eng = At the quest counter, quests that can give you a missing material get an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how you get it:
+ger = Am Quest-Schalter bekommen Quests ein Symbol, wenn sie dir ein fehlendes Material geben können. Die Rang-, Stern- und Event-Zeilen auch, damit du weißt, wo du suchen musst. Das Symbol zeigt, wie du es bekommst:
+
+[welcome.legend1]
+eng = Guaranteed reward
+ger = Sichere Belohnung
+
+[welcome.legend2]
+eng = Chance reward
+ger = Mögliche Belohnung
+
+[welcome.legend3]
+eng = Carving or breaking a large monster
+ger = Schnitzen oder Brechen eines großen Monsters
+
+[welcome.legend4]
+eng = Carving a small monster
+ger = Schnitzen eines kleinen Monsters
+
+[welcome.legend5]
+eng = Carving a monster that may intrude
+ger = Schnitzen eines Monsters, das eindringen kann
+
+[welcome.legend6]
+eng = Gathering
+ger = Sammeln
+
+[welcome.legend7]
+eng = Gathering in the secret area only
+ger = Sammeln nur im geheimen Gebiet
+
+[welcome.legend8]
+eng = Fishing
+ger = Angeln
+
+[welcome.popup]
+eng = After you load your save and after each quest, a popup lists what you can craft now.
+ger = Nach dem Laden des Spielstands und nach jeder Quest zeigt ein Fenster, was du jetzt schmieden kannst.
+
+[welcome.note]
+eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
+ger = Die Bilder auf diesen Seiten zeichnet WishFinder den Bildschirmen des Spiels nach.
+
+[welcome.never]
+eng = Never show again
+ger = Nicht mehr anzeigen
+
+[welcome.close]
+eng = Close Menu
+ger = Menü schließen
+
+## The Wishlist row in Hunter's Notes and its page. \n is a line break.
+
+[notes.row]
+eng = Wishlist
+ger = Wunschliste
+
+[notes.title]
+eng = Wishlist
+ger = Wunschliste
+
+[notes.title_materials]
+eng = Wishlist Materials
+ger = Benötigte Materialien
+
+[notes.help]
+eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+ger = Ausrüstung und Dekorationen, die du schmieden willst.\nGrau: noch nicht schmiedbar.
+
+[notes.help_materials]
+eng = The materials your wishlist needs and how many you own.\nA red number means you need more.
+ger = Die benötigten Materialien und wie viele du hast.\nEine rote Zahl heißt, dass dir welche fehlen.
+
+[notes.remove]
+eng = Remove
+ger = Entfernen
+
+[notes.row_help]
+eng = View your wishlist and the materials it needs.
+ger = Zeigt deine Wunschliste und die benötigten Materialien.
+
+## The page's button guide labels, kept short.
+
+[guide.entries]
+eng = Wishlist
+ger = Wunschliste
+
+[guide.materials]
+eng = Material
+ger = Materialien
+
+## The smithy's button guide label for the right stick.
+
+[smithy.toggle]
+eng = Toggle Wishlist
+ger = Wunsch ja/nein
+
+## The ready-to-craft popup. {name} is the item and its level, shown in red.
+
+[popup.line]
+eng = {name} is ready to craft.
+ger = {name} kann geschmiedet werden.

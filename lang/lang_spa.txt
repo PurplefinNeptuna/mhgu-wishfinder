@@ -1,0 +1,173 @@
+# WishFinder text, Spanish. UTF-8.
+# Each [key] holds the English (eng) and the Spanish (spa); the game shows spa.
+# An empty or missing translation shows the English. \n is a line break.
+
+## The welcome window, shown once per launch after loading a save.
+
+[welcome.title1]
+eng = Welcome to WishFinder
+spa = Bienvenido a WishFinder
+
+[welcome.title2]
+eng = Add Gear at the Smithy
+spa = Añadir equipo en la herrería
+
+[welcome.title3]
+eng = Check Your Wishlist
+spa = Consultar tu lista de deseos
+
+[welcome.title4]
+eng = Find the Quests
+spa = Encontrar misiones
+
+[welcome.hello]
+eng = Welcome, Hunter!
+spa = ¡Bienvenido, cazador!
+
+[welcome.thanks]
+eng = Thanks for installing WishFinder.
+spa = Gracias por instalar WishFinder.
+
+[welcome.intro]
+eng = Add the gear you want to your wishlist. WishFinder adds up the materials it needs and shows which quests give the ones you're missing.
+spa = Añade el equipo que quieres a tu lista de deseos. WishFinder suma los materiales que necesita y te muestra qué misiones dan los que te faltan.
+
+[welcome.step1]
+eng = Pick gear at the smithy
+spa = Elige equipo en la herrería
+
+[welcome.step2]
+eng = Check your wishlist
+spa = Consulta tu lista de deseos
+
+[welcome.step3]
+eng = Take the marked quests
+spa = Haz las misiones marcadas
+
+[welcome.smithy1]
+eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgrade.
+spa = En la lista de la herrería, selecciona un arma, una pieza de armadura, una joya o una mejora.
+
+[welcome.smithy2]
+eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+spa = Pulsa el stick derecho. Suena un aviso y aparece una chincheta en el icono del objeto. La guía de botones lo muestra como Deseo sí/no.
+
+[welcome.smithy3]
+eng = Press it again to remove the item. Anything you craft leaves the list on its own.
+spa = Vuelve a pulsarlo para quitar el objeto. Lo que fabriques sale de la lista solo.
+
+[welcome.list1]
+eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
+spa = Abre el menú, ve a Notas de cazador y elige Lista de deseos, debajo de Manual.
+
+[welcome.list2]
+eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+spa = Los objetos blancos se pueden fabricar ya; los grises, todavía no. Para quitar uno, pulsa A y elige Quitar.
+
+[welcome.list3]
+eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
+spa = Pulsa R para ver los materiales como tienes/necesitas. Un número rojo indica que te faltan. Pulsa L para volver.
+
+[welcome.quests]
+eng = At the quest counter, quests that can give you a missing material get an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how you get it:
+spa = En el mostrador de misiones, las misiones que pueden darte un material que te falta llevan un icono. Las filas de rango, estrellas y eventos también, para que sepas dónde mirar. El icono indica cómo se consigue:
+
+[welcome.legend1]
+eng = Guaranteed reward
+spa = Recompensa segura
+
+[welcome.legend2]
+eng = Chance reward
+spa = Recompensa posible
+
+[welcome.legend3]
+eng = Carving or breaking a large monster
+spa = Despiece o rotura de un monstruo grande
+
+[welcome.legend4]
+eng = Carving a small monster
+spa = Despiece de un monstruo pequeño
+
+[welcome.legend5]
+eng = Carving a monster that may intrude
+spa = Despiece de un monstruo que puede aparecer
+
+[welcome.legend6]
+eng = Gathering
+spa = Recogida
+
+[welcome.legend7]
+eng = Gathering in the secret area only
+spa = Recogida solo en la zona secreta
+
+[welcome.legend8]
+eng = Fishing
+spa = Pesca
+
+[welcome.popup]
+eng = After you load your save and after each quest, a popup lists what you can craft now.
+spa = Al cargar la partida y tras cada misión, una ventana muestra lo que ya puedes fabricar.
+
+[welcome.note]
+eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
+spa = Las imágenes de estas páginas las dibuja WishFinder para que se parezcan a las pantallas del juego.
+
+[welcome.never]
+eng = Never show again
+spa = No volver a mostrar
+
+[welcome.close]
+eng = Close Menu
+spa = Cerrar menú
+
+## The Wishlist row in Hunter's Notes and its page. \n is a line break.
+
+[notes.row]
+eng = Wishlist
+spa = Lista de deseos
+
+[notes.title]
+eng = Wishlist
+spa = Lista de deseos
+
+[notes.title_materials]
+eng = Wishlist Materials
+spa = Materiales necesarios
+
+[notes.help]
+eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+spa = El equipo y las joyas que quieres fabricar.\nGris: aún no se puede fabricar.
+
+[notes.help_materials]
+eng = The materials your wishlist needs and how many you own.\nA red number means you need more.
+spa = Los materiales que necesita tu lista y cuántos tienes.\nUn número rojo indica que te faltan.
+
+[notes.remove]
+eng = Remove
+spa = Quitar
+
+[notes.row_help]
+eng = View your wishlist and the materials it needs.
+spa = Consulta tu lista de deseos y los materiales que necesita.
+
+## The page's button guide labels, kept short.
+
+[guide.entries]
+eng = Wishlist
+spa = Deseos
+
+[guide.materials]
+eng = Material
+spa = Materiales
+
+## The smithy's button guide label for the right stick.
+
+[smithy.toggle]
+eng = Toggle Wishlist
+spa = Deseo sí/no
+
+## The ready-to-craft popup. {name} is the item and its level, shown in red.
+
+[popup.line]
+eng = {name} is ready to craft.
+spa = Ya puedes fabricar: {name}.
