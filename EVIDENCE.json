@@ -807,5 +807,14 @@
     "host_render": "the production icons::strip on modern-control's real atlas: the game's ticket, head, pickaxe and fish at 96 texels",
     "verify": "PASSED, 84 signature windows, nnutilZlib_inflateInit_/inflate/inflateEnd resolved in sdk",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r63_eden_2026_11_13": {
+    "emulator": "Eden master-98485e5f90",
+    "installed_nro_sha256": "91ef3544bcf07ef525f81d8ef5f1b8fa1807517c2d8b6056eac083aa024bd48f",
+    "equals_candidate": "r63",
+    "with": "modern-control enabled (its 1024x2048 icon atlas)",
+    "log": "work/wishfinder/runs/r63-eden-2026-11-13.txt: 'WishFinder r63 loaded'; no icon atlas error line",
+    "tester": "\"ok r63 works wonder.\"",
+    "accepted": true
   }
 }
