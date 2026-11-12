@@ -42,7 +42,7 @@ checks=0
 notes=[('wl_notes_fill_lobby',0,1,False),('wl_notes_fill_quest',1,1,False),('wl_notes_count_lobby',2,2,True),
        ('wl_notes_count_quest',3,2,True),('wl_notes_page_lobby',4,1,True),('wl_notes_page_quest',5,1,True),('wl_notes_pouch',6,1,False),('wl_notes_help',7,1,False),('wl_notes_close_lobby',8,1,False),('wl_notes_close_quest',9,1,False)]
 for symbol,original,args,returns in [('wl_row','wl_row_original',7,False),('wl_smithy','wl_smithy_original',1,False),
-                             ('wl_equipment_done','wl_equipment_original',1,False),('wl_decoration_done','wl_decoration_original',1,False),('wl_list','wl_list_original',1,False)]+\
+                             ('wl_equipment_done','wl_equipment_original',1,False),('wl_decoration_done','wl_decoration_original',1,False),('wl_list','wl_list_original',1,False),('wl_pad','wl_pad_original',1,False)]+\
                             [(name,('wl_notes_originals',4*i),args,returns) for name,i,args,returns in notes]:
   for ge in range(16):
     u=machine();values=[0x11220000+i*257 for i in range(args)]
@@ -100,11 +100,11 @@ for at,size in [(0x616c00,48),(0x781e34,48),(0x618bc0,40),(0x618cbc,28),(0x6f4f4
 # No GE reader in any hooked function body: SEL, or MRS/MSR of the flags.
 ge_readers=[]
 for start,end in [(0x616cb0,0x618000),(0x6f1ae8,0x6f2948),(0x6fbcfc,0x6fbf30),(0x6fdf14,0x6fe0e8),
-                  (0x7918d8,0x792084),(0x6793d0,0x6796d8),(0x792490,0x792510),(0x6786d0,0x678734),(0x790414,0x790ca8),(0x677ee0,0x678290),(0x5bb5ac,0x5bb87c),(0x66fd7c,0x66fdf8),(0x79119c,0x7912fc),(0x6783bc,0x678598),(0x782af8,0x782e70)]:
+                  (0x7918d8,0x792084),(0x6793d0,0x6796d8),(0x792490,0x792510),(0x6786d0,0x678734),(0x790414,0x790ca8),(0x677ee0,0x678290),(0x5bb5ac,0x5bb87c),(0x66fd7c,0x66fdf8),(0x79119c,0x7912fc),(0x6783bc,0x678598),(0x782af8,0x782e70),(0xbaade4,0xbab248)]:
     for at in range(start,end,4):
         word=struct.unpack_from('<I',image,at)[0]
         if word&0x0ff00ff0==0x06800fb0 or word&0x0fbf0fff==0x010f0000 or word&0x0fb0fff0==0x0120f000:ge_readers.append(hex(at))
 assert not ge_readers,ge_readers
-record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':15,'registered_name':'WishFinder '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
+record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':16,'registered_name':'WishFinder '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
         'preserved':['r4-r11','d8-d15','sp','incoming stack words'],'direct_caller_windows':windows,'ge_readers_in_hooked_bodies':ge_readers,'runtime_test':'NOT RUN'})
 print('PASS: compiled detour forwarding in all GE patterns, callee-saved state, version handshake and native Hook ABI')

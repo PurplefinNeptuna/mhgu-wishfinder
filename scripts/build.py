@@ -87,8 +87,12 @@ def build():
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/output.name,dest)
     # Mod managers read manifest.txt beside romfs/ for the name, version and authors.
     shutil.copy2(MOD/'manifest.txt',BUILD_ROOT/'package/manifest.txt')
-    # Nothing ships beside the NRO: both tables are built in the game from its own files.
-    if (dest.parent/'wishfinder').exists():shutil.rmtree(dest.parent/'wishfinder')
+    # Beside the NRO only the welcome window's CJK fonts (assets/, cut by scripts/cjk_fonts.py); both
+    # tables are built in the game from its own files.
+    fonts=dest.parent/'wishfinder'
+    if fonts.exists():shutil.rmtree(fonts)
+    fonts.mkdir()
+    for name in ('cjk-hant.otf','cjk-hans.otf'):shutil.copy2(MOD/'assets'/name,fonts/name)
     record('build.json',{'version':VERSION,'status':'BUILT','nro_sha256':digest(dest),'forge_rs_revision':
         'd1865b68e9b194eb3eacc8bd71bbf601a5fac63e','runtime_active':True,'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})
 
@@ -148,7 +152,7 @@ def package():
     (dest/'README.html').write_bytes(distribution.readme_html(guide))
     (dest/'GAMEBANANA_README.html').write_bytes(distribution.gamebanana_readme_html(guide,spec['gamebanana']))
     notices='\n\n'.join((MOD/n).read_text() for n in ['DISTRIBUTION_NOTICES.md','LICENSE','licenses/FORGE-RS-MIT.txt',
-        'vendor/libnx/LICENSE-MIT','licenses/FORGE-MIT.txt','licenses/LOG-MIT.txt','licenses/RUST-MIT.txt','licenses/UNICODE-3.0.txt','licenses/COMPILER_BUILTINS.txt'])
+        'vendor/libnx/LICENSE-MIT','licenses/FORGE-MIT.txt','licenses/LOG-MIT.txt','licenses/RUST-MIT.txt','licenses/UNICODE-3.0.txt','licenses/COMPILER_BUILTINS.txt','licenses/NOTO-CJK-OFL.txt'])
     (dest/'NOTICES.txt').write_text(notices);(dest/'NOTICES.html').write_text('<pre>'+escape(notices)+'</pre>\n')
     evidence={n:json.loads((BUILD_ROOT/(n+'.json')).read_text()) for n in ['resource','build','arm','native-adapter','verify','tests']}
     (dest/'VALIDATION.json').write_text(json.dumps(evidence,indent=2)+'\n')

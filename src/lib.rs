@@ -10,6 +10,7 @@ mod native;
 mod settings;
 mod signatures;
 mod smithy_tables;
+mod welcome;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 static REPORTED: AtomicU32 = AtomicU32::new(0);
 /// The smithy hook still to install once the smithy's own mod has taken its hook; see `hooks`.
@@ -75,7 +76,7 @@ pub extern "C" fn forge_onInit() {
     };
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
     let smithy_theirs = owner != native::OWNER_NONE;
-    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] };
+    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
@@ -157,4 +158,5 @@ fn panel() {
 #[forge::imgui_free_render]
 fn progress() {
     settings::progress();
+    welcome::render();
 }

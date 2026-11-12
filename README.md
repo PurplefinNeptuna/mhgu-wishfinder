@@ -13,13 +13,20 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r60.zip`.
+2. Extract `wishfinder-r61.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
 4. Enable `wishfinder` and launch MHGU.
 
 ## Usage
+
+The first time you arrive in the village or hub after loading a save, a welcome window walks you
+through the mod in four pages. Turn pages with the D-pad or L and R, move between **Never show again**
+and **Close Menu** with up and down, and press A. B closes it too. The game ignores your buttons while
+it is open. It comes back at the next game start unless you tick **Never show again**. To see it again
+after that, tick **Welcome window after loading a save** in **Plugin UI > WishFinder** and press
+**Save & apply**.
 
 Highlight a weapon, armor piece, decoration or upgrade in the smithy's list and
 click the right stick. A sound confirms it, and a pin appears on the item's icon
@@ -103,6 +110,7 @@ can't remove them either.
 | Fishing | On, `5080FF` | Icons for fishing, and their colour. |
 | Gathering: secret area | On, `FFC800` | Icons for gathering only in a secret area, and their colour. |
 | Popup when an entry can be made | On | The ready-to-craft popup after loading a save and after quests. |
+| Welcome window after loading a save | On | The welcome window at the first arrival after each game start. |
 
 Turning a source off lets the quest fall through to the next source of the same
 icon, or drops that icon if it has none. Edits stay pending until you press **Save & apply**. **Reset
@@ -123,6 +131,10 @@ large_monster_chance = on B060FF
 gathering = on 40C8D8
 fishing = on 5080FF
 secret_gathering = on FFC800
+[Popup]
+notify = on
+[Welcome]
+show = on
 [WishFinder]
 entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
 entry = 40070008 318:5 320:2 321:5 0:0 | Defender
@@ -158,7 +170,8 @@ show its monsters' carves, breaks and captures, and its areas' gathering. A mod 
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every
-language's files. Other languages are untested in play.
+language's files. Other languages are untested in play. The welcome window follows the game's language;
+for Chinese it uses the two Noto Sans CJK font files in the `wishfinder` folder beside the plugin.
 
 With My Weapon Tree installed, its own screens handle weapon crafting, weapon
 upgrades and armor crafting, so the right stick does what My Weapon Tree does there.
@@ -202,3 +215,5 @@ Native Switch compatibility is unconfirmed.
 - [MHGU Forge](https://github.com/Fexty12573/forge) by Fexty
 - [Original Forge](https://github.com/jeffi6375/forge) by Jeffi and the Skyline Project
 - [forge-rs](https://github.com/Fexty12573/forge-rs) by Fexty
+- [Noto Sans CJK](https://github.com/notofonts/noto-cjk) by Adobe and Google, SIL Open Font License 1.1,
+  cut down to the characters the welcome window uses

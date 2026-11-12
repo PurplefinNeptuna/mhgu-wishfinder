@@ -1,28 +1,35 @@
-# Testing WishFinder r60
+# Testing WishFinder r61
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r60 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r61 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
 
-## Rank and star rows
+## Welcome window
 
-r60 is r59, which was accepted on Eden, without its per-page log lines: the rows should look exactly as
-in r59.
+The request: "i want it to shown once after load save per launch, like the notification first spawn itself",
+in the game's language, with the text matching the mod as it is now. No screenshots ship; the legend's icons are
+drawn shapes in each source's colour.
 
-1. **Locked ranks.** In the village before High Rank opens, High stays unmarked.
-2. **Hub ranks.** In the hub (Pub), with materials on the list that G Rank quests give, Low, High and G Rank
-   are marked when a quest you can take under them gives one, Hunt of the Day when one of its quests does,
-   and Special Permit only when one of its quests does.
-3. **Event without opening it.** On a hub star page, the Event row is marked before you open it, and stays
-   so after you open another rank.
-4. **Every kind of icon.** A star or rank row whose quests give a material both as a guaranteed and as a
-   chance reward shows the gold and the orange ticket in turn, with any other kinds, once a second each.
-5. **Same as the quests.** Open a marked star: at least one quest in it carries a pin. Open an unmarked
-   star: none does.
-6. **Settings and the list.** Turn a source off and Save & apply, or remove the item: the rows follow
-   without closing the counter.
+1. **Once per launch.** Start the game and load a save. When you arrive in the village or hub, the window opens
+   where the ready-to-craft popup would. The popup appears right after you close the window, not before.
+2. **The game ignores input while it is open.** Push the left stick and press A, B, X, Y, L, R, ZL, ZR and (+):
+   the hunter does not move, no menu opens and the camera stays still. Touch in handheld mode is not blocked; say
+   if a tap does anything.
+3. **Pages.** D-pad left/right, L/R, ZL/ZR and the left stick turn the pages, 1 to 4, and stop at both ends. Up and
+   down move the gold bar between **Never show again** and **Close Menu**.
+4. **Closing.** A on **Close Menu** or B closes it. Holding the button you closed with does nothing in the game
+   until you let go.
+5. **Not again this launch.** Do a quest and come back: only the popup shows. Restart the game and load: the
+   window shows again.
+6. **Never show again.** Tick it with A, close, restart and load: no window. `wishfinder.ini` has
+   `[Welcome]` `show = off`. Tick **Welcome window after loading a save** in **Plugin UI > WishFinder**, press
+   **Save & apply**, restart: it shows again.
+7. **Languages.** With the game set to French, German, Spanish, Italian, or Traditional or Simplified Chinese, the
+   window uses that language. The Chinese text shows as characters, not boxes.
+8. **Colours.** Page 4's icons use your source colours; a source turned off in the settings shows faded.
+9. **Each emulator.** Steps 1, 2 and 4 on Eden, Ryubing and MHGU Recomp.
 
 ## With and without MHGU Definitive Edition
 
@@ -209,7 +216,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r60 loaded` | All fifteen hooks installed at start-up. With My Weapon Tree or KatSmithy fourteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r61 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
@@ -233,6 +240,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 | `WishFinder smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
 | `WishFinder weapon table built from the game's files: 16698 rows` | The smithy step table, built at every start from `blacksmith.arc` and `resident.arc` (16698 rows on 1.4.0; Definitive Edition's gear comes at the town load). Hidden by the default filter. |
 | `WishFinder: the game's smithy tables are not in its files` | A table entry or archive is missing; weapon steps wait for a town load. |
+| `WishFinder: cjk-hant.otf missing; the welcome window uses Forge's font` (or `cjk-hans.otf`) | The Chinese font file is not in `romfs/nativeNX/plugins/wishfinder/`; Chinese text shows as boxes. Logged once. |
 | `WishFinder: Could not write wishfinder.ini` | A save failed. It retries once a second. |
 
 No other WishFinder line should appear in normal play: the per-visit and per-press lines of the test builds are gone.

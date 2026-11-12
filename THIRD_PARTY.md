@@ -19,3 +19,8 @@
   commit e38a25d, GPL-3.0-or-later). Only those numbers are used; none of its code or data is copied.
 - The Wilds-style pin idea follows Monster Hunter Wilds' wishlist, as described at
   https://www.monsterhunterwiki.org/wiki/WishFinder_(MHWilds). No Wilds asset is used.
+- `assets/cjk-hant.otf` and `assets/cjk-hans.otf` are subsets of Noto Sans CJK TC and SC Medium
+  (`NotoSansCJK-Medium.ttc`, Arch Linux `noto-fonts-cjk` 20240730), © 2014-2021 Adobe, SIL Open Font
+  License 1.1 (`licenses/NOTO-CJK-OFL.txt`), cut by `scripts/cjk_fonts.py` with the whole name table kept.
+  `assets/FONTS.json` records the source file's hash and each subset's.
+- The welcome window's layout follows the project owner's mockup (`work/wishfinder/welcome-mockup/`).

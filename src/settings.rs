@@ -117,6 +117,7 @@ fn with_state(f: impl FnOnce(&mut State)) {
 fn publish_settings(settings: &Settings) {
     native::ENABLED.store(settings.enabled, Ordering::Release);
     native::POPUP.store(settings.popup, Ordering::Release);
+    native::WELCOME.store(settings.welcome, Ordering::Release);
     for (slot, color) in native::COLORS.iter().zip(settings.colors) {
         slot.store(text::native_color(color), Ordering::Release);
     }
@@ -354,6 +355,7 @@ fn load_list(state: &mut State) {
             }
             state.loaded = true;
             publish_settings(&state.applied);
+            native::SETTINGS_LOADED.store(true, Ordering::Release);
             publish_list(state);
         }
         Err(text::UNAVAILABLE) => {}
@@ -361,6 +363,7 @@ fn load_list(state: &mut State) {
             // A file that cannot be read gives defaults, and the next save replaces it.
             state.loaded = true;
             publish_settings(&state.applied);
+            native::SETTINGS_LOADED.store(true, Ordering::Release);
             publish_list(state);
             report(state, reason);
         }
@@ -426,6 +429,14 @@ pub fn update() {
         read_event_quests(state);
         if !state.loaded {
             return;
+        }
+        // "Never show again" from the welcome window: saved like a panel change, pending panel edits kept.
+        if native::WELCOME_NEVER.swap(false, Ordering::AcqRel) {
+            state.applied.welcome = false;
+            state.draft.welcome = false;
+            native::WELCOME.store(false, Ordering::Release);
+            state.dirty = true;
+            state.retry = 0.0;
         }
         let mut changed = core::mem::take(&mut state.list_changed);
         let chains = chains();
@@ -628,6 +639,9 @@ pub fn panel() {
         }
         ui::separator();
         if ui::checkbox(c"Popup when an entry can be made##wl-popup", &mut draft.popup) {
+            changed = true;
+        }
+        if ui::checkbox(c"Welcome window after loading a save##wl-welcome", &mut draft.welcome) {
             changed = true;
         }
         if ui::button(c"Reset defaults##wl-reset", ImVec2::new(0.0, 0.0)) {

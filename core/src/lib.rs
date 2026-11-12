@@ -10,6 +10,7 @@ pub mod store;
 pub mod text;
 pub mod weapon_build;
 pub mod weapon_path;
+pub mod wrap;
 
 /// MHGU Definitive Edition's IPS replaces the first word of the atlas lookup at main+0xb80fd0
 /// with `add pc, pc, #0x1c40000`, a jump into its subsdk1 wrapper. The wrapper answers ids

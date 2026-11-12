@@ -640,9 +640,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(14 if mwt or kat else 15) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(15 if mwt or kat else 16) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -652,7 +652,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest'),(0x782af8,'wl_list')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest'),(0x782af8,'wl_list'),(0xbaade4,'wl_pad')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
@@ -732,14 +732,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # WishFinder installs last, and its trampoline runs their hook before ours.
-            assert hook_count==15 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+14*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==16 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+15*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so WishFinder takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==14 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==14,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==15 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==15 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==15,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==16 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()
@@ -924,6 +924,45 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if kat:
         # KatSmithy's own screens stay its own; nothing here is saved beyond the two rows.
         CASES+=1;return {'case':label,'kat':True}
+    if flow=='welcome':
+        # The first arrival after start-up opens the welcome window, once per launch; the ready lines wait for it.
+        native=lambda n:MODULE+next(v for k,v in names.items() if k.endswith(n) and '6native' in k)
+        flag=lambda n:u.mem_read(native(n),1)[0]
+        word(TOWN_VT+0x360,GAME+0x28806c);word(QUEST_VT+0x360,GAME+0x3015e0)
+        box.update({341:1,396:2,318:5,413:3,414:3});tick()
+        # Without a rendered frame during the stay nothing opens: only the render pass can close the window.
+        word(PLAYER_BASE,TOWN_VT);tick(90);assert not flag('12WELCOME_OPEN') and len(popups)==3,popups
+        word(PLAYER_BASE,QUEST_VT);tick();popups.clear();groups.clear();word(PLAYER_BASE,TOWN_VT);tick(10);call(MODULE+names['forge_onImGuiFreeRender'])
+        tick(79);assert not flag('12WELCOME_OPEN')
+        tick();assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==1 and popups==[],popups
+        tick(30);assert popups==[],'the popup waits for the window'
+        # While blocked, the hook after sPad::move empties the nine pad records' input (66 bytes from +400 of
+        # each 2896-byte record from +0x40) and leaves the rest of the object alone.
+        pad=DATA+0xc00000;u.mem_write(pad,b'\xab'*0x6000)
+        gadget=DATA+0xc10000;word(gadget,0xe12fff1e);saved_original=read(MODULE+names['wl_pad_original'])
+        word(MODULE+names['wl_pad_original'],gadget);call(MODULE+names['wl_pad'],pad)
+        for i in range(9):
+            record=pad+0x40+i*2896
+            assert bytes(u.mem_read(record+400,66))==bytes(66),i
+            assert u.mem_read(record+399,1)==b'\xab' and u.mem_read(record+466,1)==b'\xab',i
+        # Unblocked, the hook writes nothing.
+        u.mem_write(pad,b'\xab'*0x6000);u.mem_write(native('13INPUT_BLOCKED'),b'\0');call(MODULE+names['wl_pad'],pad)
+        assert bytes(u.mem_read(pad,0x6000))==b'\xab'*0x6000
+        # A render pass that stops would leave the game without input: 60 pad updates with no frame drawn
+        # close the window and end the block.
+        u.mem_write(native('13INPUT_BLOCKED'),b'\1')
+        for _ in range(59):call(MODULE+names['wl_pad'],pad)
+        assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==1
+        call(MODULE+names['wl_pad'],pad);assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==0
+        word(MODULE+names['wl_pad_original'],saved_original)
+        # Closed: the ready lines go out on the next update.
+        tick();assert len(popups)==3 and groups==[(0,3)],(popups,groups)
+        # "Never show again" saves show = off with the list.
+        u.mem_write(native('13WELCOME_NEVER'),b'\1');tick(3);assert b'[Welcome]\nshow = off\n' in disk and b'| Defender' in disk,disk
+        # Back from a quest: the popup alone, no second window.
+        word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();tick(90)
+        assert not flag('12WELCOME_OPEN') and len(popups)==3,popups
+        word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'welcome':True}
     if flow=='notices off':
         # The popup is on by default; a list saved with `notify = off` never queues a line.
         word(TOWN_VT+0x360,GAME+0x28806c);box.update({341:1,396:2,318:5,413:3,414:3});tick()
@@ -1491,12 +1530,16 @@ STEPS_ROWS=sum(struct.unpack_from('<HHII',STEPS,12+16*i)[2] for i in range(struc
 NOTICES=(b"[Sources]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\nentry = 40070008 318:5 0:0 0:0 0:0 | Defender\n"
          b"entry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\nentry = 000E0006 413:3 0:0 0:0 0:0 | Step\n"
          b"entry = 410E0006 414:3 0:0 0:0 0:0 | Step\ntarget = 410E0006\n")
+NOTICES_WELCOME=NOTICES
+# The popup cases close the welcome window for good, as a player who ticked "Never show again".
+NOTICES+=b"[Welcome]\nshow = off\n"
 NOTICES_OFF=NOTICES+b"[Popup]\nnotify = off\n"
 NOTICES_ON=NOTICES
 NOTICES_MANY=NOTICES_ON+b"".join(b"entry = 80060B%02X 341:1 0:0 0:0 0:0 | Jwl %d\n"%(0x10+k,k) for k in range(5))
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
          test_case('arrival popups turned off',saved=NOTICES_OFF,flow='notices off'),
+         test_case('welcome window at the first arrival: input blocked, popup held, never again',saved=NOTICES_WELCOME,flow='welcome'),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),

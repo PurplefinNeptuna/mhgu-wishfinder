@@ -759,5 +759,21 @@
     "adapter": "33 cases passed",
     "verify": "PASSED, 83 signature windows",
     "runtime_test": "NOT RUN"
+  },
+  "static_r61": {
+    "date": "2026-11-12",
+    "nro_sha256": "aa99cd10fafb6d26a051a39e7bc1c5ac9e481a9e2e005d559ab55c13e1a07274",
+    "manifest_sha256": "4033edccd6bb59a197fe8c7e093a16aa3ae028e18f76102a9fe43c5f31789ea0",
+    "fonts_sha256": {
+      "cjk-hant.otf": "07e66bd18d08b228109e0551e4e2b60c88d7865986324af69972d0f595597eea",
+      "cjk-hans.otf": "c990be937d6be3f7c67719c586f2d04a21385111135e53f27a11833bf884ce52"
+    },
+    "change": "Welcome window in Forge's free-render pass, once per launch at the first arrival, seven languages, Never show again ([Welcome] show), input blocked by a hook after sPad::move main+0xbaade4",
+    "core_host_tests": "56 passed (3 new: core::wrap)",
+    "arm": "16 hooks in all GE patterns",
+    "adapter": "34 cases passed; new: the window opens only with a frame rendered during the stay, holds the popup, the hook empties the nine pad records' 66 input bytes and nothing else, writes nothing unblocked, 60 pad updates with no frame close it and end the block, Never show again saves show = off, no second window after a quest",
+    "verify": "PASSED, 84 signature windows, sPad::move reached by the bl at 0x3ddf24 from sFestaPad::move (vtable 0x1754954 slot 0x1c), both fonts hold every character of their language's words",
+    "host_render": "work/wishfinder/welcome-harness: production welcome.rs against host ImGui 1.92.8, 4 pages x 7 languages at 1920x1080; no text overflow seen; Chinese drawn with the subset fonts",
+    "runtime_test": "NOT RUN"
   }
 }

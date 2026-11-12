@@ -1077,8 +1077,13 @@ const WORDS: [Words; 7] = [
     },
 ];
 fn words() -> &'static Words {
+    &WORDS[language()]
+}
+/// The game's language as an index into `WORDS` (and the welcome window's words): 0 English, 1 French,
+/// 2 Spanish, 3 German, 4 Italian, 5 Traditional Chinese, 6 Simplified Chinese.
+pub fn language() -> usize {
     let language = cell(SESSION_CELL).and_then(memory::word).and_then(|session| byte(session.checked_add(0xa5)?));
-    &WORDS[match language {
+    match language {
         Some(2) => 1,
         Some(3) => 2,
         Some(4) => 3,
@@ -1086,7 +1091,7 @@ fn words() -> &'static Words {
         Some(7) => 5,
         Some(8) => 6,
         _ => 0,
-    }]
+    }
 }
 fn notes_menu(this: u32) -> bool {
     let vtable = memory::word(this).map(|v| v.wrapping_sub(base()));
@@ -1871,6 +1876,18 @@ pub fn notices_update() {
     let stayed = TOWN_UPDATES.load(Ordering::Relaxed);
     if stayed < ARRIVAL_UPDATES {
         TOWN_UPDATES.store(stayed + 1, Ordering::Relaxed);
+        // Only while Forge's free-render pass runs (a frame drawn during this stay): nothing else could close
+        // the window and end the block.
+        let frames = RENDER_FRAMES.load(Ordering::Relaxed);
+        if stayed == 0 {
+            RENDER_SEEN.store(frames, Ordering::Relaxed);
+        }
+        let rendering = frames != RENDER_SEEN.load(Ordering::Relaxed);
+        if stayed + 1 == ARRIVAL_UPDATES && rendering && SETTINGS_LOADED.load(Ordering::Acquire) && WELCOME_PENDING.swap(false, Ordering::Relaxed) && WELCOME.load(Ordering::Acquire) {
+            WELCOME_LANGUAGE.store(language() as u32, Ordering::Relaxed);
+            INPUT_BLOCKED.store(true, Ordering::Release);
+            WELCOME_OPEN.store(true, Ordering::Release);
+        }
         if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire) {
             let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
             let mut n = 0;
@@ -1888,6 +1905,10 @@ pub fn notices_update() {
             NOTICE_NEXT.store(0, Ordering::Relaxed);
         }
     }
+    // The popup waits for the welcome window, which sits over the same place.
+    if WELCOME_OPEN.load(Ordering::Acquire) {
+        return;
+    }
     let (mut next, count) = (NOTICE_NEXT.load(Ordering::Relaxed), NOTICE_COUNT.load(Ordering::Relaxed));
     if next < count {
         call0(0x65dce4);
@@ -1902,5 +1923,62 @@ pub fn notices_update() {
         // An empty group shows nothing (`0x5b4c44` skips a window with no lines).
         call0(0x65dd24);
         NOTICE_NEXT.store(next, Ordering::Relaxed);
+    }
+}
+
+/// The list file has been read (or found missing or damaged), so `WELCOME` holds the player's choice.
+pub static SETTINGS_LOADED: AtomicBool = AtomicBool::new(false);
+/// The welcome window setting (`[Welcome] show`).
+pub static WELCOME: AtomicBool = AtomicBool::new(true);
+/// Once per launch: the first arrival after start-up uses it up.
+static WELCOME_PENDING: AtomicBool = AtomicBool::new(true);
+/// Set by the arrival, cleared by the window (render thread) when the player closes it.
+pub static WELCOME_OPEN: AtomicBool = AtomicBool::new(false);
+/// `language()` when the window opened, so the render thread reads no game memory.
+pub static WELCOME_LANGUAGE: AtomicU32 = AtomicU32::new(0);
+/// The window closed with "Never show again" ticked; `settings::update` saves `show = off`.
+pub static WELCOME_NEVER: AtomicBool = AtomicBool::new(false);
+/// The game reads no buttons or sticks: set with the window, cleared by the render thread once the
+/// window is closed and Forge reads no button held, so the closing press never reaches the game.
+pub static INPUT_BLOCKED: AtomicBool = AtomicBool::new(false);
+
+/// Free-render frames drawn (`welcome::render` counts every call), the window's heartbeat.
+pub static RENDER_FRAMES: AtomicU32 = AtomicU32::new(0);
+static RENDER_SEEN: AtomicU32 = AtomicU32::new(0);
+static PAD_SEEN: AtomicU32 = AtomicU32::new(0);
+static PAD_STALLED: AtomicU32 = AtomicU32::new(0);
+/// Two seconds of the game's 30 fps pad updates.
+const STALLED_PAD_FRAMES: u32 = 60;
+/// `sFestaPad` (2896-byte `sPad::Pad` records: eight in `mPad` at +0x40, then `Handheld` at +0x5ac0, DTI).
+const PADS: u32 = 9;
+const PAD_FIRST: u32 = 0x40;
+const PAD_SIZE: u32 = 2896;
+/// `On` +400, `Old` +408, `Trg` +416, `Rel` +424, `Chg` +432, `Rep` +440 (u64 each), then the sticks `Rx`,
+/// `Ry`, `Lx`, `Ly` (s32) and the triggers `Rz/RT` +464, `Lz/LT` +465 (u8): 66 bytes from +400.
+const PAD_INPUT: u32 = 400;
+const PAD_INPUT_BYTES: usize = 66;
+/// After `sPad::move` 0xbaade4, inside `sFestaPad::move` 0x3ddf1c and before it builds the gameplay view
+/// (+0x6b98) and the menu view (+0x6bf0) from the selected pad's `On` (`0x3de064`): zeroing the records
+/// here leaves both views empty, and `Old` zero means a button still held when the block ends reads as
+/// a fresh press, which is why the block outlasts the window until every button is up.
+pub fn clear_pads(pad: u32) {
+    if !INPUT_BLOCKED.load(Ordering::Acquire) {
+        return;
+    }
+    // A render pass that stops (Forge's graphics gone) would leave the game without input: after
+    // `STALLED_PAD_FRAMES` pad updates with no rendered frame, the window closes and the block ends.
+    let frames = RENDER_FRAMES.load(Ordering::Relaxed);
+    if PAD_SEEN.swap(frames, Ordering::Relaxed) != frames {
+        PAD_STALLED.store(0, Ordering::Relaxed);
+    } else if PAD_STALLED.fetch_add(1, Ordering::Relaxed) + 1 >= STALLED_PAD_FRAMES {
+        WELCOME_OPEN.store(false, Ordering::Release);
+        INPUT_BLOCKED.store(false, Ordering::Release);
+        return;
+    }
+    for i in 0..PADS {
+        let Some(at) = pad.checked_add(PAD_FIRST + i * PAD_SIZE + PAD_INPUT) else { return };
+        if memory::writable(at, PAD_INPUT_BYTES) {
+            unsafe { core::ptr::write_bytes(at as *mut u8, 0, PAD_INPUT_BYTES) };
+        }
     }
 }
