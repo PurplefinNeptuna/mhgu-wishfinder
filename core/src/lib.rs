@@ -3,6 +3,7 @@
 extern crate alloc;
 pub mod api;
 pub mod definitive_edition;
+pub mod icons;
 pub mod mailbox;
 pub mod quest_build;
 pub mod quests;

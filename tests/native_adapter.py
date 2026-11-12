@@ -581,7 +581,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         u.hook_add(unicorn.UC_HOOK_CODE,trace,None,begin,end)
     def call(address,a=0,b=0,c=0,d=0):
         u.reg_write(arm.UC_ARM_REG_SP,STACK);u.reg_write(arm.UC_ARM_REG_LR,RETURN);u.reg_write(arm.UC_ARM_REG_R0,a);u.reg_write(arm.UC_ARM_REG_R1,b);u.reg_write(arm.UC_ARM_REG_R2,c);u.reg_write(arm.UC_ARM_REG_R3,d)
-        try:u.emu_start(address,RETURN+4,count=1000000)
+        # The icon atlas read (2 MiB unpacked and cut, once per launch) is the longest single update.
+        try:u.emu_start(address,RETURN+4,count=40000000)
         except unicorn.UcError as error:
             raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
@@ -936,6 +937,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         tick(79);assert not flag('12WELCOME_OPEN')
         tick();assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==1 and popups==[],popups
         tick(30);assert popups==[],'the popup waits for the window'
+        # The game's legend icons, read once when the window opened: the four cells, untiled, in order.
+        strip=read(native('10ICON_STRIP'));assert strip and bytes(u.mem_read(strip,len(ICON_STRIP)))==ICON_STRIP
+        assert app_reads.count('eng/arc/resident_eng.arc')>=1 and not [m for m in startup_logs if 'icon' in m],startup_logs[-3:]
         # While blocked, the hook after sPad::move empties the nine pad records' input (66 bytes from +400 of
         # each 2896-byte record from +0x40) and leaves the rest of the object alone.
         pad=DATA+0xc00000;u.mem_write(pad,b'\xab'*0x6000)
@@ -1469,7 +1473,20 @@ for i,table in enumerate([0,1,2,3,4,6,7,8,9,10,11,12,13,14]):
 for p in range(5):
     resource=DATA+0x800000+len(SMITHY_TABLES)*0x1000;SMITHY_RESOURCES[0xf4b2+p]=resource;SMITHY_SIZES[resource]=48
     SMITHY_TABLES.append((resource,armor_create([1]+([7] if p==1 else []),[(519,1),(407,1)] if p==1 else [(200,2)])))
-ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000101.arc':b'not read when the save holds the table'}
+# The game's icon atlas: a 512x1024 RGBA8 rTexture whose texels hold their own coordinates, tiled in the
+# Tegra block-linear layout (64-byte by 8-row GOBs, 16 to a block), written here independently of core::icons.
+def gob_offset(x,y):
+    bx=x*4;gob=((y//128)*32+bx//64)*16+(y%128)//8;gx,gy=bx%64,y%8
+    return gob*512+(gx//32)*256+(gy//2)*64+((gx%32)//16)*32+(gy%2)*16+gx%16
+ATLAS_TEXELS=bytearray(512*1024*4)
+for y in range(1024):
+    for x in range(512):
+        at=gob_offset(x,y);ATLAS_TEXELS[at:at+4]=bytes((x&255,x>>8,y&255,y>>8))
+ICON_ARC=arc_file([('eng\\GUI\\99_texture\\HD_cmn_icon_GSM_NOMIP',0x241f5deb,b'TEX\0'+bytes(20)+bytes(ATLAS_TEXELS))])
+# The strip the window gets: ticket 36, head 13, pickaxe 21, fish 2, 48-texel cells from y 416, ten to a row.
+ICON_STRIP=b''.join(struct.pack('<HH',(i%10)*48+x,416+(i//10)*48+y) for y in range(48) for i in (36,13,21,2) for x in range(48))
+ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000101.arc':b'not read when the save holds the table',
+              'eng/arc/resident_eng.arc':ICON_ARC}
 ROMFS_BUILD={'loc/arc/quest.arc':fish_list([FISH_ROW]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000207.arc':quest_arc(207,7,1300),
              'loc/arc/quest/q0000105.arc':quest_arc(105,0,0),'loc/arc/quest/vq.arc':arc_file([]),
              'arc/enemy/em007_00.arc':arc_file([('em007\\hagi_s0',TYPE_HAGI,bytes(HAGI))]),

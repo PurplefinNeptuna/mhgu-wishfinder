@@ -10,12 +10,14 @@ use forge::{
     imgui::{DrawList, ImFont, get_io},
     input::{Button, Input},
     sys::imgui::{
-        ImDrawFlags, ImDrawList_AddText_FontPtr, ImFont as RawFont, ImFontConfig_ImFontConfig, ImFontConfig_destroy,
+        ImDrawFlags, ImDrawList_AddText_FontPtr, ImGuiBackendFlags, ImTextureData, ImTextureData_Create,
+        ImTextureData_GetPixels, ImTextureData_GetTexRef, ImTextureData_ImTextureData, ImTextureData_destroy,
+        ImTextureFormat, igRegisterUserTexture, igUnregisterUserTexture, ImFont as RawFont, ImFontConfig_ImFontConfig, ImFontConfig_destroy,
         ImFontFlags, ImFont_CalcTextSizeA, ImGuiContext, ImGuiContextHook, ImGuiContextHookType, ImVec2,
         igAddContextHook, igGetCurrentContext,
     },
 };
-use wishfinder_core::wrap::wrap;
+use wishfinder_core::{icons, wrap::wrap};
 
 /// The window's words in the game's language, in `native::language` order. The menu names are the
 /// game's own (`StartMenuMsg`: Hunter's Notes, Manual); the rest are WishFinder's translations, in the
@@ -258,6 +260,7 @@ const WORDS: [Words; 7] = [
 /// The legend's sources, in `quests` order, as the README lists them with secret area gathering beside
 /// gathering; and the shape each one draws.
 const LEGEND: [usize; 8] = [0, 1, 2, 3, 4, 5, 7, 6];
+/// In `icons::ICONS` order, which is the order of the game's cells in the strip.
 #[derive(Clone, Copy)]
 enum Shape {
     Ticket,
@@ -295,9 +298,8 @@ unsafe extern "C" fn context_ended(_context: *mut ImGuiContext, _hook: *mut ImGu
 
 /// The font for this language: Forge's for the Latin ones, a CJK subset for Chinese, loaded once per
 /// context on first use. A missing file logs once and falls back to Forge's font.
-fn font(language: usize) -> *mut RawFont {
-    let current = ImFont::current().raw();
-    let Some(slot) = language.checked_sub(5).filter(|&i| i < 2) else { return current };
+/// Forget the fonts and the icon texture of a context that ended or was replaced (their memory went with it).
+fn this_context() {
     let context = unsafe { igGetCurrentContext() };
     let epoch = EPOCH.load(Ordering::Relaxed);
     if CONTEXT.load(Ordering::Relaxed) != context || CONTEXT_EPOCH.load(Ordering::Relaxed) != epoch {
@@ -307,6 +309,7 @@ fn font(language: usize) -> *mut RawFont {
             font.store(core::ptr::null_mut(), Ordering::Relaxed);
             tried.store(false, Ordering::Relaxed);
         }
+        ICON_TEXTURE.store(core::ptr::null_mut(), Ordering::Relaxed);
         // SAFETY: the hook record is copied by ImGui; the callback touches only an atomic.
         unsafe {
             let hook = ImGuiContextHook {
@@ -319,6 +322,56 @@ fn font(language: usize) -> *mut RawFont {
             igAddContextHook(context, &hook);
         }
     }
+}
+
+/// The game's icons (`native::ICON_STRIP`) as a texture of this context, made once the strip is read. Null
+/// until then, or when the renderer cannot take textures: the legend then draws its own shapes.
+static ICON_TEXTURE: AtomicPtr<ImTextureData> = AtomicPtr::new(core::ptr::null_mut());
+fn icon_texture() -> *mut ImTextureData {
+    let made = ICON_TEXTURE.load(Ordering::Relaxed);
+    let strip = native::ICON_STRIP.load(Ordering::Acquire);
+    if !made.is_null() || strip.is_null() || get_io().BackendFlags.0 & ImGuiBackendFlags::RendererHasTextures.0 == 0 {
+        return made;
+    }
+    // SAFETY: Forge's context and allocator are current; the strip is `STRIP_BYTES` leaked for the process;
+    // the texture is registered with this context and destroyed by its shutdown hook (Damage Numbers' pattern).
+    unsafe {
+        let texture = ImTextureData_ImTextureData();
+        if texture.is_null() {
+            return texture;
+        }
+        ImTextureData_Create(texture, ImTextureFormat::RGBA32, (icons::ICONS.len() * icons::CELL) as i32, icons::CELL as i32);
+        let pixels = ImTextureData_GetPixels(texture).cast::<u8>();
+        if pixels.is_null() {
+            ImTextureData_destroy(texture);
+            return core::ptr::null_mut();
+        }
+        core::ptr::copy_nonoverlapping(strip, pixels, icons::STRIP_BYTES);
+        igRegisterUserTexture(texture);
+        let hook = ImGuiContextHook {
+            HookId: 0,
+            Type: ImGuiContextHookType::Shutdown,
+            Owner: 0,
+            Callback: Some(texture_ended),
+            UserData: texture.cast(),
+        };
+        igAddContextHook(igGetCurrentContext(), &hook);
+        ICON_TEXTURE.store(texture, Ordering::Relaxed);
+        texture
+    }
+}
+unsafe extern "C" fn texture_ended(_context: *mut ImGuiContext, hook: *mut ImGuiContextHook) {
+    // SAFETY: registration hands this texture to its context's shutdown exactly once.
+    unsafe {
+        let texture = (*hook).UserData.cast::<ImTextureData>();
+        igUnregisterUserTexture(texture);
+        ImTextureData_destroy(texture);
+    }
+}
+
+fn font(language: usize) -> *mut RawFont {
+    let current = ImFont::current().raw();
+    let Some(slot) = language.checked_sub(5).filter(|&i| i < 2) else { return current };
     if !TRIED[slot].swap(true, Ordering::Relaxed) {
         let path = alloc::ffi::CString::new(alloc::format!(
             "{}:/nativeNX/plugins/wishfinder/{}",
@@ -378,6 +431,8 @@ struct Canvas {
     list: DrawList,
     /// The current context's font for this language (`font`), valid for this frame.
     font: *mut RawFont,
+    /// The game's icons (`icon_texture`), or null.
+    icons: *mut ImTextureData,
     scale: f32,
     left: f32,
     top: f32,
@@ -441,7 +496,16 @@ impl Canvas {
         let size = radius * 1.3;
         self.text(x, y - size * 0.55, size, YELLOW, 0.5, digit);
     }
+    /// A legend icon, 40 units square: the game's own art tinted as the game tints it (vertex colour times
+    /// the grey texel), or a drawn shape when the art could not be read.
     fn icon(&self, shape: Shape, x: f32, y: f32, color: u32) {
+        if !self.icons.is_null() {
+            let (k, n) = (shape as usize as f32, icons::ICONS.len() as f32);
+            // SAFETY: the texture is registered with the current context and lives until its shutdown.
+            let texture = unsafe { ImTextureData_GetTexRef(self.icons) };
+            self.list.add_image(texture, self.p(x, y), self.p(x + 40.0, y + 40.0), ImVec2::new(k / n, 0.0), ImVec2::new((k + 1.0) / n, 1.0), color);
+            return;
+        }
         let s = self.scale;
         let l = &self.list;
         let p = |dx: f32, dy: f32| self.p(x + dx, y + dy);
@@ -549,12 +613,14 @@ pub fn render() {
     if !(display.x > 0.0 && display.y > 0.0) {
         return;
     }
+    this_context();
     let language = (native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(WORDS.len() - 1);
     let words = &WORDS[language];
     let scale = (display.x / 1920.0).min(display.y / 1080.0);
     let canvas = Canvas {
         list: DrawList::background(),
         font: font(language),
+        icons: icon_texture(),
         scale,
         left: (display.x - 1920.0 * scale) / 2.0,
         top: (display.y - 1080.0 * scale) / 2.0,

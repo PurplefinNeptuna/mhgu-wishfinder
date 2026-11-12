@@ -63,6 +63,8 @@ struct State {
     list_changed: bool,
     /// The event quest read's outcome has been logged once.
     events_logged: bool,
+    /// The welcome window's icons have been read (or failed) this launch.
+    icons_tried: bool,
     retry: f32,
     cycle: f32,
     last_tick: u64,
@@ -95,6 +97,7 @@ pub fn init() {
             dirty: false,
             list_changed: false,
             events_logged: false,
+            icons_tried: false,
             retry: 0.0,
             cycle: 0.0,
             last_tick: 0,
@@ -427,6 +430,7 @@ pub fn update() {
         }
         run_builds(state);
         read_event_quests(state);
+        read_icons(state);
         if !state.loaded {
             return;
         }
@@ -663,6 +667,19 @@ pub fn panel() {
             ui::text(state.feedback);
         }
     });
+}
+/// The game's legend icons, once, when the welcome window first opens: one 2 MiB entry unpacked, four cells
+/// kept. On failure the window draws its own shapes; the reason is logged once.
+fn read_icons(state: &mut State) {
+    if state.icons_tried || !native::WELCOME_OPEN.load(Ordering::Acquire) {
+        return;
+    }
+    state.icons_tried = true;
+    let mut work = vec![0; config::ZLIB_WORK];
+    match wishfinder_core::icons::load(&mut config::GameFiles::new(&mut work)) {
+        Ok(strip) => native::ICON_STRIP.store(Box::leak(strip.into_boxed_slice()).as_mut_ptr(), Ordering::Release),
+        Err(reason) => log::error!("WishFinder: {reason}; the welcome window draws its own icons"),
+    }
 }
 /// The downloaded event quests, once each time a counter page opens: one read of the game's save file's
 /// slot headers. The first failure is logged; the rows then go without event quests.

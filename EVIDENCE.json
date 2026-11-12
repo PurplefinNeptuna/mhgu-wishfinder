@@ -775,5 +775,17 @@
     "verify": "PASSED, 84 signature windows, sPad::move reached by the bl at 0x3ddf24 from sFestaPad::move (vtable 0x1754954 slot 0x1c), both fonts hold every character of their language's words",
     "host_render": "work/wishfinder/welcome-harness: production welcome.rs against host ImGui 1.92.8, 4 pages x 7 languages at 1920x1080; no text overflow seen; Chinese drawn with the subset fonts",
     "runtime_test": "NOT RUN"
+  },
+  "static_r62": {
+    "date": "2026-11-13",
+    "nro_sha256": "95e8df80e48e281a83aa27af12554cc926ed845b8f1eca7bbe254af8c4b65659",
+    "manifest_sha256": "ca4826cdaac6f3868429587c7790545fc54e606b5d3a25a33b339122ac48ba9b",
+    "change": "The welcome legend's icons read from the game's icon atlas (eng/arc/resident_eng.arc HD_cmn_icon_GSM_NOMIP, 48-texel cells 36, 13, 21, 2) and tinted per source; drawn shapes as the fallback",
+    "core_host_tests": "58 passed (2 new: core::icons texel addressing covers the atlas once, the strip holds each cell in order and refuses a wrong size or magic)",
+    "arm": "16 hooks in all GE patterns",
+    "adapter": "34 cases passed; the welcome case now also reads a synthetic tiled atlas through the compiled plugin and checks the published strip byte for byte",
+    "verify": "PASSED, 84 signature windows",
+    "host_render": "work/wishfinder/welcome-harness with the real eng atlas cut by core::icons: the game's ticket, head, pickaxe and fish tinted in the default colours",
+    "runtime_test": "NOT RUN"
   }
 }

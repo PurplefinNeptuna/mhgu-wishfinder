@@ -168,7 +168,11 @@ pub fn arc_table(fs: &mut impl Romfs, path: &str) -> ArcTable {
 
 /// One record's bytes, unpacked. Ok(None) when it lies past the file or is implausibly large.
 pub fn arc_unpack(fs: &mut impl Romfs, path: &str, record: &ArcRecord) -> Result<Option<Vec<u8>>, Error> {
-    if record.size > ENTRY_MAX || record.unpacked > ENTRY_MAX {
+    arc_unpack_within(fs, path, record, ENTRY_MAX)
+}
+/// `arc_unpack` with its own size bound, for an entry known to be larger (the icon atlas, 2 MiB).
+pub fn arc_unpack_within(fs: &mut impl Romfs, path: &str, record: &ArcRecord, max: usize) -> Result<Option<Vec<u8>>, Error> {
+    if record.size > max || record.unpacked > max {
         return Ok(None);
     }
     let mut packed = vec![0u8; record.size];

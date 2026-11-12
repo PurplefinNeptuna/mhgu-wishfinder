@@ -14,6 +14,6 @@ The welcome window's Chinese text uses two subsets of Noto Sans CJK Medium
 cut to the characters the window uses; each file keeps its copyright and licence in
 its name table. Source: https://github.com/notofonts/noto-cjk.
 
-The pin art is loaded at runtime from the user's game. quests.bin lists item and
+The pin art and the welcome window's legend icons are loaded at runtime from the user's game. quests.bin lists item and
 quest numbers generated from game data. Original game data and graphics are by
 Capcom. This package contains no game or HD asset files.

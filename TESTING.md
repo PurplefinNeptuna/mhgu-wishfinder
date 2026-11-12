@@ -1,7 +1,7 @@
-# Testing WishFinder r61
+# Testing WishFinder r62
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r61 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r62 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -10,7 +10,7 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 
 The request: "i want it to shown once after load save per launch, like the notification first spawn itself",
 in the game's language, with the text matching the mod as it is now. No screenshots ship; the legend's icons are
-drawn shapes in each source's colour.
+the game's own, read from your game's files and tinted with each source's colour.
 
 1. **Once per launch.** Start the game and load a save. When you arrive in the village or hub, the window opens
    where the ready-to-craft popup would. The popup appears right after you close the window, not before.
@@ -28,7 +28,8 @@ drawn shapes in each source's colour.
    **Save & apply**, restart: it shows again.
 7. **Languages.** With the game set to French, German, Spanish, Italian, or Traditional or Simplified Chinese, the
    window uses that language. The Chinese text shows as characters, not boxes.
-8. **Colours.** Page 4's icons use your source colours; a source turned off in the settings shows faded.
+8. **Icons.** Page 4's icons are the same ticket, monster head, pickaxe and fish the quest counter shows, in your
+   source colours; a source turned off in the settings shows faded. If plain drawn shapes show instead, the log says why.
 9. **Each emulator.** Steps 1, 2 and 4 on Eden, Ryubing and MHGU Recomp.
 
 ## With and without MHGU Definitive Edition
@@ -216,7 +217,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r61 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r62 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
@@ -241,6 +242,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 | `WishFinder weapon table built from the game's files: 16698 rows` | The smithy step table, built at every start from `blacksmith.arc` and `resident.arc` (16698 rows on 1.4.0; Definitive Edition's gear comes at the town load). Hidden by the default filter. |
 | `WishFinder: the game's smithy tables are not in its files` | A table entry or archive is missing; weapon steps wait for a town load. |
 | `WishFinder: cjk-hant.otf missing; the welcome window uses Forge's font` (or `cjk-hans.otf`) | The Chinese font file is not in `romfs/nativeNX/plugins/wishfinder/`; Chinese text shows as boxes. Logged once. |
+| `WishFinder: the game's icon atlas ...; the welcome window draws its own icons` | The legend's icon art could not be read from `eng/arc/resident_eng.arc`; the window draws shapes. Logged once. |
 | `WishFinder: Could not write wishfinder.ini` | A save failed. It retries once a second. |
 
 No other WishFinder line should appear in normal play: the per-visit and per-press lines of the test builds are gone.

@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r61.zip`.
+2. Extract `wishfinder-r62.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -170,7 +170,7 @@ show its monsters' carves, breaks and captures, and its areas' gathering. A mod 
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every
-language's files. Other languages are untested in play. The welcome window follows the game's language;
+language's files. Other languages are untested in play. The welcome window's icons are read from your game's files, like the quest icons. It follows the game's language;
 for Chinese it uses the two Noto Sans CJK font files in the `wishfinder` folder beside the plugin.
 
 With My Weapon Tree installed, its own screens handle weapon crafting, weapon
