@@ -649,5 +649,15 @@
     "verify": "PASSED, payload romfs/nativeNX/plugins/wishfinder.nro and manifest.txt",
     "research": "start areas 0x3ad988, pop files 0x31a404/0x3a8ccc, rItemPopSet 0x319900 with readers 0x31a5a0 and 0x31ad2c, carve slots 0xaba9c/0xac0ec/0xabe08 (work/wishfinder/SECRET_AREAS.md, MATERIAL_ORIGINS.md); DE lookup subsdk1 +0x72bc (work/wishfinder/DEFINITIVE_EDITION.md)",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r56_eden_2026_11_12": {
+    "date": "2026-11-12",
+    "status": "ACCEPTED",
+    "target": "Eden with MHGU Definitive Edition 2.0.0 (MHGUDE, its IPS applied to main, 11 monster packages loaded), both bridges; an earlier r56 run the same day without DE",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r56-eden-de-2026-11-12.txt; installed wishfinder.nro 4cfe35f9249c71a6..., the r56 candidate",
+    "report": "The tester, after the gold pickaxe examples: \"ok, works well, even with DE enabled\".",
+    "log": "'WishFinder r56 loaded'; 'WishFinder building the quest table from 1893 quest files'; 'WishFinder weapon table built from the game's files: 16698 rows'; 'WishFinder quest table built: 1893 quest files, 0 skipped, 237 updates'. Without DE, earlier the same day: 'WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates'.",
+    "save": "wishfinder_quests.bin 492,591 bytes: the host builders' 492,571 for 1.4.0 plus DE 2.0.0 and the 20-byte head; wishfinder.ini holds 'secret_gathering = on FFC800'.",
+    "finding": "Secret area gathering pins, and the tables built with and without Definitive Edition, worked in play as the tester saw them."
   }
 }
