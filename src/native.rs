@@ -1983,6 +1983,8 @@ pub fn clear_pads(pad: u32) {
     }
 }
 
-/// The game's legend icons for the welcome window, `icons::STRIP_BYTES` of RGBA8 leaked for the process,
-/// published once by `settings` when the window opens; null until then or when they cannot be read.
+/// The game's legend icons for the welcome window: `icons::ICONS.len()` cells of `ICON_CELL` texels side by side,
+/// RGBA8, leaked for the process, published once by `settings` when the window opens (the cell size first);
+/// null until then or when they cannot be read.
 pub static ICON_STRIP: AtomicPtr<u8> = AtomicPtr::new(core::ptr::null_mut());
+pub static ICON_CELL: AtomicU32 = AtomicU32::new(0);

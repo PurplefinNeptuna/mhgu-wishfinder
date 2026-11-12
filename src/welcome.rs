@@ -324,7 +324,7 @@ fn this_context() {
     }
 }
 
-/// The game's icons (`native::ICON_STRIP`) as a texture of this context, made once the strip is read. Null
+/// The game's icons (`native::ICON_STRIP`, `ICON_CELL` texels a cell) as a texture of this context, made once the strip is read. Null
 /// until then, or when the renderer cannot take textures: the legend then draws its own shapes.
 static ICON_TEXTURE: AtomicPtr<ImTextureData> = AtomicPtr::new(core::ptr::null_mut());
 fn icon_texture() -> *mut ImTextureData {
@@ -333,20 +333,21 @@ fn icon_texture() -> *mut ImTextureData {
     if !made.is_null() || strip.is_null() || get_io().BackendFlags.0 & ImGuiBackendFlags::RendererHasTextures.0 == 0 {
         return made;
     }
-    // SAFETY: Forge's context and allocator are current; the strip is `STRIP_BYTES` leaked for the process;
+    // SAFETY: Forge's context and allocator are current; the strip is four cells of `ICON_CELL` leaked for the process;
     // the texture is registered with this context and destroyed by its shutdown hook (Damage Numbers' pattern).
     unsafe {
         let texture = ImTextureData_ImTextureData();
         if texture.is_null() {
             return texture;
         }
-        ImTextureData_Create(texture, ImTextureFormat::RGBA32, (icons::ICONS.len() * icons::CELL) as i32, icons::CELL as i32);
+        let cell = native::ICON_CELL.load(Ordering::Relaxed) as usize;
+        ImTextureData_Create(texture, ImTextureFormat::RGBA32, (icons::ICONS.len() * cell) as i32, cell as i32);
         let pixels = ImTextureData_GetPixels(texture).cast::<u8>();
         if pixels.is_null() {
             ImTextureData_destroy(texture);
             return core::ptr::null_mut();
         }
-        core::ptr::copy_nonoverlapping(strip, pixels, icons::STRIP_BYTES);
+        core::ptr::copy_nonoverlapping(strip, pixels, icons::ICONS.len() * cell * cell * 4);
         igRegisterUserTexture(texture);
         let hook = ImGuiContextHook {
             HookId: 0,

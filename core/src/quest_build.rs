@@ -74,6 +74,14 @@ pub trait Romfs {
     fn read(&mut self, path: &str, offset: u32, out: &mut [u8]) -> bool;
     /// Unpack one zlib stream into exactly `out`. False on any other outcome.
     fn inflate(&mut self, packed: &[u8], out: &mut [u8]) -> bool;
+    /// Unpack the `packed` bytes at `offset` of `path`, `unpacked` bytes in all, handing each piece to `sink` with
+    /// its offset in the unpacked data; `sink` returning false stops it. For an entry too large to hold whole.
+    /// The default holds it whole, which host tools can afford; the game's reader streams.
+    fn inflate_each(&mut self, path: &str, offset: u32, packed: usize, unpacked: usize, sink: &mut dyn FnMut(usize, &[u8]) -> bool) -> bool {
+        let mut input = alloc::vec![0u8; packed];
+        let mut out = alloc::vec![0u8; unpacked];
+        self.read(path, offset, &mut input) && self.inflate(&input, &mut out) && sink(0, &out)
+    }
 }
 
 /// Why a build stopped. The table stays unbuilt; nothing partial is published.
@@ -126,9 +134,9 @@ fn until_nul(bytes: &[u8]) -> &[u8] {
 pub struct ArcRecord {
     pub name: Vec<u8>,
     pub kind: u32,
-    size: usize,
-    unpacked: usize,
-    offset: u32,
+    pub(crate) size: usize,
+    pub(crate) unpacked: usize,
+    pub(crate) offset: u32,
 }
 
 pub enum ArcTable {
@@ -168,11 +176,7 @@ pub fn arc_table(fs: &mut impl Romfs, path: &str) -> ArcTable {
 
 /// One record's bytes, unpacked. Ok(None) when it lies past the file or is implausibly large.
 pub fn arc_unpack(fs: &mut impl Romfs, path: &str, record: &ArcRecord) -> Result<Option<Vec<u8>>, Error> {
-    arc_unpack_within(fs, path, record, ENTRY_MAX)
-}
-/// `arc_unpack` with its own size bound, for an entry known to be larger (the icon atlas, 2 MiB).
-pub fn arc_unpack_within(fs: &mut impl Romfs, path: &str, record: &ArcRecord, max: usize) -> Result<Option<Vec<u8>>, Error> {
-    if record.size > max || record.unpacked > max {
+    if record.size > ENTRY_MAX || record.unpacked > ENTRY_MAX {
         return Ok(None);
     }
     let mut packed = vec![0u8; record.size];

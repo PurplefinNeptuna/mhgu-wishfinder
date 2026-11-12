@@ -26,6 +26,38 @@ const FILES_ONLY: i32 = 2;
 /// zlib 1.2.8's inflate state and 32 KiB window, from the work buffer by `0x41ee0`'s bump
 /// allocator, which hands out NULL past its end, so a short buffer fails, never overruns.
 pub const ZLIB_WORK: usize = 64 * 1024;
+/// zlib 1.2.8's `z_stream` on ARM32: 14 words.
+#[repr(C)]
+struct ZStream {
+    next_in: *const u8,
+    avail_in: u32,
+    total_in: u32,
+    next_out: *mut u8,
+    avail_out: u32,
+    total_out: u32,
+    msg: *const u8,
+    state: *mut core::ffi::c_void,
+    zalloc: Option<unsafe extern "C" fn(*mut core::ffi::c_void, u32, u32) -> *mut core::ffi::c_void>,
+    zfree: Option<unsafe extern "C" fn(*mut core::ffi::c_void, *mut core::ffi::c_void)>,
+    opaque: *mut core::ffi::c_void,
+    data_type: i32,
+    adler: u32,
+    reserved: u32,
+}
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(core::mem::size_of::<ZStream>() == 56);
+/// zlib's state lives in Forge's heap, whatever allocator the SDK's zlib was built to default to.
+unsafe extern "C" fn zlib_alloc(_: *mut core::ffi::c_void, items: u32, size: u32) -> *mut core::ffi::c_void {
+    match (items as usize).checked_mul(size as usize) {
+        Some(bytes) => unsafe { forge::sys::mem::malloc(bytes) },
+        None => core::ptr::null_mut(),
+    }
+}
+unsafe extern "C" fn zlib_free(_: *mut core::ffi::c_void, at: *mut core::ffi::c_void) {
+    unsafe { forge::sys::mem::free(at) }
+}
+/// Pieces read and unpacked at a time by `inflate_each`.
+const STREAM_PIECE: usize = 64 * 1024;
 unsafe extern "C" {
     #[link_name = "_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci"]
     fn open_directory(handle: *mut u32, path: *const c_char, mode: i32) -> u32;
@@ -37,6 +69,13 @@ unsafe extern "C" {
     fn free_space(out: *mut i64, path: *const c_char) -> u32;
     /// (out, out size, packed, packed size, work, work size): true when inflate reached the
     /// stream's end (sdk `0x42024`, worker `0x42054`, window bits 15). It reports no length.
+    // The SDK's zlib 1.2.8 ("inflate 1.2.8" in its text), for entries too large to unpack whole.
+    #[link_name = "nnutilZlib_inflateInit_"]
+    fn inflate_init(stream: *mut ZStream, version: *const u8, size: i32) -> i32;
+    #[link_name = "nnutilZlib_inflate"]
+    fn inflate(stream: *mut ZStream, flush: i32) -> i32;
+    #[link_name = "nnutilZlib_inflateEnd"]
+    fn inflate_end(stream: *mut ZStream) -> i32;
     #[link_name = "_ZN2nn4util14DecompressZlibEPvjPKvjS1_j"]
     fn decompress_zlib(out: *mut u8, out_len: u32, packed: *const u8, packed_len: u32, work: *mut u8, work_len: u32) -> bool;
     #[link_name = "_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev"]
@@ -223,6 +262,65 @@ impl Romfs for GameFiles<'_> {
         }
         // SAFETY: the buffer is valid for out.len() bytes and the range lies inside the file.
         out.is_empty() || unsafe { read(handle.0, offset as i64, out.as_mut_ptr(), out.len() as u32) == 0 }
+    }
+    /// Reads and unpacks `STREAM_PIECE` bytes at a time, so a large entry (an 8 MiB atlas) never sits in memory whole.
+    fn inflate_each(&mut self, path: &str, offset: u32, packed: usize, unpacked: usize, sink: &mut dyn FnMut(usize, &[u8]) -> bool) -> bool {
+        let mut input = vec![0u8; STREAM_PIECE];
+        let mut out = vec![0u8; STREAM_PIECE];
+        let mut stream = ZStream {
+            next_in: core::ptr::null(),
+            avail_in: 0,
+            total_in: 0,
+            next_out: core::ptr::null_mut(),
+            avail_out: 0,
+            total_out: 0,
+            msg: core::ptr::null(),
+            state: core::ptr::null_mut(),
+            zalloc: Some(zlib_alloc),
+            zfree: Some(zlib_free),
+            opaque: core::ptr::null_mut(),
+            data_type: 0,
+            adler: 0,
+            reserved: 0,
+        };
+        // SAFETY: the stream outlives every call below and inflate_end runs on every path after a good init.
+        if unsafe { inflate_init(&mut stream, c"1.2.8".as_ptr().cast(), 56) } != 0 {
+            return false;
+        }
+        let (mut read, mut produced, mut ok) = (0usize, 0usize, false);
+        loop {
+            if stream.avail_in == 0 && read < packed {
+                let n = STREAM_PIECE.min(packed - read);
+                if !self.read(path, offset + read as u32, &mut input[..n]) {
+                    break;
+                }
+                stream.next_in = input.as_ptr();
+                stream.avail_in = n as u32;
+                read += n;
+            }
+            stream.next_out = out.as_mut_ptr();
+            stream.avail_out = STREAM_PIECE as u32;
+            // SAFETY: both buffers are valid for the lengths set in the stream.
+            let result = unsafe { inflate(&mut stream, 0) };
+            let got = STREAM_PIECE - stream.avail_out as usize;
+            if got > 0 {
+                if !sink(produced, &out[..got]) {
+                    break;
+                }
+                produced += got;
+            }
+            // 1 is Z_STREAM_END; anything but 0 (Z_OK) is an error, and Z_OK with nothing left to read is a short entry.
+            if result == 1 {
+                ok = produced == unpacked;
+                break;
+            }
+            if result != 0 || (got == 0 && stream.avail_in == 0 && read >= packed) {
+                break;
+            }
+        }
+        // SAFETY: initialised above.
+        unsafe { inflate_end(&mut stream) };
+        ok
     }
     fn inflate(&mut self, packed: &[u8], out: &mut [u8]) -> bool {
         // SAFETY: every buffer is valid for the length passed; the SDK allocates only inside work.

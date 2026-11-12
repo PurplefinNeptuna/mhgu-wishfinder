@@ -668,7 +668,7 @@ pub fn panel() {
         }
     });
 }
-/// The game's legend icons, once, when the welcome window first opens: one 2 MiB entry unpacked, four cells
+/// The game's legend icons, once, when the welcome window first opens: the atlas entry streamed, four cells
 /// kept. On failure the window draws its own shapes; the reason is logged once.
 fn read_icons(state: &mut State) {
     if state.icons_tried || !native::WELCOME_OPEN.load(Ordering::Acquire) {
@@ -677,7 +677,10 @@ fn read_icons(state: &mut State) {
     state.icons_tried = true;
     let mut work = vec![0; config::ZLIB_WORK];
     match wishfinder_core::icons::load(&mut config::GameFiles::new(&mut work)) {
-        Ok(strip) => native::ICON_STRIP.store(Box::leak(strip.into_boxed_slice()).as_mut_ptr(), Ordering::Release),
+        Ok((strip, cell)) => {
+            native::ICON_CELL.store(cell as u32, Ordering::Relaxed);
+            native::ICON_STRIP.store(Box::leak(strip.into_boxed_slice()).as_mut_ptr(), Ordering::Release);
+        }
         Err(reason) => log::error!("WishFinder: {reason}; the welcome window draws its own icons"),
     }
 }

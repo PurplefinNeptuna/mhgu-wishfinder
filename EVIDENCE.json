@@ -787,5 +787,25 @@
     "verify": "PASSED, 84 signature windows",
     "host_render": "work/wishfinder/welcome-harness with the real eng atlas cut by core::icons: the game's ticket, head, pickaxe and fish tinted in the default colours",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r62_eden_2026_11_13": {
+    "emulator": "Eden master-98485e5f90",
+    "installed_nro_sha256": "95e8df80e48e281a83aa27af12554cc926ed845b8f1eca7bbe254af8c4b65659",
+    "equals_candidate": "r62",
+    "log": "work/wishfinder/runs/r62-eden-2026-11-13.txt: 'WishFinder r62 loaded' at 12.88 s; at 80.73 s '[ERROR] WishFinder: the game's icon atlas did not unpack; the welcome window draws its own icons'",
+    "tester": "\"my r62 failed to load the ingame textures\", with a screenshot of page 4 opened in the village showing the drawn shapes",
+    "cause": "modern-control's romfs/nativeNX/eng/arc/resident_eng.arc (7,956,304 bytes) replaces the base archive; its HD_cmn_icon_GSM_NOMIP entry unpacks to 8,388,632 bytes (1024x2048 RGBA8, header word +8 0x40010001), over r62's 2,097,176-byte limit, so arc_unpack_within returned none",
+    "shown": "the window opened at the arrival and showed page 4 with the drawn-shape fallback"
+  },
+  "static_r63": {
+    "date": "2026-11-13",
+    "nro_sha256": "91ef3544bcf07ef525f81d8ef5f1b8fa1807517c2d8b6056eac083aa024bd48f",
+    "manifest_sha256": "ddf8282345e48df70368793b3a8e28d1db0da48d3c9faeafd478353393de880e",
+    "change": "the icon atlas's size read from its header (1 to 4 times 512x1024) and the entry streamed through nnutilZlib_inflate 64 KiB at a time, keeping only the four cells",
+    "core_host_tests": "60 passed (icons: base and double size, pieces of 1, 3, 4093 and 65536 bytes split inside texels, wrong format, size or length refused)",
+    "adapter": "34 cases passed; the welcome case streams a 1024x2048 synthetic atlas through the compiled plugin's GameFiles::inflate_each over Python-backed nnutilZlib stubs and gets the exact 96-texel strip",
+    "host_render": "the production icons::strip on modern-control's real atlas: the game's ticket, head, pickaxe and fish at 96 texels",
+    "verify": "PASSED, 84 signature windows, nnutilZlib_inflateInit_/inflate/inflateEnd resolved in sdk",
+    "runtime_test": "NOT RUN"
   }
 }

@@ -211,7 +211,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if weapon=='incomplete':
         files['loc/arc/resident.arc']=arc_file([('table\\'+n,0,d) for n,(_,d) in SMITHY_TABLE_FILES.items() if 'BaseData' in n and n!='weapon13BaseData'])
     cache_disk=None if quest_build or table_ok is None else (saved_quests(files,TABLE) if table_ok else b'WLQC'+bytes(16))
-    directories={};cache_commits=0;last_write=None;app_reads=[]
+    directories={};cache_commits=0;last_write=None;app_reads=[];streams={}
     # The Smithy tables the game has loaded: none until a case loads them, as before a town area.
     smithy_loaded=[False];held=[0];released=[0]
     allocations={};freed=[];created=[];drawn=[];object_attempts=0;mapping_allocations=[];styles={};quads=[];fitting=False;fit_factors=[]
@@ -336,6 +336,18 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE':assert r[0] in directories;del directories[r[0]];ret(cpu);return
         if imported=='_ZN2nn2fs16GetFreeSpaceSizeEPxPKc':
             assert text(cpu,r[1])=='savedata:/' and mounted>0;cpu.mem_write(r[0],struct.pack('<q',free_space));ret(cpu);return
+        # The SDK's zlib stream calls, over Python's zlib: z_stream is next_in, avail_in, total_in, next_out,
+        # avail_out, total_out, then eight words the plugin sets and zlib owns.
+        if imported=='nnutilZlib_inflateInit_':
+            assert text(cpu,r[1])=='1.2.8' and r[2]==56;streams[r[0]]=zlib.decompressobj();ret(cpu,0);return
+        if imported=='nnutilZlib_inflate':
+            d=streams[r[0]];nin,ain,tin,nout,aout,tout=struct.unpack('<6I',cpu.mem_read(r[0],24))
+            try:out=d.decompress(bytes(cpu.mem_read(nin,ain)) if ain else b'',aout)
+            except zlib.error:ret(cpu,0xfffffffd);return
+            used=ain-len(d.unconsumed_tail) if not d.eof else ain-len(d.unused_data)
+            cpu.mem_write(nout,out);cpu.mem_write(r[0],struct.pack('<6I',nin+used,ain-used,tin+used,nout+len(out),aout-len(out),tout+len(out)))
+            ret(cpu,1 if d.eof else 0);return
+        if imported=='nnutilZlib_inflateEnd':streams.pop(r[0]);ret(cpu,0);return
         if imported=='_ZN2nn4util14DecompressZlibEPvjPKvjS1_j':
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);work,work_len=struct.unpack('<2I',cpu.mem_read(sp,8))
             assert work and work_len==0x10000,(hex(work),work_len)
@@ -938,7 +950,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         tick();assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==1 and popups==[],popups
         tick(30);assert popups==[],'the popup waits for the window'
         # The game's legend icons, read once when the window opened: the four cells, untiled, in order.
-        strip=read(native('10ICON_STRIP'));assert strip and bytes(u.mem_read(strip,len(ICON_STRIP)))==ICON_STRIP
+        strip=read(native('10ICON_STRIP'));assert strip and read(native('9ICON_CELL'))==96 and bytes(u.mem_read(strip,len(ICON_STRIP)))==ICON_STRIP
         assert app_reads.count('eng/arc/resident_eng.arc')>=1 and not [m for m in startup_logs if 'icon' in m],startup_logs[-3:]
         # While blocked, the hook after sPad::move empties the nine pad records' input (66 bytes from +400 of
         # each 2896-byte record from +0x40) and leaves the rest of the object alone.
@@ -1475,16 +1487,19 @@ for p in range(5):
     SMITHY_TABLES.append((resource,armor_create([1]+([7] if p==1 else []),[(519,1),(407,1)] if p==1 else [(200,2)])))
 # The game's icon atlas: a 512x1024 RGBA8 rTexture whose texels hold their own coordinates, tiled in the
 # Tegra block-linear layout (64-byte by 8-row GOBs, 16 to a block), written here independently of core::icons.
+# At twice the base size, 1024x2048, as Modern Weapon Controls ships it: the size that failed in r62.
+W,H=1024,2048
 def gob_offset(x,y):
-    bx=x*4;gob=((y//128)*32+bx//64)*16+(y%128)//8;gx,gy=bx%64,y%8
+    bx=x*4;gob=((y//128)*(W*4//64)+bx//64)*16+(y%128)//8;gx,gy=bx%64,y%8
     return gob*512+(gx//32)*256+(gy//2)*64+((gx%32)//16)*32+(gy%2)*16+gx%16
-ATLAS_TEXELS=bytearray(512*1024*4)
-for y in range(1024):
-    for x in range(512):
+ATLAS_TEXELS=bytearray(W*H*4)
+for y in range(H):
+    for x in range(W):
         at=gob_offset(x,y);ATLAS_TEXELS[at:at+4]=bytes((x&255,x>>8,y&255,y>>8))
-ICON_ARC=arc_file([('eng\\GUI\\99_texture\\HD_cmn_icon_GSM_NOMIP',0x241f5deb,b'TEX\0'+bytes(20)+bytes(ATLAS_TEXELS))])
-# The strip the window gets: ticket 36, head 13, pickaxe 21, fish 2, 48-texel cells from y 416, ten to a row.
-ICON_STRIP=b''.join(struct.pack('<HH',(i%10)*48+x,416+(i//10)*48+y) for y in range(48) for i in (36,13,21,2) for x in range(48))
+ATLAS_HEAD=b'TEX\0'+bytes(4)+struct.pack('<I',1|W<<6|H<<19)+bytes([1,7])+bytes(10)
+ICON_ARC=arc_file([('eng\\GUI\\99_texture\\HD_cmn_icon_GSM_NOMIP',0x241f5deb,ATLAS_HEAD+bytes(ATLAS_TEXELS))])
+# The strip the window gets: ticket 36, head 13, pickaxe 21, fish 2, 96-texel cells from y 832, ten to a row.
+ICON_STRIP=b''.join(struct.pack('<HH',(i%10)*96+x,832+(i//10)*96+y) for y in range(96) for i in (36,13,21,2) for x in range(96))
 ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000101.arc':b'not read when the save holds the table',
               'eng/arc/resident_eng.arc':ICON_ARC}
 ROMFS_BUILD={'loc/arc/quest.arc':fish_list([FISH_ROW]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000207.arc':quest_arc(207,7,1300),
