@@ -708,5 +708,32 @@
     "research": "rank confirm 0x7838c0 (labels to star codes), special rows at 0x162cdc5 +2..3, urgent pools 0x1650aa0, event fill 0x54dcac/0x3bc234 and its ID rule (work/wishfinder/COUNTER_PAGES.md)",
     "note": "r58's first build ran while the version was still r57 and overwrote build/wishfinder/candidates/r57/package and its step records; they were restored from r57's delivery copy and VALIDATION.json (NRO 9808b67d..., as run)",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r58_eden_2026_11_12": {
+    "date": "2026-11-12",
+    "target": "Eden",
+    "build": "installed wishfinder.nro ec0388980e52bf4d..., equal to the r58 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r58-eden-2026-11-12.txt",
+    "log": [
+      "WishFinder r58 loaded",
+      "WishFinder counter page rank code 0: [4 f1 m0] [0 f1 0:7/7 1:35/37 2:39/49 3:28/35 4:23/28 16:0/3 m23] [1 f0 m0] [5 f1 m20] [6 f0 m0]",
+      "WishFinder counter page rank code 1: [0 f1 0:31/31 1:35/35 2:37/38 16:0/0 15:0/0 m26] [1 f1 3:34/38 4:41/51 5:49/71 6:32/75 16:0/0 15:0/0 m36] [2 f1 10:27/32 16:0/4 15:0/0 mae] [3 f1 m24] [5 f1 m36]",
+      "WishFinder counter page stars code 4: [10 27/32 mae] [15 0/0 m0]"
+    ],
+    "tester": "okay, r58 ran, and still no icons in events",
+    "finding": "Locked village High unmarked (f0 m0), G Rank, Special Permit and Hunt of the Day marked from their own quests; every Event row 0/0: the event set at [[0x188ad90]+0xb4] exists only while the Event row loads. The save file holds the 165 downloaded event quests (46 G, the game's own G count).",
+    "runtime_test": "RAN; not accepted"
+  },
+  "static_r59": {
+    "date": "2026-11-12",
+    "nro_sha256": "5c03d53ff347b558e862297051bda6d2cc587c0b3a0e9d93504ff821f1f988d8",
+    "manifest_sha256": "849f25a3c38c2a458388ce4f5d33089ba661db7f237571e2dff8aa3bb2a688ae",
+    "core_host_tests": "53 passed (quests::event_slot and event_on)",
+    "arm": "15 hooks in all GE patterns",
+    "adapter": "33 cases passed; no case drives the page code or the save read",
+    "verify": "PASSED, 83 signature windows",
+    "save_layout": "the Eden save's system file (and the Ryubing and MHGU Recomp copies of it): header word 0x30 = 0xb281, slots at +0x4618 of 0x1c00 bytes, 165 of 200 used, 46 G by event_on, equal to r57's game-listed 46",
+    "note": "r59's first build ran while the version was still r58 and overwrote build/wishfinder/candidates/r58/package and its step records; restored from r58's delivery copy and VALIDATION.json (NRO ec0388980e52bf4d..., as run). build.py now refuses build and test for a version already packaged.",
+    "runtime_test": "NOT RUN"
   }
 }

@@ -69,8 +69,12 @@ def table():
         out=input_path(name);out.parent.mkdir(parents=True,exist_ok=True)
         out.write_bytes(fn(romfs));print('Wrote',out,out.stat().st_size,'bytes, sha256',digest(out))
 
+def unpackaged():
+    # A packaged candidate's bytes are what a tester runs: a new build needs a new version first.
+    if (BUILD_ROOT/'delivery').exists(): raise ValueError(VERSION+' is already packaged; bump the version in scripts/paths.py first')
+
 def build():
-    prepare();env,_=environment();lock=digest(MOD/'Cargo.lock')
+    unpackaged();prepare();env,_=environment();lock=digest(MOD/'Cargo.lock')
     link=MOD/'target';output=MOD/'wishfinder.nro'
     if link.exists() or link.is_symlink() or output.exists(): raise ValueError('Preserving existing target/ or loose NRO')
     CARGO_TARGET.mkdir(parents=True,exist_ok=True);link.symlink_to(CARGO_TARGET,target_is_directory=True)
@@ -89,7 +93,7 @@ def build():
         'd1865b68e9b194eb3eacc8bd71bbf601a5fac63e','runtime_active':True,'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})
 
 def test():
-    env,rust=environment()
+    unpackaged();env,rust=environment()
     for manifest in ['core/Cargo.toml']:
         run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/manifest,
              '--target','x86_64-unknown-linux-gnu'],cwd=MOD.parent,env=env)

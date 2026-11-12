@@ -150,6 +150,30 @@ pub fn cycle_sources(mask: u32, step: u32) -> Option<usize> {
     (count > 0).then(|| (0..SOURCES).filter(|s| mask & 1 << s != 0).nth(step as usize % count as usize)).flatten()
 }
 
+/// Downloaded event quests in the save file `system`: slots of `EVENT_SLOT_BYTES` from the shared
+/// section (header word `EVENT_SECTION_WORD`) plus `EVENT_SLOTS_AT`, each `{u32 quest, u32 size, ARC}`.
+/// Offset and count are from the saves read so far (165 of 200 slots used), not from code; a slot is
+/// taken only with the ARC magic and an event quest ID, so another layout gives no quests.
+pub const EVENT_SECTION_WORD: usize = 0x30;
+pub const EVENT_SLOTS_AT: u32 = 0x4618;
+pub const EVENT_SLOT_BYTES: u32 = 0x1c00;
+pub const EVENT_SLOTS: usize = 200;
+pub fn event_slot(head: &[u8; 12]) -> Option<u32> {
+    let quest = u32::from_le_bytes(head[..4].try_into().unwrap());
+    (&head[8..] == b"ARC\0" && quest / 1_000_000 % 10 == 1).then_some(quest)
+}
+/// Whether an event quest is on a star code's Event row, by `0x3bc234`'s rule: ten-thousands digit
+/// not 2, and `(id / 100) % 100` 0 for hub low (code 1), 1 for high (3), 10 for G (4).
+pub fn event_on(quest: u32, code: u8) -> bool {
+    let group = match code {
+        1 => 0,
+        3 => 1,
+        4 => 10,
+        _ => return false,
+    };
+    quest / 1_000_000 % 10 == 1 && quest / 10_000 % 10 != 2 && quest / 100 % 100 == group
+}
+
 /// The source to show at `step`: the shapes that have one take turns, in shape order.
 pub fn cycle(best: &[Option<usize>; SHAPES], step: u32) -> Option<usize> {
     let count = best.iter().flatten().count();
@@ -232,6 +256,23 @@ mod tests {
         assert_eq!(best(&t, 101, ALL, &[999]), [None; SHAPES]);
         assert_eq!(best(&t, 409, ALL, &[1172]), [Some(REWARD), Some(LARGE_MONSTER), None, None]);
         assert_eq!(best(&t, 900, ALL, &[1]), [None; SHAPES]);
+    }
+    #[test]
+    fn event_slots_and_their_rank_rows() {
+        let mut head = [0u8; 12];
+        head[..4].copy_from_slice(&1_011_004u32.to_le_bytes());
+        head[4..8].copy_from_slice(&0x1049u32.to_le_bytes());
+        head[8..].copy_from_slice(b"ARC\0");
+        assert_eq!(event_slot(&head), Some(1_011_004));
+        let mut empty = head;
+        empty[8] = 0;
+        assert_eq!(event_slot(&empty), None);
+        head[..4].copy_from_slice(&301u32.to_le_bytes());
+        assert_eq!(event_slot(&head), None, "not an event quest");
+        assert!(event_on(1_010_001, 1) && !event_on(1_010_001, 3));
+        assert!(event_on(1_010_101, 3) && event_on(1_011_004, 4));
+        assert!(!event_on(1_020_001, 1), "ten-thousands digit 2 is not listed");
+        assert!(!event_on(1_011_004, 0) && !event_on(301, 1));
     }
     #[test]
     fn a_row_of_quests_cycles_every_source_it_has() {

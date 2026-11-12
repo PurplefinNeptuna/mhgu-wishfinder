@@ -13,6 +13,8 @@ const PATH: &[u8] = b"savedata:/wishfinder.ini\0";
 pub const TABLE_BYTES_MAX: usize = 4 * 1024 * 1024;
 /// The quest table built from the game's files, beside the save (`quest_build::cache_bytes`).
 const CACHE_PATH: &CStr = c"savedata:/wishfinder_quests.bin";
+/// The game's own save file, read (never written) for its downloaded event quests.
+const GAME_SAVE: &CStr = c"savedata:/system";
 /// Room left after the cache, so the game's own save always fits.
 const CACHE_HEADROOM: i64 = 1 << 20;
 /// `nn::fs::DirectoryEntry` (nnheaders `fs_types.h`, libnx `FsDirectoryEntry`): name at 0
@@ -243,6 +245,47 @@ pub fn read_cache(out: &mut Vec<u8>) -> Result<bool, &'static str> {
         return Ok(false);
     }
     let result = read_file(CACHE_PATH.as_ptr(), TABLE_BYTES_MAX + 64, out);
+    forge::fs::savedata::unmount();
+    result
+}
+/// The downloaded event quests in the game's save file (`quests::event_slot`), read-only: the header's
+/// shared section, then each slot's first twelve bytes. Err when the save is not mounted or the file
+/// cannot be read; Ok with no quests when no slot matches.
+pub fn read_event_quests(out: &mut Vec<u32>) -> Result<(), &'static str> {
+    use wishfinder_core::quests::{EVENT_SECTION_WORD, EVENT_SLOT_BYTES, EVENT_SLOTS, EVENT_SLOTS_AT, event_slot};
+    let _storage = Storage::new();
+    if !forge::fs::savedata::mount() {
+        return Err("save data not mounted");
+    }
+    // SAFETY: NUL-terminated path, buffers sized to each read, the handle closed by its guard
+    // before the unmount below.
+    let result = unsafe {
+        (|| {
+            let mut handle = 0;
+            if open(&mut handle, GAME_SAVE.as_ptr(), 1) != 0 {
+                return Err("could not open the game's save file");
+            }
+            let handle = Handle(handle);
+            let mut len = 0i64;
+            let mut header = [0u8; 0x40];
+            if size(&mut len, handle.0) != 0 || read(handle.0, 0, header.as_mut_ptr(), 0x40) != 0 {
+                return Err("could not read the game's save file");
+            }
+            let section = u32::from_le_bytes(header[EVENT_SECTION_WORD..EVENT_SECTION_WORD + 4].try_into().unwrap()) as i64;
+            let first = section + EVENT_SLOTS_AT as i64;
+            if first + EVENT_SLOTS as i64 * EVENT_SLOT_BYTES as i64 > len {
+                return Err("the game's save file is not the known layout");
+            }
+            for slot in 0..EVENT_SLOTS as i64 {
+                let mut head = [0u8; 12];
+                if read(handle.0, first + slot * EVENT_SLOT_BYTES as i64, head.as_mut_ptr(), 12) != 0 {
+                    return Err("could not read the game's save file");
+                }
+                out.extend(event_slot(&head));
+            }
+            Ok(())
+        })()
+    };
     forge::fs::savedata::unmount();
     result
 }

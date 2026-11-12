@@ -9,7 +9,7 @@ use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use wishfinder_core::{
     api::weapon_category,
     mailbox::Mailbox,
-    quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, shape, source_mask},
+    quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, event_on, shape, source_mask},
     weapon_path,
     store::{
         Entry, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material, OWN, key,
@@ -726,8 +726,6 @@ pub fn rows(ui: u32, quests: u32) {
 // (progression script, special encounter bits) count, so a quest whose chain has not started never
 // marks a row, and a rank row the game shows locked is never marked.
 const SELECTOR_CELL: u32 = 0x188ae38;
-/// The downloaded event quests: `[[cell] + 0xb4]`, count `+0x64`, 12-byte entries at `+0x6c`, ID at +4.
-const EVENT_CELL: u32 = 0x188ad90;
 const CLEAR_CELL: u32 = 0x1897f78; // `0x523da4([cell] + 0x42c, quest)`: cleared
 /// Star slot -> quest list, `u8[14]` (slot + 1).
 const SLOT_LISTS: u32 = 0x1650a2f;
@@ -755,6 +753,14 @@ static PAGE_KEY: AtomicU32 = AtomicU32::new(0);
 /// Per row, `quests::source_mask` of every source its quests have.
 static PAGE_SOURCES: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 static PAGE_LOGS: AtomicU32 = AtomicU32::new(0);
+/// The downloaded event quests, read from the game's save file by `forge_onUpdate` when a counter page
+/// opens (`config::read_event_quests`), because the game loads them only when an Event row is opened.
+pub static EVENT_QUESTS: [AtomicU32; wishfinder_core::quests::EVENT_SLOTS] =
+    [const { AtomicU32::new(0) }; wishfinder_core::quests::EVENT_SLOTS];
+pub static EVENT_COUNT: AtomicU32 = AtomicU32::new(0);
+/// Bumped after each read, so the pages are worked out again with the new quests.
+pub static EVENT_GENERATION: AtomicU32 = AtomicU32::new(0);
+pub static EVENT_WANTED: AtomicBool = AtomicBool::new(false);
 /// Test build: one log line for each new page, at most this many.
 const PAGE_LOG_LIMIT: u32 = 24;
 
@@ -797,7 +803,7 @@ pub fn list_pages(counter: u32) {
     // What the marks depend on: the page, its rows, the sources switched on and the short items.
     let mut key = 0x811c_9dc5u32;
     let mut mix = |value: u32| key = (key ^ value).wrapping_mul(0x0100_0193);
-    for value in [page as u32, code as u32, enabled, counter] {
+    for value in [page as u32, code as u32, enabled, counter, EVENT_GENERATION.load(Ordering::Acquire)] {
         mix(value);
     }
     for (&row, &flag) in rows.iter().zip(&flags) {
@@ -808,6 +814,9 @@ pub fn list_pages(counter: u32) {
     }
     let now = UPDATES.load(Ordering::Relaxed);
     let fresh = now.wrapping_sub(PAGE_SEEN.swap(now, Ordering::Relaxed)) > 2;
+    if fresh {
+        EVENT_WANTED.store(true, Ordering::Release);
+    }
     if PAGE_KEY.swap(key, Ordering::Relaxed) != key || fresh {
         work_out_page(&Page { table, counter, enabled }, page, code, &rows, &flags);
     }
@@ -890,26 +899,13 @@ impl Page<'_> {
             }
         }
     }
-    /// A rank's Event row from the downloaded event quests, as `0x3bc234` picks them: millions digit 1,
-    /// ten-thousands digit not 2, and `(id / 100) % 100` the rank's group (0 low, 1 high, 10 G).
-    /// The game loads that list only when the row is opened, so it is read from the event set here.
+    /// A rank's Event row: the downloaded event quests on that code's row (`quests::event_on`). The game
+    /// fills its lists 15..17 only when the row is opened (`0x54dcac`, `0x3bc234`), so they come from the
+    /// save file's copy (`EVENT_QUESTS`); event quests skip the availability test, as the game's does.
     fn event(&self, code: u8, found: &mut Found) {
-        let group = match code {
-            1 => 0,
-            3 => 1,
-            4 => 10,
-            _ => return,
-        };
-        let Some(set) = cell(EVENT_CELL).and_then(|m| memory::word(m.checked_add(0xb4)?)).filter(|&s| s != 0) else {
-            return;
-        };
-        let count = memory::word(set + 0x64).unwrap_or(0).min(160);
-        let Some(entries) = memory::word(set + 0x6c).filter(|&e| memory::readable(e, count as usize * 12)) else {
-            return;
-        };
-        for i in 0..count {
-            let quest = memory::word(entries + i * 12 + 4).unwrap_or(0);
-            if quest / 1_000_000 % 10 == 1 && quest / 10_000 % 10 != 2 && quest / 100 % 100 == group {
+        let count = (EVENT_COUNT.load(Ordering::Acquire) as usize).min(EVENT_QUESTS.len());
+        for quest in EVENT_QUESTS[..count].iter().map(|q| q.load(Ordering::Relaxed)) {
+            if event_on(quest, code) {
                 self.quest(quest, false, found);
             }
         }

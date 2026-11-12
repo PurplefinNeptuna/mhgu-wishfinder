@@ -61,6 +61,8 @@ struct State {
     loaded: bool,
     dirty: bool,
     list_changed: bool,
+    /// The event quest read's outcome has been logged once.
+    events_logged: bool,
     retry: f32,
     cycle: f32,
     last_tick: u64,
@@ -92,6 +94,7 @@ pub fn init() {
             loaded: false,
             dirty: false,
             list_changed: false,
+            events_logged: false,
             retry: 0.0,
             cycle: 0.0,
             last_tick: 0,
@@ -420,6 +423,7 @@ pub fn update() {
             }
         }
         run_builds(state);
+        read_event_quests(state);
         if !state.loaded {
             return;
         }
@@ -645,4 +649,31 @@ pub fn panel() {
             ui::text(state.feedback);
         }
     });
+}
+/// The downloaded event quests, once each time a counter page opens: one read of the game's save file's
+/// slot headers. The first failure is logged; the rows then go without event quests.
+fn read_event_quests(state: &mut State) {
+    if !native::EVENT_WANTED.swap(false, Ordering::AcqRel) {
+        return;
+    }
+    let mut quests = alloc::vec::Vec::new();
+    match config::read_event_quests(&mut quests) {
+        Ok(()) => {
+            for (slot, &quest) in native::EVENT_QUESTS.iter().zip(&quests) {
+                slot.store(quest, Ordering::Relaxed);
+            }
+            native::EVENT_COUNT.store(quests.len() as u32, Ordering::Release);
+            if !state.events_logged {
+                state.events_logged = true;
+                log::info!("WishFinder read {} downloaded event quests from the save", quests.len());
+            }
+        }
+        Err(reason) => {
+            if !state.events_logged {
+                state.events_logged = true;
+                log::error!("WishFinder: no event quests for the counter's Event rows: {reason}");
+            }
+        }
+    }
+    native::EVENT_GENERATION.fetch_add(1, Ordering::Release);
 }
