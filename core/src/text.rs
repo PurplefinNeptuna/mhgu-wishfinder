@@ -21,7 +21,7 @@ pub struct Settings {
 impl Settings {
     pub const DEFAULT: Self = Self {
         enabled: (1 << SOURCES) - 1,
-        colors: [0xFFC800, 0xFF8020, 0xE84040, 0x40C860, 0xB060FF, 0x40C8D8, 0x5080FF],
+        colors: [0xFFC800, 0xFF8020, 0xE84040, 0x40C860, 0xB060FF, 0x40C8D8, 0x5080FF, 0xFFC800],
         popup: true,
     };
 }
@@ -43,6 +43,7 @@ const NAMES: [&str; SOURCES] = [
     "large_monster_chance",
     "gathering",
     "fishing",
+    "secret_gathering",
 ];
 
 /// `targets` are the entries marked as chain targets, one `target = KEY` line each after the entries.

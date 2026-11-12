@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r55.zip`.
+2. Extract `wishfinder-r56.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -50,6 +50,10 @@ The icon's shape says how the quest gives the material, and its colour how sure 
 | Monster part | Purple | Carving a large monster that only sometimes intrudes |
 | Pickaxe | Teal | Gathering |
 | Fish | Blue | Fishing |
+| Pickaxe | Gold | Gathering that only the map's secret area gives, on a quest that can start you there |
+
+A quest can only start you in a secret area when it picks your starting area at random. Every low
+rank quest starts at camp, so low rank quests never show the gold pickaxe.
 
 Each icon shows the surest colour of its kind. A quest that can give the material
 more than one way switches between those icons once a second.
@@ -91,6 +95,7 @@ can't remove them either.
 | Monster: large intruder | On, `B060FF` | Icons for carves of large monsters that may intrude, and their colour. |
 | Gathering | On, `40C8D8` | Icons for gathering, and their colour. |
 | Fishing | On, `5080FF` | Icons for fishing, and their colour. |
+| Gathering: secret area | On, `FFC800` | Icons for gathering only in a secret area, and their colour. |
 | Popup when an entry can be made | On | The ready-to-craft popup after loading a save and after quests. |
 
 Turning a source off lets the quest fall through to the next source of the same
@@ -111,6 +116,7 @@ small_monster = on 40C860
 large_monster_chance = on B060FF
 gathering = on 40C8D8
 fishing = on 5080FF
+secret_gathering = on FFC800
 [WishFinder]
 entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
 entry = 40070008 318:5 320:2 321:5 0:0 | Defender

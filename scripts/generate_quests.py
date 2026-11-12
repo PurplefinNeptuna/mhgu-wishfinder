@@ -3,9 +3,10 @@
 
 For each quest, in `core/src/quests.rs` order: guaranteed reward, possible reward,
 large monster carves, captures and part breaks, small monster carves, the same three for
-intruding large monsters, gathering, fishing. Rank comes from the
-quest's own mHagiLv, mPickLv and mFishingLv. The layouts and the reward rules are in
-DEVELOPMENT.md.
+intruding large monsters, gathering, fishing, secret area gathering; then the quest's facts.
+After the quests: gathering areas per map and level, fishing areas, and each quest monster's
+material origins. Rank comes from the quest's own mHagiLv, mPickLv and mFishingLv. The layouts
+and the rules are in DEVELOPMENT.md.
 """
 import argparse, re, struct, zlib
 from pathlib import Path
@@ -14,6 +15,14 @@ TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_ESL=0x1bbfd18e,0x00e0bb1c,0x5b3c302d,0x32ca92f8
 TYPE_HAGI,TYPE_IPL,TYPE_FISH=0x33a84e14,0x25fd693f,0x3e0e02fc
 # rBui: capture and part break rewards, one record per monster variant.
 TYPE_BUI,BUI_RECORD=0x0ab54515,462
+# rItemPopSet: which areas place each point of a map's pop lists.
+TYPE_SET=0x52776ab1
+# Material origins: carve slot ranges (readers main+0xaba9c, 0xac0ec, 0xabe08) and bui codes.
+BODY,TAIL,SEVERED,DROP,SHED,CAPTURE=1,2,4,8,16,32
+def BREAK(part): return 64<<(part-1)
+# The map's secret area: the start table main+0x1753b60's column-1 entry, for maps in main's mask 0x14079fa.
+SECRET_AREA={1:8,3:9,4:3,5:11,6:7,7:10,8:11,11:10,12:9,13:5,14:1,22:11,24:7}
+RANDOM_START=1
 # rStageAreaInfo: per area, points of a kind; kinds 10 and 11 are fishing spots (24 of the fish table's 25
 # map-area pairs have one, no other area does).
 TYPE_SIS,FISHING_SPOTS=0x065375d5,(10,11)
@@ -25,6 +34,7 @@ DEFINITIVE={int(q):([(int(a,16),int(b,16)) for a,b in re.findall(r'\(0x([0-9a-f]
 # questLink slots, 20 bytes each after an 8-byte header.
 LINK=['b1','b2','b3','b4','b5','z1','z2','z3','rem1','rem2','add1','add2','sub','supp','plus']
 GATHER_FILE={0:'easy',1:'low',2:'high',3:'tuto',4:'clct1',5:'clct2',6:'clct3',9:'g'}
+GATHER_LEVEL={v:k for k,v in GATHER_FILE.items()}
 FISH_ITEM_BASE=362
 
 def entries(path,wanted):
@@ -51,7 +61,8 @@ def mib(d):
     # Zako tables 3, two EmSet records 10, BossRush 1, five Appear records 25; then
     # mStrayRand, mStrayStartTime, mStrayStartRand, mStrayLimit_3..5, mStrayRand_3..5.
     stray=d[p+39:p+48]
-    return dict(quest=quest,map=map_no,hagi=hagi,pick=pick,fish=fish,monsters=monsters,
+    # mStartType, runtime +17 (main+0x3ad988 reads it): 1 is a random start.
+    return dict(quest=quest,map=map_no,hagi=hagi,pick=pick,fish=fish,monsters=monsters,start=d[8+8+5],
                 intruder=[False,False]+[intruder(stray,k) for k in range(3)])
 
 def intruder(stray,k):
@@ -92,21 +103,72 @@ def rewards(names,files):
     return guaranteed,possible
 
 def bui_record(r):
-    """Items of one rBui record (462 bytes): u16 mEmType, 18 pairs {u8 code, u8 count}, 106 {rate, num, u16 item}.
-    Code 10..12 is capture, 20..62 a part break. A section starts after every earlier pair's count + 1 and
-    rolls until rate 255, as the section lookup main+0x354484 and the roll in main+0x3828e8 read it."""
-    items=set();position=0;seen=set()
+    """Item -> origin bits of one rBui record (462 bytes): u16 mEmType, 18 pairs {u8 code, u8 count}, 106 {rate,
+    num, u16 item}. Code 10..12 is capture, 20..62 a break of part code/10-1 (the Hyper value added on top). A
+    section starts after every earlier pair's count + 1 and rolls until rate 255, as the section lookup
+    main+0x354484 and the roll in main+0x3828e8 read it."""
+    items={};position=0;seen=set()
     for j in range(18):
         code,count=r[2+j*2],r[3+j*2]
         if code and code not in seen and position<106:
             seen.add(code)
+            bit=CAPTURE if code<20 else BREAK(code//10-1)
             for k in range(position,106):
                 rate,_,item=struct.unpack_from('<BBH',r,38+k*4)
                 if rate==255: break
-                if rate and item: items.add(item)
+                if rate and item: items[item]=items.get(item,0)|bit
         position+=count+1
         if position>=106: break
     return items
+
+def slot_origin(slot):
+    """Carve table slot -> origin: 1..3 body, 4..6 tail, 7..9 another severed part (carve point types 0..2 plus
+    the Hyper shift, main+0xaba9c), 10..15 dropped (main+0xac0ec), 16..21 shed in the fight (main+0xabe08)."""
+    return BODY if 1<=slot<=3 else TAIL if 4<=slot<=6 else SEVERED if 7<=slot<=9 else DROP if 10<=slot<=15 else SHED if 16<=slot<=21 else 0
+
+def hagi_origins(d):
+    """Item -> origin bits of one hagi_sN: each slot of mIndexTable (+4, 22 bytes) starts a list in the 80 entries
+    at +26 that runs to rate 255."""
+    items={}
+    for slot in range(22):
+        start=d[4+slot];bit=slot_origin(slot)
+        if start==255 or not bit: continue
+        for k in range(start,80):
+            rate,_,item=struct.unpack_from('<BBH',d,26+k*4)
+            if rate==255: break
+            if rate and item: items[item]=items.get(item,0)|bit
+    return items
+
+def pop_points(d):
+    """A pop list's two point lists, each point's item set."""
+    c1,s1=struct.unpack_from('<II',d,0x10);c2,_=struct.unpack_from('<II',d,0x1c);out=[]
+    for base,count in ((0x24,c1),(0x24+s1,c2)):
+        points=[]
+        for i in range(count):
+            o,c=struct.unpack_from('<II',d,base+i*8);items=set()
+            for e in range(c):
+                rate,_,item=struct.unpack_from('<BBH',d,base+o+e*4)
+                if rate==255: break
+                if item: items.add(item)
+            points.append(items)
+        out.append(points)
+    return out
+
+def pop_areas(d):
+    """rItemPopSet: per area, the first list's points (section 1, byte 0 of each 36-byte record) and the second
+    list's points with weight above 0 (section 3, 6-byte entries {weight, point, ...}), as main+0x31a5a0 and
+    main+0x31ad2c read them. Head 0x34 bytes; sections at 0x34 + 0, + word 7, + word 10."""
+    area_count=struct.unpack_from('<I',d,8)[0];h=struct.unpack_from('<13I',d,0);s3=0x34+h[10];out=[]
+    for a in range(min(area_count,16)):  # u16 masks, as quest_build::pop_areas
+        o,c=struct.unpack_from('<II',d,0x34+a*8)
+        first={d[0x34+o+i*36] for i in range(c)}
+        o3,c3=struct.unpack_from('<II',d,s3+a*8);second=set()
+        for i in range(c3):
+            off,m=struct.unpack_from('<II',d,s3+o3+i*8)
+            for k in range(m):
+                if d[s3+off+k*6]: second.add(d[s3+off+k*6+1])
+        out.append((first,second))
+    return out
 
 def bui_tables(path):
     """loc/arc/result.arc quest\\bui\\bui_s<N>: by N, mEmType -> items of the first record with it (main+0x3a3874)."""
@@ -115,7 +177,7 @@ def bui_tables(path):
     for entry,_,d in entries(path,{TYPE_BUI}):
         n=entry.rsplit('bui_s',1)
         if len(n)!=2: continue
-        records={};count=struct.unpack_from('<I',d,4)[0]
+        records={};count=struct.unpack_from('<I',d,4)[0]  # mEmType -> {item: bits}
         for i in range(count):
             r=d[8+i*BUI_RECORD:8+(i+1)*BUI_RECORD]
             if len(r)<BUI_RECORD: break
@@ -133,7 +195,16 @@ class Sources:
         self.spots={};self.bui=bui_tables(root/'loc/arc/result.arc')
     def breaks(self,monster,level):
         """Capture and part break items of a quest monster: the bui_s<mHagiLv> record of its mEmType."""
-        return self.bui.get(level,{}).get(monster,set())
+        return set(self.bui.get(level,{}).get(monster,{}))
+    def origins(self,monster):
+        """Every rank's item -> origin bits of one quest monster: its carve file and its bui records."""
+        name=f'ems{monster&0xff:03d}_00' if monster>>8==0x10 else f'em{monster&0xff:03d}_{monster>>8:02d}'
+        self.carve(name,0);out={}
+        for rank,items in self.carves[name].items():
+            for item,bits in items.items(): out.setdefault(rank,{})[item]=out.get(rank,{}).get(item,0)|bits
+        for rank,records in self.bui.items():
+            for item,bits in records.get(monster,{}).items(): out.setdefault(rank,{})[item]=out.get(rank,{}).get(item,0)|bits
+        return out
     def fishing_spots(self,folder):
         """Areas of map_com m<folder> whose area info holds a fishing spot."""
         if folder not in self.spots:
@@ -151,26 +222,42 @@ class Sources:
                 for entry,_,d in entries(path,{TYPE_HAGI}):
                     n=entry.rsplit('hagi_s',1)
                     if len(n)!=2: continue
-                    tables[int(n[1][0])]={struct.unpack_from('<H',d,26+i*4+2)[0] for i in range(80)
-                        if d[26+i*4] not in (0,255) and struct.unpack_from('<H',d,26+i*4+2)[0]}
+                    tables[int(n[1][0])]=hagi_origins(d)
             self.carves[name]=tables
-        return self.carves[name].get(level,set())
-    def gathering(self,map_no,pick):
+        return set(self.carves[name].get(level,{}))
+    def gather_tables(self,map_no):
+        """name -> (items, item -> area mask) of every pop list in map_com m<map_no>. The areas come from the pop
+        set main+0x31a404 loads for that level: mNNd_easy for easy, mNNd_tuto for tuto, mNNd for the rest."""
         if map_no not in self.gather:
             tables={};path=self.root/f'loc/arc/stage/map_com/m{map_no:02d}.arc'
             if path.exists():
-                for entry,_,d in entries(path,{TYPE_IPL}):
-                    items=set();c1,s1=struct.unpack_from('<II',d,0x10);c2,_=struct.unpack_from('<II',d,0x1c)
-                    for base,count in ((0x24,c1),(0x24+s1,c2)):
-                        for i in range(count):
-                            o,c=struct.unpack_from('<II',d,base+i*8)
-                            for e in range(c):
-                                rate,_,item=struct.unpack_from('<BBH',d,base+o+e*4)
-                                if rate==255: break
-                                if item: items.add(item)
-                    tables[entry.rsplit('_',1)[-1]]=items
+                found=list(entries(path,{TYPE_IPL,TYPE_SET}))
+                sets={n.split('\\')[-1]:d for n,k,d in found if k==TYPE_SET}
+                for entry,kind,d in found:
+                    if kind!=TYPE_IPL: continue
+                    name=entry.rsplit('_',1)[-1];points=pop_points(d)
+                    items=set().union(*points[0],*points[1]);masks={}
+                    placed=sets.get(f'm{map_no:02d}d_{name}' if name in ('easy','tuto') else f'm{map_no:02d}d')
+                    for area,(first,second) in enumerate(pop_areas(placed) if placed else []):
+                        for which,indices in ((0,first),(1,second)):
+                            for i in indices:
+                                for item in (points[which][i] if i<len(points[which]) else ()):
+                                    masks[item]=masks.get(item,0)|1<<area
+                    tables[name]=(items,masks)
             self.gather[map_no]=tables
-        return self.gather[map_no].get(GATHER_FILE.get(pick,''),set())
+        return self.gather[map_no]
+    def gathering(self,map_no,pick):
+        return set(self.gather_tables(map_no).get(GATHER_FILE.get(pick,''),(set(),{}))[0])
+    def gather_areas(self,map_no,pick):
+        return self.gather_tables(map_no).get(GATHER_FILE.get(pick,''),(set(),{}))[1]
+    def fish_areas(self):
+        """(map, level) -> item -> area mask, from every fishing table row."""
+        out={}
+        for m,area,lv,rates in self.fish:
+            for i,v in enumerate(rates):
+                # Masks are u16; a row naming area 16 or later (none in 1.4.0, at most 13) is left out.
+                if v and area<16: out.setdefault((m,lv),{})[FISH_ITEM_BASE+i]=out.get((m,lv),{}).get(FISH_ITEM_BASE+i,0)|1<<area
+        return out
     def fishing(self,map_no,level,areas=None):
         return {FISH_ITEM_BASE+i for m,area,lv,rates in self.fish if m==map_no and lv==level and (areas is None or area in areas)
                 for i,v in enumerate(rates) if v}
@@ -198,33 +285,68 @@ def quest_record(path,sources):
             items=sources.carve(f'em{monster&0xff:03d}_{monster>>8:02d}',m['hagi'])|sources.breaks(monster,m['hagi'])
             if intruder:chance|=items
             else:large|=items
-    small=set()
+    small=set();small_ids=[]
     for _,kind,d in found:
         if kind!=TYPE_ESL: continue
         for offset in struct.unpack_from('<14I',d,8):
             if not offset or d[offset:offset+4]!=b'ESD\0': continue
             for i in range(struct.unpack_from('<H',d,offset+8)[0]):
                 member=struct.unpack_from('<H',d,offset+10+i*36)[0]
-                if member>>8==0x10: small|=sources.carve(f'ems{member&0xff:03d}_00',m['hagi'])
-    return m['quest'],[guaranteed,possible,large,small,chance,sources.gathering(gather_map,m['pick']),sources.fishing(m['map'],m['fish'],fish_areas)]
+                if member>>8==0x10:
+                    small|=sources.carve(f'ems{member&0xff:03d}_00',m['hagi'])
+                    if member not in small_ids: small_ids.append(member)
+    gathering=sources.gathering(gather_map,m['pick']);secret=set()
+    area=SECRET_AREA.get(m['map']%100%28) if gather_map==m['map'] else None
+    if area is not None:
+        # main+0x3ad988: only a random start can begin in the secret area, and nothing else enters it.
+        only={i for i in gathering if sources.gather_areas(gather_map,m['pick']).get(i)==1<<area}
+        gathering-=only
+        if m['start']==RANDOM_START: secret=only
+    facts=dict(map=m['map'],gather_map=gather_map,hagi=m['hagi'],pick=m['pick'],fish=m['fish'],start=m['start'],
+               monsters=m['monsters'],intruder=m['intruder'],small=sorted(small_ids))
+    return m['quest'],[guaranteed,possible,large,small,chance,gathering,sources.fishing(m['map'],m['fish'],fish_areas),secret],facts
 
-def pack(records):
-    records=sorted(records);head=bytearray(b'WLQT');head+=struct.pack('<II',2,len(records))
-    offset=12+len(records)*8;body=bytearray()
-    for quest,lists in records:
-        head+=struct.pack('<II',quest,offset)
+NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,intruder=[False]*5,small=[])
+
+def pairs(table):
+    return b''.join(struct.pack('<HH',k,v) for k,v in sorted(table.items()))
+
+def pack(records,gathering=None,fishing=None,origins=None):
+    """records: (quest, 8 item sets[, facts]). gathering: (map, level) -> {item: area mask}; fishing the same;
+    origins: (monster, rank) -> {item: origin bits}. Layout in core/src/quests.rs."""
+    records=sorted(records,key=lambda r:r[0]);count=len(records)
+    body=bytearray();index=bytearray();offset=24+count*8
+    for record in records:
+        quest,lists=record[0],record[1];f=record[2] if len(record)>2 else NO_FACTS
+        index+=struct.pack('<II',quest,offset);start=len(body)
         for items in lists:
-            ordered=sorted(items)
-            body+=struct.pack('<H',len(ordered))+b''.join(struct.pack('<H',i) for i in ordered)
-            offset+=2+len(ordered)*2
-    return bytes(head+body)
+            ordered=sorted(items);body+=struct.pack('<H',len(ordered))+b''.join(struct.pack('<H',i) for i in ordered)
+        body+=struct.pack('<6B5H',f['map'],f['gather_map'],f['hagi'],f['pick'],f['fish'],f['start'],*f['monsters'])
+        body+=struct.pack('<BB',sum(1<<i for i,x in enumerate(f['intruder']) if x),len(f['small']))
+        body+=b''.join(struct.pack('<H',x) for x in f['small'])
+        offset+=len(body)-start
+    sections=bytearray()
+    gather_at=offset;sections+=bytes(SECRET_AREA.get(i,255) for i in range(28))
+    tables=sorted((gathering or {}).items());sections+=struct.pack('<I',len(tables))
+    for (m,lv),t in tables: sections+=struct.pack('<BBH',m,lv,len(t))+pairs(t)
+    fish_at=offset+len(sections);tables=sorted((fishing or {}).items());sections+=struct.pack('<I',len(tables))
+    for (m,lv),t in tables: sections+=struct.pack('<BBH',m,lv,len(t))+pairs(t)
+    origin_at=offset+len(sections);tables=sorted((origins or {}).items());sections+=struct.pack('<I',len(tables))
+    for (mon,rank),t in tables: sections+=struct.pack('<HBH',mon,rank,len(t))+pairs(t)
+    head=b'WLQT'+struct.pack('<IIIII',3,count,gather_at,fish_at,origin_at)
+    return bytes(head+index+body+sections)
 
 def build(romfs):
-    root=Path(romfs)/'nativeNX';sources=Sources(root);records={}
+    root=Path(romfs)/'nativeNX';sources=Sources(root);records={};monsters=set();gather_maps=set()
     for path in sorted((root/'loc/arc/quest').glob('q*.arc')):
         record=quest_record(path,sources)
-        if record: records[record[0]]=record
-    return pack(records.values())
+        if not record: continue
+        records[record[0]]=record;f=record[2]
+        monsters|={x for x in f['monsters'] if x}|set(f['small']);gather_maps.add(f['gather_map'])
+    gathering={(m,GATHER_LEVEL[name]):masks for m in sorted(gather_maps) for name,(_,masks) in sources.gather_tables(m).items()
+               if name in GATHER_LEVEL}
+    origins={(mon,rank):items for mon in sorted(monsters) for rank,items in sources.origins(mon).items() if items}
+    return pack(records.values(),gathering,sources.fish_areas(),origins)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

@@ -9,17 +9,27 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import input_path,CONFIG
 from build import record
 data=input_path('quests.bin').read_bytes()
-assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==2
-count=struct.unpack_from('<I',data,8)[0]
+assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==3
+count,gather_at,fish_at,origin_at=struct.unpack_from('<IIII',data,8)
 assert count==1849,count
-quests={}
+quests={};facts={}
 for i in range(count):
-    quest,at=struct.unpack_from('<II',data,12+i*8);lists=[]
-    for _ in range(7):
+    quest,at=struct.unpack_from('<II',data,24+i*8);lists=[]
+    for _ in range(8):
         n=struct.unpack_from('<H',data,at)[0];lists.append(set(struct.unpack_from('<%dH'%n,data,at+2)));at+=2+n*2
     quests[quest]=lists
+    mp,gmp,hagi,pick,fish,start=data[at:at+6];monsters=struct.unpack_from('<5H',data,at+6)
+    facts[quest]=dict(map=mp,gather_map=gmp,hagi=hagi,pick=pick,fish=fish,start=start,monsters=monsters,intruders=data[at+16])
 assert list(quests)==sorted(quests)
-G,R,L,S,C,A,F=range(7)
+G,R,L,S,C,A,F,X=range(8)
+def section(at,wide):
+    n=struct.unpack_from('<I',data,at)[0];at+=4;out={}
+    for _ in range(n):
+        key=struct.unpack_from('<HB',data,at) if wide else struct.unpack_from('<BB',data,at);at+=3 if wide else 2
+        k=struct.unpack_from('<H',data,at)[0];at+=2
+        out[key]={struct.unpack_from('<H',data,at+j*4)[0]:struct.unpack_from('<H',data,at+j*4+2)[0] for j in range(k)};at+=k*4
+    return out
+secret_area=data[gather_at:gather_at+28];gathering=section(gather_at+28,False);fishing=section(fish_at,False);origins=section(origin_at,True)
 SCALE,SCALE_PLUS,SHARD=1172,1173,1174
 KELBI_HORN,WANCHOVY,FIRESTONE=None,375,326
 # A guaranteed reward is always a possible reward too.
@@ -30,6 +40,24 @@ assert SCALE in quests[409][G] and SCALE in quests[409][L],quests[409]
 # her low rank bui_s1 record (capture and the third break section).
 RATH_WINGTALON=1232
 assert RATH_WINGTALON in quests[409][L] and RATH_WINGTALON not in quests[409][R],quests[409]
+# Its origins in Rathian's low rank (em001_00, rank 1): a break of part 2 only (bui_s1 code 30).
+BODY,TAIL,DROP,CAPTURE,BREAK=1,2,8,32,64
+assert origins[(1,1)][RATH_WINGTALON]==BREAK<<1,origins[(1,1)].get(RATH_WINGTALON)
+assert origins[(2,2)][1211]&TAIL,'Rathalos Tail (1211) is a tail carve'
+assert facts[409]['monsters'][0]==1 and facts[409]['hagi']==1 and facts[409]['start']==0,facts[409]
+# Secret areas (main+0x3ad988): only a random start (mStartType 1) begins there. Every real low rank
+# quest starts at camp, so none lists secret area gathering; the Dunes (map 5) secret area is 11.
+NOVACRYSTAL=332
+assert secret_area[5]==11 and secret_area[0]==255
+assert not any(quests[q][X] for q in quests if facts[q]['pick']==1 and q<1000000)
+assert not any(NOVACRYSTAL in quests[q][A] for q in quests if facts[q]['map']==5 and facts[q]['pick']==1)
+assert gathering[(5,1)][NOVACRYSTAL]==1<<11,'low rank Dunes places Novacrystal in area 11 only'
+dunes_high=[q for q in quests if facts[q]['map']==5 and facts[q]['pick']==2]
+assert all((NOVACRYSTAL in quests[q][X])==(facts[q]['start']==1) for q in dunes_high)
+assert not any(NOVACRYSTAL in quests[q][A] for q in dunes_high)
+assert sum(bool(q[X]) for q in quests.values())==434
+# Fishing areas come from the fish table rows: Wanchovy is in 48 of the 64 (map, level) tables.
+assert len(fishing)==64 and sum(375 in t for t in fishing.values())==48
 # Rank: the same monster's G-rank material is carved only on mHagiLv 4 quests. Shard
 # appears on 15 quests across Hub G rank, and on no low-rank Village quest.
 assert not any(SHARD in quests[q][L] for q in quests if q<1000),'Shard carved below G'

@@ -292,12 +292,15 @@ fn publish_weapon_table(state: &mut State, bytes: Vec<u8>, from: &str) {
 fn build_quests(state: &mut State) {
     let Quests::Building { builder, fingerprint, work, updates } = &mut state.quests else { return };
     *updates += 1;
-    let step = builder.step(&mut config::GameFiles::new(work), QUEST_FILES_PER_UPDATE);
+    // The last step also writes the table; its monster and map files are cached by then (`Builder::finish`).
+    let step = {
+        let mut files = config::GameFiles::new(work);
+        builder.step(&mut files, QUEST_FILES_PER_UPDATE).and_then(|done| if done { builder.finish(&mut files).map(Some) } else { Ok(None) })
+    };
     let (fingerprint, updates) = (*fingerprint, *updates);
     match step {
-        Ok(false) => {}
-        Ok(true) => {
-            let table = builder.finish();
+        Ok(None) => {}
+        Ok(Some(table)) => {
             let (files, skipped) = (builder.total(), builder.skipped);
             state.quests = Quests::Done;
             let saved = quest_build::cache_bytes(fingerprint, &table);
@@ -482,6 +485,7 @@ const SOURCE_LABELS: [(&CStr, &CStr); SOURCES] = [
     (c"Monster: large intruder##wl-on4", c"##wl-color4"),
     (c"Gathering##wl-on5", c"##wl-color5"),
     (c"Fishing##wl-on6", c"##wl-color6"),
+    (c"Gathering: secret area##wl-on7", c"##wl-color7"),
 ];
 fn kind_label(key: u32) -> &'static str {
     match (key >> 30) as u8 {

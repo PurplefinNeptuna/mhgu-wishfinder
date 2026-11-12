@@ -1356,7 +1356,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert not handles and mounted==contexts==tree_balance==0
     CASES+=1;return {'case':label,'pins':len(expect),'native_draws':len(drawn),'ownership_cleanup':True}
 IDS=[207,105,303,206,213,202,0,402]
-def lists(g=(),r=(),l=(),s=(),c=(),a=(),f=()):return [set(g),set(r),set(l),set(s),set(c),set(a),set(f)]
+def lists(g=(),r=(),l=(),s=(),c=(),a=(),f=(),x=()):return [set(g),set(r),set(l),set(s),set(c),set(a),set(f),set(x)]
 TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,lists(a=[1303])),
             (202,lists(r=[2],c=[537],a=[375])),(402,lists(f=[375]))])
 # The quest table builder's inputs, under app:/nativeNX/, in the ARC 17 layout with zlib entries.
@@ -1375,7 +1375,7 @@ def fingerprint(files):
     def feed(b):
         nonlocal h
         for x in b:h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',2,3))
+    feed(b'WLQT'+struct.pack('<II',3,4))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))
@@ -1383,7 +1383,7 @@ def fingerprint(files):
     for list_file in ('loc/arc/quest.arc','loc/arc/result.arc'):
         feed(list_file.encode()+b'\0'+struct.pack('<Q',len(files[list_file])))
     return h
-def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',3,fingerprint(files),len(table))+table
+def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',4,fingerprint(files),len(table))+table
 def quest_arc(quest,monster,reward):
     mib=bytearray(213);mib[12:16]=struct.pack('<I',quest);mib[20]=1;mib[47]=1;mib[100:102]=struct.pack('<H',monster)
     link=bytearray(8+15*20);link[8+8*20+4:8+8*20+9]=b'rem_a'
@@ -1435,7 +1435,16 @@ with tempfile.TemporaryDirectory() as root:
     for rel,content in ROMFS_BUILD.items():
         path=Path(root)/'nativeNX'/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(content)
     QUEST_EXPECTED=generate_quests(root)
-assert QUEST_EXPECTED==pack([(105,lists(a=[537],f=[375])),(207,lists(g=[1300],r=[1300],l=[1303,1304],a=[537],f=[375]))]),'generate_quests.py reads the fixture as designed'
+def quest_lists(table):
+    # Version 3: the 24-byte head, then {quest, offset} pairs; each record starts with its eight lists.
+    count=struct.unpack_from('<I',table,8)[0];out={}
+    for i in range(count):
+        quest,at=struct.unpack_from('<II',table,24+i*8);found=[]
+        for _ in range(8):
+            n=struct.unpack_from('<H',table,at)[0];found.append(set(struct.unpack_from('<%dH'%n,table,at+2)));at+=2+n*2
+        out[quest]=found
+    return out
+assert quest_lists(QUEST_EXPECTED)=={105:lists(a=[537],f=[375]),207:lists(g=[1300],r=[1300],l=[1303,1304],a=[537],f=[375])},'generate_quests.py reads the fixture as designed'
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
 # The Smithy tables in the game's files, in their file layouts: table 7 (category 14) and table 13
 # (category 20) hold the rows the cases stand on, every other class one placeholder row (a class with

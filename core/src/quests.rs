@@ -2,12 +2,20 @@
 //! builds it from the game's files (`quest_build`); `scripts/generate_quests.py` writes the same
 //! bytes from a dump as `quests.bin`, the test input it is held to.
 //!
-//! Little-endian. Header `WLQT`, u32 version, u32 quest count; then count pairs of
-//! {u32 quest ID, u32 record offset} sorted by ID; each record is, for every source
-//! in order, u16 length and that many u16 item IDs.
+//! Little-endian. Header `WLQT`, u32 version 3, u32 quest count, then the offsets of the gathering
+//! areas, the fishing areas and the material origins; then count pairs of {u32 quest ID, u32 record
+//! offset} sorted by ID. Each record is, for every source in order, u16 length and that many u16 item
+//! IDs; then the quest's facts: u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16
+//! large monsters, u8 intruder slot bits, u8 small monster count and that many u16 small monster IDs.
+//!
+//! Gathering areas: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv)
+//! {u8 map, u8 level, u16 n, n {u16 item, u16 area bits}}. Fishing areas: the same without the secret
+//! areas, per (map, mFishingLv). Material origins: u32 count, then per (monster, rank) {u16 monster
+//! (mEmType, 0x10NN for a small monster), u8 rank, u16 n, n {u16 item, u16 origin bits}}, the bits in
+//! `quest_build` (`BODY` .. `BREAK`). Nothing reads the three sections yet; they are kept for later use.
 
 /// Sources in priority order: a lower index is the surer way to get the item.
-pub const SOURCES: usize = 7;
+pub const SOURCES: usize = 8;
 pub const GUARANTEED: usize = 0;
 pub const REWARD: usize = 1;
 pub const LARGE_MONSTER: usize = 2;
@@ -16,19 +24,21 @@ pub const SMALL_MONSTER: usize = 3;
 pub const LARGE_CHANCE: usize = 4;
 pub const GATHERING: usize = 5;
 pub const FISHING: usize = 6;
+/// Gathering only in the map's secret area, on a quest whose start can begin there.
+pub const SECRET_GATHERING: usize = 7;
 /// Pin shapes, one per kind of source; the colour tells the sources of one shape apart.
 pub const SHAPES: usize = 4;
 pub const fn shape(source: usize) -> usize {
     match source {
         GUARANTEED | REWARD => 0,
         LARGE_MONSTER | SMALL_MONSTER | LARGE_CHANCE => 1,
-        GATHERING => 2,
+        GATHERING | SECRET_GATHERING => 2,
         _ => 3,
     }
 }
 pub const MAGIC: &[u8; 4] = b"WLQT";
-pub const VERSION: u32 = 2;
-const HEADER: usize = 12;
+pub const VERSION: u32 = 3;
+const HEADER: usize = 24;
 const PAIR: usize = 8;
 
 #[derive(Clone, Copy)]
@@ -51,6 +61,11 @@ impl<'a> Table<'a> {
         }
         let count = word(bytes, 8)? as usize;
         if count == 0 || count > 16384 || bytes.len() < HEADER + count * PAIR {
+            return None;
+        }
+        // The three sections follow the records, in order, inside the table.
+        let (gathering, fishing, origins) = (word(bytes, 12)? as usize, word(bytes, 16)? as usize, word(bytes, 20)? as usize);
+        if !(HEADER + count * PAIR <= gathering && gathering <= fishing && fishing <= origins && origins <= bytes.len()) {
             return None;
         }
         let mut previous = None;
@@ -148,6 +163,10 @@ pub(crate) fn sample(records: &[(u32, [&[u16]; SOURCES])]) -> alloc::vec::Vec<u8
     out.extend_from_slice(&VERSION.to_le_bytes());
     out.extend_from_slice(&(records.len() as u32).to_le_bytes());
     let mut offset = HEADER + records.len() * PAIR;
+    let end = offset + records.iter().map(|(_, lists)| lists.iter().map(|l| 2 + l.len() * 2).sum::<usize>()).sum::<usize>();
+    for _ in 0..3 {
+        out.extend_from_slice(&(end as u32).to_le_bytes());
+    }
     let mut body = alloc::vec::Vec::new();
     for (id, lists) in records {
         out.extend_from_slice(&id.to_le_bytes());
@@ -167,12 +186,12 @@ pub(crate) fn sample(records: &[(u32, [&[u16]; SOURCES])]) -> alloc::vec::Vec<u8
 #[cfg(test)]
 mod tests {
     use super::*;
-    const ALL: u32 = 0x7f;
+    const ALL: u32 = 0xff;
     fn table() -> alloc::vec::Vec<u8> {
         sample(&[
-            (101, [&[272], &[272, 300], &[400], &[500], &[450], &[600], &[375]]),
-            (409, [&[], &[1172], &[1172, 1175], &[], &[1172], &[], &[]]),
-            (900, [&[], &[], &[], &[], &[], &[], &[]]),
+            (101, [&[272], &[272, 300], &[400], &[500], &[450], &[600], &[375], &[332]]),
+            (409, [&[], &[1172], &[1172, 1175], &[], &[1172], &[], &[], &[]]),
+            (900, [&[], &[], &[], &[], &[], &[], &[], &[]]),
         ])
     }
     fn want(items: &'static [u16]) -> impl Fn(u16) -> bool {
@@ -192,6 +211,9 @@ mod tests {
         assert_eq!(best(&t, 101, ALL, &[450]), [None, Some(LARGE_CHANCE), None, None]);
         assert_eq!(best(&t, 101, ALL, &[600]), [None, None, Some(GATHERING), None]);
         assert_eq!(best(&t, 101, ALL, &[375]), [None, None, None, Some(FISHING)]);
+        assert_eq!(best(&t, 101, ALL, &[332]), [None, None, Some(SECRET_GATHERING), None]);
+        assert_eq!(best(&t, 101, ALL, &[600, 332]), [None, None, Some(GATHERING), None], "the open area first");
+        assert_eq!(best(&t, 101, ALL & !(1 << SECRET_GATHERING), &[332]), [None; SHAPES]);
         assert_eq!(
             best(&t, 101, ALL, &[300, 450, 600, 375]),
             [Some(REWARD), Some(LARGE_CHANCE), Some(GATHERING), Some(FISHING)]
@@ -223,7 +245,7 @@ mod tests {
     #[test]
     fn every_source_has_one_shape() {
         let shapes: alloc::vec::Vec<_> = (0..SOURCES).map(shape).collect();
-        assert_eq!(shapes, [0, 0, 1, 1, 1, 2, 3]);
+        assert_eq!(shapes, [0, 0, 1, 1, 1, 2, 3, 2]);
     }
     #[test]
     fn unknown_quests_and_every_id_are_found_by_search() {
@@ -246,25 +268,40 @@ mod tests {
         bad[0] = b'X';
         assert!(Table::parse(&bad).is_none());
         let mut bad = good.clone();
-        bad[4] = 1;
-        assert!(Table::parse(&bad).is_none(), "a version 1 table has six sources");
+        bad[4] = 2;
+        assert!(Table::parse(&bad).is_none(), "a version 2 table has seven sources and no sections");
+        // A section offset before the records or past the end.
+        let mut bad = good.clone();
+        bad[12..16].copy_from_slice(&4u32.to_le_bytes());
+        assert!(Table::parse(&bad).is_none());
+        let mut bad = good.clone();
+        bad[20..24].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(Table::parse(&bad).is_none());
         let mut bad = good.clone();
         bad[8] = 0xff;
         bad[9] = 0xff;
         assert!(Table::parse(&bad).is_none());
         // Out of order IDs break the search.
         let mut bad = good.clone();
-        bad[12..16].copy_from_slice(&5000u32.to_le_bytes());
+        bad[24..28].copy_from_slice(&5000u32.to_le_bytes());
         assert!(Table::parse(&bad).is_none());
         // An offset past the end.
         let mut bad = good.clone();
-        bad[16..20].copy_from_slice(&u32::MAX.to_le_bytes());
+        bad[28..32].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(Table::parse(&bad).is_none());
     }
     #[test]
     fn a_truncated_record_gives_no_items_instead_of_a_panic() {
         let good = table();
-        let t = Table::parse(&good[..good.len() - 3]).unwrap();
+        // Cut short, the sections point past the end and the table is refused.
+        assert!(Table::parse(&good[..good.len() - 3]).is_none());
+        // With the section offsets moved to the new end, the last record is cut and gives nothing.
+        let mut cut = good[..good.len() - 3].to_vec();
+        let end = (cut.len() as u32).to_le_bytes();
+        for at in [12, 16, 20] {
+            cut[at..at + 4].copy_from_slice(&end);
+        }
+        let t = Table::parse(&cut).unwrap();
         assert_eq!(t.best_by_shape(900, ALL, |_| true), [None; SHAPES]);
     }
     #[test]
