@@ -9,7 +9,7 @@ use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use wishfinder_core::{
     api::weapon_category,
     mailbox::Mailbox,
-    quests::{BIT_WORDS, SHAPES, SOURCES, Table, bit_index, cycle, merge, shape},
+    quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, shape, source_mask},
     weapon_path,
     store::{
         Entry, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material, OWN, key,
@@ -723,23 +723,37 @@ pub fn rows(ui: u32, quests: u32) {
 
 // The counter's rank and star pages (`work/wishfinder/COUNTER_PAGES.md`). A row stands for every quest
 // the game would list under it: only quests that pass the game's own availability test `0x54af8c`
-// (progression script, special encounter bits, Hunt of the Day group) count, so a quest whose chain
-// has not started never marks a row.
+// (progression script, special encounter bits) count, so a quest whose chain has not started never
+// marks a row, and a rank row the game shows locked is never marked.
 const SELECTOR_CELL: u32 = 0x188ae38;
+/// The downloaded event quests: `[[cell] + 0xb4]`, count `+0x64`, 12-byte entries at `+0x6c`, ID at +4.
+const EVENT_CELL: u32 = 0x188ad90;
+const CLEAR_CELL: u32 = 0x1897f78; // `0x523da4([cell] + 0x42c, quest)`: cleared
 /// Star slot -> quest list, `u8[14]` (slot + 1).
 const SLOT_LISTS: u32 = 0x1650a2f;
+/// Per star code `{s8 first slot, s8 last slot, special row, special row}` (`0x78484c`, `0x783b48`).
+const STAR_CODES: u32 = 0x162cdc5;
+/// Star code -> urgent pool index (`0x783b48`).
+const URGENT_POOLS: u32 = 0x1650aa0;
 const LIST_GET: u32 = 0x3bc96c; // (selector, list) -> u32 quest IDs, at most 99
 const LIST_COUNT: u32 = 0x3bc9f8; // (selector, list) -> u16 count
 const AVAILABLE: u32 = 0x54af8c; // (quest, category, info) -> 1 when the counter would list it
-const RANK_STARS: u32 = 0x78484c; // (counter, rank code, u8 rows[8]) -> star slots written
+const RANK_STARS: u32 = 0x78484c; // (counter, star code, u8 rows[8]) -> star slots written
+const HUB: u32 = 0x508924; // (_, 2) -> 1 at the hub and pub counters, as the rank confirm `0x7838c0` asks
 const PAGE_RANK: u8 = 1;
 const PAGE_STARS: u8 = 2;
+// Rank row labels (`info+0x1171+row`), as the rank confirm `0x7838c0` switches on them.
+const LABEL_LOW: u8 = 0;
+const LABEL_HIGH: u8 = 1;
+const LABEL_G: u8 = 2;
+const LABEL_PERMIT: u8 = 3;
+const LABEL_HUNT: u8 = 5;
 /// The update count, so a page left and opened again (after a quest, say) is worked out afresh.
 pub static UPDATES: AtomicU32 = AtomicU32::new(0);
 static PAGE_SEEN: AtomicU32 = AtomicU32::new(0);
 static PAGE_KEY: AtomicU32 = AtomicU32::new(0);
-/// Per row, `quests::pack` of its marks.
-static PAGE_BEST: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+/// Per row, `quests::source_mask` of every source its quests have.
+static PAGE_SOURCES: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 static PAGE_LOGS: AtomicU32 = AtomicU32::new(0);
 /// Test build: one log line for each new page, at most this many.
 const PAGE_LOG_LIMIT: u32 = 24;
@@ -766,7 +780,6 @@ pub fn list_pages(counter: u32) {
         return;
     }
     let info = counter + 0x3c;
-    // What the marks depend on: the page, its rows, the sources switched on and the short items.
     let mut rows = [0xffu8; 8];
     let mut flags = [0u8; 8];
     if page == PAGE_RANK {
@@ -779,12 +792,12 @@ pub fn list_pages(counter: u32) {
             *row = byte(info + 0x61 + i as u32).unwrap_or(0xff);
         }
     }
-    let rank = byte(info + 0x59).unwrap_or(0xff);
-    let hunt = byte(info + 0x1177).unwrap_or(0xff);
+    let code = byte(info + 0x59).unwrap_or(0xff);
     let enabled = ENABLED.load(Ordering::Relaxed);
+    // What the marks depend on: the page, its rows, the sources switched on and the short items.
     let mut key = 0x811c_9dc5u32;
     let mut mix = |value: u32| key = (key ^ value).wrapping_mul(0x0100_0193);
-    for value in [page as u32, rank as u32, hunt as u32, enabled, counter] {
+    for value in [page as u32, code as u32, enabled, counter] {
         mix(value);
     }
     for (&row, &flag) in rows.iter().zip(&flags) {
@@ -795,23 +808,20 @@ pub fn list_pages(counter: u32) {
     }
     let now = UPDATES.load(Ordering::Relaxed);
     let fresh = now.wrapping_sub(PAGE_SEEN.swap(now, Ordering::Relaxed)) > 2;
-    if fresh || PAGE_KEY.swap(key, Ordering::Relaxed) != key {
-        PAGE_KEY.store(key, Ordering::Relaxed);
-        work_out_page(table, counter, info, page, rank, hunt, &rows, &flags, enabled);
+    if PAGE_KEY.swap(key, Ordering::Relaxed) != key || fresh {
+        work_out_page(&Page { table, counter, enabled }, page, code, &rows, &flags);
     }
     let Some(shown) = gui::list_rows(ui) else {
         error(1);
         return;
     };
     let step = STEP.load(Ordering::Relaxed);
-    let count = if page == PAGE_RANK { 5 } else { 8 };
-    for (i, row) in shown.rows.into_iter().enumerate() {
+    for (row, sources) in shown.rows.into_iter().zip(&PAGE_SOURCES) {
         let Some(row) = row else {
             error(64);
             continue;
         };
-        let best = wishfinder_core::quests::unpack(PAGE_BEST[i].load(Ordering::Relaxed));
-        match cycle(&best, step).filter(|_| i < count) {
+        match cycle_sources(sources.load(Ordering::Relaxed), step) {
             Some(source) => {
                 let color = COLORS[source].load(Ordering::Relaxed);
                 if row.show(shown.texture, color, gui::QUEST_ICONS[shape(source)]).is_err() {
@@ -822,108 +832,160 @@ pub fn list_pages(counter: u32) {
         }
     }
 }
-/// What one quest list gives: its quests' merged marks, and (total, available) for the test log.
-fn list_best(
-    table: &Table,
-    list: u32,
-    category: u32,
-    info: u32,
+struct Page<'a> {
+    table: &'a Table<'a>,
+    counter: u32,
     enabled: u32,
-    into: &mut [Option<usize>; SHAPES],
-) -> (u32, u32) {
-    let Some(selector) = cell(SELECTOR_CELL) else {
-        return (0, 0);
-    };
-    let quests = call2(LIST_GET, selector, list);
-    let count = call2(LIST_COUNT, selector, list) & 0xffff;
-    if quests == 0 || count > 99 || !memory::readable(quests, count as usize * 4) {
-        return (0, 0);
+}
+/// What a set of quests gives the list: every source any of them has, and how many were available.
+#[derive(Default)]
+struct Found {
+    sources: u32,
+    total: u32,
+    available: u32,
+}
+impl Page<'_> {
+    /// `check`: the counter's availability test; off for quests the game lists without it.
+    fn quest(&self, quest: u32, check: bool, found: &mut Found) {
+        if quest == 0 {
+            return;
+        }
+        found.total += 1;
+        if check && call4(AVAILABLE, quest, 0xff, 0, 0) & 0xff != 1 {
+            return;
+        }
+        found.available += 1;
+        found.sources |= source_mask(&self.table.best_by_shape(quest, self.enabled, wanted));
     }
-    let mut available = 0;
-    for i in 0..count {
-        let Some(quest) = memory::word(quests + i * 4) else {
-            break;
-        };
-        if quest != 0 && call4(AVAILABLE, quest, category, info, 0) & 0xff == 1 {
-            available += 1;
-            merge(into, &table.best_by_shape(quest, enabled, wanted));
+    fn ids(&self, at: u32, count: u32, check: bool, found: &mut Found) {
+        if count > 99 || !memory::readable(at, count as usize * 4) {
+            return;
+        }
+        for i in 0..count {
+            self.quest(memory::word(at + i * 4).unwrap_or(0), check, found);
         }
     }
-    (count, available)
-}
-/// The quest list a star page row opens, as the page filler `0x54b994` picks it from the row byte.
-fn star_row(table: &Table, info: u32, rank: u8, hunt: u8, row: u8, enabled: u32, into: &mut [Option<usize>; SHAPES]) -> (u32, u32, u32) {
-    let (list, category) = match row {
-        0..=13 => (u32::from(byte(base() + SLOT_LISTS + row as u32).unwrap_or(row + 1)), 0xff),
-        // Hunt of the Day: the group byte picks the list; the test also checks the group.
-        14 => (if hunt < 3 { 20 + hunt as u32 } else { 15 }, 14),
-        // The rank's Event row.
-        15 => (
-            match rank {
-                1 => 15,
-                3 => 16,
-                4 => 17,
-                _ => 16,
-            },
-            0xff,
-        ),
-        16 => {
-            // The urgent pool, at most sixteen quests.
-            let (mut total, mut available) = (0, 0);
-            for i in 0..16 {
-                let Some(quest) = memory::word(info + 0x1104 + i * 4).filter(|&q| q != 0) else {
-                    continue;
+    fn list(&self, list: u32, found: &mut Found) {
+        let Some(selector) = cell(SELECTOR_CELL) else {
+            return;
+        };
+        let quests = call2(LIST_GET, selector, list);
+        if quests != 0 {
+            self.ids(quests, call2(LIST_COUNT, selector, list) & 0xffff, true, found);
+        }
+    }
+    /// A star code's urgent pool as `0x783b48` fills the star page's row 16: available and not cleared.
+    fn urgent(&self, code: u8, found: &mut Found) {
+        let (Some(selector), Some(clear)) = (cell(SELECTOR_CELL), cell(CLEAR_CELL)) else {
+            return;
+        };
+        let Some(pool) = (code <= 4).then(|| memory::word(base() + URGENT_POOLS + code as u32 * 4)).flatten() else {
+            return;
+        };
+        let count = memory::half(selector + 424 + pool * 2).unwrap_or(0) as u32;
+        for i in 0..count.min(16) {
+            let quest = memory::word(selector + 104 + pool * 64 + i * 4).unwrap_or(0);
+            if quest != 0 && call2(0x523da4, clear + 0x42c, quest) & 0xff == 0 {
+                self.quest(quest, true, found);
+            }
+        }
+    }
+    /// A rank's Event row from the downloaded event quests, as `0x3bc234` picks them: millions digit 1,
+    /// ten-thousands digit not 2, and `(id / 100) % 100` the rank's group (0 low, 1 high, 10 G).
+    /// The game loads that list only when the row is opened, so it is read from the event set here.
+    fn event(&self, code: u8, found: &mut Found) {
+        let group = match code {
+            1 => 0,
+            3 => 1,
+            4 => 10,
+            _ => return,
+        };
+        let Some(set) = cell(EVENT_CELL).and_then(|m| memory::word(m.checked_add(0xb4)?)).filter(|&s| s != 0) else {
+            return;
+        };
+        let count = memory::word(set + 0x64).unwrap_or(0).min(160);
+        let Some(entries) = memory::word(set + 0x6c).filter(|&e| memory::readable(e, count as usize * 12)) else {
+            return;
+        };
+        for i in 0..count {
+            let quest = memory::word(entries + i * 12 + 4).unwrap_or(0);
+            if quest / 1_000_000 % 10 == 1 && quest / 10_000 % 10 != 2 && quest / 100 % 100 == group {
+                self.quest(quest, false, found);
+            }
+        }
+    }
+    /// One star page row, by its byte, as the page filler `0x54b994` opens it.
+    fn star_row(&self, code: u8, row: u8, found: &mut Found) {
+        match row {
+            0..=13 => self.list(u32::from(byte(base() + SLOT_LISTS + row as u32).unwrap_or(row + 1)), found),
+            15 => self.event(code, found),
+            16 => self.urgent(code, found),
+            19 => self.list(0x17, found),
+            _ => {}
+        }
+    }
+    /// Everything a star code's page holds: the stars the game shows, then its special rows.
+    fn stars(&self, code: u8, found: &mut Found, line: &mut alloc::string::String) {
+        use core::fmt::Write;
+        let mut slots = [0xffu8; 8];
+        let n = (call4(RANK_STARS, self.counter, code as u32, slots.as_mut_ptr() as u32, 0) as i8).clamp(0, 8) as usize;
+        let specials = [byte(base() + STAR_CODES + code as u32 * 4 + 2), byte(base() + STAR_CODES + code as u32 * 4 + 3)];
+        for row in slots[..n].iter().copied().chain(specials.into_iter().flatten().filter(|&r| r == 15 || r == 16)) {
+            let mut one = Found::default();
+            self.star_row(code, row, &mut one);
+            let _ = write!(line, " {row}:{}/{}", one.available, one.total);
+            found.sources |= one.sources;
+        }
+    }
+    /// A rank row: what its page would hold. Locked rows (flag 0) and Training stay unmarked.
+    fn rank_row(&self, label: u8, flag: u8, found: &mut Found, line: &mut alloc::string::String) {
+        if flag == 0 {
+            return;
+        }
+        let hub = call2(HUB, 0, 2) & 0xff == 1;
+        match label {
+            LABEL_LOW => self.stars(if hub { 1 } else { 0 }, found, line),
+            LABEL_HIGH => self.stars(if hub { 3 } else { 2 }, found, line),
+            LABEL_G => self.stars(4, found, line),
+            LABEL_PERMIT => {
+                // 18 Special Permit groups of up to 16 quests: `[selector+0x1b4] + 64 * i`, counts at +440.
+                let Some(selector) = cell(SELECTOR_CELL) else {
+                    return;
                 };
-                total += 1;
-                if call4(AVAILABLE, quest, 0xff, 0, 0) & 0xff == 1 {
-                    available += 1;
-                    merge(into, &table.best_by_shape(quest, enabled, wanted));
+                for i in 0..18 {
+                    let count = memory::half(selector + 440 + i * 2).unwrap_or(0) as u32;
+                    let at = call2(0x3bc9e0, selector, i);
+                    if at != 0 {
+                        self.ids(at, count.min(16), true, found);
+                    }
                 }
             }
-            return (0x100, total, available);
+            LABEL_HUNT => self.list(0x17, found),
+            _ => {}
         }
-        19 => (0x17, 0xff),
-        _ => return (0, 0, 0),
-    };
-    let (total, available) = list_best(table, list, category, if category == 14 { info } else { 0 }, enabled, into);
-    (list, total, available)
+    }
 }
-#[allow(clippy::too_many_arguments)]
-fn work_out_page(
-    table: &Table,
-    counter: u32,
-    info: u32,
-    page: u8,
-    rank: u8,
-    hunt: u8,
-    rows: &[u8; 8],
-    flags: &[u8; 8],
-    enabled: u32,
-) {
+fn work_out_page(page: &Page, kind: u8, code: u8, rows: &[u8; 8], flags: &[u8; 8]) {
     use core::fmt::Write;
     let logging = PAGE_LOGS.fetch_add(1, Ordering::Relaxed) < PAGE_LOG_LIMIT;
     let mut line = alloc::string::String::new();
-    let _ = write!(line, "WishFinder counter page {} rank {} hunt {}:", if page == PAGE_RANK { "rank" } else { "stars" }, rank, hunt);
-    for (i, &row) in rows.iter().enumerate() {
-        let mut best = [None; SHAPES];
-        if page == PAGE_RANK {
+    let _ = write!(line, "WishFinder counter page {} code {}:", if kind == PAGE_RANK { "rank" } else { "stars" }, code);
+    for (i, (&row, sources)) in rows.iter().zip(&PAGE_SOURCES).enumerate() {
+        let mut found = Found::default();
+        if kind == PAGE_RANK {
             if i < 5 {
-                let _ = write!(line, " [{} f{}", row, flags[i]);
-                if row <= 4 {
-                    let mut slots = [0xffu8; 8];
-                    let n = (call4(RANK_STARS, counter, row as u32, slots.as_mut_ptr() as u32, 0) as i8).clamp(0, 8) as usize;
-                    for &slot in &slots[..n] {
-                        let (list, total, available) = star_row(table, info, row, hunt, slot, enabled, &mut best);
-                        let _ = write!(line, " s{slot}:L{list}:{available}/{total}");
-                    }
-                }
-                let _ = write!(line, " m{:x}]", wishfinder_core::quests::pack(&best));
+                let _ = write!(line, " [{row} f{}", flags[i]);
+                page.rank_row(row, flags[i], &mut found, &mut line);
             }
         } else if row != 0xff {
-            let (list, total, available) = star_row(table, info, rank, hunt, row, enabled, &mut best);
-            let _ = write!(line, " [{row} L{list}:{available}/{total} m{:x}]", wishfinder_core::quests::pack(&best));
+            let _ = write!(line, " [{row}");
+            page.star_row(code, row, &mut found);
+            let _ = write!(line, " {}/{}", found.available, found.total);
         }
-        PAGE_BEST[i].store(wishfinder_core::quests::pack(&best), Ordering::Relaxed);
+        if row != 0xff && (kind == PAGE_STARS || i < 5) {
+            let _ = write!(line, " m{:x}]", found.sources);
+        }
+        sources.store(found.sources, Ordering::Relaxed);
     }
     if logging {
         log::info!("{line}");

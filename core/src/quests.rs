@@ -139,24 +139,15 @@ impl<'a> Table<'a> {
     }
 }
 
-/// A row that stands for several quests (a rank or star row): per shape, the surest source any of
-/// them has. Within a shape a lower source index is the surer one, as `best_by_shape` orders them.
-pub fn merge(into: &mut [Option<usize>; SHAPES], best: &[Option<usize>; SHAPES]) {
-    for (to, from) in into.iter_mut().zip(best) {
-        if let Some(source) = *from {
-            *to = Some(to.map_or(source, |old| old.min(source)));
-        }
-    }
+/// A row that stands for several quests (a rank or star row) shows every source any of them has, so
+/// a chance reward is not hidden behind another quest's guaranteed one: one bit per source.
+pub fn source_mask(best: &[Option<usize>; SHAPES]) -> u32 {
+    best.iter().flatten().fold(0, |mask, &source| mask | 1 << source)
 }
-/// Four shapes in one word: a nibble each, source + 1, zero for none.
-pub fn pack(best: &[Option<usize>; SHAPES]) -> u32 {
-    best.iter().enumerate().fold(0, |word, (i, source)| word | source.map_or(0, |s| (s as u32 + 1) << (i * 4)))
-}
-pub fn unpack(word: u32) -> [Option<usize>; SHAPES] {
-    core::array::from_fn(|i| match (word >> (i * 4)) & 15 {
-        0 => None,
-        n => Some(n as usize - 1),
-    })
+/// The source to show at `step` from a `source_mask`: each one takes its turn, in source order.
+pub fn cycle_sources(mask: u32, step: u32) -> Option<usize> {
+    let count = (mask & ((1 << SOURCES) - 1)).count_ones();
+    (count > 0).then(|| (0..SOURCES).filter(|s| mask & 1 << s != 0).nth(step as usize % count as usize)).flatten()
 }
 
 /// The source to show at `step`: the shapes that have one take turns, in shape order.
@@ -243,16 +234,14 @@ mod tests {
         assert_eq!(best(&t, 900, ALL, &[1]), [None; SHAPES]);
     }
     #[test]
-    fn a_row_of_quests_keeps_each_shapes_surest_source() {
-        let mut row = [None; SHAPES];
-        merge(&mut row, &[Some(REWARD), Some(LARGE_CHANCE), None, None]);
-        merge(&mut row, &[Some(GUARANTEED), Some(SMALL_MONSTER), Some(SECRET_GATHERING), None]);
-        merge(&mut row, &[None, Some(LARGE_CHANCE), Some(GATHERING), None]);
-        assert_eq!(row, [Some(GUARANTEED), Some(SMALL_MONSTER), Some(GATHERING), None]);
-        assert_eq!(unpack(pack(&row)), row);
-        assert_eq!(pack(&[None; SHAPES]), 0);
-        let all = [Some(REWARD), Some(LARGE_CHANCE), Some(SECRET_GATHERING), Some(FISHING)];
-        assert_eq!(unpack(pack(&all)), all);
+    fn a_row_of_quests_cycles_every_source_it_has() {
+        let mut mask = source_mask(&[Some(GUARANTEED), Some(SMALL_MONSTER), None, None]);
+        mask |= source_mask(&[Some(REWARD), None, Some(SECRET_GATHERING), None]);
+        assert_eq!(mask, 1 << GUARANTEED | 1 << REWARD | 1 << SMALL_MONSTER | 1 << SECRET_GATHERING);
+        let shown: [_; 5] = core::array::from_fn(|step| cycle_sources(mask, step as u32));
+        assert_eq!(shown, [Some(GUARANTEED), Some(REWARD), Some(SMALL_MONSTER), Some(SECRET_GATHERING), Some(GUARANTEED)]);
+        assert_eq!(cycle_sources(0, 3), None);
+        assert_eq!(source_mask(&[None; SHAPES]), 0);
     }
     #[test]
     fn a_disabled_source_falls_through_to_the_next() {

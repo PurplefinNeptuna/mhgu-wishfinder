@@ -671,5 +671,42 @@
     "verify": "PASSED, 80 signature windows (0x782af8, 0x78484c, 0x3bc96c, 0x3bc9f8, 0x54af8c added); none overlaps a record of MHGU Definitive Edition 2.0.0's IPS",
     "research": "rank and star pages: work/wishfinder/COUNTER_PAGES.md (0x782af8 list draw, 0x783074 rank rows, 0x783b48 and 0x78484c star rows, 0x54b994 page filler, 0x54af8c availability; counter.gui animation 1 rows)",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r57_eden_2026_11_12": {
+    "date": "2026-11-12",
+    "target": "Eden, MHGU Definitive Edition not in the log (0 'MHGU Definitive Edition' lines)",
+    "build": "installed wishfinder.nro 9808b67d61ee416d..., equal to the r57 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r57-eden-2026-11-12.txt",
+    "log": [
+      "WishFinder r57 loaded",
+      "WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates",
+      "WishFinder counter page rank rank 0 hunt 0: [4 f1 m0] [0 f1 s0:L1:7/7 s1:L2:35/37 s2:L3:39/49 s3:L4:28/35 s4:L5:23/28 m601] [1 f0 s0:L1:7/7 s1:L2:35/37 s2:L3:39/49 m601] [5 f1 m0] [6 f0 m0]",
+      "WishFinder counter page rank rank 1 hunt 0: [0 f1 s0:L1:31/31 s1:L2:35/35 s2:L3:37/38 s3:L4:34/38 s4:L5:41/51 m632] [1 f1 s0:L1:31/31 s1:L2:35/35 s2:L3:37/38 m632] [2 f1 m0] [3 f1 s3:L4:34/38 s4:L5:41/51 s5:L6:49/71 s6:L7:32/75 m632] [5 f1 m0]",
+      "WishFinder counter page stars rank 4 hunt 0: [10 L11:27/32 m632] [15 L17:0/0 m0]",
+      "WishFinder counter page stars rank 4 hunt 0: [10 L11:27/32 m632] [15 L17:46/46 m632]"
+    ],
+    "tester": [
+      "1. still showed on locked parts (high rank still locked)",
+      "2. hunt of the day should show the mark",
+      "3. probable reward isnt cycled in star/rank selection, while its better to have quest list the highes tier reward, the star/rank shouldnt do that because player will expect reward in that star/rank only the good rewards. so cycle all categories.",
+      "4. there are no special permit quest currently that has the wishlist drops, so this is a mistakes",
+      "5. event mark only shown after visit what's inside, and reset if i visit another rank menu",
+      "6. g rank missing the mark too, it has many wishlist target there"
+    ],
+    "finding": "Pins drew on rank and star rows at the quest pin's place. Rank row bytes are labels (village [4 0 1 5 6] Training, Low, High, Hunt of the Day; pub [0 1 2 3 5] Low, High, G Rank, Special Permit, Hunt of the Day, as the screenshots show), not star codes: r57 read label 1 as hub low (locked village High marked), label 2 as village 7..10 (G unmarked), label 3 as hub high (Special Permit marked). The Event list (17) was 0/0 until opened.",
+    "runtime_test": "RAN; not accepted"
+  },
+  "static_r58": {
+    "date": "2026-11-12",
+    "nro_sha256": "ec0388980e52bf4d541bb50d6d6f50d5abf7288bb3ae0ddbc87677ea11ed3d72",
+    "manifest_sha256": "ad6696acb405de4660e8f0fe2852650fd412eaac44863b9bb6f3944188ade64a",
+    "quests_bin": "unchanged (version 3, 480,102 bytes); the plugin builder equal to it",
+    "core_host_tests": "52 passed (quests::source_mask and cycle_sources)",
+    "arm": "15 hooks in all GE patterns",
+    "adapter": "33 cases passed; no case drives the page code over game code",
+    "verify": "PASSED, 83 signature windows (0x508924, 0x523da4, 0x3bc9e0 added); none overlaps MHGU Definitive Edition 2.0.0's IPS",
+    "research": "rank confirm 0x7838c0 (labels to star codes), special rows at 0x162cdc5 +2..3, urgent pools 0x1650aa0, event fill 0x54dcac/0x3bc234 and its ID rule (work/wishfinder/COUNTER_PAGES.md)",
+    "note": "r58's first build ran while the version was still r57 and overwrote build/wishfinder/candidates/r57/package and its step records; they were restored from r57's delivery copy and VALIDATION.json (NRO 9808b67d..., as run)",
+    "runtime_test": "NOT RUN"
   }
 }
