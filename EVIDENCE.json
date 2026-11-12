@@ -748,5 +748,16 @@
     ],
     "tester": "ok. it showing now",
     "runtime_test": "RAN; accepted: rank, star and Event row marks"
+  },
+  "static_r60": {
+    "date": "2026-11-12",
+    "nro_sha256": "64be426a17cb76b5f16dcd150f145e147e767fbbd60259c44dce673c80e80c43",
+    "manifest_sha256": "47fe439a090779a627ca5d085cd4ee0654ba3336e07955812761f829fae53cb3",
+    "change": "P7 after r59's acceptance: the per-page 'WishFinder counter page' log and its counts removed; page logic unchanged",
+    "core_host_tests": "53 passed",
+    "arm": "15 hooks in all GE patterns",
+    "adapter": "33 cases passed",
+    "verify": "PASSED, 83 signature windows",
+    "runtime_test": "NOT RUN"
   }
 }

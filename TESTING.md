@@ -1,15 +1,15 @@
-# Testing WishFinder r59
+# Testing WishFinder r60
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r59 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r60 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
 
 ## Rank and star rows
 
-r59 is a test build. Each new rank or star page it works out adds one `WishFinder counter page` line to
-the log (24 at most per start, at the same log level as the quest table lines). Send the log with your report.
+r60 is r59, which was accepted on Eden, without its per-page log lines: the rows should look exactly as
+in r59.
 
 1. **Locked ranks.** In the village before High Rank opens, High stays unmarked.
 2. **Hub ranks.** In the hub (Pub), with materials on the list that G Rank quests give, Low, High and G Rank
@@ -209,11 +209,9 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r59 loaded` | All fifteen hooks installed at start-up. With My Weapon Tree or KatSmithy fourteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
-| `WishFinder counter page rank code C: [L fF R:A/T ... mM] ...` | Test build only. One rank row each: its label L (0 Low, 1 High, 2 G Rank, 3 Special Permit, 4 Training, 5 Hunt of the Day, 6 none) and flag F (0 locked), then each star page row R under it with A of T quests available, and the row's sources M (hex, one bit per source: 1 guaranteed, 2 chance, 4 large monster, 8 small, 10 intruder, 20 gathering, 40 fishing, 80 secret area). |
-| `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start. |
+| `WishFinder r60 loaded` | All fifteen hooks installed at start-up. With My Weapon Tree or KatSmithy fourteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
-| `WishFinder counter page stars code C: [B A/T mM] ...` | Test build only. One star row each: row byte B (0..13 a star, 15 Event, 16 urgent), A of T quests available, sources M. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |

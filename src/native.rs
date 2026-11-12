@@ -752,7 +752,6 @@ static PAGE_SEEN: AtomicU32 = AtomicU32::new(0);
 static PAGE_KEY: AtomicU32 = AtomicU32::new(0);
 /// Per row, `quests::source_mask` of every source its quests have.
 static PAGE_SOURCES: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
-static PAGE_LOGS: AtomicU32 = AtomicU32::new(0);
 /// The downloaded event quests, read from the game's save file by `forge_onUpdate` when a counter page
 /// opens (`config::read_event_quests`), because the game loads them only when an Event row is opened.
 pub static EVENT_QUESTS: [AtomicU32; wishfinder_core::quests::EVENT_SLOTS] =
@@ -761,8 +760,6 @@ pub static EVENT_COUNT: AtomicU32 = AtomicU32::new(0);
 /// Bumped after each read, so the pages are worked out again with the new quests.
 pub static EVENT_GENERATION: AtomicU32 = AtomicU32::new(0);
 pub static EVENT_WANTED: AtomicBool = AtomicBool::new(false);
-/// Test build: one log line for each new page, at most this many.
-const PAGE_LOG_LIMIT: u32 = 24;
 
 /// Runs after the counter's list draw `0x782af8` (`uUIQuestCounter`, reached each update from
 /// `0x781e34`). Page byte `counter+0x3c`: 1 the rank page, 2..4 the star page.
@@ -846,27 +843,15 @@ struct Page<'a> {
     counter: u32,
     enabled: u32,
 }
-/// What a set of quests gives the list: every source any of them has, and how many were available.
-#[derive(Default)]
-struct Found {
-    sources: u32,
-    total: u32,
-    available: u32,
-}
 impl Page<'_> {
-    /// `check`: the counter's availability test; off for quests the game lists without it.
-    fn quest(&self, quest: u32, check: bool, found: &mut Found) {
-        if quest == 0 {
-            return;
+    /// Adds a quest's sources to `found` (`quests::source_mask`). `check`: the counter's availability
+    /// test; off for quests the game lists without it.
+    fn quest(&self, quest: u32, check: bool, found: &mut u32) {
+        if quest != 0 && (!check || call4(AVAILABLE, quest, 0xff, 0, 0) & 0xff == 1) {
+            *found |= source_mask(&self.table.best_by_shape(quest, self.enabled, wanted));
         }
-        found.total += 1;
-        if check && call4(AVAILABLE, quest, 0xff, 0, 0) & 0xff != 1 {
-            return;
-        }
-        found.available += 1;
-        found.sources |= source_mask(&self.table.best_by_shape(quest, self.enabled, wanted));
     }
-    fn ids(&self, at: u32, count: u32, check: bool, found: &mut Found) {
+    fn ids(&self, at: u32, count: u32, check: bool, found: &mut u32) {
         if count > 99 || !memory::readable(at, count as usize * 4) {
             return;
         }
@@ -874,7 +859,7 @@ impl Page<'_> {
             self.quest(memory::word(at + i * 4).unwrap_or(0), check, found);
         }
     }
-    fn list(&self, list: u32, found: &mut Found) {
+    fn list(&self, list: u32, found: &mut u32) {
         let Some(selector) = cell(SELECTOR_CELL) else {
             return;
         };
@@ -884,7 +869,7 @@ impl Page<'_> {
         }
     }
     /// A star code's urgent pool as `0x783b48` fills the star page's row 16: available and not cleared.
-    fn urgent(&self, code: u8, found: &mut Found) {
+    fn urgent(&self, code: u8, found: &mut u32) {
         let (Some(selector), Some(clear)) = (cell(SELECTOR_CELL), cell(CLEAR_CELL)) else {
             return;
         };
@@ -902,7 +887,7 @@ impl Page<'_> {
     /// A rank's Event row: the downloaded event quests on that code's row (`quests::event_on`). The game
     /// fills its lists 15..17 only when the row is opened (`0x54dcac`, `0x3bc234`), so they come from the
     /// save file's copy (`EVENT_QUESTS`); event quests skip the availability test, as the game's does.
-    fn event(&self, code: u8, found: &mut Found) {
+    fn event(&self, code: u8, found: &mut u32) {
         let count = (EVENT_COUNT.load(Ordering::Acquire) as usize).min(EVENT_QUESTS.len());
         for quest in EVENT_QUESTS[..count].iter().map(|q| q.load(Ordering::Relaxed)) {
             if event_on(quest, code) {
@@ -911,7 +896,7 @@ impl Page<'_> {
         }
     }
     /// One star page row, by its byte, as the page filler `0x54b994` opens it.
-    fn star_row(&self, code: u8, row: u8, found: &mut Found) {
+    fn star_row(&self, code: u8, row: u8, found: &mut u32) {
         match row {
             0..=13 => self.list(u32::from(byte(base() + SLOT_LISTS + row as u32).unwrap_or(row + 1)), found),
             15 => self.event(code, found),
@@ -921,28 +906,24 @@ impl Page<'_> {
         }
     }
     /// Everything a star code's page holds: the stars the game shows, then its special rows.
-    fn stars(&self, code: u8, found: &mut Found, line: &mut alloc::string::String) {
-        use core::fmt::Write;
+    fn stars(&self, code: u8, found: &mut u32) {
         let mut slots = [0xffu8; 8];
         let n = (call4(RANK_STARS, self.counter, code as u32, slots.as_mut_ptr() as u32, 0) as i8).clamp(0, 8) as usize;
         let specials = [byte(base() + STAR_CODES + code as u32 * 4 + 2), byte(base() + STAR_CODES + code as u32 * 4 + 3)];
         for row in slots[..n].iter().copied().chain(specials.into_iter().flatten().filter(|&r| r == 15 || r == 16)) {
-            let mut one = Found::default();
-            self.star_row(code, row, &mut one);
-            let _ = write!(line, " {row}:{}/{}", one.available, one.total);
-            found.sources |= one.sources;
+            self.star_row(code, row, found);
         }
     }
     /// A rank row: what its page would hold. Locked rows (flag 0) and Training stay unmarked.
-    fn rank_row(&self, label: u8, flag: u8, found: &mut Found, line: &mut alloc::string::String) {
+    fn rank_row(&self, label: u8, flag: u8, found: &mut u32) {
         if flag == 0 {
             return;
         }
         let hub = call2(HUB, 0, 2) & 0xff == 1;
         match label {
-            LABEL_LOW => self.stars(if hub { 1 } else { 0 }, found, line),
-            LABEL_HIGH => self.stars(if hub { 3 } else { 2 }, found, line),
-            LABEL_G => self.stars(4, found, line),
+            LABEL_LOW => self.stars(if hub { 1 } else { 0 }, found),
+            LABEL_HIGH => self.stars(if hub { 3 } else { 2 }, found),
+            LABEL_G => self.stars(4, found),
             LABEL_PERMIT => {
                 // 18 Special Permit groups of up to 16 quests: `[selector+0x1b4] + 64 * i`, counts at +440.
                 let Some(selector) = cell(SELECTOR_CELL) else {
@@ -962,29 +943,16 @@ impl Page<'_> {
     }
 }
 fn work_out_page(page: &Page, kind: u8, code: u8, rows: &[u8; 8], flags: &[u8; 8]) {
-    use core::fmt::Write;
-    let logging = PAGE_LOGS.fetch_add(1, Ordering::Relaxed) < PAGE_LOG_LIMIT;
-    let mut line = alloc::string::String::new();
-    let _ = write!(line, "WishFinder counter page {} code {}:", if kind == PAGE_RANK { "rank" } else { "stars" }, code);
     for (i, (&row, sources)) in rows.iter().zip(&PAGE_SOURCES).enumerate() {
-        let mut found = Found::default();
+        let mut found = 0;
         if kind == PAGE_RANK {
             if i < 5 {
-                let _ = write!(line, " [{row} f{}", flags[i]);
-                page.rank_row(row, flags[i], &mut found, &mut line);
+                page.rank_row(row, flags[i], &mut found);
             }
         } else if row != 0xff {
-            let _ = write!(line, " [{row}");
             page.star_row(code, row, &mut found);
-            let _ = write!(line, " {}/{}", found.available, found.total);
         }
-        if row != 0xff && (kind == PAGE_STARS || i < 5) {
-            let _ = write!(line, " m{:x}]", found.sources);
-        }
-        sources.store(found.sources, Ordering::Relaxed);
-    }
-    if logging {
-        log::info!("{line}");
+        sources.store(found, Ordering::Relaxed);
     }
 }
 
