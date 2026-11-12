@@ -24,6 +24,9 @@ const TYPE_ESL: u32 = 0x32ca_92f8;
 const TYPE_HAGI: u32 = 0x33a8_4e14;
 const TYPE_IPL: u32 = 0x25fd_693f;
 const TYPE_FISH: u32 = 0x3e0e_02fc;
+/// `rBui`: capture and part break rewards, `quest\bui\bui_s0..4`, one 462-byte record per monster variant.
+const TYPE_BUI: u32 = 0x0ab5_4515;
+const BUI_RECORD: usize = 462;
 /// `rStageAreaInfo`: per area, typed points; kinds 10 and 11 are fishing spots (24 of the fish table's 25
 /// map-area pairs hold one, no other area does). Points from +0x1c, 28 bytes each, the kind at +16.
 const TYPE_SIS: u32 = 0x0653_75d5;
@@ -40,6 +43,7 @@ pub const QUEST_DIR: &str = "loc/arc/quest";
 pub const ENEMY_DIR: &str = "arc/enemy";
 pub const MAP_DIR: &str = "loc/arc/stage/map_com";
 pub const QUEST_LIST: &str = "loc/arc/quest.arc";
+pub const RESULT_LIST: &str = "loc/arc/result.arc";
 
 /// The game's files, read-only.
 pub trait Romfs {
@@ -230,6 +234,8 @@ type Lists = [BTreeSet<u16>; SOURCES];
 
 /// The quest's own monster carve tables by rank digit, from `em*.arc` / `ems*.arc`.
 type Carves = BTreeMap<u8, BTreeSet<u16>>;
+/// Capture and part break items by `bui_s` digit, then by `mEmType`.
+type Breaks = BTreeMap<u8, BTreeMap<u16, BTreeSet<u16>>>;
 /// A map's gathering tables by the entry name's last `_` part.
 type Gathering = Vec<(Vec<u8>, BTreeSet<u16>)>;
 
@@ -237,6 +243,7 @@ pub struct Builder {
     files: Vec<String>,
     next: usize,
     fish: Option<Vec<Fish>>,
+    breaks: Option<Breaks>,
     carves: BTreeMap<String, Carves>,
     gathering: BTreeMap<u8, Gathering>,
     spots: BTreeMap<u8, BTreeSet<u8>>,
@@ -255,6 +262,7 @@ impl Builder {
             files,
             next: 0,
             fish: None,
+            breaks: None,
             carves: BTreeMap::new(),
             gathering: BTreeMap::new(),
             spots: BTreeMap::new(),
@@ -275,6 +283,10 @@ impl Builder {
     pub fn step(&mut self, fs: &mut impl Romfs, budget: usize) -> Result<bool, Error> {
         if self.fish.is_none() {
             self.fish = Some(fish_table(fs)?);
+        }
+        if self.breaks.is_none() {
+            let breaks = self.bui_tables(fs)?;
+            self.breaks = Some(breaks);
         }
         for _ in 0..budget {
             let Some(name) = self.files.get(self.next).cloned() else { break };
@@ -381,7 +393,10 @@ impl Builder {
                 continue;
             }
             let name = format!("em{:03}_{:02}", monster & 0xff, monster >> 8);
-            let items = self.carve(fs, &name, m.hagi)?;
+            let mut items = self.carve(fs, &name, m.hagi)?;
+            if let Some(more) = self.breaks.as_ref().and_then(|b| b.get(&m.hagi)?.get(&monster)) {
+                items.extend(more);
+            }
             lists[if intruder { 4 } else { 2 }].extend(items);
         }
         for e in found.iter().filter(|e| e.kind == TYPE_ESL) {
@@ -445,6 +460,34 @@ impl Builder {
         Ok(self.carves[name].get(&level).cloned().unwrap_or_default())
     }
 
+    /// `RESULT_LIST`'s `bui_s<N>` tables: by N, each `mEmType` to the items of its first record, as the
+    /// lookup `main+0x3a3874` finds it (the file by the quest's `mHagiLv`, the record by `mEmType`).
+    fn bui_tables(&mut self, fs: &mut impl Romfs) -> Result<Breaks, Error> {
+        let mut tables = Breaks::new();
+        match entries(fs, RESULT_LIST, &[TYPE_BUI])? {
+            Read::Absent => {}
+            Read::Malformed => self.skipped += 1,
+            Read::Entries(found) => {
+                for e in found {
+                    let Some(at) = e.name.windows(5).rposition(|w| w == b"bui_s") else { continue };
+                    let Some(digit) = e.name.get(at + 5).filter(|c| c.is_ascii_digit()) else {
+                        self.skipped += 1;
+                        continue;
+                    };
+                    let count = u32_at(&e.data, 4).unwrap_or(0) as usize;
+                    let mut records: BTreeMap<u16, BTreeSet<u16>> = BTreeMap::new();
+                    for i in 0..count {
+                        let Some(r) = e.data.get(8 + i * BUI_RECORD..8 + (i + 1) * BUI_RECORD) else { break };
+                        let em = u16_at(r, 0).unwrap_or(0);
+                        records.entry(em).or_insert_with(|| bui_record(r));
+                    }
+                    tables.insert(digit - b'0', records);
+                }
+            }
+        }
+        Ok(tables)
+    }
+
     /// Areas of `m<folder>`'s area info that hold a fishing spot.
     fn fishing_spots(&mut self, fs: &mut impl Romfs, folder: u8) -> Result<BTreeSet<u8>, Error> {
         if !self.spots.contains_key(&folder) {
@@ -505,6 +548,36 @@ impl Builder {
         };
         Ok(self.gathering[&map].iter().find(|(k, _)| k == file).map(|(_, v)| v.clone()).unwrap_or_default())
     }
+}
+
+/// One `rBui` record's items: u16 `mEmType`, 18 pairs {u8 code, u8 count}, 106 {u8 rate, u8 num, u16 item}.
+/// Code 10..12 is capture, 20..62 a part break (writer `main+0x3a6f54`). A section starts after every earlier
+/// pair's count + 1 and rolls until rate 255, as the lookup `main+0x354484` and the roll in `main+0x3828e8`
+/// read it; only the first pair of a code is reached.
+fn bui_record(r: &[u8]) -> BTreeSet<u16> {
+    let mut items = BTreeSet::new();
+    let mut seen = BTreeSet::new();
+    let mut position = 0usize;
+    for j in 0..18 {
+        let (code, count) = (r[2 + j * 2], r[3 + j * 2] as usize);
+        if code != 0 && position < 106 && seen.insert(code) {
+            for k in position..106 {
+                let at = 38 + k * 4;
+                let (rate, item) = (r[at], u16::from_le_bytes([r[at + 2], r[at + 3]]));
+                if rate == 255 {
+                    break;
+                }
+                if rate != 0 && item != 0 {
+                    items.insert(item);
+                }
+            }
+        }
+        position += count + 1;
+        if position >= 106 {
+            break;
+        }
+    }
+    items
 }
 
 /// One map gathering table: two point lists {u32 offset, u32 count} at 0x24 and 0x24 + size of
@@ -599,9 +672,9 @@ impl Fingerprint {
 
 /// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table. The version is
 /// part of the fingerprint and names the build rules, so a table saved under other rules is built again:
-/// 2 adds the Definitive Edition stand-ins and areas (`definitive_edition`).
+/// 2 adds the Definitive Edition stand-ins and areas (`definitive_edition`), 3 captures and part breaks (`RESULT_LIST`).
 pub const CACHE_MAGIC: &[u8; 4] = b"WLQC";
-pub const CACHE_VERSION: u32 = 2;
+pub const CACHE_VERSION: u32 = 3;
 const CACHE_HEAD: usize = 20;
 
 pub fn cache_bytes(fingerprint: u64, table: &[u8]) -> Vec<u8> {
@@ -738,6 +811,27 @@ mod tests {
         d[0x24 + 12] = 255;
         d
     }
+    /// One `bui_s0` with a record for em007_00: capture 1400, then a break of 1401 and 1402 at rate 0.
+    fn bui() -> Vec<u8> {
+        let mut r = vec![0u8; BUI_RECORD];
+        r[0] = 7;
+        r[2..6].copy_from_slice(&[10, 1, 20, 2]);
+        let row = |r: &mut Vec<u8>, k: usize, rate: u8, item: u16| {
+            r[38 + k * 4] = rate;
+            r[38 + k * 4 + 1] = 1;
+            r[38 + k * 4 + 2..38 + k * 4 + 4].copy_from_slice(&item.to_le_bytes());
+        };
+        row(&mut r, 0, 100, 1400);
+        row(&mut r, 1, 255, 0);
+        row(&mut r, 2, 60, 1401);
+        row(&mut r, 3, 0, 1402);
+        row(&mut r, 4, 255, 0);
+        let mut d = vec![0u8; 8];
+        d[..4].copy_from_slice(&2.0f32.to_le_bytes());
+        d[4] = 1;
+        d.extend_from_slice(&r);
+        d
+    }
     fn romfs() -> Files {
         let mut f = Files::default();
         f.0.insert(QUEST_LIST.into(), arc(&[("fish", TYPE_FISH, fish())]));
@@ -745,6 +839,7 @@ mod tests {
         f.0.insert(format!("{QUEST_DIR}/q0000102.arc"), quest(102, 0));
         f.0.insert(format!("{ENEMY_DIR}/em007_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, hagi())]));
         f.0.insert(format!("{MAP_DIR}/m01.arc"), arc(&[("m01\\m01_low", TYPE_IPL, ipl())]));
+        f.0.insert(RESULT_LIST.into(), arc(&[("quest\\bui\\bui_s0", TYPE_BUI, bui())]));
         f
     }
 
@@ -760,8 +855,36 @@ mod tests {
         let bytes = b.finish();
         assert_eq!(Table::parse(&bytes).map(|t| t.len()), Some(2));
         let t = decode(&bytes);
-        assert_eq!(t[&101], [vec![1300], vec![1300], vec![1302], vec![], vec![], vec![1303], vec![364]]);
+        assert_eq!(t[&101], [vec![1300], vec![1300], vec![1302, 1400, 1401], vec![], vec![], vec![1303], vec![364]]);
         assert_eq!(t[&102][2], Vec::<u16>::new(), "no monster, no carves");
+    }
+
+    #[test]
+    fn a_bui_section_starts_after_every_earlier_pair_and_only_its_first_code_is_reached() {
+        let mut r = vec![0u8; BUI_RECORD];
+        // An empty pair before the break still moves its start by one; the second 20 is never looked up.
+        r[2..10].copy_from_slice(&[10, 1, 0, 0, 20, 1, 20, 1]);
+        for (k, rate, item) in [(0, 50u8, 1u16), (1, 255, 0), (2, 0, 9), (3, 40, 2), (4, 255, 0), (5, 30, 3), (6, 255, 0)] {
+            r[38 + k * 4] = rate;
+            r[38 + k * 4 + 2..38 + k * 4 + 4].copy_from_slice(&item.to_le_bytes());
+        }
+        assert_eq!(bui_record(&r).into_iter().collect::<Vec<_>>(), [1, 2]);
+    }
+
+    #[test]
+    fn an_intruders_captures_and_breaks_count_as_chance() {
+        let mut fs = romfs();
+        let mut q = quest(104, 0);
+        let mib_at = 12 + 3 * ENTRY;
+        // Slot 3 holds em007; mStrayRand 50 and its slot chance 50 make it an intruder.
+        q[mib_at + 100 + 13 * 2..mib_at + 102 + 13 * 2].copy_from_slice(&7u16.to_le_bytes());
+        q[mib_at + 204] = 50;
+        q[mib_at + 204 + 6] = 50;
+        fs.0.insert(format!("{QUEST_DIR}/q0000104.arc"), q);
+        let mut b = Builder::new([String::from("q0000104.arc")]);
+        assert_eq!(b.step(&mut fs, 1), Ok(true));
+        let t = decode(&b.finish());
+        assert_eq!((t[&104][2].clone(), t[&104][4].clone()), (vec![], vec![1302, 1400, 1401]));
     }
 
     /// Area info with one point of `kind` (`rStageAreaInfo` v6: points from +0x1c, kind at +16).
@@ -809,7 +932,7 @@ mod tests {
         other[mib_at + 20] = 26;
         fs.0.insert(format!("{QUEST_DIR}/q0011491.arc"), other);
         let plain = build(&mut fs);
-        assert_eq!((plain[2].clone(), plain[5].clone(), plain[6].clone()), (vec![1302], vec![1303], vec![364]));
+        assert_eq!((plain[2].clone(), plain[5].clone(), plain[6].clone()), (vec![1302, 1400, 1401], vec![1303], vec![364]));
     }
 
     #[test]

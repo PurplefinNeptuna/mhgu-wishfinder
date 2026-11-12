@@ -194,8 +194,9 @@ fn list_quest_files() -> Option<(u64, Vec<String>)> {
             quests = Some(files.into_iter().map(|(name, _)| name).collect());
         }
     }
-    let list = quest_build::QUEST_LIST;
-    fingerprint.file(list, config::file_size(&format!("app:/nativeNX/{list}"))?);
+    for list in [quest_build::QUEST_LIST, quest_build::RESULT_LIST] {
+        fingerprint.file(list, config::file_size(&format!("app:/nativeNX/{list}"))?);
+    }
     Some((fingerprint.value(), quests?))
 }
 fn publish_table(bytes: Vec<u8>) -> bool {

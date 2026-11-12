@@ -14,7 +14,7 @@ from mhgu_binary import Nro,main_image
 from build import record,digest
 from gui_layout import Gui
 from mhgu_assets import read_arc
-from generate_quests import pack,build as generate_quests,TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_HAGI,TYPE_IPL,TYPE_FISH
+from generate_quests import pack,build as generate_quests,TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_HAGI,TYPE_IPL,TYPE_FISH,TYPE_BUI,BUI_RECORD
 from generate_weapon_path import build as generate_weapon_path
 import unicorn
 from unicorn import arm_const as arm
@@ -972,7 +972,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert sum('Not enough save data space' in m for m in startup_logs)==1,startup_logs[-3:]
         built=[m for m in startup_logs if m.startswith('WishFinder quest table built')]
         assert built==(['WishFinder quest table built: 2 quest files, 0 skipped, 1 updates'] if log_level<=1 else []),startup_logs[-4:]
-        assert {'loc/arc/quest.arc','loc/arc/quest/q0000207.arc','arc/enemy/em007_00.arc','loc/arc/stage/map_com/m01.arc'}<=set(app_reads)
+        assert {'loc/arc/quest.arc','loc/arc/result.arc','loc/arc/quest/q0000207.arc','arc/enemy/em007_00.arc','loc/arc/stage/map_com/m01.arc'}<=set(app_reads)
         assert 'loc/arc/quest/vq.arc' not in app_reads,'only q*.arc are quest files'
         row7();assert created,'a quest the built table lists gets its pin'
         quest_reads=lambda:[r for r in app_reads if r.startswith(('loc/arc/quest','arc/enemy/','loc/arc/stage/'))]
@@ -1375,13 +1375,15 @@ def fingerprint(files):
     def feed(b):
         nonlocal h
         for x in b:h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',2,2))
+    feed(b'WLQT'+struct.pack('<II',2,3))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))
         for name,size in listing:feed(name.encode()+b'\0'+struct.pack('<Q',size))
-    feed(b'loc/arc/quest.arc\0'+struct.pack('<Q',len(files['loc/arc/quest.arc'])));return h
-def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',2,fingerprint(files),len(table))+table
+    for list_file in ('loc/arc/quest.arc','loc/arc/result.arc'):
+        feed(list_file.encode()+b'\0'+struct.pack('<Q',len(files[list_file])))
+    return h
+def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',3,fingerprint(files),len(table))+table
 def quest_arc(quest,monster,reward):
     mib=bytearray(213);mib[12:16]=struct.pack('<I',quest);mib[20]=1;mib[47]=1;mib[100:102]=struct.pack('<H',monster)
     link=bytearray(8+15*20);link[8+8*20+4:8+8*20+9]=b'rem_a'
@@ -1391,6 +1393,9 @@ def fish_list(rows):
     return arc_file([('quest\\fish',TYPE_FISH,struct.pack('<fI',1.0,len(rows))+b''.join(rows))])
 HAGI=bytearray(26+80*4);HAGI[26]=10;HAGI[28:30]=struct.pack('<H',1303)
 IPL=bytearray(0x24+16);IPL[0x10]=1;IPL[0x14]=8;IPL[0x24:0x2c]=struct.pack('<II',8,2);IPL[0x2c]=30;IPL[0x2e:0x30]=struct.pack('<H',537);IPL[0x30]=255
+# bui_s0, one record for em007_00: a capture section of 1304, then the end.
+BUI=bytearray(BUI_RECORD);BUI[0]=7;BUI[2:4]=bytes([10,1]);BUI[38:42]=struct.pack('<BBH',100,1,1304);BUI[42]=255
+RESULT=arc_file([('quest\\bui\\bui_s0',TYPE_BUI,struct.pack('<fI',2.0,1)+bytes(BUI))])
 FISH_ROW=bytes([1,0,0,0])+bytes(13)+b'\x05'+bytes(6)
 # Loaded Smithy tables in the game's layout (DTI offsets): one resource per file ID, its count at
 # +0x64 and records at [+0x6c]. Every class gets one create and one process row for number 1; table 07
@@ -1421,8 +1426,8 @@ for i,table in enumerate([0,1,2,3,4,6,7,8,9,10,11,12,13,14]):
 for p in range(5):
     resource=DATA+0x800000+len(SMITHY_TABLES)*0x1000;SMITHY_RESOURCES[0xf4b2+p]=resource;SMITHY_SIZES[resource]=48
     SMITHY_TABLES.append((resource,armor_create([1]+([7] if p==1 else []),[(519,1),(407,1)] if p==1 else [(200,2)])))
-ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/quest/q0000101.arc':b'not read when the save holds the table'}
-ROMFS_BUILD={'loc/arc/quest.arc':fish_list([FISH_ROW]),'loc/arc/quest/q0000207.arc':quest_arc(207,7,1300),
+ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000101.arc':b'not read when the save holds the table'}
+ROMFS_BUILD={'loc/arc/quest.arc':fish_list([FISH_ROW]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000207.arc':quest_arc(207,7,1300),
              'loc/arc/quest/q0000105.arc':quest_arc(105,0,0),'loc/arc/quest/vq.arc':arc_file([]),
              'arc/enemy/em007_00.arc':arc_file([('em007\\hagi_s0',TYPE_HAGI,bytes(HAGI))]),
              'loc/arc/stage/map_com/m01.arc':arc_file([('m01\\m01_low',TYPE_IPL,bytes(IPL))])}
@@ -1430,7 +1435,7 @@ with tempfile.TemporaryDirectory() as root:
     for rel,content in ROMFS_BUILD.items():
         path=Path(root)/'nativeNX'/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(content)
     QUEST_EXPECTED=generate_quests(root)
-assert QUEST_EXPECTED==pack([(105,lists(a=[537],f=[375])),(207,lists(g=[1300],r=[1300],l=[1303],a=[537],f=[375]))]),'generate_quests.py reads the fixture as designed'
+assert QUEST_EXPECTED==pack([(105,lists(a=[537],f=[375])),(207,lists(g=[1300],r=[1300],l=[1303,1304],a=[537],f=[375]))]),'generate_quests.py reads the fixture as designed'
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
 # The Smithy tables in the game's files, in their file layouts: table 7 (category 14) and table 13
 # (category 20) hold the rows the cases stand on, every other class one placeholder row (a class with

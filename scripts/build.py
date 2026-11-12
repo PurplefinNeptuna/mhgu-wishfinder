@@ -81,6 +81,8 @@ def build():
     if digest(MOD/'Cargo.lock')!=lock: raise ValueError('Cargo.lock changed during build')
     dest=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro'
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/output.name,dest)
+    # Mod managers read manifest.txt beside romfs/ for the name, version and authors.
+    shutil.copy2(MOD/'manifest.txt',BUILD_ROOT/'package/manifest.txt')
     # Nothing ships beside the NRO: both tables are built in the game from its own files.
     if (dest.parent/'wishfinder').exists():shutil.rmtree(dest.parent/'wishfinder')
     record('build.json',{'version':VERSION,'status':'BUILT','nro_sha256':digest(dest),'forge_rs_revision':

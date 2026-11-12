@@ -2,8 +2,8 @@
 """Build quests.bin from a dumped RomFS. Reads the dump, writes only the output file.
 
 For each quest, in `core/src/quests.rs` order: guaranteed reward, possible reward,
-large monster carves, small monster carves, intruding large monster carves, gathering,
-fishing. Rank comes from the
+large monster carves, captures and part breaks, small monster carves, the same three for
+intruding large monsters, gathering, fishing. Rank comes from the
 quest's own mHagiLv, mPickLv and mFishingLv. The layouts and the reward rules are in
 DEVELOPMENT.md.
 """
@@ -12,6 +12,8 @@ from pathlib import Path
 
 TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_ESL=0x1bbfd18e,0x00e0bb1c,0x5b3c302d,0x32ca92f8
 TYPE_HAGI,TYPE_IPL,TYPE_FISH=0x33a84e14,0x25fd693f,0x3e0e02fc
+# rBui: capture and part break rewards, one record per monster variant.
+TYPE_BUI,BUI_RECORD=0x0ab54515,462
 # rStageAreaInfo: per area, points of a kind; kinds 10 and 11 are fishing spots (24 of the fish table's 25
 # map-area pairs have one, no other area does).
 TYPE_SIS,FISHING_SPOTS=0x065375d5,(10,11)
@@ -89,6 +91,38 @@ def rewards(names,files):
                 guaranteed|=kinds
     return guaranteed,possible
 
+def bui_record(r):
+    """Items of one rBui record (462 bytes): u16 mEmType, 18 pairs {u8 code, u8 count}, 106 {rate, num, u16 item}.
+    Code 10..12 is capture, 20..62 a part break. A section starts after every earlier pair's count + 1 and
+    rolls until rate 255, as the section lookup main+0x354484 and the roll in main+0x3828e8 read it."""
+    items=set();position=0;seen=set()
+    for j in range(18):
+        code,count=r[2+j*2],r[3+j*2]
+        if code and code not in seen and position<106:
+            seen.add(code)
+            for k in range(position,106):
+                rate,_,item=struct.unpack_from('<BBH',r,38+k*4)
+                if rate==255: break
+                if rate and item: items.add(item)
+        position+=count+1
+        if position>=106: break
+    return items
+
+def bui_tables(path):
+    """loc/arc/result.arc quest\\bui\\bui_s<N>: by N, mEmType -> items of the first record with it (main+0x3a3874)."""
+    tables={}
+    if not path.exists(): return tables
+    for entry,_,d in entries(path,{TYPE_BUI}):
+        n=entry.rsplit('bui_s',1)
+        if len(n)!=2: continue
+        records={};count=struct.unpack_from('<I',d,4)[0]
+        for i in range(count):
+            r=d[8+i*BUI_RECORD:8+(i+1)*BUI_RECORD]
+            if len(r)<BUI_RECORD: break
+            records.setdefault(struct.unpack_from('<H',r)[0],bui_record(r))
+        tables[int(n[1][0])]=records
+    return tables
+
 class Sources:
     def __init__(self,root):
         self.root=root;self.carves={};self.gather={}
@@ -96,7 +130,10 @@ class Sources:
         _,count=struct.unpack_from('<fI',fish)
         if len(fish)!=8+count*24: raise ValueError('Unexpected fish table size')
         self.fish=[(fish[8+i*24],fish[9+i*24],fish[11+i*24],fish[12+i*24:32+i*24]) for i in range(count)]
-        self.spots={}
+        self.spots={};self.bui=bui_tables(root/'loc/arc/result.arc')
+    def breaks(self,monster,level):
+        """Capture and part break items of a quest monster: the bui_s<mHagiLv> record of its mEmType."""
+        return self.bui.get(level,{}).get(monster,set())
     def fishing_spots(self,folder):
         """Areas of map_com m<folder> whose area info holds a fishing spot."""
         if folder not in self.spots:
@@ -158,7 +195,7 @@ def quest_record(path,sources):
     large,chance=set(),set()
     for monster,intruder in zip(m['monsters'],m['intruder']):
         if monster:
-            items=sources.carve(f'em{monster&0xff:03d}_{monster>>8:02d}',m['hagi'])
+            items=sources.carve(f'em{monster&0xff:03d}_{monster>>8:02d}',m['hagi'])|sources.breaks(monster,m['hagi'])
             if intruder:chance|=items
             else:large|=items
     small=set()

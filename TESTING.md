@@ -1,7 +1,7 @@
-# Testing WishFinder r54
+# Testing WishFinder r55
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r54 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r55 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -25,18 +25,22 @@ The quest table is built from the game's files the first time, then read from th
    small window at the bottom left reads `WishFinder is reading the game's files (N of 1901)` (the 47
    smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
    that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
-   icons on the counter should be as before. The save folder should now hold
-   `wishfinder_quests.bin`, 384,128 bytes.
+   icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
+   should now hold `wishfinder_quests.bin`, 397,296 bytes. A table saved by r54 is built again once.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and
    the icons show at once.
 3. **With MHGU Definitive Edition 2.0.0.** Enable it and start: the table is built again, from
-   1893 quest files, and the saved file becomes 393,064 bytes. An r51 table is built again too.
+   1893 quest files, and the saved file becomes 406,330 bytes.
    With one of its weapons on the list (Brimstren Drakebone needs Stygian Zinogre parts), its
    quests for that monster show the carve icon, and no Zinogre-only icon. Gogmazios' Battlequarters
    quests show that area's gathering; Stygian Zinogre's Heaven's Mount quests show no fishing icon.
    Disable it again and the next start builds the vanilla table.
 4. **MHGU Recomp.** Do step 1 there. Report any `import ... is not provided` line in `recomplog.txt`
    that names `nn::fs` or `nn::util`, and any `quest files could not be listed` line.
+5. **Captures and part breaks.** Start with an empty list. Put on it a weapon or armor piece whose only
+   Rathian material is Rath Wingtalon, while you hold fewer than it needs. No carve gives Rath Wingtalon;
+   capturing Rathian or breaking her parts does. At the Village quest counter, the low rank Rathian quest
+   "Wrath of the Rathian" shows the red monster icon. r54 showed none there for that list.
 
 ## Items and gear a mod adds
 
@@ -180,7 +184,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r54 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r55 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |

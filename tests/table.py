@@ -26,6 +26,10 @@ KELBI_HORN,WANCHOVY,FIRESTONE=None,375,326
 assert all(q[G]<=q[R] for q in quests.values())
 # "Wrath of the Rathian", quest 409: first main reward, and her carves at low rank.
 assert SCALE in quests[409][G] and SCALE in quests[409][L],quests[409]
+# Captures and part breaks: Rath Wingtalon is in no Rathian carve or quest 409 reward, only in
+# her low rank bui_s1 record (capture and the third break section).
+RATH_WINGTALON=1232
+assert RATH_WINGTALON in quests[409][L] and RATH_WINGTALON not in quests[409][R],quests[409]
 # Rank: the same monster's G-rank material is carved only on mHagiLv 4 quests. Shard
 # appears on 15 quests across Hub G rank, and on no low-rank Village quest.
 assert not any(SHARD in quests[q][L] for q in quests if q<1000),'Shard carved below G'

@@ -621,5 +621,19 @@
     "log": "'WishFinder r54 loaded'; 'WishFinder building the quest table from 1854 quest files'; 'WishFinder weapon table built from the game's files: 16698 rows'; 'Kat bridge pins: on (slot 0x036149f8 was 0x030012d0)'; 'WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates'. No WishFinder error. The log ends at the title movie: no 'built from the loaded smithy tables' line.",
     "save": "run.sh copied Eden's 393,064-byte Definitive Edition table in (kept in save-backups/eden/20261111-124031/); its fingerprint did not match the game's files, so WishFinder rebuilt it: 384,128 bytes at 12:38, equal past its 20-byte head to the shipped vanilla quests.bin, then copied back to Eden.",
     "not_shown": "The weapon table from the loaded tables on MHGU Recomp; Ryubing. The unknown items are Definitive Edition's item IDs in the save, which 1.4.0 alone does not define."
+  },
+  "static_r55": {
+    "date": "2026-11-12",
+    "nro_sha256": "8ae2c2eb364a879cd5c226aafdae14b54eb2b14d084a2e1f29bf1e2d65f2150d",
+    "manifest_sha256": "5726741bdf099b7681f446264c789e69faa149727c7a5144b0feea29f33472ed",
+    "quests_bin": "397,276 bytes, sha256 f317a3c081643928fda3d235ed3589cfbbd2815223be6c9629d584e34e08a234, 1,849 quests, 178,293 pairs (r54: 384,108 bytes, e5d191d5...)",
+    "quest_build_parity": "the plugin builder over the 1.4.0 RomFS: 1854 quest files in 232 steps, 0 skipped, 397,276 bytes, equal to quests.bin",
+    "definitive_edition_merged": "generate_quests.py over the 1.4.0 RomFS with MHGUDE's romfs overlaid (1,893 quest files): 406,310 bytes; the r54 generator over the same overlay gives the recorded 393,044. MHGUDE ships no loc/arc/result.arc",
+    "coverage": "captures add items no other source of the quest gives to 793 quests and part breaks to 918, 388 distinct items (Rath Wingtalon 122 quests, Deviljho Scalp 114, Wyvern Claw 87)",
+    "core_host_tests": "48 passed",
+    "adapter": "33 cases passed, the build case with a loc/arc/result.arc fixture (em007's capture item in quest 207's large monster list) and cache version 3",
+    "verify": "PASSED, payload romfs/nativeNX/plugins/wishfinder.nro and manifest.txt",
+    "research": "rBui layout, file choice by mHagiLv and the capture/break codes from main 1.4.0: loader 0x399974, record reader 0x3559c0, lookup 0x3a3874, section lookup 0x354484, writer 0x3a6f54, roll 0x3828e8 (work/wishfinder/BREAKS_CAPTURES.md)",
+    "runtime_test": "NOT RUN"
   }
 }

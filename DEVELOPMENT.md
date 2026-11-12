@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r54 READY_TO_DISTRIBUTE at `build/wishfinder/releases/r54/`, approved 2026-11-11 (DISTRIBUTION.json `approval`), the last gameplay-accepted build: on Eden beside MHGU Definitive Edition 2.0.0 and on MHGU Recomp without it (`EVIDENCE.json`). Nothing ships beside the NRO: at every start it builds the weapon step table from the game's Smithy files, and at the first start (or when those files change) the quest table, under one bottom-left progress bar (sections Live item count and weapon table, Quest table). A town load rebuilds the weapon table from the loaded tables, so rows a mod appends in memory count; Definitive Edition 2.0.0's stand-in quests read as the mod plays them. The mod is named WishFinder: `wishfinder.nro`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API. Fourteen hooks. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r55 is a DEVELOPMENT candidate at `build/wishfinder/candidates/r55/`, NOT RUN: r54 plus each quest monster's capture and part break rewards in the quest table (section Captures and part breaks), cache version 3 so a saved table is rebuilt once, and `manifest.txt` beside `romfs/`. r54 is the last gameplay-accepted build (Eden beside MHGU Definitive Edition 2.0.0, MHGU Recomp without it; `EVIDENCE.json`), its ZIP kept in `build/wishfinder/candidates/r54/`. Nothing ships beside the NRO: at every start it builds the weapon step table from the game's Smithy files, and at the first start (or when those files change) the quest table, under one bottom-left progress bar. The mod is named WishFinder: `wishfinder.nro`, `savedata:/wishfinder.ini` and the `wishfinder_*` C API. Fourteen hooks. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -241,10 +241,10 @@ Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native 
 
 ## Quest table
 
-Table version 2 (`core/src/quests.rs`). Record order: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing.
+Table version 2 (`core/src/quests.rs`). Record order: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing. A large monster's list (and an intruder's) holds its carves and its capture and part break rewards (section Captures and part breaks).
 
 The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_quests`):
-- **Start**, once a second after the list loads, up to 30 tries: list `app:/nativeNX/loc/arc/quest`, `arc/enemy` and `loc/arc/stage/map_com` (`nn::fs::OpenDirectory`, files only, 32 entries a call) and take `loc/arc/quest.arc`'s size. FNV-1a 64 over the table and cache versions, each directory's sorted (name, size) and that size is the fingerprint. A saved `savedata:/wishfinder_quests.bin` (`WLQC`, u32 version 1, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
+- **Start**, once a second after the list loads, up to 30 tries: list `app:/nativeNX/loc/arc/quest`, `arc/enemy` and `loc/arc/stage/map_com` (`nn::fs::OpenDirectory`, files only, 32 entries a call) and take the sizes of `loc/arc/quest.arc` and `loc/arc/result.arc`. FNV-1a 64 over the table and cache versions, each directory's sorted (name, size) and those two sizes is the fingerprint. A saved `savedata:/wishfinder_quests.bin` (`WLQC`, u32 version 1, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
 - **Building**, every update: 8 `q*.arc` files in name order, 232 updates for 1.4.0's 1,854. Each archive's table is read, then only the wanted entries at their offsets, unpacked by the game's `nn::util::DecompressZlib` (sdk `0x42024`) with a 64 KiB work buffer (zlib 1.2.8 inflate state and 32 KiB window, bump-allocated by `0x41ee0`, NULL past the end). Unpacked size is `flags & 0x1fff_ffff`, and every entry read is zlib (14,154 of 14,154 in 1.4.0 with Definitive Edition 2.0.0).
 - **Progress window**, while the quest table builds: one bar for both builds (`settings::publish_progress`: the 47 weapon table entries and the quest files, done counted together, so it only fills; none when only the weapon table builds, 6 updates). `settings::progress` from `forge_onImGuiFreeRender` (render thread) reads `native::BUILD_DONE` / `BUILD_TOTAL` only and draw an input-less, auto-sized window 16 px from the main viewport's bottom-left work corner (pivot 0, 1): one text line and an `igProgressBar` `-FLT_MIN` wide, which fills the content width so both sides keep the window padding. It calls nothing that mints an object in MHGU Recomp's 8192-slot ImGui mirror pool (`igGetMainViewport` reuses one mirror). Plugin and Forge are both soft-float (`llvm-floatabi soft`, Forge `-mfloat-abi=softfp`), so `ImVec2` and `float` arguments pass in core registers.
 - **Done**: the table is published, then saved only with 1 MiB of save data left free after it (`nn::fs::GetFreeSpaceSize`). A failed unpack or an unreadable fishing table stops the build with no table; an unreadable quest, monster or map file is left out and counted (`skipped`).
@@ -255,21 +255,31 @@ The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_
 - The file test (a clear target no quest's boss record spawns) finds 37 of the 39 but misses 10776 and 10782 and picks the wrong stand-in in 10778 (`0x439`) and 10780 (`0x4`), so it is not used.
 - `quest_build::CACHE_VERSION` names these rules; a table saved under other rules is built again.
 
-On the dump the builder gives `quests.bin`'s bytes (384,108, 1,854 files); over 1.4.0 plus Definitive Edition 2.0.0, the 393,044 bytes `generate_quests.py` gives for the merged tree (1,893 files), its 39 quests with their own monsters' carves. A mod's edit that keeps every file size is not seen until the saved file is deleted.
+On the dump the builder gives `quests.bin`'s bytes (397,276, 1,854 files); over 1.4.0 plus Definitive Edition 2.0.0, `generate_quests.py` gives 406,310 bytes for the merged tree (1,893 files), its 39 quests with their own monsters' carves. Definitive Edition ships no `result.arc`. A mod's edit that keeps every file size is not seen until the saved file is deleted.
 
 Intruders: the packed mib holds, after the five 13-byte monsters, Zako 3, two EmSet records 10, BossRush 1 and five Appear records 25, then mStrayRand, mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5. `0x3ab588` weights slots 3..5 by mStrayRand_3..5, and `0x3aca9c` lets one come when `rand % 100 < mStrayRand`. A slot counts as an intruder when mStrayRand and its own chance are nonzero and not both 100; other slots, and slots 1 and 2, count as large monsters. 189 quests have intruder carves. The branch at `0x3aca50` through `0x3ab2b4(2, 1)` and the limits are unread.
+
+### Captures and part breaks
+
+`hagi_sN` holds carves and drops only: index slot 1 body carve, 4 tail carve, 10 dropped materials (Wyvern Tear, Dragon Treasure), 11/12/16 monster-specific pickups. Captures and part breaks are `loc/arc/result.arc` `quest\bui\bui_s0..4` (`rBui`, type `0x0ab54515`, file IDs `0xf05f..0xf063`, whose file-table hashes are those five paths).
+- **File and record.** `0x3a3874(quest, emType)` takes the file by the s8 at `[quest+0xa4]+0x2c`, `cQuestData::mHagiLv`, through the file-ID table `0x162a66c`, then the first record whose `mEmType` matches (`rBui::get` `0x399b5c`: `[+0x6c] + i * 468`, count `+0x64`).
+- **Record** (reader `0x3559c0`): u16 `mEmType` (monster in the low byte, variant in the high byte, as the quest's monster IDs), 18 interleaved {u8 `mHeadType`, u8 `mHeadItemNum`}, 106 {u8 rate, u8 num, u16 item}; 462 bytes in the file, 94 records a file. The section lookup `0x354484` starts a code's items after every earlier pair's count + 1; the roll in `0x3828e8` reads until rate 255.
+- **Codes** (writer `0x3a6f54`, events at quest state `0x188ad90` +0x566, 60 of 6 bytes): capture is 10, a break of part 1..5 is 20..60 (table `0x162a736`); on a Hyper monster (variant 4) in a quest of `mHagiLv` 2 or 4 the code gains 0..2. Which body part a part number is differs per monster and is not used.
+- Every record that has sections but no code 10 is a monster that cannot be captured (Kirin, Lao-Shan, Yama Tsukami, the elder dragons, Akantor, Ukanlos, Alatreon, Amatsu, Shagaru, Nakarkos, Valstrax, Ahtal-Ka).
+- Both builders take every code's items with a rate above 0 into the monster's list (`bui_record`). On 1.4.0 that adds items no other source of the quest gives to 793 quests by capture and 918 by breaks, 388 items in all (Rath Wingtalon on 122 quests).
 
 | Data | Location | Layout |
 | --- | --- | --- |
 | Quest | `loc/arc/quest/qNNNNNNN.arc`, type 1bbfd18e | Packed mib; the file's monster stride is 13, DTI's 14 is runtime |
-| Reward names | Same ARC, type 00e0bb1c | 15 slots of {u32 hash, char[16]} after 8 bytes: boss x5, zako x3, rem1, rem2, add1, add2, sub, supp, plus |
+| Reward names | Same ARC, type 00e0bb1c | 15 slots of {u32 hash, char[16]} after 8 bytes: b1..b5 boss sets (`quest\boss\setEmMain\`, not rewards), z1..z3, rem1, rem2, add1, add2, sub, supp, plus |
 | Rewards | Type 5b3c302d | 8 {flag, count}, 40 {u16 item, u8 amount, u8 weight}; each frame ends with weight 255 past its count |
 | Large monsters | `arc/enemy/emNNN_VV.arc`, type 33a84e14 | 26-byte head, 80 {rate, count, u16 item}; quest ID = VV << 8 or NNN |
 | Small monsters | Quest ARC type 32ca92f8 (`esl\0`) | 14 u32 offsets at 8; each `ESD\0`, u16 count at +8, 36-byte records from +10, u16 ID first, high byte 0x10, low byte NNN of `arc/enemy/emsNNN_00.arc` |
 | Gathering | `loc/arc/stage/map_com/mNN.arc`, type 25fd693f | `IPL\0`; {count1,size1} at 0x10, {count2,size2} at 0x1c; (offset,count) tables at 0x24 and 0x24+size1, offsets relative to their table; {rate, count, u16 item} |
 | Fishing | `loc/arc/quest.arc`, `quest/fishData`, type 3e0e02fc | 625 of 24 bytes: map, area, kind, level, 20 u8 rates |
+| Captures and breaks | `loc/arc/result.arc`, `quest\bui\bui_sN`, type 0ab54515 | f32 2.0, u32 count, count records of 462 bytes (section Captures and part breaks) |
 
-Rank: `hagi_sN` by mHagiLv (1 low, 2 high, 4 G, 3 arena). Gather file by mPickLv: 0 easy, 1 low, 2 high, 3 tuto, 4..6 clct1..3, 9 g. Both are inference from census fit and names; the native readers are unread. Fish level matches mFishingLv by the same inference. Fish rate index i is item 362+i, also inference: table `0x164bb14` starts 362,362,363,363, and no code reference to it was found.
+Rank: `bui_sN` by mHagiLv is the game's own lookup (`0x3a3874`); `hagi_sN` by mHagiLv (1 low, 2 high, 4 G, 3 arena) is inference from census fit and names, its reader unread. Gather file by mPickLv: 0 easy, 1 low, 2 high, 3 tuto, 4..6 clct1..3, 9 g, by the same inference. Fish level matches mFishingLv by the same inference. Fish rate index i is item 362+i, also inference: table `0x164bb14` starts 362,362,363,363, and no code reference to it was found.
 
 ### Reward rules
 
