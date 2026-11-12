@@ -109,12 +109,12 @@ eng = After you load your save and after each quest, a popup lists what you can 
 ita = Dopo aver caricato il salvataggio e dopo ogni missione, una finestra elenca ciò che puoi creare ora.
 
 [welcome.note]
-eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
-ita = Le immagini di queste pagine sono disegnate da WishFinder per somigliare alle schermate del gioco.
+eng = The pictures on these pages are imitations drawn by WishFinder.
+ita = Le immagini di queste pagine sono imitazioni disegnate da WishFinder.
 
 [welcome.never]
-eng = Never show again
-ita = Non mostrare più
+eng = Never show this window again
+ita = Non mostrare più questa finestra
 
 [welcome.close]
 eng = Close Menu

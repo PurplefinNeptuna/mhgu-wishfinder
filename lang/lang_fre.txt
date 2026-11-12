@@ -109,12 +109,12 @@ eng = After you load your save and after each quest, a popup lists what you can 
 fre = Après le chargement de votre sauvegarde et après chaque quête, une fenêtre liste ce que vous pouvez fabriquer.
 
 [welcome.note]
-eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
-fre = Les images de ces pages sont dessinées par WishFinder pour ressembler aux écrans du jeu.
+eng = The pictures on these pages are imitations drawn by WishFinder.
+fre = Les images de ces pages sont des imitations dessinées par WishFinder.
 
 [welcome.never]
-eng = Never show again
-fre = Ne plus afficher
+eng = Never show this window again
+fre = Ne plus afficher cette fenêtre
 
 [welcome.close]
 eng = Close Menu

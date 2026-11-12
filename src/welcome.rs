@@ -373,14 +373,6 @@ impl Canvas {
         }
         y
     }
-    fn badge(&self, x: f32, y: f32, radius: f32, number: u32) {
-        let r = radius * self.scale;
-        self.list.add_circle_filled(self.p(x, y), r, MAROON, 24);
-        self.list.add_circle(self.p(x, y), r, YELLOW, 24, 3.0 * self.scale);
-        let digit = ["1", "2", "3"][(number as usize - 1).min(2)];
-        let size = snap(radius * 1.3);
-        self.text(x, y - size * 0.58, size, YELLOW, 0.5, digit);
-    }
     /// A piece of the imitation atlas over (x0, y0)..(x1, y1), tinted as the game tints it (vertex colour times the
     /// texel), from texel `u0..u1` of its width (0..1 for all of it). False when the atlas is not there.
     fn piece_part(&self, piece: Piece, x0: f32, y0: f32, x1: f32, y1: f32, u: (f32, f32), color: u32) -> bool {
@@ -735,7 +727,8 @@ const SHORT: u32 = rgba(230, 40, 30, 255);
 const GLAIVE: u32 = rgba(225, 225, 225, 255);
 
 /// The smithy's Insect Glaive list with two items pinned and the cursor on one.
-const SMITHY: (f32, f32) = (600.0, 690.0);
+/// Its rows only: the game's detail strip under them is left out, so the picture scales up.
+const SMITHY: (f32, f32) = (600.0, 18.0 + 56.0 + 8.0 * 57.0 + 14.0);
 fn smithy_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
     let p = Panel::at(c, x, y, SMITHY.0, SMITHY.1, max_w, max_h);
     let weapon = |i: usize| c.name(move |n| n.weapons.get(i).map_or("", String::as_str));
@@ -754,13 +747,7 @@ fn smithy_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
         })
         .collect();
     let title = c.name(|n| n.common.get(1).map_or("", String::as_str));
-    let y0 = menu_panel(&p, SMITHY.0, SMITHY.1, Some(title), Some((1, 4)), &rows);
-    // The detail strip: the highlighted item's icon, name and how many are owned.
-    p.rect(9.0, y0, SMITHY.0 - 10.0, y0 + 3.0, SEPARATOR);
-    p.piece(Piece::Glaive, 24.0, y0 + 18.0, 64.0, 64.0, GLAIVE);
-    p.text(130.0, y0 + 34.0, 27.0, WHITE, 0.0, true, weapon(6));
-    let owned = alloc::format!("{}  0", c.name(|n| n.common.get(2).map_or("", String::as_str)));
-    p.text(130.0, y0 + 84.0, 27.0, WHITE, 0.0, true, &owned);
+    menu_panel(&p, SMITHY.0, SMITHY.1, Some(title), Some((1, 4)), &rows);
     let height = SMITHY.1 * p.k;
     p.end();
     height
@@ -820,7 +807,7 @@ fn materials_panel(c: &Canvas, words: &Words, x: f32, y: f32, max_w: f32, max_h:
     p.end();
     height
 }
-/// The quest counter's star page: the ribbon with stars and the page box, paper rows with the hunt icon and pins.
+/// The quest counter's star page: the ribbon with stars (its page box left out), paper rows with the hunt icon and pins.
 const COUNTER: (f32, f32) = (840.0, 630.0);
 fn counter_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
     let p = Panel::at(c, x, y, COUNTER.0, COUNTER.1, max_w, max_h);
@@ -840,12 +827,6 @@ fn counter_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
         for i in 0..10 {
             c.list.add_triangle_filled(c.p(cx, cy), points[i], points[(i + 1) % 10], rgba(240, 88, 40, 255));
         }
-    }
-    p.rect(COUNTER.0 - 160.0, 26.0, COUNTER.0 - 60.0, 68.0, rgba(242, 228, 190, 255));
-    p.text(COUNTER.0 - 110.0, 47.0, 28.0, rgba(90, 80, 70, 255), 0.5, false, "4 / 4");
-    for (ax, s) in [(COUNTER.0 - 180.0, -1.0f32), (COUNTER.0 - 40.0, 1.0)] {
-        let pts = [c.p(p.px(ax - 8.0 * s), p.py(30.0)), c.p(p.px(ax + 8.0 * s), p.py(47.0)), c.p(p.px(ax - 8.0 * s), p.py(64.0))];
-        c.list.add_polyline(&pts, rgba(240, 120, 30, 255), 7.0 * k * c.scale, ImDrawFlags::None);
     }
     let pins = [None, Some((Piece::Head, PIN_RED)), Some((Piece::Head, PIN_RED)), Some((Piece::Ticket, PIN_ORANGE)), None, None, Some((Piece::Ticket, PIN_ORANGE)), Some((Piece::Ticket, PIN_ORANGE))];
     for (i, pin) in pins.iter().enumerate() {
@@ -891,48 +872,41 @@ fn arrow(c: &Canvas, x: f32, y: f32) {
     c.list.add_triangle_filled(c.p(x - 14.0, y - 22.0), c.p(x + 14.0, y), c.p(x - 14.0, y + 22.0), YELLOW);
 }
 
-/// Page 1: the greeting, then the three steps the next pages explain, each with its picture.
+/// Page 1: the greeting, then the three steps the next pages explain, each picture centred in a third of the page
+/// with its caption under it and an arrow on the border between.
 fn welcome_page(c: &Canvas, words: &Words) {
     c.text(CX, BODY_Y + 5.0, 48.0, YELLOW, 0.5, words.hello);
     c.text(CX, BODY_Y + 75.0, 28.0, WHITE, 0.5, words.thanks);
-    let y = c.paragraph(CX, BODY_Y + 125.0, 1000.0, 28.0, GREY, 0.5, words.intro) + 30.0;
-    // Room under the pictures for a badge and two lines of caption above the note.
-    let max_h = FOOTER - 60.0 - y - 120.0;
-    let widths = [SMITHY, LIST, COUNTER].map(|(w, h)| (300.0 / w).min(max_h / h) * w);
-    let gap = (WIDTH - widths.iter().sum::<f32>()) / 2.0;
-    let mut x = LX;
-    for (i, w) in widths.iter().enumerate() {
-        // Each picture sits at the middle of the row's height.
-        let (pw, ph) = [SMITHY, LIST, COUNTER][i];
-        let top = y + (max_h - ph * (300.0 / pw).min(max_h / ph)) / 2.0;
+    let top = c.paragraph(CX, BODY_Y + 125.0, 1000.0, 28.0, GREY, 0.5, words.intro) + 30.0;
+    // Room under the pictures for two lines of caption above the note.
+    let band = FOOTER - 60.0 - top - 90.0;
+    let column = WIDTH / 3.0;
+    let fit = column - 60.0;
+    for (i, size) in [SMITHY, LIST, COUNTER].iter().enumerate() {
+        let k = (fit / size.0).min(band / size.1);
+        let (w, h) = (size.0 * k, size.1 * k);
+        let mid = LX + column * (i as f32 + 0.5);
+        let (x, y) = (mid - w / 2.0, top + (band - h) / 2.0);
         match i {
-            0 => smithy_panel(c, x, top, 300.0, max_h),
-            1 => list_panel(c, words, x, top, 300.0, max_h),
-            _ => counter_panel(c, x, top, 300.0, max_h),
+            0 => smithy_panel(c, x, y, fit, band),
+            1 => list_panel(c, words, x, y, fit, band),
+            _ => counter_panel(c, x, y, fit, band),
         };
-        // Badge, then the caption wrapped within the picture's third of the page and centred under it, so a long
-        // translation stays inside the window.
-        let column = WIDTH / 3.0 - 20.0;
-        let mid = (x + w / 2.0).clamp(LX + column / 2.0, X1 - 40.0 - column / 2.0);
-        let cy = y + max_h + 30.0;
-        c.badge(mid, cy, 17.0, i as u32 + 1);
-        c.paragraph(mid, cy + 22.0, column, 24.0, WHITE, 0.5, words.steps[i]);
+        c.paragraph(mid, top + band + 20.0, column - 20.0, 28.0, WHITE, 0.5, words.steps[i]);
         if i < 2 {
-            arrow(c, x + w + gap / 2.0, y + max_h / 2.0);
+            arrow(c, LX + column * (i as f32 + 1.0), top + band / 2.0);
         }
-        x += w + gap;
     }
 }
 
 /// Page 2: the smithy list beside the three steps.
 fn smithy_page(c: &Canvas, words: &Words) {
+    let k = (560.0 / SMITHY.0).min(600.0 / SMITHY.1);
     smithy_panel(c, LX, BODY_Y, 560.0, 600.0);
-    let tx = LX + SMITHY.0 * (560.0 / SMITHY.0).min(600.0 / SMITHY.1) + 60.0;
-    let tw = X1 - 40.0 - tx;
+    let tx = LX + SMITHY.0 * k + 60.0;
     let mut y = BODY_Y + 10.0;
-    for (i, step) in words.smithy.iter().enumerate() {
-        c.badge(tx + 20.0, y + 18.0, 20.0, i as u32 + 1);
-        y = c.paragraph(tx + 56.0, y, tw - 56.0, 28.0, WHITE, 0.0, step) + 30.0;
+    for step in &words.smithy {
+        y = c.paragraph(tx, y, X1 - 40.0 - tx, 28.0, WHITE, 0.0, step) + 30.0;
     }
 }
 
@@ -952,8 +926,7 @@ fn list_page(c: &Canvas, words: &Words) {
             1 => list_panel(c, words, px, py, cw - 10.0, max_h),
             _ => materials_panel(c, words, px, py, cw - 10.0, max_h),
         };
-        c.badge(x + 18.0, BODY_Y + tall + 40.0, 17.0, i as u32 + 1);
-        c.paragraph(x + 46.0, BODY_Y + tall + 24.0, cw - 46.0, 24.0, WHITE, 0.0, step);
+        c.paragraph(x + 5.0, BODY_Y + tall + 24.0, cw - 10.0, 24.0, WHITE, 0.0, step);
     }
 }
 

@@ -1,7 +1,7 @@
-# Testing WishFinder r64
+# Testing WishFinder r65
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r64 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r65 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -18,21 +18,23 @@ the game's own, read from your game's files and tinted with each source's colour
    the hunter does not move, no menu opens and the camera stays still. Touch in handheld mode is not blocked; say
    if a tap does anything.
 3. **Pages.** D-pad left/right, L/R, ZL/ZR and the left stick turn the pages, 1 to 4, and stop at both ends. Up and
-   down move the gold bar between **Never show again** and **Close Menu**.
+   down move the gold bar between **Never show this window again** and **Close Menu**.
 4. **Closing.** A on **Close Menu** or B closes it. Holding the button you closed with does nothing in the game
    until you let go.
 5. **Not again this launch.** Do a quest and come back: only the popup shows. Restart the game and load: the
    window shows again.
-6. **Never show again.** Tick it with A, close, restart and load: no window. `wishfinder.ini` has
+6. **Never show this window again.** Before ticking it, `wishfinder.ini` already has `[Welcome]` `show = on` (an older
+   file gains the line a second after loading). Tick it with A, close, restart and load: no window. `wishfinder.ini` has
    `[Welcome]` `show = off`. Tick **Welcome window after loading a save** in **Plugin UI > WishFinder**, press
    **Save & apply**, restart: it shows again.
 7. **Languages.** With the game set to French, German, Spanish, Italian, or Traditional or Simplified Chinese, the
    window uses that language. The Chinese text shows as characters, not boxes.
-8. **Pictures.** Every page shows imitation panels like the game's screens: the smithy list with two pins on the
-   icons' top-left, Hunter's Notes with Wishlist under Manual, the Wishlist and its materials, the quest counter with
-   pins on the rows' left ends, the ready-to-craft popup. The names are the game's own, in the game's language, and
-   the note "The pictures on these pages are drawn by WishFinder to look like the game's screens." sits above
-   **Never show again**. Page 4's legend icons use your source colours; a source turned off shows faded. If plain
+8. **Pictures.** Every page shows imitation panels like the game's screens: the smithy list (its rows only) with two
+   pins on the icons' top-left, Hunter's Notes with Wishlist under Manual, the Wishlist and its materials, the quest
+   counter (no page box) with pins on the rows' left ends, the ready-to-craft popup. On page 1 each picture sits in
+   the middle of its third of the window with its caption under it; no step is numbered. The names are the game's own, in the game's language, and
+   the note "The pictures on these pages are imitations drawn by WishFinder." sits above
+   **Never show this window again**. Page 4's legend icons use your source colours; a source turned off shows faded. If plain
    shapes or nameless rows show instead, the log says why. Run with `modern-control` enabled and without it.
 9. **Each emulator.** Steps 1, 2 and 4 on Eden, Ryubing and MHGU Recomp.
 10. **Text files.** Change a line in `wishfinder/lang/lang_eng.txt` (for example `[smithy.toggle]`), restart: the
@@ -225,7 +227,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r64 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r65 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

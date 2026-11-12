@@ -948,6 +948,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         box.update({341:1,396:2,318:5,413:3,414:3});tick()
         # Without a rendered frame during the stay nothing opens: only the render pass can close the window.
         word(PLAYER_BASE,TOWN_VT);tick(90);assert not flag('12WELCOME_OPEN') and len(popups)==3,popups
+        # A file from before the window gains its line on the next save tick, so the player can see the setting.
+        assert b'[Welcome]\nshow = on\n' in disk and b'| Defender' in disk,disk
         word(PLAYER_BASE,QUEST_VT);tick();popups.clear();groups.clear();word(PLAYER_BASE,TOWN_VT);tick(10);call(MODULE+names['forge_onImGuiFreeRender'])
         tick(79);assert not flag('12WELCOME_OPEN')
         tick();assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==1 and popups==[],popups

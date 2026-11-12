@@ -829,5 +829,25 @@
     "host_render": "work/wishfinder/welcome-harness, production welcome.rs with host ImGui 1.92.8 and the production loaders over the RomFS: 4 pages x 7 languages; ImGui textures after all four pages 512x256 + 256x144 (Latin, 1.28 MiB) and 512x512 + 256x144 (Chinese, 2.28 MiB)",
     "verify": "PASSED, 84 signature windows, payload with the seven text files, both CJK subsets holding every character of the Chinese files and example names (376 and 377)",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r64_eden_2026_11_13": {
+    "emulator": "Eden master-98485e5f90",
+    "installed_nro_sha256": "c8cf14afae5322d476397a40c00a314523ae28e5c93da0fa88baa2849976dc4f",
+    "equals_candidate": "r64",
+    "language": "English",
+    "log": "work/wishfinder/runs/r64-eden-2026-11-13.txt: 'WishFinder r64 loaded'; no texture, text table or language file line",
+    "tester": "\"works in english eden...\", with a screenshot of page 1 drawn from the game's pieces and names; notes: \"dont need to draw full frame: smithy gear can cut off the item desc part, quest board can cut the <4/4> part\", \"no need for stylized number list 1.2.3\", \"p1 it isnt centered at all\", \"why dont we save never shown to ini?\", \"its \\\"imitation\\\" not \\\"look like\\\"\", \"should be \\\"never show this window again\\\" or similar\"",
+    "ini": "the tester's wishfinder.ini (last written 2026-11-12 16:51) had no [Welcome] line: the setting is written only when it changes, which r65 answers by rewriting a file that lacks a setting"
+  },
+  "static_r65": {
+    "date": "2026-11-13",
+    "nro_sha256": "f140b8c062f7e70cc3db2cc7bb7c8af647c3fa333b249504a59bf6f233dd31ef",
+    "manifest_sha256": "61f7b71f8c859c58eb45678f959765a21153dd6c97aca2165ea1b97408878a76",
+    "change": "smithy picture without detail strip, counter without page box, no numbered steps, page 1 in equal columns, note and checkbox reworded in seven languages, an incomplete wishfinder.ini rewritten",
+    "core_host_tests": "65 passed (text::complete)",
+    "adapter": "34 cases passed; the welcome case's saved file, written before the window, gains [Welcome] show = on on the next save tick",
+    "host_render": "work/wishfinder/welcome-harness: English and German, all four pages",
+    "verify": "PASSED; CJK subsets 373 and 374 characters",
+    "runtime_test": "NOT RUN"
   }
 }

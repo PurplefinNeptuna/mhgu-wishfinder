@@ -109,12 +109,12 @@ eng = After you load your save and after each quest, a popup lists what you can 
 chS = 读取存档后以及每次任务结束后，会有窗口列出现在可以制作的物品。
 
 [welcome.note]
-eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
-chS = 这些页面中的图片是 WishFinder 仿照游戏画面绘制的。
+eng = The pictures on these pages are imitations drawn by WishFinder.
+chS = 这些页面中的图片是 WishFinder 绘制的仿制画面。
 
 [welcome.never]
-eng = Never show again
-chS = 不再显示
+eng = Never show this window again
+chS = 不再显示此窗口
 
 [welcome.close]
 eng = Close Menu

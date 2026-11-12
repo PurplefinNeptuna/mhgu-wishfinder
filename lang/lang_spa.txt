@@ -109,12 +109,12 @@ eng = After you load your save and after each quest, a popup lists what you can 
 spa = Al cargar la partida y tras cada misión, una ventana muestra lo que ya puedes fabricar.
 
 [welcome.note]
-eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
-spa = Las imágenes de estas páginas las dibuja WishFinder para que se parezcan a las pantallas del juego.
+eng = The pictures on these pages are imitations drawn by WishFinder.
+spa = Las imágenes de estas páginas son imitaciones dibujadas por WishFinder.
 
 [welcome.never]
-eng = Never show again
-spa = No volver a mostrar
+eng = Never show this window again
+spa = No volver a mostrar esta ventana
 
 [welcome.close]
 eng = Close Menu

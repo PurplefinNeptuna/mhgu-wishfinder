@@ -355,11 +355,13 @@ fn build_weapon_table(state: &mut State) {
 fn load_list(state: &mut State) {
     match text::load(&mut config::Storage::new()) {
         Ok(found) => {
-            if let Some((settings, entries, targets)) = found {
+            if let Some((settings, entries, targets, complete)) = found {
                 state.applied = settings;
                 state.draft = settings;
                 state.store.entries = entries;
                 state.store.targets = targets;
+                // An older file gains the settings it lacks (such as `[Welcome] show`) on the next save tick.
+                state.dirty |= !complete;
             }
             state.loaded = true;
             publish_settings(&state.applied);

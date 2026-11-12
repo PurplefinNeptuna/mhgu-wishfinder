@@ -83,10 +83,10 @@ eng = Fishing
 eng = After you load your save and after each quest, a popup lists what you can craft now.
 
 [welcome.note]
-eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
+eng = The pictures on these pages are imitations drawn by WishFinder.
 
 [welcome.never]
-eng = Never show again
+eng = Never show this window again
 
 [welcome.close]
 eng = Close Menu

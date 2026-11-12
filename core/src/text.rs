@@ -161,7 +161,13 @@ impl<F: Files> Drop for Mounted<'_, F> {
 pub const UNAVAILABLE: &str = "Save storage is not available yet";
 
 /// Ok(None) means no file yet. A file that is too large or not text gives defaults.
-pub type Loaded = (Settings, Vec<Entry>, Vec<u32>);
+/// The settings, entries and targets, and whether every setting had its line (`complete`).
+pub type Loaded = (Settings, Vec<Entry>, Vec<u32>, bool);
+/// Every setting `format` writes has a line here: an older file lacks the newer ones (`[Welcome] show`), and the
+/// caller rewrites it so the player sees them.
+pub fn complete(text: &str) -> bool {
+    NAMES.iter().chain(&["notify", "show"]).all(|key| text.lines().any(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with(" = "))))
+}
 pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
     if !files.mount() {
         return Err(UNAVAILABLE);
@@ -172,7 +178,10 @@ pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
         return Ok(None);
     }
     Ok(match core::str::from_utf8(&bytes) {
-        Ok(text) => Some(parse(text)),
+        Ok(text) => {
+            let (settings, entries, targets) = parse(text);
+            Some((settings, entries, targets, complete(text)))
+        }
         Err(_) => None,
     })
 }
@@ -244,6 +253,13 @@ mod tests {
             self.commits += 1;
             self.fail != "commit"
         }
+    }
+    #[test]
+    fn a_file_without_a_newer_setting_is_not_complete() {
+        assert!(complete(&format(&Settings::DEFAULT, &[], &[])));
+        let older = format(&Settings::DEFAULT, &[], &[]).replace("[Welcome]\nshow = on\n", "");
+        assert!(!complete(&older));
+        assert!(!complete(&older.replace("fishing = ", "fishing=")));
     }
     #[test]
     fn colors_convert_to_the_native_order() {
@@ -340,7 +356,8 @@ mod tests {
         disk.bytes = Some(alloc::vec![0xff, 0xfe]);
         assert_eq!(load(&mut disk), Ok(None));
         disk.bytes = Some(b"entry = 00000004 1:1 0:0 0:0 0:0 | good\n".to_vec());
-        let (settings, entries, _) = load(&mut disk).unwrap().unwrap();
+        let (settings, entries, _, complete) = load(&mut disk).unwrap().unwrap();
+        assert!(!complete, "a file with only an entry lacks every setting, so it is rewritten");
         assert_eq!(settings, Settings::DEFAULT);
         assert_eq!(entries.len(), 1);
         assert_eq!(disk.mounts, 0);

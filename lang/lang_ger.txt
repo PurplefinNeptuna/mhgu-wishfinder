@@ -109,12 +109,12 @@ eng = After you load your save and after each quest, a popup lists what you can 
 ger = Nach dem Laden des Spielstands und nach jeder Quest zeigt ein Fenster, was du jetzt schmieden kannst.
 
 [welcome.note]
-eng = The pictures on these pages are drawn by WishFinder to look like the game's screens.
-ger = Die Bilder auf diesen Seiten zeichnet WishFinder den Bildschirmen des Spiels nach.
+eng = The pictures on these pages are imitations drawn by WishFinder.
+ger = Die Bilder auf diesen Seiten sind von WishFinder gezeichnete Nachbildungen.
 
 [welcome.never]
-eng = Never show again
-ger = Nicht mehr anzeigen
+eng = Never show this window again
+ger = Dieses Fenster nicht mehr anzeigen
 
 [welcome.close]
 eng = Close Menu

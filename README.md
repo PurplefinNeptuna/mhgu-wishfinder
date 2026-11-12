@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r64.zip`.
+2. Extract `wishfinder-r65.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -22,10 +22,10 @@ pins the quests that can give you what you're short of.
 ## Usage
 
 The first time you arrive in the village or hub after loading a save, a welcome window walks you
-through the mod in four pages. Its pictures look like the game's own screens: WishFinder draws them
-from your game's textures and names, in your game's language, while the window is open. Turn pages with the D-pad or L and R, move between **Never show again**
+through the mod in four pages. Its pictures are imitations of the game's own screens: WishFinder draws them
+from your game's textures and names, in your game's language, while the window is open. Turn pages with the D-pad or L and R, move between **Never show this window again**
 and **Close Menu** with up and down, and press A. B closes it too. The game ignores your buttons while
-it is open. It comes back at the next game start unless you tick **Never show again**. To see it again
+it is open. It comes back at the next game start unless you tick **Never show this window again**. To see it again
 after that, tick **Welcome window after loading a save** in **Plugin UI > WishFinder** and press
 **Save & apply**.
 

@@ -69,7 +69,7 @@ pub struct Names {
     pub weapons: Vec<String>,
     /// Dragonite Ore, Meldspar Ore, Monster Bone+, Avian Stoutbone, Elder Dragon Blood.
     pub items: Vec<String>,
-    /// The game's price format (`%dz`), "Insect Glaive", "Owned".
+    /// The game's price format (`%dz`), "Insect Glaive".
     pub common: Vec<String>,
     /// Hunter's Notes' rows: Control Type, Request Log, Hunter Info, Monster List, Weapon Controls, Manual.
     pub menu: Vec<String>,
@@ -80,7 +80,7 @@ pub struct Names {
 const TABLES: [(&str, &[usize]); 4] = [
     ("weapon13MsgData", &[6, 60, 108, 180, 72, 162, 30, 90, 74, 494, 126]),
     ("itemData", &[650, 662, 826, 842, 884]),
-    ("CommonMsg", &[0, 98, 42]),
+    ("CommonMsg", &[0, 98]),
     ("StartMenuMsg", &[530, 14, 15, 16, 17, 541]),
 ];
 const QUESTS: [u32; 8] = [10754, 10756, 10759, 10760, 10762, 10763, 10764, 10765];
