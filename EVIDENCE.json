@@ -735,5 +735,18 @@
     "save_layout": "the Eden save's system file (and the Ryubing and MHGU Recomp copies of it): header word 0x30 = 0xb281, slots at +0x4618 of 0x1c00 bytes, 165 of 200 used, 46 G by event_on, equal to r57's game-listed 46",
     "note": "r59's first build ran while the version was still r58 and overwrote build/wishfinder/candidates/r58/package and its step records; restored from r58's delivery copy and VALIDATION.json (NRO ec0388980e52bf4d..., as run). build.py now refuses build and test for a version already packaged.",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r59_eden_2026_11_12": {
+    "date": "2026-11-12",
+    "target": "Eden",
+    "build": "installed wishfinder.nro 5c03d53ff347b558..., equal to the r59 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r59-eden-2026-11-12.txt",
+    "log": [
+      "WishFinder r59 loaded",
+      "WishFinder read 165 downloaded event quests from the save",
+      "Event rows: [15 46/46 mae] (G), [15 72/72 m26] (high), [15 7/7 m22] (low); 18 'WishFinder counter page' lines"
+    ],
+    "tester": "ok. it showing now",
+    "runtime_test": "RAN; accepted: rank, star and Event row marks"
   }
 }
