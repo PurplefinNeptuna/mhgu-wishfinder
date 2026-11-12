@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r56 at `build/wishfinder/candidates/r56/` is the last gameplay-accepted build: on Eden beside MHGU Definitive Edition 2.0.0 and without it (`EVIDENCE.json`), still DEVELOPMENT until promoted. It builds quest table version 3: captures and part breaks beside each monster's carves (Definitive Edition's from its `mhgu_de` packages), secret area gathering as its own source (gold pickaxe, dropped on camp-start quests), and the quests' facts, gathering and fishing areas and material origins for later use. `manifest.txt` ships beside `romfs/`. Nothing else ships beside the NRO: it builds the weapon step table at every start and the quest table at the first start, under one bottom-left progress bar. Fourteen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r57 at `build/wishfinder/candidates/r57/` is a test build, not run: it marks the quest counter's rank and star rows (section Rank and star rows) and logs each new page's row codes and lists once, to confirm the mapping. r56 at `build/wishfinder/candidates/r56/` is the last gameplay-accepted build: on Eden beside MHGU Definitive Edition 2.0.0 and without it (`EVIDENCE.json`), still DEVELOPMENT. Both build quest table version 3 (captures and part breaks, secret area gathering, areas and origins) at the first start; nothing ships beside the NRO and `manifest.txt`. Fifteen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -105,6 +105,7 @@ Entry hooks that run code before or after the original and call it once, so each
 | `0x66fd7c` | Slot 0x8c, the submenu help line, both menus | this | After: row 6's line |
 | `0x79119c` / `0x6783bc` | Slot 0x78, the open page's close, run at level 3 by the close-all `0x66ffb4` ((+)); Hunter's Notes' case is `0x678598`, the pouch page's `0x671a04` | this | Before: closes WishFinder's page (`0x188bec`, `release`) |
 | `0x790414` / `0x677ee0` | Slot 0x68, runs the open page each frame; 0 stays, 2 goes back | this | Instead, for row 6 only: the WishFinder page |
+| `0x782af8` | `uUIQuestCounter` list draw, tail-called by its update `0x781e34` (vtable `0x177e2d4` slot 9); runs the rank, star or quest row builder for the page | counter | After: rank and star row pins |
 
 `0x6fd690` is the box-space check before confirm, so a finish hook runs only for a craft that proceeds.
 
@@ -226,6 +227,16 @@ Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native 
 - **Draw order.** Walker `0xa494a0` paints in link order: shadow is linked before pin. Priority 3 and 4 keep that through a `0xa4915c` re-sort, and the row's own objects use 0..2.
 - **Colour.** The game multiplies vertex colour (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white or grey.
 - **Position.** (4, 0) on quest rows and (-8, -4) on smithy rows, local to the row's parent node, accepted by the user on Eden.
+
+## Rank and star rows
+
+The counter's page byte `counter+0x3c` is 1 on the rank page and 2..4 on the star page; `info` is `counter+0x3c`. Both pages switch the quest list (`0x65cb3c(counter, 2)`, holder `+0x24`) to GUI identity 4, whose rows are `counter.gui` animation 1 (`Anm_list_v00..07`, instances 8..14 and 24; 18 objects, 9 sequences, 14 drawables), with the quest row's Null ID 14 at the same place and texture ID 7 (index 5) under it: `gui::LIST_ROW` keeps the quest pin's size, place and shadow. Research and addresses: `work/wishfinder/COUNTER_PAGES.md`.
+
+- **Rank rows.** Five: code `info+0x1171+i` (6 hidden), flag `info+0x116c+i`. `0x78484c(counter, code, u8 rows[8])` writes the star slots the star page will show for codes 0..4 (village 1..6, hub low 1..3, village 7..10, hub high 4..7, G 1..4: `{min, max}` at `0x162cdc5 + 4 * code`), stopping at a locked star or one with no available quest.
+- **Star rows.** Bytes `info+0x61..0x68` (255 empty). As the page filler `0x54b994` maps them: slot 0..13 is quest list `0x1650a2f[slot]` (slot + 1); 14 Hunt of the Day, list 20 + `info+0x1177`; 15 the rank's Event list (15, 16, 17 for codes 1, 3, 4); 16 the urgent pool `info+0x1104` (16 IDs); 19 list 23.
+- **Quests.** `0x3bc96c(selector, list)` gives the IDs and `0x3bc9f8(selector, list)` the count, selector in cell `0x188ae38`. A quest counts only when `0x54af8c(quest, category, info)` is 1, the counter's own test (progression script `0x3b2174`, special encounter bits, the Hunt of the Day group for category 14).
+- **Marks.** Per row, `quests::merge` keeps each shape's surest source over its quests; drawn as quest pins (`cycle`). Worked out again only when the page, its rows, the enabled sources, the short items or the counter change, or after two updates without the draw.
+- **Not confirmed in play.** The rank codes for Special Permit and Hunt of the Day (codes 5 and up get no marks) and the special star rows; r57's `WishFinder counter page` lines record them.
 
 ## Live item count and weapon table
 

@@ -1,4 +1,4 @@
-//! Fourteen Forge-owned ordinary trampolines. Each detour runs code before or after the
+//! Fifteen Forge-owned ordinary trampolines. Each detour runs code before or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! WishFinder's page instead of the original for the row WishFinder added, and only that row.
@@ -18,10 +18,12 @@ use core::{
 use forge::patch::Patch;
 // Internal detour/state symbols are inspectable in the ELF, not loader callbacks.
 core::arch::global_asm!(
-    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest"
+    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original"
 );
 #[unsafe(no_mangle)]
 pub static wl_row_original: AtomicU32 = AtomicU32::new(0);
+#[unsafe(no_mangle)]
+pub static wl_list_original: AtomicU32 = AtomicU32::new(0);
 #[unsafe(no_mangle)]
 pub static wl_smithy_original: AtomicU32 = AtomicU32::new(0);
 #[unsafe(no_mangle)]
@@ -70,6 +72,15 @@ fn forward(original: &AtomicU32, this: u32) {
     if original != 0 {
         let f: OneArgument = unsafe { core::mem::transmute(original as usize) };
         unsafe { f(this) };
+    }
+}
+/// main+0x782af8, the quest counter's list draw (`uUIQuestCounter`, one object argument): it runs
+/// the rank, star or quest row builder for the counter's page; the pins follow on rank and star rows.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wl_list(counter: u32) {
+    forward(&wl_list_original, counter);
+    if wl_active.load(Ordering::Acquire) {
+        native::list_pages(counter);
     }
 }
 /// main+0x6f1ae8, `uUIBlackSmith` vtable slot 0x24, one object argument.
@@ -273,6 +284,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         base + 0x66fd7c,
         base + 0x79119c,
         base + 0x6783bc,
+        base + 0x782af8,
     ];
     let detours = [
         wl_row as *const () as u32,
@@ -289,6 +301,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         wl_notes_help as *const () as u32,
         wl_notes_close_lobby as *const () as u32,
         wl_notes_close_quest as *const () as u32,
+        wl_list as *const () as u32,
     ];
     let originals = [
         &wl_row_original,
@@ -305,6 +318,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_notes_originals[7],
         &wl_notes_originals[8],
         &wl_notes_originals[9],
+        &wl_list_original,
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

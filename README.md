@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r56.zip`.
+2. Extract `wishfinder-r57.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -57,6 +57,11 @@ rank quest starts at camp, so low rank quests never show the gold pickaxe.
 
 Each icon shows the surest colour of its kind. A quest that can give the material
 more than one way switches between those icons once a second.
+
+The rank rows (Low, High, G Rank) and star rows before the quest list get the same icons, so
+you can tell where to look. A row is marked when a quest you can take under it can give a
+material you're short of. Quests you haven't unlocked yet, such as the next part of a chain
+you haven't started, don't count.
 
 When you load your save and each time you come back from a quest, a popup lists every item on your
 list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to craft." An upgrade is named by the level it reaches,

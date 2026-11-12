@@ -59,6 +59,22 @@ pub const QUEST_ROW: Layout = Layout {
     position: [4., 0.],
     shadow_offset: 2.0,
 };
+/// Quest counter rank and star row (`Anm_list_v00..07`): `counter.gui` animation 1. Its Null ID 14
+/// sits where the quest row's does, so the pin keeps the quest row's size and place; texture ID 7
+/// (index 5) is a direct child of that Null.
+pub const LIST_ROW: Layout = Layout {
+    animation: 1,
+    nodes: 18,
+    sequences: 9,
+    drawables: 14,
+    source: (5, 7),
+    parent_id: Some(14),
+    atlas: 21,
+    atlas_size: 0x0400_0200,
+    size: [24., 24.],
+    position: [4., 0.],
+    shadow_offset: 2.0,
+};
 /// Smithy list row: `shop_menu.gui` animation 25, whose icon is 34 units square.
 pub const SMITHY_ROW: Layout = Layout {
     animation: 25,
@@ -531,7 +547,7 @@ pub struct Rows {
     pub texture: &'static MtDti,
 }
 /// Rows hold callback-scoped pointers; nothing is retained past the caller's hook.
-fn read_rows(holder: u32, first: u32, layout: &'static Layout) -> Option<Rows> {
+fn read_rows(holder: u32, instances: [u32; 8], layout: &'static Layout) -> Option<Rows> {
     if !memory::readable(holder, 0x29c) || method(holder, 0xac).is_none() {
         return None;
     }
@@ -545,8 +561,7 @@ fn read_rows(holder: u32, first: u32, layout: &'static Layout) -> Option<Rows> {
         return None;
     }
     let mut rows = [None; 8];
-    for (i, row) in rows.iter_mut().enumerate() {
-        let index = first + i as u32;
+    for (row, index) in rows.iter_mut().zip(instances) {
         *row = (|| {
             let (table, local) = if index < count {
                 (memory::word(holder + 0xf8)?, index)
@@ -569,18 +584,25 @@ fn read_rows(holder: u32, first: u32, layout: &'static Layout) -> Option<Rows> {
 }
 /// The eight rows of the normal counter list, after its builder ran.
 pub fn quest_rows(ui: u32) -> Option<Rows> {
+    read_rows(holder(ui, 5)?, core::array::from_fn(|i| 16 + i as u32), &QUEST_ROW)
+}
+/// The quest list's GUI holder when it shows GUI identity `identity`: 5 the quest rows, 4 the
+/// rank and star rows (the builders `0x616164` and `0x616574` select it through `0x56e61c`).
+fn holder(ui: u32, identity: u32) -> Option<u32> {
     let holder = memory::word(ui.checked_add(0x24)?)?;
     if !memory::readable(holder, 0x29c) {
         return None;
     }
-    let identity: unsafe extern "C" fn(u32) -> u32 =
+    let get: unsafe extern "C" fn(u32) -> u32 =
         unsafe { core::mem::transmute((base() + 0x546f28) as usize) };
-    if unsafe { identity(holder) } != 5 {
-        return None;
-    }
-    read_rows(holder, 16, &QUEST_ROW)
+    (unsafe { get(holder) } == identity).then_some(holder)
+}
+/// The eight rows of the rank and star pages: instances 8..14 and 24 (the star builder's table
+/// `0x1635118`; the rank builder uses the first five).
+pub fn list_rows(ui: u32) -> Option<Rows> {
+    read_rows(holder(ui, 4)?, [8, 9, 10, 11, 12, 13, 14, 24], &LIST_ROW)
 }
 /// The list rows of the smithy's menu object: instances 7..14 (table main+0x16254dc).
 pub fn smithy_rows(menu: u32) -> Option<Rows> {
-    read_rows(memory::word(menu.checked_add(0x24)?)?, 7, &SMITHY_ROW)
+    read_rows(memory::word(menu.checked_add(0x24)?)?, core::array::from_fn(|i| 7 + i as u32), &SMITHY_ROW)
 }

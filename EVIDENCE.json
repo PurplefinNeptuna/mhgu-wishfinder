@@ -659,5 +659,17 @@
     "log": "'WishFinder r56 loaded'; 'WishFinder building the quest table from 1893 quest files'; 'WishFinder weapon table built from the game's files: 16698 rows'; 'WishFinder quest table built: 1893 quest files, 0 skipped, 237 updates'. Without DE, earlier the same day: 'WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates'.",
     "save": "wishfinder_quests.bin 492,591 bytes: the host builders' 492,571 for 1.4.0 plus DE 2.0.0 and the 20-byte head; wishfinder.ini holds 'secret_gathering = on FFC800'.",
     "finding": "Secret area gathering pins, and the tables built with and without Definitive Edition, worked in play as the tester saw them."
+  },
+  "static_r57": {
+    "date": "2026-11-12",
+    "nro_sha256": "9808b67d61ee416dff6f67e7ace72f0ecb7d1dfe8bbffed7e36458c312268820",
+    "manifest_sha256": "d3ef93c473a3ad1a4986b8ace896ad68c58a386efc34fe46fede240eb3c1182b",
+    "quests_bin": "unchanged from r56 (version 3, 480,102 bytes); the plugin builder equal to it",
+    "core_host_tests": "52 passed (quests::merge, pack and unpack added)",
+    "arm": "15 hooks, wl_list forwarding in all GE patterns; no SEL/MRS/MSR in 0x782af8..0x782e70",
+    "adapter": "33 cases passed; no case drives wl_list's page code over game code",
+    "verify": "PASSED, 80 signature windows (0x782af8, 0x78484c, 0x3bc96c, 0x3bc9f8, 0x54af8c added); none overlaps a record of MHGU Definitive Edition 2.0.0's IPS",
+    "research": "rank and star pages: work/wishfinder/COUNTER_PAGES.md (0x782af8 list draw, 0x783074 rank rows, 0x783b48 and 0x78484c star rows, 0x54b994 page filler, 0x54af8c availability; counter.gui animation 1 rows)",
+    "runtime_test": "NOT RUN"
   }
 }

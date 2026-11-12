@@ -75,7 +75,7 @@ pub extern "C" fn forge_onInit() {
     };
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
     let smithy_theirs = owner != native::OWNER_NONE;
-    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] };
+    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
@@ -106,6 +106,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
             Err(reason) => log::error!("WishFinder smithy hook: {reason}"),
         }
     }
+    native::UPDATES.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     settings::update();
     // Arrival in the village or hub: one popup line per entry that can be made now.
     native::notices_update();

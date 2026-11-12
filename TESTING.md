@@ -1,10 +1,30 @@
-# Testing WishFinder r56
+# Testing WishFinder r57
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r56 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r57 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
+
+## Rank and star rows
+
+r57 is a test build. Each new rank or star page it works out adds one `WishFinder counter page` line to
+the log (24 at most per start, shown at the same log level as the quest table lines), which confirm the
+rows it read. Send the log with your report.
+
+1. **Look.** Put on the list an item whose material a quest you can take gives, as in step 4 of Steps.
+   Open the counter in the hub. The rank page (Low, High, G Rank, Special Permit, Hunt of the Day) shows
+   the quest pin's icon, size and colour at the left of each rank that holds such a quest, and the star
+   page at the left of each star that holds one. Several shapes take turns once a second, as on quests.
+2. **Same as the quests.** Open a marked star: at least one quest in it carries a pin. Open an unmarked
+   star: no quest in it does.
+3. **Locked quests.** Pick a material that only a quest you haven't unlocked yet gives (the next part of a
+   chain you haven't started, or a higher star you haven't reached). No rank or star row is marked for it.
+4. **Village.** Do 1 and 2 at the village counter.
+5. **Special rows.** Note which of Special Permit, Hunt of the Day and the stars' Event and urgent rows
+   show marks. Those are the rows the log lines are for; marks may be missing there in this build.
+6. **Settings and the list.** Turn a source off and Save & apply, or remove the item: the rows' marks follow
+   without closing the counter.
 
 ## With and without MHGU Definitive Edition
 
@@ -191,7 +211,9 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r56 loaded` | All fourteen hooks installed at start-up. With My Weapon Tree or KatSmithy thirteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r57 loaded` | All fifteen hooks installed at start-up. With My Weapon Tree or KatSmithy fourteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder counter page rank rank R hunt H: [C fF sS:LN:A/T ... mM] ...` | Test build only. One rank row each: its rank code C (6 for none) and flag F, then each star slot S under it with its quest list N, A quests the game would list out of T, and the row's marks M (hex, one digit per shape, 0 for none). |
+| `WishFinder counter page stars rank R hunt H: [B LN:A/T mM] ...` | Test build only. One star row each: row byte B, its quest list N (256 for the urgent row), A of T quests available, marks M. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
 | `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |

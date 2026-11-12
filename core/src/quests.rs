@@ -139,6 +139,26 @@ impl<'a> Table<'a> {
     }
 }
 
+/// A row that stands for several quests (a rank or star row): per shape, the surest source any of
+/// them has. Within a shape a lower source index is the surer one, as `best_by_shape` orders them.
+pub fn merge(into: &mut [Option<usize>; SHAPES], best: &[Option<usize>; SHAPES]) {
+    for (to, from) in into.iter_mut().zip(best) {
+        if let Some(source) = *from {
+            *to = Some(to.map_or(source, |old| old.min(source)));
+        }
+    }
+}
+/// Four shapes in one word: a nibble each, source + 1, zero for none.
+pub fn pack(best: &[Option<usize>; SHAPES]) -> u32 {
+    best.iter().enumerate().fold(0, |word, (i, source)| word | source.map_or(0, |s| (s as u32 + 1) << (i * 4)))
+}
+pub fn unpack(word: u32) -> [Option<usize>; SHAPES] {
+    core::array::from_fn(|i| match (word >> (i * 4)) & 15 {
+        0 => None,
+        n => Some(n as usize - 1),
+    })
+}
+
 /// The source to show at `step`: the shapes that have one take turns, in shape order.
 pub fn cycle(best: &[Option<usize>; SHAPES], step: u32) -> Option<usize> {
     let count = best.iter().flatten().count();
@@ -221,6 +241,18 @@ mod tests {
         assert_eq!(best(&t, 101, ALL, &[999]), [None; SHAPES]);
         assert_eq!(best(&t, 409, ALL, &[1172]), [Some(REWARD), Some(LARGE_MONSTER), None, None]);
         assert_eq!(best(&t, 900, ALL, &[1]), [None; SHAPES]);
+    }
+    #[test]
+    fn a_row_of_quests_keeps_each_shapes_surest_source() {
+        let mut row = [None; SHAPES];
+        merge(&mut row, &[Some(REWARD), Some(LARGE_CHANCE), None, None]);
+        merge(&mut row, &[Some(GUARANTEED), Some(SMALL_MONSTER), Some(SECRET_GATHERING), None]);
+        merge(&mut row, &[None, Some(LARGE_CHANCE), Some(GATHERING), None]);
+        assert_eq!(row, [Some(GUARANTEED), Some(SMALL_MONSTER), Some(GATHERING), None]);
+        assert_eq!(unpack(pack(&row)), row);
+        assert_eq!(pack(&[None; SHAPES]), 0);
+        let all = [Some(REWARD), Some(LARGE_CHANCE), Some(SECRET_GATHERING), Some(FISHING)];
+        assert_eq!(unpack(pack(&all)), all);
     }
     #[test]
     fn a_disabled_source_falls_through_to_the_next() {
