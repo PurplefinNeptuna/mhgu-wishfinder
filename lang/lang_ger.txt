@@ -20,10 +20,6 @@ ger = Wunschliste ansehen
 eng = Find the Quests
 ger = Quests finden
 
-[welcome.hello]
-eng = Welcome, Hunter!
-ger = Willkommen, Jäger!
-
 [welcome.thanks]
 eng = Thanks for installing WishFinder.
 ger = Danke, dass du WishFinder installiert hast.
@@ -73,32 +69,32 @@ eng = At the quest counter, quests that can give you a missing material get an i
 ger = Am Quest-Schalter bekommen Quests ein Symbol, wenn sie dir ein fehlendes Material geben können. Die Rang-, Stern- und Event-Zeilen auch, damit du weißt, wo du suchen musst. Das Symbol zeigt, wie du es bekommst:
 
 [welcome.legend1]
-eng = Guaranteed reward
-ger = Sichere Belohnung
+eng = Guaranteed quest reward
+ger = Sichere Quest-Belohnung
 
 [welcome.legend2]
-eng = Chance reward
-ger = Mögliche Belohnung
+eng = Probable quest reward
+ger = Mögliche Quest-Belohnung
 
 [welcome.legend3]
-eng = Carving or breaking a large monster
-ger = Schnitzen oder Brechen eines großen Monsters
+eng = Large monster (break, carve, capture)
+ger = Großes Monster (Brechen, Schnitzen, Fangen)
 
 [welcome.legend4]
-eng = Carving a small monster
-ger = Schnitzen eines kleinen Monsters
+eng = Small monster
+ger = Kleines Monster
 
 [welcome.legend5]
-eng = Carving a monster that may intrude
-ger = Schnitzen eines Monsters, das eindringen kann
+eng = Intruder monster (break, carve, capture)
+ger = Eindringendes Monster (Brechen, Schnitzen, Fangen)
 
 [welcome.legend6]
 eng = Gathering
 ger = Sammeln
 
 [welcome.legend7]
-eng = Gathering in the secret area only
-ger = Sammeln nur im geheimen Gebiet
+eng = Secret area gathering
+ger = Sammeln im geheimen Gebiet
 
 [welcome.legend8]
 eng = Fishing

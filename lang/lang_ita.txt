@@ -20,10 +20,6 @@ ita = Consulta la lista dei desideri
 eng = Find the Quests
 ita = Trova le missioni
 
-[welcome.hello]
-eng = Welcome, Hunter!
-ita = Benvenuto, cacciatore!
-
 [welcome.thanks]
 eng = Thanks for installing WishFinder.
 ita = Grazie per aver installato WishFinder.
@@ -73,32 +69,32 @@ eng = At the quest counter, quests that can give you a missing material get an i
 ita = Al bancone delle missioni, le missioni che possono darti un materiale mancante hanno un'icona. Anche le righe di grado, stelle ed eventi, così sai dove guardare. L'icona indica come ottenerlo:
 
 [welcome.legend1]
-eng = Guaranteed reward
-ita = Ricompensa sicura
+eng = Guaranteed quest reward
+ita = Ricompensa missione sicura
 
 [welcome.legend2]
-eng = Chance reward
-ita = Ricompensa possibile
+eng = Probable quest reward
+ita = Ricompensa missione probabile
 
 [welcome.legend3]
-eng = Carving or breaking a large monster
-ita = Intaglio o rottura di un mostro grande
+eng = Large monster (break, carve, capture)
+ita = Mostro grande (rottura, intaglio, cattura)
 
 [welcome.legend4]
-eng = Carving a small monster
-ita = Intaglio di un mostro piccolo
+eng = Small monster
+ita = Mostro piccolo
 
 [welcome.legend5]
-eng = Carving a monster that may intrude
-ita = Intaglio di un mostro che può intromettersi
+eng = Intruder monster (break, carve, capture)
+ita = Mostro intruso (rottura, intaglio, cattura)
 
 [welcome.legend6]
 eng = Gathering
 ita = Raccolta
 
 [welcome.legend7]
-eng = Gathering in the secret area only
-ita = Raccolta solo nell'area segreta
+eng = Secret area gathering
+ita = Raccolta nell'area segreta
 
 [welcome.legend8]
 eng = Fishing

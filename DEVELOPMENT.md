@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r65 at `build/wishfinder/candidates/r65/` is r64 with the tester's corrections: the smithy picture without its detail strip and the counter without its page box, no numbered steps, page 1 in three equal columns, the note and checkbox reworded in every language, and an older `wishfinder.ini` rewritten with the settings it lacks. Not run. r64 ran in English on Eden: the imitation pages drew from the game's textures and names (`EVIDENCE.json`). r63 at `build/wishfinder/candidates/r63/` is the last gameplay-accepted build. Beside the NRO ship `manifest.txt`, two CJK font subsets and seven text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it. Status DEVELOPMENT until promoted.
+**Current state.** r66 at `build/wishfinder/candidates/r66/` is the welcome window with the tester's r65 corrections: page 1 without the greeting line, page 4's quest names larger, and the legend reworded in every language (quest rewards, large and intruder monsters with break, carve and capture, secret area gathering). Not run. r64 ran in English on Eden: the imitation pages drew from the game's textures and names (`EVIDENCE.json`). r63 at `build/wishfinder/candidates/r63/` is the last gameplay-accepted build. Beside the NRO ship `manifest.txt`, two CJK font subsets and seven text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it. Status DEVELOPMENT until promoted.
 
 ## What it does
 
@@ -301,6 +301,7 @@ Intruders: the packed mib holds, after the five 13-byte monsters, Zako 3, two Em
 - **Record** (reader `0x3559c0`): u16 `mEmType` (monster in the low byte, variant in the high byte, as the quest's monster IDs), 18 interleaved {u8 `mHeadType`, u8 `mHeadItemNum`}, 106 {u8 rate, u8 num, u16 item}; 462 bytes in the file, 94 records a file. The section lookup `0x354484` starts a code's items after every earlier pair's count + 1; the roll in `0x3828e8` reads until rate 255.
 - **Codes** (writer `0x3a6f54`, events at quest state `0x188ad90` +0x566, 60 of 6 bytes): capture is 10, a break of part 1..5 is 20..60 (table `0x162a736`); on a Hyper monster (variant 4) in a quest of `mHagiLv` 2 or 4 the code gains 0..2. Which body part a part number is differs per monster and is not used.
 - Every record that has sections but no code 10 is a monster that cannot be captured (Kirin, Lao-Shan, Yama Tsukami, the elder dragons, Akantor, Ukanlos, Alatreon, Amatsu, Shagaru, Nakarkos, Valstrax, Ahtal-Ka).
+- Intruders: neither capture appender reads whether the monster is a target or an intruder (`0x3a6bc4`; `0x3a828c` in `0x3a7f40`, which appends only for a monster found in its 64 records of 16 bytes at `+0x6d4`), and the roll reads only the event, so an intruder's captures count. The break appender `0x49990` is unread, and no run has shown an intruder's break or capture reward.
 - Both builders take every code's items with a rate above 0 into the monster's list (`bui_record`). On 1.4.0 that adds items no other source of the quest gives to 793 quests by capture and 918 by breaks, 388 items in all (Rath Wingtalon on 122 quests).
 
 | Data | Location | Layout |

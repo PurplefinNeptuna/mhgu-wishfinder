@@ -20,10 +20,6 @@ chT = 查看願望清單
 eng = Find the Quests
 chT = 尋找任務
 
-[welcome.hello]
-eng = Welcome, Hunter!
-chT = 歡迎，獵人！
-
 [welcome.thanks]
 eng = Thanks for installing WishFinder.
 chT = 感謝你安裝 WishFinder。
@@ -73,32 +69,32 @@ eng = At the quest counter, quests that can give you a missing material get an i
 chT = 在任務櫃台，能取得不足素材的任務會顯示圖示。等級、星級與活動的列也會顯示，讓你知道該往哪找。圖示代表取得方式：
 
 [welcome.legend1]
-eng = Guaranteed reward
-chT = 必定獲得的報酬
+eng = Guaranteed quest reward
+chT = 必定獲得的任務報酬
 
 [welcome.legend2]
-eng = Chance reward
-chT = 機率獲得的報酬
+eng = Probable quest reward
+chT = 機率獲得的任務報酬
 
 [welcome.legend3]
-eng = Carving or breaking a large monster
-chT = 剝取或破壞大型魔物
+eng = Large monster (break, carve, capture)
+chT = 大型魔物（破壞、剝取、捕獲）
 
 [welcome.legend4]
-eng = Carving a small monster
-chT = 剝取小型魔物
+eng = Small monster
+chT = 小型魔物
 
 [welcome.legend5]
-eng = Carving a monster that may intrude
-chT = 剝取可能亂入的魔物
+eng = Intruder monster (break, carve, capture)
+chT = 亂入魔物（破壞、剝取、捕獲）
 
 [welcome.legend6]
 eng = Gathering
 chT = 採集
 
 [welcome.legend7]
-eng = Gathering in the secret area only
-chT = 僅在秘境採集
+eng = Secret area gathering
+chT = 秘境採集
 
 [welcome.legend8]
 eng = Fishing

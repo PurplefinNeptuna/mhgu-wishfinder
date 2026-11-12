@@ -326,11 +326,11 @@
     "passed": [
       "KatSmithy f=1 hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018), and hook[1] 0x6f31d8, hook[2] 0x55e4f8, hook[3] 0x2831e0 likewise: all guard OK and installed, no GUARD MISMATCH anywhere in the log, after the KatSmithy update that changed how its tree drives the smithy list.",
       "`Wishlist weaponPath v2 rows=10875 classes=14` once at load; five smithy visits logged `Wishlist smithy node: 17675 fills in that session` and the like.",
-      "The node answered in all 30 weapon presses with the right category and number: 22 chains (`Kat bridge node: state=00000003 category=7 number=8 level=5 frame=441 owned=0 start=1 steps=5`), 20 `Kat bridge: not a weapon row \u2026` and 2 `that level is already owned \u2026`, and the 8 decoration-screen presses answered `no node` while Wishlist kept adding and removing there.",
+      "The node answered in all 30 weapon presses with the right category and number: 22 chains (`Kat bridge node: state=00000003 category=7 number=8 level=5 frame=441 owned=0 start=1 steps=5`), 20 `Kat bridge: not a weapon row …` and 2 `that level is already owned …`, and the 8 decoration-screen presses answered `no node` while Wishlist kept adding and removing there.",
       "Materials: of the 25 distinct `RISE mat` groups in the log, 22 equal weaponPath.bin rows for the same number and level, 2 equal another level of the same number (that number's own craft row), and 1 is KatSmithy dropping an item of four (`Clero Blade 1`, 582x4) where the game's `.wcd` row confirms ours."
     ],
     "failed": [
-      "The node's level: `level` matched KatSmithy's `sel % 100` in none of the 30 presses (0 twenty times, 4 nine times, 5 once, against tree levels 1 to 6). The smithy window object carries category and number only; the updated KatSmithy rewrites the displayed rows (`DIRECT rows(+2) before: 0001 000B 001A \u2026 m2 after 6F53E4: 005B 0086 0085 0084 0008 0051 0000 0000 cur=4 page=4 5E=8`), so the row byte at +9 belongs to another weapon. r1 read it as the selected level: `Kat bridge: not a weapon row state=00000003 category=7 number=1 level=0` for the tree node `Petrified Blade 1`.",
+      "The node's level: `level` matched KatSmithy's `sel % 100` in none of the 30 presses (0 twenty times, 4 nine times, 5 once, against tree levels 1 to 6). The smithy window object carries category and number only; the updated KatSmithy rewrites the displayed rows (`DIRECT rows(+2) before: 0001 000B 001A … m2 after 6F53E4: 005B 0086 0085 0084 0008 0051 0000 0000 cur=4 page=4 5E=8`), so the row byte at +9 belongs to another weapon. r1 read it as the selected level: `Kat bridge: not a weapon row state=00000003 category=7 number=1 level=0` for the tree node `Petrified Blade 1`.",
       "Ownership came out one level low in the three cases the tester named: `Type 51 Macerators 1` owned=2 where they own 3, `Khezu Daggers 3` owned=1 where they own 2, `Obsidian Saber 1` owned=4 (the equality refusal) where they own 5. The cause is the field's base: box level bits count from 0, and six weapons the tester listed sit in the save one below what they see. Separately, `wishlist_weapon_owned` read `uPlayerBase + 0x13c4` as the gear block, and that word is a pointer, so the copy of the weapon in hand was never read.",
       "The two diagnostics proved it: `Wishlist gear src=player kind=150 idx=0001,0000,0003,0000,0401,0064,0064 wep=0000/0/17430` and `Wishlist gear src=status kind=255 idx=8080,FF91,C0C0,FFD9,0021,FF55,00FF wep=4040/2/65344`: no kind in 0..15, no FFFF empty slots, no weapon number in range."
     ],
@@ -562,19 +562,19 @@
   "runtime_r47_2026_11_11": {
     "date": "2026-11-11",
     "target": "Eden, with My Weapon Tree 0.59, the My Weapon Tree bridge r7 and the KatSmithy bridge r16",
-    "files": "eden_log.txt copied to work/wishfinder/runs/r47-eden-2026-11-11.txt; installed wishfinder.nro 93f9ee2c2bb9e9d1\u2026, wishfinder_mwt_bridge.nro aa6a325151421b69\u2026 and wishfinder_katsmithy_bridge.nro 02d25a1381dc3a14\u2026 equal the r47, r7 and r16 candidates; My Weapon Tree 0.59 (my_weapon_tree.nro 3ab99521\u2026). The log holds no WishFinder or bridge line: Forge's config filters info, and none logged an error.",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r47-eden-2026-11-11.txt; installed wishfinder.nro 93f9ee2c2bb9e9d1…, wishfinder_mwt_bridge.nro aa6a325151421b69… and wishfinder_katsmithy_bridge.nro 02d25a1381dc3a14… equal the r47, r7 and r16 candidates; My Weapon Tree 0.59 (my_weapon_tree.nro 3ab99521…). The log holds no WishFinder or bridge line: Forge's config filters info, and none logged an error.",
     "report": "The tester: \"tested wishfinder with my-weapon-tree in eden, synced work as expected, and decorations (which using vanilla menu) can be wishlisted, and notified when can be crafted.\" Also: \"you dont add synced wishlist to wish list, and wishlist notifications, only wishlist materials for quest finder marks. also you dont add wishlish help to both crafting and upgrade weapon/armor too. all of them happened if my-weapon-tree detected which is right.\" Armor upgrade beside My Weapon Tree, on Eden: \"i can wishlist that as normal and it still notify if it finished\"."
   },
   "runtime_r47_recomp_2026_11_11": {
     "date": "2026-11-11",
     "target": "MHGU Recomp, with KatSmithy and KatLib, the KatSmithy bridge r16 and the My Weapon Tree bridge r7 (My Weapon Tree excluded by run.sh)",
-    "files": "recomplog.txt copied to work/wishfinder/runs/r47-recomp-2026-11-11.txt; loaded wishfinder.nro 93f9ee2c2bb9e9d1\u2026, wishfinder_katsmithy_bridge.nro 02d25a1381dc3a14\u2026 and wishfinder_mwt_bridge.nro aa6a325151421b69\u2026, equal to the candidates; 'WishFinder r47 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', KatSmithy's hook[0]..hook[3] each 'guard OK' then 'installed' (smithy_win main+0x6f1ae8, smithy_list main+0x6f31d8, win_factory main+0x55e4f8, player_state main+0x2831e0), no GUARD MISMATCH, 'Kat bridge r16: WishFinder API version 7', 'Kat bridge: KatSmithy detected by file', 'Kat bridge pins: on (slot 0x036149f8 was 0x030012d0)', 'WishFinder bridge: no My Weapon Tree; the bridge stays off'.",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r47-recomp-2026-11-11.txt; loaded wishfinder.nro 93f9ee2c2bb9e9d1…, wishfinder_katsmithy_bridge.nro 02d25a1381dc3a14… and wishfinder_mwt_bridge.nro aa6a325151421b69…, equal to the candidates; 'WishFinder r47 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', KatSmithy's hook[0]..hook[3] each 'guard OK' then 'installed' (smithy_win main+0x6f1ae8, smithy_list main+0x6f31d8, win_factory main+0x55e4f8, player_state main+0x2831e0), no GUARD MISMATCH, 'Kat bridge r16: WishFinder API version 7', 'Kat bridge: KatSmithy detected by file', 'Kat bridge pins: on (slot 0x036149f8 was 0x030012d0)', 'WishFinder bridge: no My Weapon Tree; the bridge stays off'.",
     "report": "The tester: \"tested wishfinder + katsmithy on mhgurecomp. wishlist in crafting weapon/armor worked, chain crafting work. notification work. chain removal protection in hunter notes worked, removal in katsmithy or hunter notes worked\"."
   },
   "runtime_r47_de_eden_2026_11_11": {
     "date": "2026-11-11",
-    "target": "Eden, with MHGU Definitive Edition 2.0.0 added that day (its IPS FB08F1D20FD1204FE7070672777F869B.ips db7c8d9b\u2026 and subsdk1 555c2d98\u2026) beside the r47 set",
-    "files": "eden_log.txt copied to work/wishfinder/runs/r47-eden-de-2026-11-11.txt; installed wishfinder.nro 93f9ee2c2bb9e9d1\u2026, the r47 candidate. The log has 'Applying IPS patch from mod \"MHGU Definitive Edition\"' on main.",
+    "target": "Eden, with MHGU Definitive Edition 2.0.0 added that day (its IPS FB08F1D20FD1204FE7070672777F869B.ips db7c8d9b… and subsdk1 555c2d98…) beside the r47 set",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r47-eden-de-2026-11-11.txt; installed wishfinder.nro 93f9ee2c2bb9e9d1…, the r47 candidate. The log has 'Applying IPS patch from mod \"MHGU Definitive Edition\"' on main.",
     "report": "The user: \"my wishfinder doesn't work in eden\". The log: '[ERROR] WishFinder: MHGU 1.4.0 code mismatch at a required function' (and '[ERROR] [village-quests-in-hub] Inactive: build or code signature mismatch').",
     "finding": "The only IPS record inside a WishFinder window writes e28ff771 at main+0xb80fd0, the atlas lookup's first word; r47 accepts only exact bytes or a Forge hook there. r48 accepts that word (DEVELOPMENT.md, Other mods in the checked windows)."
   },
@@ -848,6 +848,27 @@
     "adapter": "34 cases passed; the welcome case's saved file, written before the window, gains [Welcome] show = on on the next save tick",
     "host_render": "work/wishfinder/welcome-harness: English and German, all four pages",
     "verify": "PASSED; CJK subsets 373 and 374 characters",
+    "runtime_test": "NOT RUN"
+  },
+  "runtime_r65_eden_2026_11_13": {
+    "emulator": "Eden master-98485e5f90",
+    "installed_nro_sha256": "f140b8c062f7e70cc3db2cc7bb7c8af647c3fa333b249504a59bf6f233dd31ef",
+    "equals_candidate": "r65",
+    "language": "English",
+    "log": "work/wishfinder/runs/r65-eden-2026-11-13.txt: 'WishFinder r65 loaded' (2); no texture, text table or language file line",
+    "ini": "the tester's wishfinder.ini, written 2026-11-13 05:48:25, holds [Welcome] show = on",
+    "tester": "two screenshots of page 1; notes: \"p1 no need welcome hunter to save space\", \"p4 quest text are too small\", the icon legend \"guaranteed quest reward / probable quest reward / large monster (break, carve, capture) / small monster / intruder monster (break, carve, capture) / gathering / secret area gathering\", \"check if intruder monster get additional break/capture reward, if not, just say carve there\", \"dont forget to change other language changed texts too\""
+  },
+  "static_r66": {
+    "date": "2026-11-13",
+    "nro_sha256": "67fc4bcfbeeaa67e1577ce8dfaabe6d860b994f0d4920f659cd86f51e3fbaefe",
+    "manifest_sha256": "6194f6ec7f5fa659eb3b721cbc27de84ab749bfb6a3808794a10b2bb82244ae5",
+    "change": "page 1 without the greeting, its pictures and captions centred as one block; page 4 quest names larger, legend lines wrap; legend reworded in seven languages",
+    "intruder_rewards": "static: the capture appenders 0x3a6bc4 and 0x3a828c read no target or intruder state; break appender 0x49990 unread; the legend keeps break, carve, capture for intruders",
+    "core_host_tests": "65 passed (39 text keys)",
+    "adapter": "34 cases passed",
+    "host_render": "work/wishfinder/welcome-harness: all seven languages, pages 1 and 4",
+    "verify": "PASSED; CJK subsets 374 and 375 characters",
     "runtime_test": "NOT RUN"
   }
 }

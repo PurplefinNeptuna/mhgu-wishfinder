@@ -20,10 +20,6 @@ spa = Consultar tu lista de deseos
 eng = Find the Quests
 spa = Encontrar misiones
 
-[welcome.hello]
-eng = Welcome, Hunter!
-spa = ¡Bienvenido, cazador!
-
 [welcome.thanks]
 eng = Thanks for installing WishFinder.
 spa = Gracias por instalar WishFinder.
@@ -73,32 +69,32 @@ eng = At the quest counter, quests that can give you a missing material get an i
 spa = En el mostrador de misiones, las misiones que pueden darte un material que te falta llevan un icono. Las filas de rango, estrellas y eventos también, para que sepas dónde mirar. El icono indica cómo se consigue:
 
 [welcome.legend1]
-eng = Guaranteed reward
-spa = Recompensa segura
+eng = Guaranteed quest reward
+spa = Recompensa de misión segura
 
 [welcome.legend2]
-eng = Chance reward
-spa = Recompensa posible
+eng = Probable quest reward
+spa = Recompensa de misión probable
 
 [welcome.legend3]
-eng = Carving or breaking a large monster
-spa = Despiece o rotura de un monstruo grande
+eng = Large monster (break, carve, capture)
+spa = Monstruo grande (rotura, despiece, captura)
 
 [welcome.legend4]
-eng = Carving a small monster
-spa = Despiece de un monstruo pequeño
+eng = Small monster
+spa = Monstruo pequeño
 
 [welcome.legend5]
-eng = Carving a monster that may intrude
-spa = Despiece de un monstruo que puede aparecer
+eng = Intruder monster (break, carve, capture)
+spa = Monstruo intruso (rotura, despiece, captura)
 
 [welcome.legend6]
 eng = Gathering
 spa = Recogida
 
 [welcome.legend7]
-eng = Gathering in the secret area only
-spa = Recogida solo en la zona secreta
+eng = Secret area gathering
+spa = Recogida en zona secreta
 
 [welcome.legend8]
 eng = Fishing

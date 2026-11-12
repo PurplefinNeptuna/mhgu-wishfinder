@@ -20,10 +20,6 @@ chS = 查看愿望清单
 eng = Find the Quests
 chS = 寻找任务
 
-[welcome.hello]
-eng = Welcome, Hunter!
-chS = 欢迎，猎人！
-
 [welcome.thanks]
 eng = Thanks for installing WishFinder.
 chS = 感谢你安装 WishFinder。
@@ -73,32 +69,32 @@ eng = At the quest counter, quests that can give you a missing material get an i
 chS = 在任务柜台，能获得不足素材的任务会显示图标。等级、星级与活动的行也会显示，让你知道该去哪里找。图标代表获得方式：
 
 [welcome.legend1]
-eng = Guaranteed reward
-chS = 必定获得的报酬
+eng = Guaranteed quest reward
+chS = 必定获得的任务报酬
 
 [welcome.legend2]
-eng = Chance reward
-chS = 概率获得的报酬
+eng = Probable quest reward
+chS = 概率获得的任务报酬
 
 [welcome.legend3]
-eng = Carving or breaking a large monster
-chS = 剥取或破坏大型怪物
+eng = Large monster (break, carve, capture)
+chS = 大型怪物（破坏、剥取、捕获）
 
 [welcome.legend4]
-eng = Carving a small monster
-chS = 剥取小型怪物
+eng = Small monster
+chS = 小型怪物
 
 [welcome.legend5]
-eng = Carving a monster that may intrude
-chS = 剥取可能乱入的怪物
+eng = Intruder monster (break, carve, capture)
+chS = 乱入怪物（破坏、剥取、捕获）
 
 [welcome.legend6]
 eng = Gathering
 chS = 采集
 
 [welcome.legend7]
-eng = Gathering in the secret area only
-chS = 仅在秘境采集
+eng = Secret area gathering
+chS = 秘境采集
 
 [welcome.legend8]
 eng = Fishing

@@ -29,7 +29,6 @@ use wishfinder_core::{
 /// read. The window opens only once they are published, so it never shows partial text.
 pub struct Words {
     titles: [&'static str; 4],
-    hello: &'static str,
     thanks: &'static str,
     intro: &'static str,
     steps: [&'static str; 3],
@@ -63,7 +62,6 @@ pub fn publish(text: &wishfinder_core::lang::Text) -> bool {
     let words = (|| {
         Some(Words {
             titles: many("title", 4)?.try_into().ok()?,
-            hello: get("hello")?,
             thanks: get("thanks")?,
             intro: get("intro")?,
             steps: many("step", 3)?.try_into().ok()?,
@@ -836,7 +834,7 @@ fn counter_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
         c.stretch(Piece::Row, 26.0, p.px(row_x), p.py(row_y), (COUNTER.0 - row_x) * k, 54.0 * k, shade, rgba(230, 230, 230, 255));
         p.piece(Piece::Hunt, row_x + 44.0, row_y + 7.0, 40.0, 40.0, rgba(40, 80, 170, 255));
         let name = c.name(move |n| n.quests.get(i).map_or("", String::as_str));
-        p.text(row_x + 96.0, row_y + 27.0, 28.0, if selected { rgba(70, 60, 55, 255) } else { rgba(95, 90, 85, 255) }, 0.0, false, name);
+        p.text(row_x + 96.0, row_y + 27.0, 36.0, if selected { rgba(70, 60, 55, 255) } else { rgba(95, 90, 85, 255) }, 0.0, false, name);
         if let Some((icon, tint)) = *pin {
             // The counter's pin sits on the row's notched left end, a little above the row, before the hunt icon.
             p.piece(icon, row_x + 8.0, row_y - 2.0, 36.0, 36.0, SHADOW);
@@ -872,29 +870,34 @@ fn arrow(c: &Canvas, x: f32, y: f32) {
     c.list.add_triangle_filled(c.p(x - 14.0, y - 22.0), c.p(x + 14.0, y), c.p(x - 14.0, y + 22.0), YELLOW);
 }
 
-/// Page 1: the greeting, then the three steps the next pages explain, each picture centred in a third of the page
+/// Page 1: the thanks and what WishFinder does, then the three steps the next pages explain, each picture centred in a third of the page
 /// with its caption under it and an arrow on the border between.
 fn welcome_page(c: &Canvas, words: &Words) {
-    c.text(CX, BODY_Y + 5.0, 48.0, YELLOW, 0.5, words.hello);
-    c.text(CX, BODY_Y + 75.0, 28.0, WHITE, 0.5, words.thanks);
-    let top = c.paragraph(CX, BODY_Y + 125.0, 1000.0, 28.0, GREY, 0.5, words.intro) + 30.0;
+    c.text(CX, BODY_Y + 5.0, 28.0, WHITE, 0.5, words.thanks);
+    let top = c.paragraph(CX, BODY_Y + 55.0, 1000.0, 28.0, GREY, 0.5, words.intro) + 30.0;
     // Room under the pictures for two lines of caption above the note.
     let band = FOOTER - 60.0 - top - 90.0;
     let column = WIDTH / 3.0;
     let fit = column - 60.0;
-    for (i, size) in [SMITHY, LIST, COUNTER].iter().enumerate() {
+    let sizes = [SMITHY, LIST, COUNTER];
+    let fitted = |size: (f32, f32)| (fit / size.0).min(band / size.1) * size.1;
+    let tallest = sizes.iter().map(|&s| fitted(s)).fold(0.0f32, f32::max);
+    // The pictures and their two caption lines as one block, centred in the room above the note.
+    let middle = top + (band + 90.0 - (tallest + 20.0 + 73.0)) / 2.0 + tallest / 2.0;
+    let caption = middle + tallest / 2.0 + 20.0;
+    for (i, size) in sizes.iter().enumerate() {
         let k = (fit / size.0).min(band / size.1);
         let (w, h) = (size.0 * k, size.1 * k);
         let mid = LX + column * (i as f32 + 0.5);
-        let (x, y) = (mid - w / 2.0, top + (band - h) / 2.0);
+        let (x, y) = (mid - w / 2.0, middle - h / 2.0);
         match i {
             0 => smithy_panel(c, x, y, fit, band),
             1 => list_panel(c, words, x, y, fit, band),
             _ => counter_panel(c, x, y, fit, band),
         };
-        c.paragraph(mid, top + band + 20.0, column - 20.0, 28.0, WHITE, 0.5, words.steps[i]);
+        c.paragraph(mid, caption, column - 20.0, 28.0, WHITE, 0.5, words.steps[i]);
         if i < 2 {
-            arrow(c, LX + column * (i as f32 + 1.0), top + band / 2.0);
+            arrow(c, LX + column * (i as f32 + 1.0), middle);
         }
     }
 }
@@ -945,8 +948,8 @@ fn quests_page(c: &Canvas, words: &Words) {
         let color = if on { color } else { color & 0x00ff_ffff | 0x5000_0000 };
         c.icon(SHAPES[source], tx + 2.0, y + 2.0, 34.0, SHADOW);
         c.icon(SHAPES[source], tx, y, 34.0, color);
-        c.text(tx + 46.0, y + 3.0, 24.0, if on { WHITE } else { GREY }, 0.0, words.legend[row]);
-        y += 40.0;
+        let end = c.paragraph(tx + 46.0, y + 3.0, tw - 46.0, 24.0, if on { WHITE } else { GREY }, 0.0, words.legend[row]);
+        y = (end + 9.0).max(y + 40.0);
     }
     let y = c.paragraph(LX, (BODY_Y + height).max(y) + 22.0, WIDTH, 24.0, GREY, 0.0, words.popup);
     popup(c, words, CX, y + 4.0);

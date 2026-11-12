@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r65.zip`.
+2. Extract `wishfinder-r66.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -53,9 +53,9 @@ The icon's shape says how the quest gives the material, and its colour how sure 
 | --- | --- | --- |
 | Ticket | Gold | A reward you always get for slaying the target |
 | Ticket | Orange | Any other reward, including repel and subquest rewards |
-| Monster part | Red | Carving or breaking a large monster that is part of the quest |
+| Monster part | Red | Carving, breaking or capturing a large monster that is part of the quest |
 | Monster part | Green | Carving a small monster |
-| Monster part | Purple | Carving a large monster that only sometimes intrudes |
+| Monster part | Purple | Carving, breaking or capturing a large monster that only sometimes intrudes |
 | Pickaxe | Teal | Gathering |
 | Fish | Blue | Fishing |
 | Pickaxe | Gold | Gathering that only the map's secret area gives, on a quest that can start you there |

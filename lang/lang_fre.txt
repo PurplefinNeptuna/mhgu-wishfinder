@@ -20,10 +20,6 @@ fre = Consulter votre liste de souhaits
 eng = Find the Quests
 fre = Trouver les quêtes
 
-[welcome.hello]
-eng = Welcome, Hunter!
-fre = Bienvenue, chasseur !
-
 [welcome.thanks]
 eng = Thanks for installing WishFinder.
 fre = Merci d'avoir installé WishFinder.
@@ -73,32 +69,32 @@ eng = At the quest counter, quests that can give you a missing material get an i
 fre = Au comptoir des quêtes, les quêtes qui peuvent vous donner un matériau manquant ont une icône. Les lignes de rang, d'étoiles et d'événement en ont une aussi, pour savoir où chercher. L'icône indique comment l'obtenir :
 
 [welcome.legend1]
-eng = Guaranteed reward
-fre = Récompense assurée
+eng = Guaranteed quest reward
+fre = Récompense de quête garantie
 
 [welcome.legend2]
-eng = Chance reward
-fre = Récompense possible
+eng = Probable quest reward
+fre = Récompense de quête probable
 
 [welcome.legend3]
-eng = Carving or breaking a large monster
-fre = Découpe ou casse d'un grand monstre
+eng = Large monster (break, carve, capture)
+fre = Grand monstre (casse, découpe, capture)
 
 [welcome.legend4]
-eng = Carving a small monster
-fre = Découpe d'un petit monstre
+eng = Small monster
+fre = Petit monstre
 
 [welcome.legend5]
-eng = Carving a monster that may intrude
-fre = Découpe d'un monstre qui peut s'inviter
+eng = Intruder monster (break, carve, capture)
+fre = Monstre intrus (casse, découpe, capture)
 
 [welcome.legend6]
 eng = Gathering
 fre = Cueillette
 
 [welcome.legend7]
-eng = Gathering in the secret area only
-fre = Cueillette dans la zone secrète seulement
+eng = Secret area gathering
+fre = Cueillette en zone secrète
 
 [welcome.legend8]
 eng = Fishing
