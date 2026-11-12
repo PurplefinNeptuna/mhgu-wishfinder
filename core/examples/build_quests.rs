@@ -40,7 +40,10 @@ fn main() {
     let names = std::fs::read_dir(root.join(QUEST_DIR))
         .expect("quest directory")
         .map(|e| e.expect("directory entry").file_name().into_string().expect("UTF-8 name"));
-    let mut builder = Builder::new(names);
+    let packages = std::fs::read_dir(root.join(wishfinder_core::quest_build::DE_DIR))
+        .map(|d| d.filter_map(|e| e.ok()?.file_name().into_string().ok()).collect::<Vec<_>>())
+        .unwrap_or_default();
+    let mut builder = Builder::new(names).with_de_packages(packages);
     let mut fs = Dump(root);
     let mut steps = 0;
     while !builder.step(&mut fs, 8).unwrap_or_else(|e| panic!("{}", e.message())) {

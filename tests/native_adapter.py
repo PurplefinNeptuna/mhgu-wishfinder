@@ -197,7 +197,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
     continuations={};menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
-    plugin_heap=DATA+0x120000;hook_count=0;startup_logs=[];log_levels=[]
+    # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
+    # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
+    plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
@@ -1382,6 +1384,8 @@ def fingerprint(files):
         for name,size in listing:feed(name.encode()+b'\0'+struct.pack('<Q',size))
     for list_file in ('loc/arc/quest.arc','loc/arc/result.arc'):
         feed(list_file.encode()+b'\0'+struct.pack('<Q',len(files[list_file])))
+    # mhgu_de, absent here: an empty listing.
+    feed(b'mhgu_de'+struct.pack('<Q',0))
     return h
 def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',4,fingerprint(files),len(table))+table
 def quest_arc(quest,monster,reward):

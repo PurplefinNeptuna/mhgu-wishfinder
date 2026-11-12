@@ -23,6 +23,8 @@ def BREAK(part): return 64<<(part-1)
 # The map's secret area: the start table main+0x1753b60's column-1 entry, for maps in main's mask 0x14079fa.
 SECRET_AREA={1:8,3:9,4:3,5:11,6:7,7:10,8:11,11:10,12:9,13:5,14:1,22:11,24:7}
 RANDOM_START=1
+# MHGU Definitive Edition's monster packages (MH4P), read as its lookup subsdk1+0x72bc reads them.
+DE_DIR='mhgu_de'
 # rStageAreaInfo: per area, points of a kind; kinds 10 and 11 are fishing spots (24 of the fish table's 25
 # map-area pairs have one, no other area does).
 TYPE_SIS,FISHING_SPOTS=0x065375d5,(10,11)
@@ -185,6 +187,42 @@ def bui_tables(path):
         tables[int(n[1][0])]=records
     return tables
 
+def de_bui_chunk(monster,c):
+    """One MH4P `BUI` chunk as the game's 462-byte rBui record, as DE's lookup builds it: u32 sections (at most
+    18), u32 records (at most 106), u8 codes[n], u8 counts[n], padding to 4 bytes, then the records; anything
+    else is refused."""
+    if len(c)<8: return None
+    sections,records=struct.unpack_from('<II',c,0);head=8+((2*sections+3)&~3)
+    if sections>18 or records>106 or head+records*4>len(c): return None
+    r=bytearray(BUI_RECORD);struct.pack_into('<H',r,0,monster)
+    for j in range(sections): r[2+j*2]=c[8+j];r[3+j*2]=c[8+sections+j]
+    r[38:38+records*4]=c[head:head+records*4]
+    return bytes(r)
+
+def de_package(b):
+    """(monster, {tag byte: record}) of one MH4P package: magic, u16, u16 chunk count, name, u32 monster at
+    0x1c, then {char[4] tag, u32 offset, u32 size} chunks from 0x20. Tags `BUI0`..`BUI9` and `BUI `."""
+    if len(b)<0x20 or b[:4]!=b'MH4P': return None
+    count=struct.unpack_from('<H',b,6)[0];monster=struct.unpack_from('<I',b,0x1c)[0]
+    if monster>0xffff or 0x20+count*12>len(b): return None
+    chunks={}
+    for i in range(count):
+        tag=b[0x20+i*12:0x24+i*12];offset,size=struct.unpack_from('<II',b,0x24+i*12)
+        if tag[:3]==b'BUI' and offset+size<=len(b):
+            record=de_bui_chunk(monster,b[offset:offset+size])
+            if record is not None: chunks.setdefault(tag[3],record)
+    return monster,chunks
+
+def de_packages(root):
+    """mhgu_de/*.bin by monster, the first file in name order for each."""
+    out={};folder=root/DE_DIR
+    if folder.is_dir():
+        for p in sorted(folder.iterdir()):
+            if p.name.endswith('.bin') and p.is_file():
+                found=de_package(p.read_bytes())
+                if found: out.setdefault(found[0],found[1])
+    return out
+
 class Sources:
     def __init__(self,root):
         self.root=root;self.carves={};self.gather={}
@@ -192,18 +230,26 @@ class Sources:
         _,count=struct.unpack_from('<fI',fish)
         if len(fish)!=8+count*24: raise ValueError('Unexpected fish table size')
         self.fish=[(fish[8+i*24],fish[9+i*24],fish[11+i*24],fish[12+i*24:32+i*24]) for i in range(count)]
-        self.spots={};self.bui=bui_tables(root/'loc/arc/result.arc')
+        self.spots={};self.bui=bui_tables(root/'loc/arc/result.arc');self.de=de_packages(root)
+    def breaks_table(self,monster,level):
+        """item -> bits of a quest monster's captures and breaks at mHagiLv `level`. A Definitive Edition package
+        answers first, as its hook on main+0x3a3874 does: the chunk `BUI<level>` (a space past 9), else `BUI `;
+        then the game's bui_s<level> record of the monster's mEmType."""
+        chunks=self.de.get(monster)
+        if chunks:
+            record=chunks.get(ord(str(level)) if level<10 else 32) or chunks.get(32)
+            if record: return bui_record(record)
+        return self.bui.get(level,{}).get(monster,{})
     def breaks(self,monster,level):
-        """Capture and part break items of a quest monster: the bui_s<mHagiLv> record of its mEmType."""
-        return set(self.bui.get(level,{}).get(monster,{}))
+        return set(self.breaks_table(monster,level))
     def origins(self,monster):
         """Every rank's item -> origin bits of one quest monster: its carve file and its bui records."""
         name=f'ems{monster&0xff:03d}_00' if monster>>8==0x10 else f'em{monster&0xff:03d}_{monster>>8:02d}'
         self.carve(name,0);out={}
         for rank,items in self.carves[name].items():
             for item,bits in items.items(): out.setdefault(rank,{})[item]=out.get(rank,{}).get(item,0)|bits
-        for rank,records in self.bui.items():
-            for item,bits in records.get(monster,{}).items(): out.setdefault(rank,{})[item]=out.get(rank,{}).get(item,0)|bits
+        for rank in self.bui:
+            for item,bits in self.breaks_table(monster,rank).items(): out.setdefault(rank,{})[item]=out.get(rank,{}).get(item,0)|bits
         return out
     def fishing_spots(self,folder):
         """Areas of map_com m<folder> whose area info holds a fishing spot."""
@@ -227,7 +273,8 @@ class Sources:
         return set(self.carves[name].get(level,{}))
     def gather_tables(self,map_no):
         """name -> (items, item -> area mask) of every pop list in map_com m<map_no>. The areas come from the pop
-        set main+0x31a404 loads for that level: mNNd_easy for easy, mNNd_tuto for tuto, mNNd for the rest."""
+        set main+0x31a404 loads for that level: mNNd_easy for easy, mNNd_tuto for tuto, mNNd for the rest,
+        mNNd being the list's own name before its last `_`."""
         if map_no not in self.gather:
             tables={};path=self.root/f'loc/arc/stage/map_com/m{map_no:02d}.arc'
             if path.exists():
@@ -237,7 +284,10 @@ class Sources:
                     if kind!=TYPE_IPL: continue
                     name=entry.rsplit('_',1)[-1];points=pop_points(d)
                     items=set().union(*points[0],*points[1]);masks={}
-                    placed=sets.get(f'm{map_no:02d}d_{name}' if name in ('easy','tuto') else f'm{map_no:02d}d')
+                    # The set beside the list, by the list's own name: an alias map keeps the stage's names
+                    # (Definitive Edition's m30 holds stage\\m24d\\m24d).
+                    base=entry.split('\\')[-1].rsplit('_',1)[0]
+                    placed=sets.get(f'{base}_{name}' if name in ('easy','tuto') else base)
                     for area,(first,second) in enumerate(pop_areas(placed) if placed else []):
                         for which,indices in ((0,first),(1,second)):
                             for i in indices:

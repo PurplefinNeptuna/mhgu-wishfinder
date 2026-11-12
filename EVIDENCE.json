@@ -638,16 +638,16 @@
   },
   "static_r56": {
     "date": "2026-11-12",
-    "nro_sha256": "a3603b1ec9c7ef903e4f38c78a29df3338a272a44a31023b5a8e3cce1c5bfd9d",
+    "nro_sha256": "4cfe35f9249c71a6772570f89f8543768f0c2c1707a073242f210d4812c73808",
     "manifest_sha256": "f2361a43c3f034d6ecd645765a00975c7d2d039a05ad278a32ff1427c6914ce7",
     "quests_bin": "version 3, 480,102 bytes, sha256 d4c4e76678d69adb37b48a9ab2c72908b850e8c9d312b835ba06e5af04316ec8, 1,849 quests, 174,098 list pairs",
     "quest_build_parity": "the plugin builder over the 1.4.0 RomFS: 1854 quest files in 232 steps, 0 skipped, 480,102 bytes, equal to quests.bin",
     "lists": "against r55's table: lists 0..4 and fishing identical for all 1,849 quests; 900 quests lose secret-area-only gathering items, 434 keep them as secret area gathering",
-    "definitive_edition_merged": "generate_quests.py over the 1.4.0 RomFS with MHGUDE's romfs overlaid (1,893 quest files): 491,257 bytes",
-    "core_host_tests": "49 passed",
-    "adapter": "33 cases passed (fixture: cache version 4, version 3 table)",
+    "definitive_edition_merged": "both builders over the 1.4.0 RomFS with MHGUDE's romfs overlaid (1,893 quest files, 0 skipped): 492,571 bytes, identical; DE monsters' captures and breaks from mhgu_de BUI chunks (Stygian Zinogre G rank: item 3026 capture only, 3031 break of part 1 only); alias maps m28/m30 now have areas",
+    "core_host_tests": "51 passed",
+    "adapter": "33 cases passed (fixture: cache version 4, version 3 table, empty mhgu_de listing; plugin bump heap moved to DATA+0x400000)",
     "verify": "PASSED, payload romfs/nativeNX/plugins/wishfinder.nro and manifest.txt",
-    "research": "start areas 0x3ad988, pop files 0x31a404/0x3a8ccc, rItemPopSet 0x319900 with readers 0x31a5a0 and 0x31ad2c, carve slots 0xaba9c/0xac0ec/0xabe08 (work/wishfinder/SECRET_AREAS.md, MATERIAL_ORIGINS.md)",
+    "research": "start areas 0x3ad988, pop files 0x31a404/0x3a8ccc, rItemPopSet 0x319900 with readers 0x31a5a0 and 0x31ad2c, carve slots 0xaba9c/0xac0ec/0xabe08 (work/wishfinder/SECRET_AREAS.md, MATERIAL_ORIGINS.md); DE lookup subsdk1 +0x72bc (work/wishfinder/DEFINITIVE_EDITION.md)",
     "runtime_test": "NOT RUN"
   }
 }

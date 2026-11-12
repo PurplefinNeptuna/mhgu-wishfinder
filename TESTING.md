@@ -30,7 +30,8 @@ The quest table is built from the game's files the first time, then read from th
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and
    the icons show at once.
 3. **With MHGU Definitive Edition 2.0.0.** Enable it and start: the table is built again, from
-   1893 quest files, and the saved file becomes 491,277 bytes.
+   1893 quest files, and the saved file becomes 492,591 bytes. With a Stygian Zinogre weapon on the list,
+   its G rank quests also pin Stygian materials that only a break or a capture gives.
    With one of its weapons on the list (Brimstren Drakebone needs Stygian Zinogre parts), its
    quests for that monster show the carve icon, and no Zinogre-only icon. Gogmazios' Battlequarters
    quests show that area's gathering; Stygian Zinogre's Heaven's Mount quests show no fishing icon.

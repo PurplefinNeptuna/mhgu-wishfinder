@@ -148,7 +148,7 @@ When you add, remove or update a mod that changes those files, WishFinder reads 
 again on its own. That's how quests a mod adds, such as MHGU Definitive Edition's, get
 icons too. Definitive Edition's quests list a game monster that it swaps for its own when the
 quest starts, and some run on its new areas; WishFinder knows its 2.0.0 quests, so their icons
-show its monsters' carves and its areas' gathering. A mod that edits a quest file without changing its size isn't noticed: delete
+show its monsters' carves, breaks and captures, and its areas' gathering. A mod that edits a quest file without changing its size isn't noticed: delete
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every

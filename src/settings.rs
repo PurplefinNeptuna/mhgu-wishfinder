@@ -183,8 +183,9 @@ fn report(state: &mut State, message: &'static str) {
         log::error!("WishFinder: {message}");
     }
 }
-/// The files the table is built from, fingerprinted by name and size, and the quest file names.
-fn list_quest_files() -> Option<(u64, Vec<String>)> {
+/// The files the table is built from, fingerprinted by name and size, and the quest and Definitive Edition
+/// package file names. `DE_DIR` exists only with Definitive Edition installed; absent, it lists as empty.
+fn list_quest_files() -> Option<(u64, Vec<String>, Vec<String>)> {
     let mut fingerprint = Fingerprint::default();
     let mut quests = None;
     for dir in [quest_build::QUEST_DIR, quest_build::ENEMY_DIR, quest_build::MAP_DIR] {
@@ -197,7 +198,9 @@ fn list_quest_files() -> Option<(u64, Vec<String>)> {
     for list in [quest_build::QUEST_LIST, quest_build::RESULT_LIST] {
         fingerprint.file(list, config::file_size(&format!("app:/nativeNX/{list}"))?);
     }
-    Some((fingerprint.value(), quests?))
+    let mut packages = config::list_files(&format!("app:/nativeNX/{}", quest_build::DE_DIR)).unwrap_or_default();
+    fingerprint.directory(quest_build::DE_DIR, &mut packages);
+    Some((fingerprint.value(), quests?, packages.into_iter().map(|(name, _)| name).collect()))
 }
 fn publish_table(bytes: Vec<u8>) -> bool {
     // The bytes and view live for the process: rows read them from hooks.
@@ -216,7 +219,7 @@ fn start_quests(state: &mut State) {
         return;
     }
     state.table_tries += 1;
-    let Some((fingerprint, names)) = list_quest_files() else {
+    let Some((fingerprint, names, packages)) = list_quest_files() else {
         if state.table_tries >= TABLE_TRIES {
             state.quests = Quests::Done;
             report(state, "the game's quest files could not be listed; quest pins are off");
@@ -232,7 +235,7 @@ fn start_quests(state: &mut State) {
         state.quests = Quests::Done;
         return;
     }
-    let builder = Builder::new(names);
+    let builder = Builder::new(names).with_de_packages(packages);
     log::info!("WishFinder building the quest table from {} quest files", builder.total());
     state.quests = Quests::Building { builder, fingerprint, work: vec![0; config::ZLIB_WORK], updates: 0 };
 }

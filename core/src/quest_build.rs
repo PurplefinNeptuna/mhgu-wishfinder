@@ -65,6 +65,8 @@ pub const ENEMY_DIR: &str = "arc/enemy";
 pub const MAP_DIR: &str = "loc/arc/stage/map_com";
 pub const QUEST_LIST: &str = "loc/arc/quest.arc";
 pub const RESULT_LIST: &str = "loc/arc/result.arc";
+/// MHGU Definitive Edition's monster packages (`MH4P`), present only with it installed.
+pub const DE_DIR: &str = "mhgu_de";
 
 /// The game's files, read-only.
 pub trait Romfs {
@@ -285,6 +287,9 @@ pub struct Builder {
     next: usize,
     fish: Option<Vec<Fish>>,
     breaks: Option<Breaks>,
+    /// `DE_DIR` file names to read, and per monster its packages' `BUI` chunks by tag byte.
+    de_files: Vec<String>,
+    de: BTreeMap<u16, BTreeMap<u8, Masks>>,
     carves: BTreeMap<String, Carves>,
     gathering: BTreeMap<u8, Gathering>,
     spots: BTreeMap<u8, BTreeSet<u8>>,
@@ -304,12 +309,22 @@ impl Builder {
             next: 0,
             fish: None,
             breaks: None,
+            de_files: Vec::new(),
+            de: BTreeMap::new(),
             carves: BTreeMap::new(),
             gathering: BTreeMap::new(),
             spots: BTreeMap::new(),
             records: BTreeMap::new(),
             skipped: 0,
         }
+    }
+
+    /// The file names in `DE_DIR`; only `.bin` files are read, in byte order, the first package of a monster kept.
+    pub fn with_de_packages(mut self, names: impl IntoIterator<Item = String>) -> Self {
+        self.de_files = names.into_iter().filter(|n| n.ends_with(".bin")).collect();
+        self.de_files.sort();
+        self.de_files.dedup();
+        self
     }
 
     pub fn total(&self) -> usize {
@@ -328,6 +343,14 @@ impl Builder {
         if self.breaks.is_none() {
             let breaks = self.bui_tables(fs)?;
             self.breaks = Some(breaks);
+            for name in core::mem::take(&mut self.de_files) {
+                match de_package(fs, &format!("{DE_DIR}/{name}")) {
+                    Some((monster, chunks)) => {
+                        self.de.entry(monster).or_insert(chunks);
+                    }
+                    None => self.skipped += 1,
+                }
+            }
         }
         for _ in 0..budget {
             let Some(name) = self.files.get(self.next).cloned() else { break };
@@ -440,12 +463,26 @@ impl Builder {
         for (rank, items) in &self.carves[&name] {
             merge(out.entry(*rank).or_default(), items);
         }
-        for (rank, records) in self.breaks.iter().flatten() {
-            if let Some(items) = records.get(&monster) {
-                merge(out.entry(*rank).or_default(), items);
+        let ranks: Vec<u8> = self.breaks.iter().flatten().map(|(rank, _)| *rank).collect();
+        for rank in ranks {
+            if let Some(items) = self.breaks_table(monster, rank) {
+                merge(out.entry(rank).or_default(), &items.clone());
             }
         }
         Ok(out)
+    }
+
+    /// A quest monster's captures and breaks at mHagiLv `level`. A Definitive Edition package answers first, as its
+    /// hook on `main+0x3a3874` does (subsdk1 +0x72bc): the chunk `BUI<level>` (a space past 9), else `BUI `; then
+    /// the game's `bui_s<level>` record of the monster's `mEmType`.
+    fn breaks_table(&self, monster: u16, level: u8) -> Option<&Masks> {
+        if let Some(chunks) = self.de.get(&monster) {
+            let tag = if level < 10 { b'0' + level } else { b' ' };
+            if let Some(items) = chunks.get(&tag).or_else(|| chunks.get(&b' ')) {
+                return Some(items);
+            }
+        }
+        self.breaks.as_ref()?.get(&level)?.get(&monster)
     }
 
     /// None: unreadable (skipped). Some(None): not a quest (no quest data or no link entry).
@@ -516,7 +553,7 @@ impl Builder {
             }
             let name = format!("em{:03}_{:02}", monster & 0xff, monster >> 8);
             let mut items = self.carve(fs, &name, m.hagi)?;
-            if let Some(more) = self.breaks.as_ref().and_then(|b| b.get(&m.hagi)?.get(&monster)) {
+            if let Some(more) = self.breaks_table(monster, m.hagi) {
                 items.extend(more.keys());
             }
             lists[if intruder { 4 } else { 2 }].extend(items);
@@ -674,13 +711,20 @@ impl Builder {
                             continue;
                         };
                         let items: BTreeSet<u16> = points.iter().flatten().flatten().copied().collect();
-                        let wanted = if key == b"easy" || key == b"tuto" {
-                            format!("m{map:02}d_{}", core::str::from_utf8(&key).unwrap_or(""))
-                        } else {
-                            format!("m{map:02}d")
+                        // The set beside the list, by the list's own name: an alias map keeps the stage's names
+                        // (Definitive Edition's m30 holds `stage\m24d\m24d`).
+                        let last = e.name.rsplit(|&b| b == b'\\').next().unwrap_or(&e.name);
+                        let base = match last.iter().rposition(|&b| b == b'_') {
+                            Some(at) => &last[..at],
+                            None => last,
                         };
+                        let mut wanted = base.to_vec();
+                        if key == b"easy" || key == b"tuto" {
+                            wanted.push(b'_');
+                            wanted.extend_from_slice(&key);
+                        }
                         let mut masks = Masks::new();
-                        if let Some((_, set)) = sets.iter().find(|(k, _)| *k == wanted.as_bytes()) {
+                        if let Some((_, set)) = sets.iter().find(|(k, _)| *k == wanted.as_slice()) {
                             let Some(areas) = pop_areas(set) else {
                                 self.skipped += 1;
                                 continue;
@@ -720,6 +764,54 @@ impl Builder {
     fn gather_masks(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<Masks, Error> {
         Ok(self.gather_level(fs, map, pick)?.map(|(_, masks)| masks).unwrap_or_default())
     }
+}
+
+/// One MH4P package's monster and `BUI` chunks by tag byte (`BUI0`..`BUI9`, `BUI `): magic, u16, u16 chunk count,
+/// name, u32 monster at 0x1c, then {char[4] tag, u32 offset, u32 size} chunks from 0x20. None: not a package.
+fn de_package(fs: &mut impl Romfs, path: &str) -> Option<(u16, BTreeMap<u8, Masks>)> {
+    let mut head = [0u8; 0x20];
+    if !fs.read(path, 0, &mut head) || &head[..4] != b"MH4P" {
+        return None;
+    }
+    let count = u16_at(&head, 6)? as usize;
+    let monster = u16::try_from(u32_at(&head, 0x1c)?).ok()?;
+    let mut table = vec![0u8; count * 12];
+    if !fs.read(path, 0x20, &mut table) {
+        return None;
+    }
+    let mut chunks = BTreeMap::new();
+    for c in table.chunks_exact(12) {
+        let (offset, size) = (u32_at(c, 4)?, u32_at(c, 8)? as usize);
+        if &c[..3] != b"BUI" || size > ENTRY_MAX || chunks.contains_key(&c[3]) {
+            continue;
+        }
+        let mut data = vec![0u8; size];
+        if fs.read(path, offset, &mut data)
+            && let Some(record) = de_bui_chunk(monster, &data)
+        {
+            chunks.insert(c[3], bui_record(&record));
+        }
+    }
+    Some((monster, chunks))
+}
+
+/// One MH4P `BUI` chunk as the game's 462-byte rBui record, as DE's lookup builds it: u32 sections (at most 18),
+/// u32 records (at most 106), u8 codes[n], u8 counts[n], padding to 4 bytes, then the records; anything else is refused.
+fn de_bui_chunk(monster: u16, c: &[u8]) -> Option<Vec<u8>> {
+    let (sections, records) = (u32_at(c, 0)? as usize, u32_at(c, 4)? as usize);
+    if sections > 18 || records > 106 {
+        return None;
+    }
+    let head = 8 + ((2 * sections + 3) & !3);
+    let data = c.get(head..head + records * 4)?;
+    let mut r = vec![0u8; BUI_RECORD];
+    r[..2].copy_from_slice(&monster.to_le_bytes());
+    for j in 0..sections {
+        r[2 + j * 2] = *c.get(8 + j)?;
+        r[3 + j * 2] = *c.get(8 + sections + j)?;
+    }
+    r[38..38 + data.len()].copy_from_slice(data);
+    Some(r)
 }
 
 fn merge(into: &mut Masks, from: &Masks) {
@@ -1246,6 +1338,70 @@ mod tests {
         assert_eq!(bytes[u32_at(&bytes, 12).unwrap() as usize + 5], 11, "Dunes' secret area");
         // The fishing table's row: map 1, area 0, level 0, fish 364.
         assert_eq!(section(&bytes, 16), [(1, 0, vec![(364, 1)])]);
+    }
+
+    /// An MH4P package for `monster` holding `BUI` chunks of one capture section each: (tag byte, item).
+    fn de_package_file(monster: u16, chunks: &[(u8, u16)]) -> Vec<u8> {
+        let mut d = vec![0u8; 0x20 + chunks.len() * 12];
+        d[..4].copy_from_slice(b"MH4P");
+        d[4] = 1;
+        d[6..8].copy_from_slice(&(chunks.len() as u16).to_le_bytes());
+        d[0x1c..0x20].copy_from_slice(&(monster as u32).to_le_bytes());
+        for (i, (tag, item)) in chunks.iter().enumerate() {
+            let offset = d.len() as u32;
+            // One section (code 10, one record), padded to 4 bytes, then the record and its end.
+            let mut chunk = vec![1, 0, 0, 0, 2, 0, 0, 0, 10, 1, 0, 0, 100, 1];
+            chunk.extend_from_slice(&item.to_le_bytes());
+            chunk.extend_from_slice(&[255, 0, 0, 0]);
+            let at = 0x20 + i * 12;
+            d[at..at + 3].copy_from_slice(b"BUI");
+            d[at + 3] = *tag;
+            d[at + 4..at + 8].copy_from_slice(&offset.to_le_bytes());
+            d[at + 8..at + 12].copy_from_slice(&(chunk.len() as u32).to_le_bytes());
+            d.extend(chunk);
+        }
+        d
+    }
+
+    #[test]
+    fn a_definitive_edition_package_answers_before_the_game_by_rank_then_for_every_rank() {
+        let mut fs = romfs();
+        // em007's package: BUI4 gives 1504, BUI (every rank) gives 1500. The game's bui_s0 record gives 1400/1401.
+        fs.0.insert(format!("{DE_DIR}/em007.bin"), de_package_file(7, &[(b'4', 1504), (b' ', 1500)]));
+        fs.0.insert(format!("{DE_DIR}/notes.txt"), Vec::new());
+        let mut g = quest(301, 7);
+        g[12 + 3 * ENTRY + 46] = 4;
+        fs.0.insert(format!("{QUEST_DIR}/q0000301.arc"), g);
+        let build = |fs: &mut Files, packages: &[&str]| {
+            let mut b = Builder::new(["q0000101.arc", "q0000301.arc"].map(String::from))
+                .with_de_packages(packages.iter().map(|n| String::from(*n)));
+            assert_eq!(b.step(fs, 8), Ok(true));
+            let bytes = b.finish(fs).unwrap();
+            (decode(&bytes), section(&bytes, 20))
+        };
+        let (t, origins) = build(&mut fs, &["em007.bin", "notes.txt"]);
+        assert_eq!(t[&101][2], [1302, 1500], "rank 0 has no BUI0, so BUI answers; the game's record is not read");
+        assert_eq!(t[&301][2], [1504], "rank 4 takes BUI4 (no carve table at rank 4)");
+        assert!(origins.contains(&(7, 0, vec![(1302, BODY), (1500, CAPTURE)])));
+        let (t, _) = build(&mut fs, &[]);
+        assert_eq!(t[&101][2], [1302, 1400, 1401], "without the package, the game's record");
+    }
+
+    #[test]
+    fn an_alias_map_finds_its_pop_set_by_the_lists_own_name() {
+        let mut fs = romfs();
+        // Definitive Edition's m30 keeps the Ruined Pinnacle's names: m24d_low and stage\m24d\m24d.
+        fs.0.insert(
+            format!("{MAP_DIR}/m30.arc"),
+            arc(&[("m24d\\m24d_low", TYPE_IPL, pop_list(&[&[1303]])), ("stage\\m24d\\m24d", TYPE_SET, pop_set(&[(2, 0)]))]),
+        );
+        let mut q = quest(401, 0);
+        q[12 + 3 * ENTRY + 20] = 30;
+        fs.0.insert(format!("{QUEST_DIR}/q0000401.arc"), q);
+        let mut b = Builder::new([String::from("q0000401.arc")]);
+        assert_eq!(b.step(&mut fs, 8), Ok(true));
+        let bytes = b.finish(&mut fs).unwrap();
+        assert_eq!(section(&bytes, 12), [(30, 1, vec![(1303, 1 << 2)])]);
     }
 
     /// Area info with one point of `kind` (`rStageAreaInfo` v6: points from +0x1c, kind at +16).
