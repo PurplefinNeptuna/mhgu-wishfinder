@@ -1,7 +1,7 @@
-# Testing WishFinder r67
+# Testing WishFinder r68
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r67 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r68 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -31,7 +31,8 @@ the game's own, read from your game's files and tinted with each source's colour
    window uses that language. The Chinese text shows as characters, not boxes.
 8. **Pictures.** Every page shows imitation panels like the game's screens: the smithy list (its rows only) with two
    pins on the icons' top-left, Hunter's Notes with Wishlist under Manual, the Wishlist and its materials, the quest
-   counter (no page box) with pins on the rows' left ends, the ready-to-craft popup. On page 1 each picture sits in
+   counter with pins on the rows' left ends, the ready-to-craft popup. No picture shows a page number (`< 1 / 4 >`); only the
+   window's own header does. On page 1 each picture sits in
    the middle of its third of the window with its caption under it; no step is numbered and page 1 has no greeting
    line. The names are the game's own, in the game's language, and the note "The pictures on these pages are
    imitations drawn by WishFinder." sits above **Never show this window again**. Page 4's quest names read about as
@@ -40,8 +41,7 @@ the game's own, read from your game's files and tinted with each source's colour
    fishing; the icons use your source colours, and a source turned off shows faded. If plain
    shapes or nameless rows show instead, the log says why. Run with `modern-control` enabled and without it.
 9. **Each emulator.** Steps 1, 2 and 4 on Eden, Ryubing and MHGU Recomp. In MHGU Recomp (whose font is wider
-   without a mod that ships Forge's Roboto), page 4's popup sits under the quest list, clear of the note, and page
-   3's materials title never runs into its page box.
+   without a mod that ships Forge's Roboto), page 4's popup sits under the quest list, clear of the note.
 10. **Text files.** Change a line in `wishfinder/lang/lang_eng.txt` (for example `[smithy.toggle]`), restart: the
    smithy's guide shows the new words. Delete your language's file: the game shows the English.
 11. **Memory.** Open and close the window a few times across game starts and play on as usual; say if anything
@@ -236,7 +236,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r67 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r68 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

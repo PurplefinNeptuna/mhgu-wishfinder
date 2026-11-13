@@ -892,5 +892,17 @@
     "host_render": "welcome-harness with Roboto and with ImGui's default font: pages 1-4 English, French, German; page 4 all seven languages",
     "verify": "PASSED",
     "runtime_test": "NOT RUN"
+  },
+  "static_r68": {
+    "date": "2026-11-13",
+    "nro_sha256": "b48962418a5b0141080215ba1797da796efa09f1c2ed900482c95809d742c31d",
+    "manifest_sha256": "d5d6c7211bc0b55c4fa38eaf9ed8d21a5664b8c2892ab62afcc12c29b3dcb991",
+    "change": "no picture draws a page number: the menu panels' page boxes (smithy 1/4, materials 1/3) removed; the window's own page header kept",
+    "request": "\"the < 1 / 4 > imitation is buggy on other recomp, please remove that because that isnt needed (the welcome 1/4 page is okay)\", then \"i meant any page number imitation\"",
+    "core_host_tests": "66 passed",
+    "adapter": "34 cases passed",
+    "host_render": "welcome-harness with ImGui's default font: pages 1-3 English",
+    "verify": "PASSED",
+    "runtime_test": "NOT RUN"
   }
 }

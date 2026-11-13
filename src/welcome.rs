@@ -654,9 +654,10 @@ fn row(name: &str) -> Row<'_> {
     Row { icon: None, pin: false, name, right: None, on: true, cursor: false }
 }
 /// The game's menu list, as the smithy's and the Hunter's Notes pages draw it: rails above and below with their
-/// corner pieces, a maroon title bar, dark rows split by lines, the cursor's row gold. Panel units.
+/// corner pieces, a maroon title bar (its page box left out), dark rows split by lines, the cursor's row gold.
+/// Panel units.
 const ROW_H: f32 = 54.0;
-fn menu_panel(p: &Panel, w: f32, h: f32, title: Option<&str>, page: Option<(u32, u32)>, rows: &[Row]) -> f32 {
+fn menu_panel(p: &Panel, w: f32, h: f32, title: Option<&str>, rows: &[Row]) -> f32 {
     p.rect(0.0, 0.0, w, h, rgba(36, 22, 28, 215));
     for (y, flip) in [(0.0f32, false), (h - 14.0, true)] {
         p.rect(0.0, y, w, y + 13.0, BLACK);
@@ -675,18 +676,6 @@ fn menu_panel(p: &Panel, w: f32, h: f32, title: Option<&str>, page: Option<(u32,
     if let Some(title) = title {
         p.rect(9.0, y, w - 10.0, y + 56.0, MAROON);
         p.text(22.0, y + 28.0, 30.0, YELLOW, 0.0, true, title);
-        let size = snap(30.0 * p.k);
-        let title_end = 22.0 + p.c.width(size, title) / p.k;
-        // The page box only where the title leaves room for it: a wider font or a longer title drops it.
-        let page = page.map(|(at, of)| alloc::format!("{at}  /  {of}")).filter(|label| title_end + 12.0 < w - 58.0 - p.c.width(size, label) / p.k - 40.0);
-        if let Some(label) = page {
-            let tw = p.c.width(size, &label) / p.k;
-            p.text(w - 58.0, y + 28.0, 30.0, WHITE, 1.0, true, &label);
-            for (ax, s) in [(w - 58.0 - tw - 26.0, -1.0f32), (w - 36.0, 1.0)] {
-                let pts = [p.c.p(p.px(ax - 8.0 * s), p.py(y + 14.0)), p.c.p(p.px(ax + 8.0 * s), p.py(y + 28.0)), p.c.p(p.px(ax - 8.0 * s), p.py(y + 42.0))];
-                p.c.list.add_polyline(&pts, YELLOW, 6.0 * p.k * p.c.scale, ImDrawFlags::None);
-            }
-        }
         y += 56.0;
     }
     for r in rows {
@@ -747,7 +736,7 @@ fn smithy_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
         })
         .collect();
     let title = c.name(|n| n.common.get(1).map_or("", String::as_str));
-    menu_panel(&p, SMITHY.0, SMITHY.1, Some(title), Some((1, 4)), &rows);
+    menu_panel(&p, SMITHY.0, SMITHY.1, Some(title), &rows);
     let height = SMITHY.1 * p.k;
     p.end();
     height
@@ -758,7 +747,7 @@ fn notes_panel(c: &Canvas, words: &Words, x: f32, y: f32, max_w: f32, max_h: f32
     let p = Panel::at(c, x, y, NOTES.0, NOTES.1, max_w, max_h);
     let mut rows: alloc::vec::Vec<Row> = (0..6).map(|i| row(c.name(move |n| n.menu.get(i).map_or("", String::as_str)))).collect();
     rows.push(Row { cursor: true, ..row(words.row) });
-    menu_panel(&p, NOTES.0, NOTES.1, None, None, &rows);
+    menu_panel(&p, NOTES.0, NOTES.1, None, &rows);
     let height = NOTES.1 * p.k;
     p.end();
     height
@@ -776,7 +765,7 @@ fn list_panel(c: &Canvas, words: &Words, x: f32, y: f32, max_w: f32, max_h: f32)
         .enumerate()
         .map(|(k, (&(_, _, _, tint, on), name))| Row { icon: Some((Piece::Glaive, tint)), on, cursor: k == 0, ..row(name) })
         .collect();
-    menu_panel(&p, LIST.0, LIST.1, Some(words.list_title), None, &rows);
+    menu_panel(&p, LIST.0, LIST.1, Some(words.list_title), &rows);
     let height = LIST.1 * p.k;
     p.end();
     height
@@ -802,7 +791,7 @@ fn materials_panel(c: &Canvas, words: &Words, x: f32, y: f32, max_w: f32, max_h:
             ..row(item(i))
         })
         .collect();
-    menu_panel(&p, LIST.0, LIST.1, Some(words.materials_title), Some((1, 3)), &rows);
+    menu_panel(&p, LIST.0, LIST.1, Some(words.materials_title), &rows);
     let height = LIST.1 * p.k;
     p.end();
     height
