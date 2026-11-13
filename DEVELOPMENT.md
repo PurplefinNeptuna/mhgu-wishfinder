@@ -215,14 +215,7 @@ in `work/wishfinder-katsmithy-bridge/PLAN.md`, with the findings in `FINDINGS.md
 
 ## Smithy
 
-| Field | Meaning |
-| --- | --- |
-| +4 byte 0 | State: 1 menu, 2 submenu, 3 weapon or armor list `0x6f31d8`, 5 decorations `0x6f5064`, 6 `0x6f5940`, 7 upgrade `0x6f7220` |
-| +5, +6 | Sub-states. The list has focus at state 3 or 5 with +5 = 0, and state 7 with +5 = 0x19 and +6 = 0 (`0x7045dc`) |
-| +0x44 | Row confirmed |
-| +0x5c | Category: the equipment type (1..5 armor head..legs, 6 talisman/decorations, 7 + table for weapons). Forge sets it at `0x6f2c90` (weapons from byte table `0x1650022` by +0x4d, else +0x4d + 1); Upgrade copies the box item's type at `0x6f7e2c`. 2..6 gates armor's Resort; 1 picks the head preview |
-| +0x1f71 | Cursor's row on the page |
-| +0x28d4 + row * 0x30 | Row: +2 number, +9 level counted from 0 (the shown level minus one; `main+0x6f9f00` copies it straight into a new item's level bits), +0x14 four {u16 item, u8 count at +2} every 4 bytes. A Decorations row (builder `0x6fdb84`) has +2 the item, +4 the recipe index into the table at window +0x1f18 (`0x4c0e60`: count +0x64, 20-byte objects at +0x6c, item from virtual +0x18), +9 zero |
+The smithy window's fields, rows, finish functions, name lookups, sounds and the owned-count helper are in `.agents/skills/mhgu-understanding/references/equipment-and-crafting.md` (Smithy window and its code).
 
 Key is kind, the row's 0-based level, category and number in one word. Equipment name: `0x13c208(sEquip, category, number)`, then virtual +0xbc with the level. Item name: `sItem::getItemData` `0x194228`, then `rGUIMessage::getMessage` `0xb84114` with data+8 times two on the table at cell `0x18583ac`.
 
@@ -251,12 +244,8 @@ Same builder and tree as Key Quest Markers, whose DEVELOPMENT.md has the native 
 
 The counter's page byte `counter+0x3c` is 1 on the rank page and 2..4 on the star page; `info` is `counter+0x3c`. Both pages switch the quest list (`0x65cb3c(counter, 2)`, holder `+0x24`) to GUI identity 4, whose rows are `counter.gui` animation 1 (`Anm_list_v00..07`, instances 8..14 and 24; 18 objects, 9 sequences, 14 drawables), with the quest row's Null ID 14 at the same place and texture ID 7 (index 5) under it: `gui::LIST_ROW` keeps the quest pin's size, place and shadow. Research and addresses: `work/wishfinder/COUNTER_PAGES.md`.
 
-- **Rank rows.** Five: label `info+0x1171+i` (0 Low, 1 High, 2 G Rank, 3 Special Permit, 4 Training, 5 Hunt of the Day, 6 hidden) and flag `info+0x116c+i` (0 locked: the confirm `0x7838c0` refuses it). The confirm sets the star code `info+0x59`: Low 0 in a village and 1 at the hub and pub (`0x508924(_, 2)`), High 2 or 3, G 4; Special Permit goes to page 17, Training 14, Hunt of the Day 19 (list 23).
-- **Star codes.** `{s8 first, s8 last, special, special}` at `0x162cdc5 + 4 * code`: 0 village 1..6, 1 hub low 1..3, 2 village 7..10, 3 hub high 4..7, 4 G 1..4; specials 16 (urgent) everywhere, 15 (Event) at the hub. `0x78484c(counter, code, u8 rows[8])` writes the slots the page shows, stopping at a locked star or one with no available quest.
-- **Star rows.** Bytes `info+0x61..0x68` (255 empty). Slot 0..13 is quest list `0x1650a2f[slot]` (slot + 1), listed by `0x3bc96c(selector, list)` with count `0x3bc9f8`, selector in cell `0x188ae38`, kept when `0x54af8c(quest, 0xff, 0)` is 1 (progression script `0x3b2174`, special encounter bits).
-- **Urgent row (16).** Pool `[0, 2, 1, 3, 4][code]` (`0x1650aa0`): 16 IDs at `selector + 104 + 64 * pool`, count u16 at `selector + 424 + 2 * pool`; available and not cleared (`0x523da4([0x1897f78] + 0x42c, quest)` 0).
-- **Event row (15).** The game fills lists 15..17 only when the row is opened (`0x54dcac` starts a save job, `0x3dfa2c`, then `0x3bc234(selector, code)` lists the job's set `[[0x188ad90] + 0xb4]`), and that set is empty at any other time. The downloaded event quests live in the game's save file `system`: header word `0x30` is a shared section (`0xb281`), whose `+0x4618` starts 200 slots of `0x1c00` bytes, `{u32 quest, u32 size, ARC}`; 165 used, 46 of them G, the 46 the game lists. Offset and count are read from saves, not code, so a slot counts only with the ARC magic and an event ID (`quests::event_slot`). `config::read_event_quests` reads the slot headers read-only from `forge_onUpdate` each time a counter page opens (`EVENT_WANTED`); `quests::event_on` is `0x3bc234`'s rule: millions digit 1, ten-thousands digit not 2, `(id / 100) % 100` 0, 1 or 10 for codes 1, 3, 4.
-- **Special Permit.** 18 groups of up to 16 IDs at `0x3bc9e0(selector, i)` (`[selector + 0x1b4] + 64 * i`), counts u16 at `selector + 440 + 2 * i`, kept by `0x54af8c`.
+- **Rows, codes and lists.** The game rules for rank rows, star codes, star rows, the urgent row, the Event row and Special Permit are in `.agents/skills/mhgu-understanding/references/quests-and-progression.md` (Counter pages and their rows, Downloaded event quests). WishFinder counts a row's quests with the same availability test the game uses, so a lit row has a counted quest.
+- **Event row (15).** The game lists event quests only while the row is open, so `config::read_event_quests` reads the slot headers of the save file `system` read-only from `forge_onUpdate` each time a counter page opens (`EVENT_WANTED`); `quests::event_slot` counts a slot only with the ARC magic and an event ID, and `quests::event_on` is `0x3bc234`'s listing rule.
 - **Marks.** A row shows every source its counted quests have (`quests::source_mask`, cycled by `cycle_sources`), not only each shape's surest: a star of chance rewards is not shown as guaranteed. Worked out again when the page, its rows, the enabled sources, the short items or the counter change, or after two updates without the draw.
 
 ## Live item count and weapon table
@@ -292,66 +281,7 @@ The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_
 
 On the dump the builder gives `quests.bin`'s bytes (480,102, 1,854 files); over 1.4.0 plus Definitive Edition 2.0.0 both builders give 492,571 bytes for the merged tree (1,893 files, 0 skipped), its 39 quests with their own monsters' carves, breaks and captures. `Builder::finish` writes the sections in the last building update from the monster, map and bui data the quests already loaded. Definitive Edition ships no `result.arc`. A mod's edit that keeps every file size is not seen until the saved file is deleted.
 
-Intruders: the packed mib holds, after the five 13-byte monsters, Zako 3, two EmSet records 10, BossRush 1 and five Appear records 25, then mStrayRand, mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5. `0x3ab588` weights slots 3..5 by mStrayRand_3..5, and `0x3aca9c` lets one come when `rand % 100 < mStrayRand`. A slot counts as an intruder when mStrayRand and its own chance are nonzero and not both 100; other slots, and slots 1 and 2, count as large monsters. 189 quests have intruder carves. The branch at `0x3aca50` through `0x3ab2b4(2, 1)` and the limits are unread.
-
-### Captures and part breaks
-
-`hagi_sN` holds carves and drops only (section Material origins). Captures and part breaks are `loc/arc/result.arc` `quest\bui\bui_s0..4` (`rBui`, type `0x0ab54515`, file IDs `0xf05f..0xf063`, whose file-table hashes are those five paths).
-- **File and record.** `0x3a3874(quest, emType)` takes the file by the s8 at `[quest+0xa4]+0x2c`, `cQuestData::mHagiLv`, through the file-ID table `0x162a66c`, then the first record whose `mEmType` matches (`rBui::get` `0x399b5c`: `[+0x6c] + i * 468`, count `+0x64`).
-- **Record** (reader `0x3559c0`): u16 `mEmType` (monster in the low byte, variant in the high byte, as the quest's monster IDs), 18 interleaved {u8 `mHeadType`, u8 `mHeadItemNum`}, 106 {u8 rate, u8 num, u16 item}; 462 bytes in the file, 94 records a file. The section lookup `0x354484` starts a code's items after every earlier pair's count + 1; the roll in `0x3828e8` reads until rate 255.
-- **Codes** (writer `0x3a6f54`, events at quest state `0x188ad90` +0x566, 60 of 6 bytes): capture is 10, a break of part 1..5 is 20..60 (table `0x162a736`); on a Hyper monster (variant 4) in a quest of `mHagiLv` 2 or 4 the code gains 0..2. Which body part a part number is differs per monster and is not used.
-- Every record that has sections but no code 10 is a monster that cannot be captured (Kirin, Lao-Shan, Yama Tsukami, the elder dragons, Akantor, Ukanlos, Alatreon, Amatsu, Shagaru, Nakarkos, Valstrax, Ahtal-Ka).
-- Intruders: neither capture appender reads whether the monster is a target or an intruder (`0x3a6bc4`; `0x3a828c` in `0x3a7f40`, which appends only for a monster found in its 64 records of 16 bytes at `+0x6d4`), and the roll reads only the event, so an intruder's captures count. The break appender `0x49990` is unread, and no run has shown an intruder's break or capture reward.
-- Both builders take every code's items with a rate above 0 into the monster's list (`bui_record`). On 1.4.0 that adds items no other source of the quest gives to 793 quests by capture and 918 by breaks, 388 items in all (Rath Wingtalon on 122 quests).
-
-| Data | Location | Layout |
-| --- | --- | --- |
-| Quest | `loc/arc/quest/qNNNNNNN.arc`, type 1bbfd18e | Packed mib; the file's monster stride is 13, DTI's 14 is runtime |
-| Reward names | Same ARC, type 00e0bb1c | 15 slots of {u32 hash, char[16]} after 8 bytes: b1..b5 boss sets (`quest\boss\setEmMain\`, not rewards), z1..z3, rem1, rem2, add1, add2, sub, supp, plus |
-| Rewards | Type 5b3c302d | 8 {flag, count}, 40 {u16 item, u8 amount, u8 weight}; each frame ends with weight 255 past its count |
-| Large monsters | `arc/enemy/emNNN_VV.arc`, type 33a84e14 | 26-byte head, 80 {rate, count, u16 item}; quest ID = VV << 8 or NNN |
-| Small monsters | Quest ARC type 32ca92f8 (`esl\0`) | 14 u32 offsets at 8; each `ESD\0`, u16 count at +8, 36-byte records from +10, u16 ID first, high byte 0x10, low byte NNN of `arc/enemy/emsNNN_00.arc` |
-| Gathering | `loc/arc/stage/map_com/mNN.arc`, type 25fd693f | `IPL\0`; {count1,size1} at 0x10, {count2,size2} at 0x1c; (offset,count) tables at 0x24 and 0x24+size1, offsets relative to their table; {rate, count, u16 item} |
-| Gathering areas | Same map ARC, `stage\mNNd\mNNd` (`_easy`, `_tuto`), type 52776ab1 | `IPS\0` (section Secret areas and gathering areas) |
-| Fishing | `loc/arc/quest.arc`, `quest/fishData`, type 3e0e02fc | 625 of 24 bytes: map, area, kind, level, 20 u8 rates |
-| Captures and breaks | `loc/arc/result.arc`, `quest\bui\bui_sN`, type 0ab54515 | f32 2.0, u32 count, count records of 462 bytes (section Captures and part breaks) |
-
-Rank: `bui_sN` by mHagiLv is the game's own lookup (`0x3a3874`); `hagi_sN` by mHagiLv (1 low, 2 high, 4 G, 3 arena) is inference from census fit and names, its reader unread. Gather file by mPickLv is the game's: 0 easy, 1 low, 2 high, 3 tuto, 4..6 clct1..3, 9 g (section Secret areas and gathering areas). Fish level matches mFishingLv by the same inference. Fish rate index i is item 362+i, also inference: table `0x164bb14` starts 362,362,363,363, and no code reference to it was found.
-
-### Material origins
-
-Origin bits per (monster, rank): 1 body carve, 2 tail carve, 4 another severed part's carve, 8 dropped, 16 shed in the fight, 32 capture, 64 << (n - 1) a break of part n (1..5). Break parts stay numbers: no game data names them.
-- **Carve slots.** `rHagi` data at +0x68 is `cHagi_PopListData` {vft, u8 `mIndexTable[22]` at +4, 80 {rate, num, u16 item} at +0x1a}; a slot's list starts at `mIndexTable[slot]` (255 none) and runs to rate 255. Readers: `0xaba9c` takes slot 1, 4 or 7 for carve point type 0, 1, 2 (the record at `[monster+0x75f0]+0x6c + n * 12`, type at byte 0) plus the Hyper shift (`0xa25970`): body, tail (Rathalos slot 4 starts "Rathalos Tail"), another severed part (Bloodbath Diablos, Barroth, Crystalbeard Uragaan only). `0xac0ec` takes 10 + v: dropped (the shift twice for 0x44f Nightcloak Malfestio, none for 0x43c Redhelm Arzuros). `0xabe08` takes 16 + v: shed (the shift only for 0x439 Thunderlord Zinogre). Slot 0 has no reader. Walking the slots gives every file's items exactly as the 80 entries do (650 of 650 files).
-- **Breaks.** Part n comes from the monster's `dtbparts` file (`rEnemyDtBaseParts`, object `monster+0x75f0`): 4-byte records {trigger, a, b, part | 0x80} at +0x64, count +0x8c; the trigger is a body part number with no name in the game's data.
-
-### Secret areas and gathering areas
-
-- **Start.** `0x3ad988(sQuest, cQuestData)` picks the start area by map index `(mMapNo % 100) % 28` and `mStartType` (+17, mib byte 21): 1 a weighted pick from the map's list in table `0x1753b60`, 2 another list, anything else area 0, the camp. It sets `sQuest+0x5b mFlgStartSecret` when the map is in mask `0x14079fa` and the area is that map's column-1 entry, the secret area (`quest_build::SECRET_AREA`; Dunes 11). Rank is not read; every real low rank quest is type 0 (the others are "dummy data" 90109..90112 and "DUMMY" 1010160). No walking entrance to a secret area was found.
-- **Rule.** An item whose every gathering point is placed only in the secret area leaves gathering; it is secret area gathering when the quest is type 1, else dropped. On 1.4.0: 900 quests lose such items, 434 keep them as secret area gathering. Alias stages (Definitive Edition) are not secret.
-- **Files.** `0x31a404` takes the map number and `0x3a8ccc` (`mPickLv` for 0..9, else 1): the pop list is file ID `0xd5b7 + map * 10 + level`, the pop set `0xd707 + map` (`mNNd_easy`) for level 0, `0xd6eb + map` (`mNNd_tuto`) for 3, `0xd6cf + map` (`mNNd`) otherwise; hashes match on map 1 for levels 0..6 and 9.
-- **rItemPopSet** (loader `0x319900`): head 0x34 bytes (area count at 8, sections at 0x34, 0x34 + word 7, 0x34 + word 10). Section 1 (`0x319a5c`, read at `0x31a5a0`): per area {offset, count} of 36-byte records, byte 0 a point of the first list. Section 2 (`0x319adc`): per area groups of 28-byte candidate positions. Section 3 (`0x319b28`, read at `0x31ad2c`): per area groups of 6-byte entries {weight, point of the second list, ...}; the reader rolls by weight, so a weight-0 entry never comes out. Area counts are at most 13, so masks are u16.
-
-### Reward rules
-
-`getMainRewards` `0x381d30` and `generateRewards` `0x38211c`: a flag-1 or flag-4 frame forces the first entry into the first slot whatever its weight, and count `0x381fec` clamps to at least 1.
-
-- **Guaranteed:** first nonzero-weight entry of a flag-1 frame in rem1 or rem2, slay outcome only by the user's decision. Also a flag-3 Extra frame whose nonzero-weight entries are one item, item 0 excluded.
-- **Possible:** everything else, including flag 4 and conditional Extra frames. Sub `0x382c18` never forces and needs the subquest.
-
-Extra `0x38236c` sets slots and condition by frame flag. Meanings marked inference rest on quest names; the writers are unread, and they only decide labels.
-
-| Flag | Slots | Condition | Meaning |
-| --- | --- | --- | --- |
-| 3 | 1 | None | Always rolled |
-| 5 | 3 | `sQuest+0x52` is 0 or 3 | Not repelled |
-| 48 | 2 | Same | Not repelled |
-| 6..15 | 1 | `+0x98` >= 1..10 | Inference: targets hunted |
-| 16..24 | 1 | `+0x99` >= 10..50 by 5 | Inference: small monsters culled |
-| 25..35 | 1 | `+0x9a` >= 10..90 | Delivered items, `0x3b3db0` sums share-box counts |
-| 36 / 37 | 1 | `+0x1742` == 0 / == 1 | Inference: arena result |
-| 38..47 | 1 | Average of two questPlus percentages >= 10..100, and not repelled | Inference: damage dealt |
-
-`0x3aeda4` sets `+0x52` to 2 when monster HP falls to mGekitaiHp, so 1 and 2 mean repelled.
+The game rules and files the builders follow (intruder slots, captures and part breaks, the quest, monster, gathering, fishing and result file layouts, carve slots and material origins, the secret area and gathering areas, which rewards are guaranteed) are in `.agents/skills/mhgu-understanding/references/quest-files.md` and `rewards-and-luck.md` (Which rewards a quest guarantees). The user decisions applied on top: a repel reward is never counted as guaranteed (the top mark is for a slay), and a secret-area-only item is secret area gathering on start type 1 quests and dropped otherwise. Research notes: `work/wishfinder/{BREAKS_CAPTURES,MATERIAL_ORIGINS,SECRET_AREAS}.md`.
 
 ## Do not
 
