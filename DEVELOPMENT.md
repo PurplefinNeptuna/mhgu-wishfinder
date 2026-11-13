@@ -339,8 +339,6 @@ The game rules and files the builders follow (intruder slots, captures and part 
   would hold (`00140012`, `01140012`, and `42140012` for the game's own screen, which also clears the kind 0 key), but that
   weapon was not on the list. Item costs against the game's upgrade screen, and whether a row's three piece slots add to them,
   are also still to compare.
-- `mods/wishfinder-mwt-bridge` r6 checks `wishfinder_api_version() == 1`, so it refuses this WishFinder (version 7) and logs
-  `WishFinder bridge: unsupported WishFinder API version`. It needs its own version that accepts 7.
 - Not built: the refresh button, a smithy menu row, and on the Hunter's Notes page the equipment detail panel (the
   decoration skills panel has no start menu object). Costed in `work/wishfinder/PLAN.md` (Native pages, cost study).
 - The screen has exactly 8 row instances (`menu_itemPouch.gui` `Anm_mesM00`..`Anm_mesM07`, ids 17..24, table `0x1770bb0`); more rows per page would need new GUI instances built into the native tree.

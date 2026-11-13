@@ -91,6 +91,11 @@ B closes it.
 Open **Plugin UI > WishFinder** in Forge's overlay. It lists your items, with a
 **Remove** button for each, and every material as owned / needed.
 
+Forge opens its overlay with the Insert key on a keyboard; `[menu] key` in Forge's
+`config.ini` changes the key. On Ryujinx, turn on Direct Keyboard Access in the input
+settings first. On MHGU Recomp, press Insert or choose **Open the Forge menu** on the
+Mods tab of its settings menu (F1, or Plus and Minus on a controller).
+
 Each item shows whether it is a craft or an upgrade, the level a weapon step
 reaches, or that it is a decoration.
 
