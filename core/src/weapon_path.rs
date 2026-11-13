@@ -258,6 +258,81 @@ mod tests {
         assert!(!t.reaches(key(2, 14, 6, 1), key(1, 14, 6, 0)), "a decoration key");
         assert!(!t.reaches(target, key(1, 15, 6, 0)), "another weapon type");
     }
+    /// The tester's case over the real `reaches`: chain A..E is number 1 levels 1..5; chain F..G is number 6, whose
+    /// level 1 derives from number 1 level 3 (C). Both are queued as the KatSmithy bridge queues a chain: every step
+    /// added, then the last one marked as a target. Each assertion is the behaviour the player should get.
+    #[test]
+    fn two_chains_sharing_their_first_steps() {
+        use crate::store::{Store, Toggle, entry};
+        let bytes = table();
+        let t = Table::load(&bytes).unwrap();
+        let line = |level: u8| key(if level == 0 { 0 } else { 1 }, 14, 1, level);
+        let (a, b, c, d, e) = (line(0), line(1), line(2), line(3), line(4));
+        let (f, g) = (key(1, 14, 6, 0), key(1, 14, 6, 1));
+        let item = |k: u32| entry(k, &[((k as u16) + 100 * ((k >> 24) as u16 & 0x3f), 1)], "w");
+        let queue = |store: &mut Store, steps: &[u32]| {
+            for &k in steps {
+                store.add(item(k));
+            }
+            store.target(*steps.last().unwrap());
+        };
+        let listed = |store: &Store| store.own().map(|e| e.key).collect::<Vec<_>>();
+        let fresh = || {
+            let mut store = Store::default();
+            queue(&mut store, &[a, b, c, d, e]);
+            queue(&mut store, &[a, b, c, f, g]);
+            store
+        };
+
+        // Queued: seven entries, A, B and C once, two targets, each shared material counted once.
+        let store = fresh();
+        assert_eq!(listed(&store), [a, b, c, d, e, f, g]);
+        assert_eq!(store.targets, [e, g]);
+        assert!(store.needs().iter().all(|n| n.count == 1), "a shared step's materials count once");
+        for (k, needed) in [(a, true), (b, true), (c, true), (d, true), (f, true), (e, false), (g, false)] {
+            assert_eq!(store.needed_by(&t, k).is_some(), needed, "needed_by {k:08x}");
+        }
+        assert!(t.reaches(g, c) && !t.reaches(g, d) && !t.reaches(e, f), "the branch leaves C, not D");
+
+        // Every step is refused while a target needs it; the smithy's R3 on one keeps it.
+        let mut store = fresh();
+        for k in [a, b, c, d, f] {
+            assert!(!store.withdraw(&t, k), "step {k:08x} refused");
+            assert_eq!(store.toggle(&t, item(k)), Toggle::Kept);
+        }
+        assert_eq!(listed(&store), [a, b, c, d, e, f, g]);
+
+        // E off first: D goes with it, A B C stay for G; then G takes the rest.
+        let mut store = fresh();
+        assert!(store.withdraw(&t, e));
+        assert_eq!((listed(&store), store.targets.clone()), (vec![a, b, c, f, g], vec![g]));
+        assert!(store.withdraw(&t, g));
+        assert!(listed(&store).is_empty() && store.targets.is_empty());
+
+        // G off first: F goes, the whole first chain stays.
+        let mut store = fresh();
+        assert!(store.withdraw(&t, g));
+        assert_eq!((listed(&store), store.targets.clone()), (vec![a, b, c, d, e], vec![e]));
+
+        // Crafting along the way: each finished step leaves; the targets keep what is still ahead.
+        let mut store = fresh();
+        for k in [a, b, c] {
+            assert!(store.remove(k));
+        }
+        assert!(!store.withdraw(&t, d) && !store.withdraw(&t, f));
+        assert!(store.withdraw(&t, e));
+        assert_eq!(listed(&store), [f, g]);
+
+        // A save and reload in between changes nothing.
+        let store = fresh();
+        let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets);
+        let (_, entries, targets) = crate::text::parse(&text);
+        let mut store = Store { entries, targets };
+        assert!(!store.withdraw(&t, c));
+        assert!(store.withdraw(&t, e));
+        assert_eq!(listed(&store), [a, b, c, f, g]);
+
+    }
     /// One class, weapon table 7, with the real shape: number 6 level 1 is a process row that
     /// derives from number 1 level 3, its level 2 is the upgrade above it, and number 7 level 1 is
     /// priced by a create row. The counts and items are the game's own for table 13 numbers 6 and 7
