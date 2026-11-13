@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r68 at `build/wishfinder/candidates/r68/` keeps an entry the player listed on their own when a chain that uses it is removed (`own = KEY` lines), and keeps page 4's popup inside its space in MHGU Recomp's fallback font; no picture draws a page number. Not run. r66 ran in English on Eden, and its window in MHGU Recomp showed the popup over the note (`EVIDENCE.json`). r63 at `build/wishfinder/candidates/r63/` is the last gameplay-accepted build. Beside the NRO ship `manifest.txt`, two CJK font subsets and seven text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it. Status DEVELOPMENT until promoted.
+**Current state.** r68 at `build/wishfinder/candidates/r68/` is the last gameplay-accepted build: the tester accepted it on MHGU Recomp in French and English ("ok, r68 works good", not itemized; `EVIDENCE.json` runtime_r68_recomp_2026_11_13). It keeps an entry the player listed on their own when a chain that uses it is removed (`own = KEY` lines), fits page 4's popup in MHGU Recomp's fallback font, and draws no page number in the welcome pictures. Beside the NRO ship `manifest.txt`, two CJK font subsets and seven text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it. Status DEVELOPMENT until promoted.
 
 ## What it does
 
