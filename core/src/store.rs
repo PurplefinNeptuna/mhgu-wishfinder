@@ -101,6 +101,11 @@ pub struct Store {
     pub entries: Vec<Entry>,
     /// The player's entries marked as chain targets, each one listed. Saved beside the entries.
     pub targets: Vec<u32>,
+    /// Entries the player listed on their own, each one listed: a chain leaving never takes them. Saved beside the
+    /// entries; an older file has none, so its entries all go with the chains that reach them, as they did.
+    pub own: Vec<u32>,
+    /// Entries a plugin added since the requests last went quiet; `settle` decides which are the player's own.
+    pub fresh: Vec<u32>,
 }
 impl Store {
     pub fn own(&self) -> impl Iterator<Item = &Entry> {
@@ -117,6 +122,7 @@ impl Store {
         } else if self.own().count() >= MAX_ENTRIES {
             Toggle::Full
         } else {
+            self.own.push(entry.key);
             self.entries.push(entry);
             Toggle::Added
         }
@@ -127,8 +133,19 @@ impl Store {
         if self.contains(entry.key) || self.own().count() >= MAX_ENTRIES {
             return false;
         }
+        self.fresh.push(entry.key);
         self.entries.push(entry);
         true
+    }
+    /// After a quiet moment, every fresh entry no chain target reaches is the player's own: a plugin's single add
+    /// (an armor piece, one level). A chain's steps arrive with their target and stay the chain's.
+    pub fn settle(&mut self, chains: &impl Chains) {
+        for key in core::mem::take(&mut self.fresh) {
+            let chained = self.targets.iter().any(|&t| t == key || chains.reaches(t, key));
+            if self.contains(key) && !chained && !self.own.contains(&key) {
+                self.own.push(key);
+            }
+        }
     }
     /// Removes one of the player's own entries whatever needs it, as a finished craft does; a
     /// plugin's entries change only by sync.
@@ -137,6 +154,7 @@ impl Store {
             Some(index) => {
                 self.entries.remove(index);
                 self.targets.retain(|&t| t != key);
+                self.own.retain(|&t| t != key);
                 true
             }
             None => false,
@@ -155,7 +173,7 @@ impl Store {
         self.targets.iter().copied().find(|&target| target != key && chains.reaches(target, key))
     }
     /// The player taking an entry off: refused while a chain target needs it. A target takes with it
-    /// every step of its chain that is not a target itself and that no other target needs.
+    /// every step of its chain that is not a target itself, not listed on its own and that no other target needs.
     pub fn withdraw(&mut self, chains: &impl Chains, key: u32) -> bool {
         if !self.contains(key) || self.needed_by(chains, key).is_some() {
             return false;
@@ -167,7 +185,10 @@ impl Store {
                 .own()
                 .map(|e| e.key)
                 .filter(|&k| {
-                    chains.reaches(key, k) && !self.targets.contains(&k) && self.needed_by(chains, k).is_none()
+                    chains.reaches(key, k)
+                        && !self.targets.contains(&k)
+                        && !self.own.contains(&k)
+                        && self.needed_by(chains, k).is_none()
                 })
                 .collect();
             for step in steps {

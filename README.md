@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r66.zip`.
+2. Extract `wishfinder-r67.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -97,8 +97,8 @@ reaches, or that it is a decoration.
 A weapon line queued from KatSmithy's tree through the bridge is a chain: its last
 level shows `(chain)`, and the levels below it show `(needed for ...)` with no
 **Remove** button. Those stay until you make them or take the chain's last level
-off, which removes the levels below it too. The right stick on the upgrade screen
-can't remove them either.
+off, which removes the levels below it too, except any you had listed on your own
+before. The right stick on the upgrade screen can't remove them either.
 
 | Setting | Default | Effect |
 | --- | --- | --- |

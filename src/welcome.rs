@@ -675,9 +675,11 @@ fn menu_panel(p: &Panel, w: f32, h: f32, title: Option<&str>, page: Option<(u32,
     if let Some(title) = title {
         p.rect(9.0, y, w - 10.0, y + 56.0, MAROON);
         p.text(22.0, y + 28.0, 30.0, YELLOW, 0.0, true, title);
-        if let Some((at, of)) = page {
-            let label = alloc::format!("{at}  /  {of}");
-            let size = snap(30.0 * p.k);
+        let size = snap(30.0 * p.k);
+        let title_end = 22.0 + p.c.width(size, title) / p.k;
+        // The page box only where the title leaves room for it: a wider font or a longer title drops it.
+        let page = page.map(|(at, of)| alloc::format!("{at}  /  {of}")).filter(|label| title_end + 12.0 < w - 58.0 - p.c.width(size, label) / p.k - 40.0);
+        if let Some(label) = page {
             let tw = p.c.width(size, &label) / p.k;
             p.text(w - 58.0, y + 28.0, 30.0, WHITE, 1.0, true, &label);
             for (ax, s) in [(w - 58.0 - tw - 26.0, -1.0f32), (w - 36.0, 1.0)] {
@@ -848,13 +850,19 @@ fn counter_panel(c: &Canvas, x: f32, y: f32, max_w: f32, max_h: f32) -> f32 {
 /// A five-pointed star's ten corners on the unit circle, from the top, clockwise: (cos, sin) of pi * (i / 5 - 1/2).
 const STAR: [(f32, f32); 10] = [(0.000000, -1.000000), (0.587785, -0.809017), (0.951057, -0.309017), (0.951057, 0.309017), (0.587785, 0.809017), (0.000000, 1.000000), (-0.587785, 0.809017), (-0.951057, 0.309017), (-0.951057, -0.309017), (-0.587785, -0.809017)];
 /// The game's centre popup: a translucent black box between gold rules, the item's name red.
-fn popup(c: &Canvas, words: &Words, cx: f32, y: f32) {
+/// `max_w` wide at most: a line too long at 28 px steps down to 24, then 16, and the box stays inside the window.
+fn popup(c: &Canvas, words: &Words, cx: f32, y: f32, max_w: f32) {
     let name = alloc::format!("{} lv1", c.name(|n| n.weapons.get(6).map_or("", String::as_str)));
     let (before, after) = words.popup_line.split_once("{name}").unwrap_or(("", words.popup_line));
-    let size = 28.0;
-    let (wb, wn, wa) = (c.width(size, before), c.width(size, &name), c.width(size, after));
+    let measure = |size: f32| (c.width(size, before), c.width(size, &name), c.width(size, after));
+    let fits = |size: f32| {
+        let (b, n, a) = measure(size);
+        b + n + a + 44.0 <= max_w
+    };
+    let size = [28.0, 24.0].into_iter().find(|&s| fits(s)).unwrap_or(16.0);
+    let (wb, wn, wa) = measure(size);
     let w = wb + wn + wa + 44.0;
-    let (x0, h) = (cx - w / 2.0, 64.0);
+    let (x0, h) = ((cx - w / 2.0).max(LX).min(X1 - 40.0 - w), 64.0);
     for ry in [y, y + h + 8.0] {
         c.rect(x0 - 4.0, ry, x0 + w + 4.0, ry + 7.0, rgba(0, 0, 0, 230));
         c.rect(x0 - 2.0, ry + 2.0, x0 + w + 2.0, ry + 5.0, rgba(222, 196, 70, 255));
@@ -933,7 +941,7 @@ fn list_page(c: &Canvas, words: &Words) {
     }
 }
 
-/// Page 4: the counter beside the legend, then the popup.
+/// Page 4: the counter with the popup under it, beside the legend.
 fn quests_page(c: &Canvas, words: &Words) {
     let height = counter_panel(c, LX, BODY_Y, 560.0, 430.0);
     let tx = LX + 560.0 + 40.0;
@@ -951,6 +959,9 @@ fn quests_page(c: &Canvas, words: &Words) {
         let end = c.paragraph(tx + 46.0, y + 3.0, tw - 46.0, 24.0, if on { WHITE } else { GREY }, 0.0, words.legend[row]);
         y = (end + 9.0).max(y + 40.0);
     }
-    let y = c.paragraph(LX, (BODY_Y + height).max(y) + 22.0, WIDTH, 24.0, GREY, 0.0, words.popup);
-    popup(c, words, CX, y + 4.0);
+    // The popup goes under the counter, in its column, so a font that wraps the legend longer never pushes it
+    // into the note (MHGU Recomp draws with ImGui's own, wider font when no mod ships Forge's Roboto).
+    let _ = y;
+    let y = c.paragraph(LX, BODY_Y + height + 22.0, 560.0, 24.0, GREY, 0.0, words.popup);
+    popup(c, words, LX + 280.0, y + 4.0, 560.0);
 }

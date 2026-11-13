@@ -355,11 +355,12 @@ fn build_weapon_table(state: &mut State) {
 fn load_list(state: &mut State) {
     match text::load(&mut config::Storage::new()) {
         Ok(found) => {
-            if let Some((settings, entries, targets, complete)) = found {
+            if let Some((settings, entries, targets, own, complete)) = found {
                 state.applied = settings;
                 state.draft = settings;
                 state.store.entries = entries;
                 state.store.targets = targets;
+                state.store.own = own;
                 // An older file gains the settings it lacks (such as `[Welcome] show`) on the next save tick.
                 state.dirty |= !complete;
             }
@@ -380,7 +381,7 @@ fn load_list(state: &mut State) {
     }
 }
 fn save(state: &mut State) {
-    let document = text::format(&state.applied, &state.store.entries, &state.store.targets);
+    let document = text::format(&state.applied, &state.store.entries, &state.store.targets, &state.store.own);
     match text::save(&mut config::Storage::new(), &document) {
         Ok(()) => state.dirty = false,
         Err(text::UNAVAILABLE) => {}
@@ -460,7 +461,9 @@ pub fn update() {
         while let Some(key) = native::FINISHED.pop() {
             changed |= state.store.remove(key);
         }
+        let mut quiet = true;
         while let Some(request) = native::REQUESTS.pop() {
+            quiet = false;
             changed |= match request {
                 wishfinder_core::api::Request::Add(entry) => state.store.add(entry),
                 wishfinder_core::api::Request::Target(entry) => {
@@ -469,6 +472,11 @@ pub fn update() {
                 }
                 wishfinder_core::api::Request::Remove(key) => state.store.withdraw(&chains, key),
             };
+        }
+        // A chain's steps and its target can arrive over more than one update; marks wait for a quiet one.
+        if quiet && !state.store.fresh.is_empty() {
+            state.store.settle(&chains);
+            changed = true;
         }
         while let Some(batch) = native::SYNC.pop() {
             changed |= state.store.sync(batch.owner, &batch.entries[..batch.count.min(batch.entries.len())]);

@@ -870,5 +870,27 @@
     "host_render": "work/wishfinder/welcome-harness: all seven languages, pages 1 and 4",
     "verify": "PASSED; CJK subsets 374 and 375 characters",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r66_recomp_2026_11_13": {
+    "emulator": "MHGU Recomp 0.16.1",
+    "installed_nro_sha256": "67fc4bcfbeeaa67e1577ce8dfaabe6d860b994f0d4920f659cd86f51e3fbaefe",
+    "equals_candidate": "r66",
+    "language": "English",
+    "log": "work/wishfinder/runs/r66-recomp-2026-11-13.txt: '[forge] [INFO] WishFinder r66 loaded'; no texture, text table or language file line",
+    "tester": "\"kinda weird in mhgurecomp\", with a screenshot of page 4: ImGui's own font (no mod ships Forge's Roboto, runtime/forge.c overlay_start), the legend wraps longer and the popup lies over the note",
+    "reproduced": "work/wishfinder/welcome-harness with FONT=default (ImFontAtlas_AddFontDefaultVector): the same overlap, and page 3's materials title over its page box"
+  },
+  "static_r67": {
+    "date": "2026-11-13",
+    "nro_sha256": "057d3f9b3fc994ea3d48b29fb7c202f4d4efb5dcfbdb13bc1a23ace8f7b432d4",
+    "manifest_sha256": "acd3cdbb0d717cbf63a07371d302683adbdbe1f8493bfa42f87c261f18f00e24",
+    "change": "own = KEY marks: an entry the player listed on their own stays when a chain that reaches it is removed; page 4's popup under the counter, stepping 28/24/16 px to fit; a menu panel's page box only where its title leaves room",
+    "request": "\"test it, because i think this bound to be buggy\", then \"dont forget to fix the chain mess too\"",
+    "core_host_tests": "66 passed (two_chains_sharing_their_first_steps: shared steps, refusals, either order, crafting, save and reload, own C by R3 and by a plugin add, a chain over two updates, an older file)",
+    "real_table_check": "scratchpad harness: KatSmithy bridge core plan/press with WishFinder core Store/Table over work/wishfinder/inputs/weaponPath.bin: 537 branch pairs, 0 failures, including an own shared step kept through both chains leaving; a broken removal made it fail",
+    "adapter": "34 cases passed",
+    "host_render": "welcome-harness with Roboto and with ImGui's default font: pages 1-4 English, French, German; page 4 all seven languages",
+    "verify": "PASSED",
+    "runtime_test": "NOT RUN"
   }
 }

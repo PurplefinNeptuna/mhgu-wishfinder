@@ -1,7 +1,7 @@
-# Testing WishFinder r66
+# Testing WishFinder r67
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r66 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r67 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -39,7 +39,9 @@ the game's own, read from your game's files and tinted with each source's colour
    carve, capture), small monster, intruder monster (break, carve, capture), gathering, secret area gathering and
    fishing; the icons use your source colours, and a source turned off shows faded. If plain
    shapes or nameless rows show instead, the log says why. Run with `modern-control` enabled and without it.
-9. **Each emulator.** Steps 1, 2 and 4 on Eden, Ryubing and MHGU Recomp.
+9. **Each emulator.** Steps 1, 2 and 4 on Eden, Ryubing and MHGU Recomp. In MHGU Recomp (whose font is wider
+   without a mod that ships Forge's Roboto), page 4's popup sits under the quest list, clear of the note, and page
+   3's materials title never runs into its page box.
 10. **Text files.** Change a line in `wishfinder/lang/lang_eng.txt` (for example `[smithy.toggle]`), restart: the
    smithy's guide shows the new words. Delete your language's file: the game shows the English.
 11. **Memory.** Open and close the window a few times across game starts and play on as usual; say if anything
@@ -225,12 +227,16 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
     Upgrade Equipment screen should play the deny tone and leave it listed. **Remove** on the top
     level should take the whole line off. Restart the game with a chain listed: it should still
     show `(chain)`.
+20. **Your own entry stays.** Put one low level of a weapon on the list on its own (R3 in the smithy), then queue
+    a higher level of the same line from KatSmithy's tree. `wishfinder.ini` gains an `own = ` line for the first one.
+    **Remove** on the chain's top level takes the other levels off and leaves the one you listed yourself. Two chains
+    that share their first levels (one branching off the other's line) keep the shared levels until both are off.
 
 ## What each log line means
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r66 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r67 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
 | `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |

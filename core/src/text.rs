@@ -49,9 +49,10 @@ const NAMES: [&str; SOURCES] = [
     "secret_gathering",
 ];
 
-/// `targets` are the entries marked as chain targets, one `target = KEY` line each after the entries.
-/// An older WishFinder skips those lines as unknown and keeps the entries.
-pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32]) -> String {
+/// `targets` are the entries marked as chain targets, one `target = KEY` line each after the entries, and `own`
+/// the entries listed on their own, one `own = KEY` line each. An older WishFinder skips those lines as unknown
+/// and keeps the entries.
+pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32], own: &[u32]) -> String {
     let mut out = String::from("[Sources]\n");
     for (i, name) in NAMES.iter().enumerate() {
         let on = settings.enabled & (1 << i) != 0;
@@ -75,6 +76,9 @@ pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32]) -> String
     }
     for target in targets {
         let _ = writeln!(out, "target = {target:08X}");
+    }
+    for key in own {
+        let _ = writeln!(out, "own = {key:08X}");
     }
     out
 }
@@ -100,11 +104,12 @@ fn parse_entry(value: &str) -> Option<Entry> {
 }
 
 /// Unknown or damaged lines are skipped, so one bad line costs only itself.
-/// A target is kept only when its entry is listed.
-pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>) {
+/// A target or own mark is kept only when its entry is listed.
+pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
     let mut settings = Settings::DEFAULT;
     let mut entries: Vec<Entry> = Vec::new();
     let mut targets: Vec<u32> = Vec::new();
+    let mut own: Vec<u32> = Vec::new();
     for line in text.lines() {
         let Some((key, value)) = line.split_once(" = ") else {
             continue;
@@ -121,6 +126,12 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>) {
                 && !targets.contains(&target)
             {
                 targets.push(target);
+            }
+        } else if key == "own" {
+            if let Ok(key) = u32::from_str_radix(value, 16)
+                && !own.contains(&key)
+            {
+                own.push(key);
             }
         } else if key == "notify" && (value == "on" || value == "off") {
             settings.popup = value == "on";
@@ -141,7 +152,8 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>) {
         }
     }
     targets.retain(|target| entries.iter().any(|e| e.key == *target));
-    (settings, entries, targets)
+    own.retain(|key| entries.iter().any(|e| e.key == *key));
+    (settings, entries, targets, own)
 }
 
 /// Storage operations, so the save order and its failures are testable off the game.
@@ -162,7 +174,7 @@ pub const UNAVAILABLE: &str = "Save storage is not available yet";
 
 /// Ok(None) means no file yet. A file that is too large or not text gives defaults.
 /// The settings, entries and targets, and whether every setting had its line (`complete`).
-pub type Loaded = (Settings, Vec<Entry>, Vec<u32>, bool);
+pub type Loaded = (Settings, Vec<Entry>, Vec<u32>, Vec<u32>, bool);
 /// Every setting `format` writes has a line here: an older file lacks the newer ones (`[Welcome] show`), and the
 /// caller rewrites it so the player sees them.
 pub fn complete(text: &str) -> bool {
@@ -179,8 +191,8 @@ pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
     }
     Ok(match core::str::from_utf8(&bytes) {
         Ok(text) => {
-            let (settings, entries, targets) = parse(text);
-            Some((settings, entries, targets, complete(text)))
+            let (settings, entries, targets, own) = parse(text);
+            Some((settings, entries, targets, own, complete(text)))
         }
         Err(_) => None,
     })
@@ -256,8 +268,8 @@ mod tests {
     }
     #[test]
     fn a_file_without_a_newer_setting_is_not_complete() {
-        assert!(complete(&format(&Settings::DEFAULT, &[], &[])));
-        let older = format(&Settings::DEFAULT, &[], &[]).replace("[Welcome]\nshow = on\n", "");
+        assert!(complete(&format(&Settings::DEFAULT, &[], &[], &[])));
+        let older = format(&Settings::DEFAULT, &[], &[], &[]).replace("[Welcome]\nshow = on\n", "");
         assert!(!complete(&older));
         assert!(!complete(&older.replace("fishing = ", "fishing=")));
     }
@@ -278,16 +290,16 @@ mod tests {
             entry(0x80000b09, &[(341, 1)], ""),
             entry(1, &[], "火竜の剣"),
         ];
-        let text = format(&settings, &entries, &[1]);
-        assert_eq!(parse(&text), (settings, entries.to_vec(), alloc::vec![1]));
-        // A target whose entry is gone, a repeat and a damaged one are dropped.
-        let extra = text.clone() + "target = 00000001\ntarget = 00000009\ntarget = zz\n";
-        assert_eq!(parse(&extra).2, [1]);
+        let text = format(&settings, &entries, &[1], &[0x80000b09]);
+        assert_eq!(parse(&text), (settings, entries.to_vec(), alloc::vec![1], alloc::vec![0x80000b09]));
+        // A mark whose entry is gone, a repeat and a damaged one are dropped.
+        let extra = text.clone() + "target = 00000001\ntarget = 00000009\ntarget = zz\nown = 80000B09\nown = 00000009\n";
+        assert_eq!((parse(&extra).2, parse(&extra).3), (alloc::vec![1], alloc::vec![0x80000b09]));
     }
     #[test]
     fn damaged_lines_cost_only_themselves() {
         let text = "[Sources]\nreward = off 00FF00\nfishing = maybe 00FF00\ngathering = on nothex\nsmall_monster = on 1FFFFFF\nunknown = on 00FF00\nentry = zz 1:1 2:2 3:3 4:4 | bad\nentry = 00000001 1:1 2:2 | short\nentry = 00000002 1:1 2:2 3:3 4:300 | range\nentry = 00000003 1:1 2:2 3:3 4:4 5:5 | long\nentry = 00000004 1:1 0:0 0:0 0:0 | good\nentry = 00000004 9:9 0:0 0:0 0:0 | duplicate\n";
-        let (settings, entries, _) = parse(text);
+        let (settings, entries, _, _) = parse(text);
         let mut expected = Settings::DEFAULT;
         expected.enabled &= !(1 << 1);
         expected.colors[1] = 0x00FF00;
@@ -297,7 +309,7 @@ mod tests {
     #[test]
     fn an_older_file_keeps_its_settings_and_gets_the_new_source() {
         let text = "[Sources]\nguaranteed = on FFC800\nreward = off 00FF00\nlarge_monster = on E84040\nsmall_monster = on 40C860\ngathering = off 40C8D8\nfishing = on 5080FF\n";
-        let (settings, _, _) = parse(text);
+        let (settings, _, _, _) = parse(text);
         let mut expected = Settings::DEFAULT;
         expected.enabled &= !(1 << 1 | 1 << 5);
         expected.colors[1] = 0x00FF00;
@@ -314,13 +326,13 @@ mod tests {
     fn plugin_entries_are_not_saved() {
         let mut theirs = entry(2, &[(1, 1)], "theirs");
         theirs.owner = 7;
-        let text = format(&Settings::DEFAULT, &[entry(1, &[(1, 1)], "mine"), theirs], &[]);
+        let text = format(&Settings::DEFAULT, &[entry(1, &[(1, 1)], "mine"), theirs], &[], &[]);
         assert!(text.contains("| mine") && !text.contains("theirs"));
     }
     #[test]
     fn parsing_stops_at_the_entry_limit() {
         let list: Vec<Entry> = (0..MAX_ENTRIES as u32 + 5).map(|i| entry(i, &[], "x")).collect();
-        assert_eq!(parse(&format(&Settings::DEFAULT, &list, &[])).1.len(), MAX_ENTRIES);
+        assert_eq!(parse(&format(&Settings::DEFAULT, &list, &[], &[])).1.len(), MAX_ENTRIES);
         let _ = MAX_NEEDS;
     }
     #[test]
@@ -330,7 +342,7 @@ mod tests {
             .map(|i| entry(i, &[(2990, 255), (2990, 255), (2990, 255), (2990, 255)], &long))
             .collect();
         let targets: Vec<u32> = (0..MAX_ENTRIES as u32).collect();
-        assert!(format(&Settings::DEFAULT, &list, &targets).len() <= MAX_FILE_BYTES);
+        assert!(format(&Settings::DEFAULT, &list, &targets, &targets).len() <= MAX_FILE_BYTES);
     }
     #[test]
     fn save_writes_verifies_commits_and_balances_the_mount() {
@@ -356,7 +368,7 @@ mod tests {
         disk.bytes = Some(alloc::vec![0xff, 0xfe]);
         assert_eq!(load(&mut disk), Ok(None));
         disk.bytes = Some(b"entry = 00000004 1:1 0:0 0:0 0:0 | good\n".to_vec());
-        let (settings, entries, _, complete) = load(&mut disk).unwrap().unwrap();
+        let (settings, entries, _, _, complete) = load(&mut disk).unwrap().unwrap();
         assert!(!complete, "a file with only an entry lacks every setting, so it is rewritten");
         assert_eq!(settings, Settings::DEFAULT);
         assert_eq!(entries.len(), 1);

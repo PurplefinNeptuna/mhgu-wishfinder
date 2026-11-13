@@ -325,13 +325,51 @@ mod tests {
 
         // A save and reload in between changes nothing.
         let store = fresh();
-        let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets);
-        let (_, entries, targets) = crate::text::parse(&text);
-        let mut store = Store { entries, targets };
+        let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets, &store.own);
+        let (_, entries, targets, own) = crate::text::parse(&text);
+        let mut store = Store { entries, targets, own, ..Store::default() };
         assert!(!store.withdraw(&t, c));
         assert!(store.withdraw(&t, e));
         assert_eq!(listed(&store), [a, b, c, f, g]);
 
+        // A step the player listed on their own before queueing a chain is theirs: the chain leaving keeps it,
+        // whether it came from the smithy's R3 or one add from a plugin, and across a save.
+        for single in [true, false] {
+            let mut store = Store::default();
+            if single {
+                assert_eq!(store.toggle(&t, item(c)), Toggle::Added);
+            } else {
+                store.add(item(c));
+                store.settle(&t);
+            }
+            queue(&mut store, &[a, b, c, d, e]);
+            store.settle(&t);
+            assert_eq!(store.own, [c]);
+            let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets, &store.own);
+            let (_, entries, targets, own) = crate::text::parse(&text);
+            let mut store = Store { entries, targets, own, ..Store::default() };
+            assert!(!store.withdraw(&t, c), "still a step of E while E is listed");
+            assert!(store.withdraw(&t, e));
+            assert_eq!(listed(&store), [c], "the player's own C stays");
+        }
+
+        // A chain whose steps arrive in one update and its target in the next: the steps stay the chain's.
+        let mut store = Store::default();
+        for k in [a, b, c, d] {
+            store.add(item(k));
+        }
+        store.add(item(e));
+        store.target(e);
+        store.settle(&t);
+        assert!(store.own.is_empty());
+        assert!(store.withdraw(&t, e) && listed(&store).is_empty());
+
+        // An older file has no own marks: its steps go with their chain, as before.
+        let store = fresh();
+        let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets, &[]);
+        let (_, entries, targets, own) = crate::text::parse(&text);
+        let mut store = Store { entries, targets, own, ..Store::default() };
+        assert!(store.withdraw(&t, e) && store.withdraw(&t, g) && listed(&store).is_empty());
     }
     /// One class, weapon table 7, with the real shape: number 6 level 1 is a process row that
     /// derives from number 1 level 3, its level 2 is the upgrade above it, and number 7 level 1 is
