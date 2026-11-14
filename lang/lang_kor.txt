@@ -1,0 +1,169 @@
+# WishFinder text, Korean. UTF-8.
+# Each [key] holds the English (eng) and the Korean (kor); the game shows kor.
+# An empty or missing translation shows the English. \n is a line break.
+
+## The welcome window, shown once per launch after loading a save.
+
+[welcome.title1]
+eng = Welcome to WishFinder
+kor = WishFinder에 오신 걸 환영합니다
+
+[welcome.title2]
+eng = Add Gear at the Smithy
+kor = 가공점에서 장비를 찜하세요
+
+[welcome.title3]
+eng = Check Your Wishlist
+kor = 찜 목록을 확인하세요
+
+[welcome.title4]
+eng = Find the Quests
+kor = 퀘스트를 찾아보세요
+
+[welcome.thanks]
+eng = Thanks for installing WishFinder.
+kor = WishFinder를 설치해주셔서 감사합니다.
+
+[welcome.intro]
+eng = Add the gear you want to your wishlist. WishFinder adds up the materials it needs and shows which quests give the ones you're missing.
+kor = 원하는 장비를 찜 목록에 추가하세요. WishFinder가 필요한 소재를 모두 합산하여, 부족한 소재를 획득할 수 있는 퀘스트가 무엇인지 알려줍니다.
+
+[welcome.step1]
+eng = Pick gear at the smithy
+kor = 가공점에서 장비 찜하기
+
+[welcome.step2]
+eng = Check your wishlist
+kor = 찜 목록 확인하기
+
+[welcome.step3]
+eng = Take the marked quests
+kor = 표시된 퀘스트 수주하기
+
+[welcome.smithy1]
+eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgrade.
+kor = 가공점의 제작 목록에서 무기, 장비, 장식주 또는 강화하고 싶은 아이템을 강조하세요.
+
+[welcome.smithy2]
+eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+kor = 오른쪽 스틱을 누르세요. 장비 아이콘에 소리가 나고 핀이 나타납니다. 버튼 가이드에는 이를 찜 목록 전환으로 표시합니다.
+
+[welcome.smithy3]
+eng = Press it again to remove the item. Anything you craft leaves the list on its own.
+kor = 항목을 제외하려면 다시 누르세요. 제작한 모든 장비는 저절로 목록에서 제외됩니다.
+
+[welcome.list1]
+eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
+kor = 메뉴를 열고 헌터 노트로 이동한 다음, 아래 행에서 찜 목록을 선택하세요.
+
+[welcome.list2]
+eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+kor = 흰색 아이템은 지금 제작할 수 있지만, 회색 아이템은 아직 불가능합니다. 하나를 제외하려면 A를 누른 후 제거를 선택하세요.
+
+[welcome.list3]
+eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
+kor = 보유하거나 필요한 소재를 보려면 R를 누르세요. 빨간색 숫자는 더 필요하다는 뜻입니다. 뒤로 가려면 L를 누르세요.
+
+[welcome.quests]
+eng = At the quest counter, quests that can give you a missing material get an icon. The rank, star and Event rows get one too, so you know where to look. The icon shows how you get it:
+kor = 퀘스트 카운터에서, 부족한 재료를 얻을 수 있는 퀘스트에 아이콘이 표시됩니다. 랭크, 별, 이벤트 행도 하나씩 표시되니, 어디인지 알 수 있습니다. 아이콘들은 얻는 방법을 보여줍니다:
+
+[welcome.legend1]
+eng = Guaranteed quest reward
+kor = 퀘스트 확정 보상
+
+[welcome.legend2]
+eng = Probable quest reward
+kor = 퀘스트 예상 보상
+
+[welcome.legend3]
+eng = Large monster (break, carve, capture)
+kor = 대형 몬스터 (부위 파괴, 갈무리, 포획)
+
+[welcome.legend4]
+eng = Small monster
+kor = 소형 몬스터
+
+[welcome.legend5]
+eng = Intruder monster (break, carve, capture)
+kor = 난입 몬스터 (부위 파괴, 갈무리, 포획)
+
+[welcome.legend6]
+eng = Gathering
+kor = 채집
+
+[welcome.legend7]
+eng = Secret area gathering
+kor = 비밀 구역 채집
+
+[welcome.legend8]
+eng = Fishing
+kor = 낚시
+
+[welcome.popup]
+eng = After you load your save and after each quest, a popup lists what you can craft now.
+kor = 세이브 파일을 불러오거나 각 퀘스트를 마친 후, 현재 제작 가능한 항목들을 알려주는 팝업이 나타납니다.
+
+[welcome.note]
+eng = The pictures on these pages are imitations drawn by WishFinder.
+kor = 이 페이지들에 실린 이미지들은 WishFinder가 제작한 재현물입니다.
+
+[welcome.never]
+eng = Never show this window again
+kor = 이 창을 다시 보지 않기
+
+[welcome.close]
+eng = Close Menu
+kor = 메뉴 닫기
+
+## The Wishlist row in Hunter's Notes and its page. \n is a line break.
+
+[notes.row]
+eng = Wishlist
+kor = 찜 목록
+
+[notes.title]
+eng = Wishlist
+kor = 찜 목록
+
+[notes.title_materials]
+eng = Wishlist Materials
+kor = 필요한 소재
+
+[notes.help]
+eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+kor = 제작하고 싶은 장비와 장식주 목록입니다.\n회색 글자는 아직 제작할 수 없습니다.
+
+[notes.help_materials]
+eng = The materials your wishlist needs and how many you own.\nA red number means you need more.
+kor = 찜 목록에 필요한 소재와 보유한 수량입니다.\n빨간 숫자는 수량이 부족하다는 뜻입니다.
+
+[notes.remove]
+eng = Remove
+kor = 제거
+
+[notes.row_help]
+eng = View your wishlist and the materials it needs.
+kor = 찜 목록과 필요한 소재를 확인합니다.
+
+## The page's button guide labels, kept short.
+
+[guide.entries]
+eng = Wishlist
+kor = 찜 목록
+
+[guide.materials]
+eng = Material
+kor = 소재
+
+## The smithy's button guide label for the right stick.
+
+[smithy.toggle]
+eng = Toggle Wishlist
+kor = 찜 목록 전환
+
+## The ready-to-craft popup. {name} is the item and its level, shown in red.
+
+[popup.line]
+eng = {name} is ready to craft.
+kor = {name} 제작 준비 완료

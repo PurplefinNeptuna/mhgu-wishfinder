@@ -72,7 +72,7 @@ FREQUENCY=19200000
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
-              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False):
+              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False,korean=False):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -206,6 +206,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     files=dict(ROMFS_BUILD if quest_build else ROMFS_CACHED)
     # The shipped text files, which the plugin reads once the session shows the game's language.
     files.update({f'plugins/wishfinder/lang/{p.name}':p.read_bytes() for p in (MOD/'lang').glob('lang_*.txt')})
+    if korean:files['eng/arc/resident_eng.arc']=ICON_ARC_KOREAN
     if overlay:files.update({f'loc/arc/quest/q0000{900+k}.arc':quest_arc(900+k,0,0) for k in range(20)})
     drawn_windows=[]
     if table_ok is False:files['loc/arc/quest.arc']=arc_file([])
@@ -997,6 +998,15 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(PLAYER_BASE,TOWN_VT);tick(90);assert groups==[(0,6)],groups
         tick();assert groups==[(0,6),(6,2)] and len(popups)==8,(groups,popups)
         word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'arrival_lines':8}
+    if flow=='korean':
+        # A Korean patch's English text (MHGU-Korean 1.0.5's own CommonMsg table) reads as Korean, though the session
+        # byte says English: the plugin checks once, reads lang_kor.txt and words the popup with it.
+        word(TOWN_VT+0x360,GAME+0x28806c);box.update({341:1,396:2,318:5,413:3,414:3});tick(40)
+        assert 'plugins/wishfinder/lang/lang_kor.txt' in app_reads,app_reads
+        assert sum("the game's English text is Korean" in m for m in startup_logs)==1,startup_logs[-3:]
+        word(PLAYER_BASE,TOWN_VT);tick(90)
+        assert popups[1][2]=="Defender lv1</COL> 제작 준비 완료<COL FF0000FF>",popups
+        word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'korean':True}
     if flow=='notices':
         # Arrival: nothing until the hunter has stood in the village for 90 updates, then one popup line per own entry
         # that can be made now, chain steps left out, the name and level red and the rest in the popup's colour.
@@ -1518,6 +1528,13 @@ ICON_ARC=arc_file([('eng\\GUI\\99_texture\\HD_cmn_icon_GSM_NOMIP',0x241f5deb,ATL
                    ('eng\\GUI\\99_texture\\HD_questCounter_BM_NOMIP',0x241f5deb,bc3(1024,1024)),
                    ('eng\\GUI\\99_texture\\HD_lobby00_BM_NOMIP',0x241f5deb,bc3(512,512))]+
                   [(f'eng\\table\\{t}_eng',0x242bb29a,gmd([f'{c}{i}' for i in range(n)])) for t,(c,n) in TEXT_TABLES.items()])
+# The same archive with MHGU-Korean 1.0.5's English CommonMsg table, Hangul in 142 of its 198 strings.
+_,_korean=read_arc(input_path('korean-1.0.5/nativeNX/eng/arc/resident_eng.arc'))
+KOREAN_COMMON=next(e['data'] for (name,_),e in _korean.items() if name=='eng\\table\\CommonMsg_eng')
+ICON_ARC_KOREAN=arc_file([('eng\\GUI\\99_texture\\HD_cmn_icon_GSM_NOMIP',0x241f5deb,ATLAS_HEAD+bytes(ATLAS_TEXELS)),
+                   ('eng\\GUI\\99_texture\\HD_questCounter_BM_NOMIP',0x241f5deb,bc3(1024,1024)),
+                   ('eng\\GUI\\99_texture\\HD_lobby00_BM_NOMIP',0x241f5deb,bc3(512,512))]+
+                  [(f'eng\\table\\{t}_eng',0x242bb29a,KOREAN_COMMON if t=='CommonMsg' else gmd([f'{c}{i}' for i in range(n)])) for t,(c,n) in TEXT_TABLES.items()])
 QUEST_TEXT=arc_file([(f'eng\\quest\\questData\\questData_{q:07}_eng',0x242bb29a,gmd([f'Q{q}','',''])) for q in (10754,10756,10759,10760,10762,10763,10764,10765)])
 ROMFS_CACHED={'loc/arc/quest.arc':fish_list([]),'loc/arc/result.arc':RESULT,'loc/arc/quest/q0000101.arc':b'not read when the save holds the table',
               'eng/arc/resident_eng.arc':ICON_ARC,'loc/arc/quest/gq.arc':QUEST_TEXT}
@@ -1589,6 +1606,7 @@ NOTICES_ON=NOTICES
 NOTICES_MANY=NOTICES_ON+b"".join(b"entry = 80060B%02X 341:1 0:0 0:0 0:0 | Jwl %d\n"%(0x10+k,k) for k in range(5))
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
+         test_case('a Korean patch: lang_kor.txt and its popup wording',saved=NOTICES_ON,flow='korean',log_level=1,korean=True),
          test_case('arrival popups turned off',saved=NOTICES_OFF,flow='notices off'),
          test_case('welcome window at the first arrival: input blocked, popup held, never again',saved=NOTICES_WELCOME,flow='welcome'),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),

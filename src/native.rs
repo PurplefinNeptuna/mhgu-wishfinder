@@ -1051,10 +1051,14 @@ pub fn publish_words(text: &wishfinder_core::lang::Text) {
     LOADED_WORDS.store(words, Ordering::Release);
 }
 /// The game's language as an index into `lang::CODES`: 0 English, 1 French, 2 Spanish, 3 German, 4 Italian,
-/// 5 Traditional Chinese, 6 Simplified Chinese; English while the session cannot be read.
+/// 5 Traditional Chinese, 6 Simplified Chinese, 7 Korean (English with `KOREAN` set); English while the session
+/// cannot be read.
 pub fn language() -> usize {
     session_language().unwrap_or(0)
 }
+/// Set by `settings::load_language` when the game's English text is a Korean patch's (`imitation::korean`): the
+/// patch replaces the English files, so the session byte still says English.
+pub static KOREAN: AtomicBool = AtomicBool::new(false);
 /// The same, None until the session object can be read.
 pub fn session_language() -> Option<usize> {
     let language = cell(SESSION_CELL).and_then(memory::word).and_then(|session| byte(session.checked_add(0xa5)?))?;
@@ -1065,6 +1069,7 @@ pub fn session_language() -> Option<usize> {
         Some(5) => 4,
         Some(7) => 5,
         Some(8) => 6,
+        _ if KOREAN.load(Ordering::Relaxed) => wishfinder_core::lang::KOREAN,
         _ => 0,
     })
 }

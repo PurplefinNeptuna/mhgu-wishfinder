@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Cut the welcome window's two CJK fonts from Noto Sans CJK Medium.
+"""Cut the welcome window's three CJK fonts from Noto Sans CJK Medium.
 
 Each subset holds printable ASCII and every character its language's text file shows (lang/lang_chT.txt,
-lang/lang_chS.txt) and every example name the window reads from the game (core/src/imitation.rs), so a text
-change needs a new run (verify.py refuses a font missing one). The name table is kept whole,
+lang/lang_chS.txt, lang/lang_kor.txt) and every example name the window reads from the game (core/src/imitation.rs),
+so a text change needs a new run (verify.py refuses a font missing one). Korean's names come from the MHGU-Korean
+1.0.5 patch's English archives (inputs korean-1.0.5/nativeNX), which the plugin reads under that patch. The name table is kept whole,
 which carries the SIL Open Font License and its URL (name IDs 13 and 14) inside each file.
 Run: python3 scripts/cjk_fonts.py /usr/share/fonts/noto-cjk/NotoSansCJK-Medium.ttc
 """
@@ -13,9 +14,9 @@ from pathlib import Path
 from fontTools.ttLib import TTCollection
 
 MOD=Path(__file__).resolve().parents[1]
-FACES={'cjk-hant.otf':('Noto Sans CJK TC Medium',5),'cjk-hans.otf':('Noto Sans CJK SC Medium',6)}
+FACES={'cjk-hant.otf':('Noto Sans CJK TC Medium',5),'cjk-hans.otf':('Noto Sans CJK SC Medium',6),'cjk-kore.otf':('Noto Sans CJK KR Medium',7)}
 
-CODES=['eng','fre','spa','ger','ita','chT','chS']
+CODES=['eng','fre','spa','ger','ita','chT','chS','kor']
 def shown(code):
     """Every value the game shows for `code` (lang/lang_<code>.txt), parsed as core::lang::parse does."""
     out={};key=eng=own=None
@@ -36,12 +37,14 @@ def game_names(code):
     them (its TABLES and QUESTS give the entries), so a cut font can draw them."""
     import re,struct
     from pathlib import Path
-    from paths import CONFIG
+    from paths import CONFIG,input_path
     from mhgu_assets import read_arc
     source=(MOD/'core/src/imitation.rs').read_text()
     tables=re.findall(r'\("(\w+)", &\[([\d, ]+)\]\)',source[source.index('const TABLES'):source.index('const QUESTS')])
     quests=re.findall(r'\d+',source[source.index('const QUESTS'):].split('= [',1)[1].split('];',1)[0])
     nativenx=Path(CONFIG['romfs'])/'nativeNX'
+    # The Korean patch replaces the English files; the plugin then reads the eng ones.
+    if code=='kor':nativenx,code=input_path('korean-1.0.5')/'nativeNX','eng'
     def string(data,i):
         count,_,size=struct.unpack_from('<3I',data,0x18);assert data[:4]==b'GMD\0' and i<count
         return data[len(data)-size:].split(b'\0')[i].decode('utf-8')
@@ -59,7 +62,10 @@ def characters(index):
 def main(ttc):
     collection=TTCollection(ttc)
     names=[f['name'].getDebugName(4) for f in collection.fonts]
-    record={'source':Path(ttc).name,'source_sha256':hashlib.sha256(Path(ttc).read_bytes()).hexdigest(),'fonts':{}}
+    from paths import input_path
+    korean=input_path('korean-1.0.5')/'nativeNX'
+    record={'source':Path(ttc).name,'source_sha256':hashlib.sha256(Path(ttc).read_bytes()).hexdigest(),
+        'korean_names':{'patch':'MHGU-Korean 1.0.5',**{f:hashlib.sha256((korean/f).read_bytes()).hexdigest() for f in ('eng/arc/resident_eng.arc','loc/arc/quest/gq.arc')}},'fonts':{}}
     for out,(face,index) in FACES.items():
         dest=MOD/'assets'/out;dest.parent.mkdir(exist_ok=True)
         text=characters(index)

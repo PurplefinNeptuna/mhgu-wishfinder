@@ -911,5 +911,20 @@
     "equals_candidate": "r68",
     "log": "work/wishfinder/runs/r68-recomp-2026-11-13.txt: '[forge] [INFO] WishFinder r68 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades'",
     "tester": "\"ok, r68 works good, in french too and in english\"; accepted, not itemized (which steps, and whether the own-entry chain step ran, not stated)"
+  },
+  "static_r69": {
+    "date": "2026-11-14",
+    "nro_sha256": "b646fa99a0db011a14bacfe083d1c3ff3e80eb214ccfd9bc37055ec970fc4a06",
+    "manifest_sha256": "d705366f6657ad278c1dc33dd4394d00609d6b9e8e25cac9c139dd82789bf0b6",
+    "change": "Korean: detected from a Hangul syllable in the English CommonMsg table, lang_kor.txt (the tester's file, unchanged), cjk-kore.otf (Noto Sans CJK KR Medium, 348 characters, 75,408 bytes), Hangul wraps at spaces",
+    "request": "\"1. detect korean, 2. change the mod language to korean (which mean update our cropped cjk fonts)\"",
+    "korean_inputs": "MHGU-Korean 1.0.5 SD and HD ship byte-identical resident_eng.arc (cbbf13f4...) and gq.arc (c1f2f139...); their font_festa.gfd hold all 11,172 Hangul syllables and every character of lang_kor.txt",
+    "korean_check": "core/examples/korean.rs: false on the 1.4.0 RomFS, true on MHGU-Korean 1.0.5's resident_eng.arc",
+    "core_host_tests": "67 passed",
+    "adapter": "35 cases passed (new: 'a Korean patch: lang_kor.txt and its popup wording', the patch's real CommonMsg table)",
+    "fonts": "cjk-hant.otf and cjk-hans.otf recut byte-identical to r68's",
+    "verify": "PASSED",
+    "runtime_test": "NOT RUN",
+    "host_render": "welcome-harness, Korean pages 1-4 with cjk-kore.otf and the patch's names: every character drawn, lines broken at spaces, all text inside its panel"
   }
 }

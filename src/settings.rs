@@ -68,6 +68,8 @@ struct State {
     /// The language whose text file was last read, and whether a failure was logged.
     language: Option<usize>,
     language_logged: bool,
+    /// Whether the game's English text was checked for a Korean patch (once per launch).
+    korean_checked: bool,
     retry: f32,
     cycle: f32,
     last_tick: u64,
@@ -103,6 +105,7 @@ pub fn init() {
             icons_tried: false,
             language: None,
             language_logged: false,
+            korean_checked: false,
             retry: 0.0,
             cycle: 0.0,
             last_tick: 0,
@@ -688,9 +691,23 @@ pub fn panel() {
 }
 /// The game language's text file, when the session first shows the language and whenever it changes: the in-game
 /// words (their English stays compiled in as the fallback) and the welcome window's. A missing file falls back to
-/// English's; without that the welcome window stays closed. The first failure is logged.
+/// English's; without that the welcome window stays closed. The first failure is logged. The first time the session
+/// shows English, the game's English text is checked for a Korean patch (one 13 KB table), which then reads as Korean.
 fn load_language(state: &mut State) {
-    let Some(language) = native::session_language() else { return };
+    let Some(mut language) = native::session_language() else { return };
+    if language == 0 && !state.korean_checked {
+        state.korean_checked = true;
+        let mut work = vec![0; config::ZLIB_WORK];
+        match wishfinder_core::imitation::korean(&mut config::GameFiles::new(&mut work)) {
+            Ok(true) => {
+                native::KOREAN.store(true, Ordering::Relaxed);
+                language = wishfinder_core::lang::KOREAN;
+                log::info!("WishFinder: the game's English text is Korean; using lang_kor.txt");
+            }
+            Ok(false) => {}
+            Err(reason) => log::error!("WishFinder: {reason}; the Korean patch check stays English"),
+        }
+    }
     if state.language == Some(language) {
         return;
     }
@@ -740,7 +757,7 @@ fn read_imitation(state: &mut State) {
             (core::ptr::null_mut(), [wishfinder_core::texture::rect(0, 0, 0, 0); imitation::PIECES])
         }
     };
-    let code = wishfinder_core::lang::CODES[(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(6)];
+    let code = wishfinder_core::lang::GAME_CODES[(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(wishfinder_core::lang::KOREAN)];
     let mut work = vec![0; config::ZLIB_WORK];
     let names = imitation::names(&mut config::GameFiles::new(&mut work), code)
         .map_err(|reason| log::error!("WishFinder: {reason}; the welcome window's pictures go without names"))

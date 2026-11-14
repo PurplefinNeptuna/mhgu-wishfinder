@@ -107,7 +107,15 @@ fn unpack(fs: &mut impl Romfs, path: &str, entry: &str) -> Result<Vec<u8>, &'sta
     arc_unpack(fs, path, record).ok().flatten().ok_or("a game text table did not unpack")
 }
 
-/// The example names for language `code` (`lang::CODES`).
+/// Whether the game's English text is a Korean patch's: the English CommonMsg table (13 KB in 1.4.0) holds a Hangul
+/// syllable (U+AC00..U+D7A3). MHGU-Korean 1.0.5 (SD and HD) has 142 such strings of 198; the base game has none.
+pub fn korean(fs: &mut impl Romfs) -> Result<bool, &'static str> {
+    let data = unpack(fs, "eng/arc/resident_eng.arc", "eng\\table\\CommonMsg_eng")?;
+    gmd_string(&data, 0).ok_or("a game text table is not the known layout")?;
+    Ok((0..).map_while(|i| gmd_string(&data, i)).any(|s| s.chars().any(|c| ('\u{ac00}'..='\u{d7a3}').contains(&c))))
+}
+
+/// The example names in the game's language folder `code` (`lang::GAME_CODES`).
 pub fn names(fs: &mut impl Romfs, code: &str) -> Result<Names, &'static str> {
     let archive = format!("{code}/arc/resident_{code}.arc");
     let mut found: Vec<Vec<String>> = Vec::new();

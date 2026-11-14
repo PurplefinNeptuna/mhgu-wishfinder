@@ -3,8 +3,13 @@
 //! translation shows the English. `\n` in a value is a line break. Lines starting with `#` are comments.
 use alloc::{string::String, vec::Vec};
 
-/// The game's language folder codes in `native::language` order.
-pub const CODES: [&str; 7] = ["eng", "fre", "spa", "ger", "ita", "chT", "chS"];
+/// The text files' language codes in `native::language` order: the game's seven language folders, then Korean.
+pub const CODES: [&str; 8] = ["eng", "fre", "spa", "ger", "ita", "chT", "chS", "kor"];
+/// The game's language folder (`<code>/arc/resident_<code>.arc`) for each of `CODES`. The Korean patch replaces the
+/// English files, so Korean reads the game's `eng` ones.
+pub const GAME_CODES: [&str; 8] = ["eng", "fre", "spa", "ger", "ita", "chT", "chS", "eng"];
+/// Index of Korean in `CODES`.
+pub const KOREAN: usize = 7;
 pub const MAX_FILE_BYTES: usize = 64 * 1024;
 
 /// Every key with the text to show, in file order.
@@ -66,7 +71,7 @@ mod tests {
     use super::*;
     const FILE: &str = "# comment\n[a]\neng = Hello\nfre = Bonjour\n\n[b]\neng = Line one\\nLine two\nfre =\r\n[c]\nfre = Seul\n[d]\n[a]\neng = again\n";
     /// The shipped files, as the plugin reads them.
-    const FILES: [&str; 7] = [
+    const FILES: [&str; 8] = [
         include_str!("../../lang/lang_eng.txt"),
         include_str!("../../lang/lang_fre.txt"),
         include_str!("../../lang/lang_spa.txt"),
@@ -74,6 +79,7 @@ mod tests {
         include_str!("../../lang/lang_ita.txt"),
         include_str!("../../lang/lang_chT.txt"),
         include_str!("../../lang/lang_chS.txt"),
+        include_str!("../../lang/lang_kor.txt"),
     ];
     #[test]
     fn every_shipped_file_translates_every_english_key() {

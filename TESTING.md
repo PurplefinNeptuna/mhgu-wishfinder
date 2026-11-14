@@ -1,10 +1,27 @@
-# Testing WishFinder r68
+# Testing WishFinder r69
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r68 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r69 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
+
+## Korean
+
+The request: "1. detect korean, 2. change the mod language to korean (which mean update our cropped cjk fonts)".
+Install MHGU-Korean 1.0.5 (SD or HD) beside WishFinder and leave the game in English, as the patch needs.
+
+1. **Detected.** Start the game and load a save. The log has `WishFinder: the game's English text is Korean; using
+   lang_kor.txt` once.
+2. **The welcome window** is in Korean: titles, text, the legend and the two buttons. The example names in the
+   pictures (weapons, materials, menu rows, quests) are the patch's Korean names. No character shows as a box or is
+   missing, and lines break between words, never inside one.
+3. **Hunter's Notes.** The row reads `찜 목록`; its page's titles (`찜 목록`, `필요한 소재`), help lines, the L and R
+   guide labels and Remove (`제거`) are in Korean.
+4. **Smithy.** The right stick's guide label reads `찜 목록 전환`.
+5. **Popup.** Back in the village, each ready line reads `NAME lvN 제작 준비 완료`, the name in red.
+6. **Without the patch.** Remove MHGU-Korean and start again: everything is English and the log line from step 1
+   is gone.
 
 ## Welcome window
 
@@ -260,7 +277,9 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 | `WishFinder smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
 | `WishFinder weapon table built from the game's files: 16698 rows` | The smithy step table, built at every start from `blacksmith.arc` and `resident.arc` (16698 rows on 1.4.0; Definitive Edition's gear comes at the town load). Hidden by the default filter. |
 | `WishFinder: the game's smithy tables are not in its files` | A table entry or archive is missing; weapon steps wait for a town load. |
-| `WishFinder: cjk-hant.otf missing; the welcome window uses Forge's font` (or `cjk-hans.otf`) | The Chinese font file is not in `romfs/nativeNX/plugins/wishfinder/`; Chinese text shows as boxes. Logged once. |
+| `WishFinder: cjk-hant.otf missing; the welcome window uses Forge's font` (or `cjk-hans.otf`, `cjk-kore.otf`) | The Chinese or Korean font file is not in `romfs/nativeNX/plugins/wishfinder/`; that text shows as boxes. Logged once. |
+| `WishFinder: the game's English text is Korean; using lang_kor.txt` | A Korean patch is installed: the game's English CommonMsg table holds Hangul, so WishFinder uses Korean. Checked once per launch, the first time the game shows English. Forge's default filter hides this one. |
+| `WishFinder: ...; the Korean patch check stays English` | `eng/arc/resident_eng.arc` or its CommonMsg table could not be read; WishFinder stays English. Logged once. |
 | `WishFinder: a game texture ...; the welcome window draws plain shapes` | A texture the pictures cut from `eng/arc/resident_eng.arc` could not be read (`is missing`, `did not unpack`, `is not the known layout`); the window draws plain shapes. Logged once. |
 | `WishFinder: a game text table ...; the welcome window's pictures go without names` | A text table the pictures name things from could not be read; the rows show no names. Logged once. |
 | `WishFinder: lang_<code>.txt: ...` | The game language's text file is missing (English is used), cannot be read, or lacks a welcome window line (the window stays closed). Logged once. |

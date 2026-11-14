@@ -19,8 +19,12 @@
   commit e38a25d, GPL-3.0-or-later). Only those numbers are used; none of its code or data is copied.
 - The Wilds-style pin idea follows Monster Hunter Wilds' wishlist, as described at
   https://www.monsterhunterwiki.org/wiki/WishFinder_(MHWilds). No Wilds asset is used.
-- `assets/cjk-hant.otf` and `assets/cjk-hans.otf` are subsets of Noto Sans CJK TC and SC Medium
+- `assets/cjk-hant.otf`, `assets/cjk-hans.otf` and `assets/cjk-kore.otf` are subsets of Noto Sans CJK TC, SC and KR Medium
   (`NotoSansCJK-Medium.ttc`, Arch Linux `noto-fonts-cjk` 20240730), © 2014-2021 Adobe, SIL Open Font
   License 1.1 (`licenses/NOTO-CJK-OFL.txt`), cut by `scripts/cjk_fonts.py` with the whole name table kept.
   `assets/FONTS.json` records the source file's hash and each subset's.
+- `lang/lang_kor.txt` is the Korean translation a Korean player sent on 2026-11-14 (`lang_kor.zip`), shipped
+  unchanged. The Korean font's example names were read from MHGU-Korean 1.0.5's `eng/arc/resident_eng.arc` and
+  `loc/arc/quest/gq.arc` (hashes in `assets/FONTS.json`); neither archive ships, and the adapter's Korean case reads
+  that `resident_eng.arc`'s CommonMsg table from the inputs.
 - The welcome window's layout follows the project owner's mockup (`work/wishfinder/welcome-mockup/`).

@@ -1,8 +1,9 @@
 //! Line wrapping for the welcome window's text, which mixes Latin and CJK scripts.
 use alloc::vec::Vec;
 
+/// Chinese and Japanese break between characters; Korean puts spaces between words, so Hangul does not.
 fn cjk(c: char) -> bool {
-    c as u32 >= 0x2e80
+    c as u32 >= 0x2e80 && !matches!(c, '\u{3130}'..='\u{318f}' | '\u{ac00}'..='\u{d7af}')
 }
 /// Closing punctuation never starts a line.
 fn closing(c: char) -> bool {
@@ -62,6 +63,10 @@ mod tests {
     fn cjk_breaks_between_characters_but_not_before_closing_punctuation() {
         assert_eq!(wrap("把想要的裝備加入願望清單。", 6.0, chars), ["把想要的裝備", "加入願望清", "單。"]);
         assert_eq!(wrap("按 R 查看素材", 4.0, chars), ["按 R", "查看素材"]);
+    }
+    #[test]
+    fn korean_breaks_only_at_spaces() {
+        assert_eq!(wrap("원하는 장비를 찜 목록에 추가하세요.", 8.0, chars), ["원하는 장비를", "찜 목록에", "추가하세요."]);
     }
     #[test]
     fn no_line_ends_with_a_space_or_is_empty() {

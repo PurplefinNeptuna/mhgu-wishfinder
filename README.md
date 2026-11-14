@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r68.zip`.
+2. Extract `wishfinder-r69.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -176,13 +176,18 @@ show its monsters' carves, breaks and captures, and its areas' gathering. A mod 
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every
-language's files. Other languages are untested in play. For Chinese the welcome window uses the two
+language's files. Other languages are untested in play. For Chinese and Korean the welcome window uses the three
 Noto Sans CJK font files in the `wishfinder` folder beside the plugin.
+
+WishFinder shows Korean when the game runs with the MHGU-Korean patch (SD or HD). The patch puts Korean text in
+place of the game's English, so the game still reports English; WishFinder looks at that text once per launch and
+switches to Korean when it finds Korean in it.
 
 ### Text and translations
 
 Every word WishFinder shows in the game is in `wishfinder/lang/lang_<code>.txt` beside the plugin, one file
-per game language (`eng`, `fre`, `spa`, `ger`, `ita`, `chT`, `chS`). Each entry holds the English and its
+per game language (`eng`, `fre`, `spa`, `ger`, `ita`, `chT`, `chS`), plus `kor` for the Korean patch. Each entry
+holds the English and its
 translation:
 
 ```ini
@@ -192,8 +197,8 @@ fre = Souhait oui/non
 ```
 
 Edit the translated line to change what the game shows; leave it empty to show the English. `\n` starts a new
-line. The Chinese font files hold only the characters WishFinder's own Chinese text uses, so a new character
-shows as a box in the welcome window until a WishFinder release adds it.
+line. The Chinese and Korean font files hold only the characters WishFinder's own text and the welcome window's
+example names use, so a new character shows as a box in the welcome window until a WishFinder release adds it.
 
 With My Weapon Tree installed, its own screens handle weapon crafting, weapon
 upgrades and armor crafting, so the right stick does what My Weapon Tree does there.

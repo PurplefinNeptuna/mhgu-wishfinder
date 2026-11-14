@@ -94,9 +94,9 @@ const LEGEND: [usize; 8] = [0, 1, 2, 3, 4, 5, 7, 6];
 /// Each source's pin: the game's piece, by `quests` order.
 const SHAPES: [Piece; 8] = [Piece::Ticket, Piece::Ticket, Piece::Head, Piece::Head, Piece::Head, Piece::Pickaxe, Piece::Fish, Piece::Pickaxe];
 
-/// The CJK subsets beside the NRO, Traditional and Simplified, each cut by `scripts/cjk_fonts.py` to
-/// the characters of their `WORDS` entry. Forge's own font (Roboto) has no CJK glyphs.
-const CJK_FILES: [&str; 2] = ["cjk-hant.otf", "cjk-hans.otf"];
+/// The CJK subsets beside the NRO, Traditional Chinese, Simplified Chinese and Korean (languages 5, 6, 7), each cut by
+/// `scripts/cjk_fonts.py` to the characters its language shows. Forge's own font (Roboto) has no CJK glyphs.
+const CJK_FILES: [&str; 3] = ["cjk-hant.otf", "cjk-hans.otf", "cjk-kore.otf"];
 
 const PAGES: u32 = 4;
 static PAGE: AtomicU32 = AtomicU32::new(0);
@@ -108,8 +108,8 @@ static STICK: AtomicU32 = AtomicU32::new(0);
 
 /// The loaded CJK fonts belong to the context they were added to. A shutdown hook advances the epoch,
 /// so a context reusing a freed one's address still loads its own (the Damage Numbers pattern).
-static FONTS: [AtomicPtr<RawFont>; 2] = [const { AtomicPtr::new(core::ptr::null_mut()) }; 2];
-static TRIED: [AtomicBool; 2] = [const { AtomicBool::new(false) }; 2];
+static FONTS: [AtomicPtr<RawFont>; 3] = [const { AtomicPtr::new(core::ptr::null_mut()) }; 3];
+static TRIED: [AtomicBool; 3] = [const { AtomicBool::new(false) }; 3];
 static CONTEXT: AtomicPtr<ImGuiContext> = AtomicPtr::new(core::ptr::null_mut());
 static EPOCH: AtomicU32 = AtomicU32::new(0);
 static CONTEXT_EPOCH: AtomicU32 = AtomicU32::new(u32::MAX);
@@ -119,7 +119,7 @@ unsafe extern "C" fn context_ended(_context: *mut ImGuiContext, _hook: *mut ImGu
     EPOCH.fetch_add(1, Ordering::Relaxed);
 }
 
-/// The font for this language: Forge's for the Latin ones, a CJK subset for Chinese, loaded once per
+/// The font for this language: Forge's for the Latin ones, a CJK subset for Chinese and Korean, loaded once per
 /// context on first use. A missing file logs once and falls back to Forge's font.
 /// Forget the fonts and the icon texture of a context that ended or was replaced (their memory went with it).
 fn this_context() {
@@ -239,7 +239,7 @@ unsafe extern "C" fn texture_ended(_context: *mut ImGuiContext, hook: *mut ImGui
 
 fn font(language: usize) -> *mut RawFont {
     let current = ImFont::current().raw();
-    let Some(slot) = language.checked_sub(5).filter(|&i| i < 2) else { return current };
+    let Some(slot) = language.checked_sub(5).filter(|&i| i < CJK_FILES.len()) else { return current };
     if !TRIED[slot].swap(true, Ordering::Relaxed) {
         let path = alloc::ffi::CString::new(alloc::format!(
             "{}:/nativeNX/plugins/wishfinder/{}",

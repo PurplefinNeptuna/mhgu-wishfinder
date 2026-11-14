@@ -7,7 +7,11 @@ use std::{
     os::raw::{c_int, c_ulong},
     path::PathBuf,
 };
-use wishfinder_core::{imitation, lang::CODES, quest_build::Romfs};
+use wishfinder_core::{
+    imitation,
+    lang::{CODES, GAME_CODES},
+    quest_build::Romfs,
+};
 
 #[link(name = "z")]
 unsafe extern "C" {
@@ -39,8 +43,8 @@ fn main() {
     let atlas = imitation::atlas(&mut fs).expect("atlas");
     std::fs::write(&output, &atlas.pixels).expect("write");
     println!("atlas {}x{} places {:?}", imitation::ATLAS_WIDTH, imitation::ATLAS_HEIGHT, atlas.places);
-    for code in CODES {
-        let names = imitation::names(&mut fs, code).expect("names");
+    for (code, folder) in CODES.iter().zip(GAME_CODES) {
+        let names = imitation::names(&mut fs, folder).expect("names");
         println!("{code}: {:?} {:?} {:?} {:?} {:?}", names.weapons, names.items, names.common, names.menu, names.quests);
     }
 }

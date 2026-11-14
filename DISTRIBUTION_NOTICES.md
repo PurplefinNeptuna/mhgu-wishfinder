@@ -9,8 +9,8 @@ https://github.com/switchbrew/libnx.
 The compiled plugin also includes log and Rust core/alloc/compiler-builtins
 support. Applicable license texts follow in the combined notices.
 
-The welcome window's Chinese text uses two subsets of Noto Sans CJK Medium
-(Traditional and Simplified) by Adobe and Google, under the SIL Open Font License 1.1,
+The welcome window's Chinese and Korean text uses three subsets of Noto Sans CJK Medium
+(Traditional Chinese, Simplified Chinese and Korean) by Adobe and Google, under the SIL Open Font License 1.1,
 cut to the characters the window uses; each file keeps its copyright and licence in
 its name table. Source: https://github.com/notofonts/noto-cjk.
 

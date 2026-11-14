@@ -92,7 +92,7 @@ def build():
     fonts=dest.parent/'wishfinder'
     if fonts.exists():shutil.rmtree(fonts)
     fonts.mkdir()
-    for name in ('cjk-hant.otf','cjk-hans.otf'):shutil.copy2(MOD/'assets'/name,fonts/name)
+    for name in ('cjk-hant.otf','cjk-hans.otf','cjk-kore.otf'):shutil.copy2(MOD/'assets'/name,fonts/name)
     # The text files, one per game language (lang/lang_<code>.txt), read by the plugin when the language is known.
     (fonts/'lang').mkdir()
     for path in sorted((MOD/'lang').glob('lang_*.txt')):shutil.copy2(path,fonts/'lang'/path.name)
@@ -120,6 +120,12 @@ def test():
     if digest(steps)!=digest(input_path('weaponPath.bin')):raise ValueError('The plugin weapon builder and generate_weapon_path.py disagree')
     record('weapon-build.json',{'status':'PASSED','sha256':digest(steps),'bytes':steps.stat().st_size})
     run([PYTHON,MOD/'tests/weapon_path.py'])
+    # The Korean patch check over real bytes: the base game's English text is not Korean, MHGU-Korean 1.0.5's is.
+    for root,expected in ((romfs,'false'),(input_path('korean-1.0.5'),'true')):
+        out=subprocess.run(list(map(str,[rust/'cargo','run','-q','--release','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/'core/Cargo.toml',
+            '--target','x86_64-unknown-linux-gnu','--example','korean','--',root])),cwd=MOD.parent,env=env,check=True,capture_output=True,text=True).stdout.strip()
+        if out!=expected:raise ValueError(f'Korean patch check on {root}: {out}, expected {expected}')
+    record('korean-check.json',{'status':'PASSED','base':'false','korean_1_0_5':'true'})
     arm_python=CONFIG.get('arm_python',ROOT/'tools/mwc-analysis-venv/bin/python')
     run([arm_python,MOD/'tests/arm.py'])
     run([arm_python,MOD/'tests/native_adapter.py'])
