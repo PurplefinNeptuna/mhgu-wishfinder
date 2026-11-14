@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r69 DEVELOPMENT candidate at `build/wishfinder/candidates/r69/`, tester-accepted in Korean with the MHGU_Korean patch on Eden and MHGU Recomp (`EVIDENCE.json` runtime_r69_2026_11_15). It is r68 with Korean: when the game's English text is a Korean patch's, WishFinder shows the tester's `lang_kor.txt`, draws the welcome window in a Korean Noto subset and wraps Korean at spaces. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it. The last released build is r68, its ZIP at `build/wishfinder/candidates/r68/`.
+**Current state.** r69 READY_TO_DISTRIBUTE at `build/wishfinder/releases/r69/`, approved 2026-11-15 (DISTRIBUTION.json `approval`), and the last gameplay-accepted build: tester-accepted in Korean with the MHGU_Korean patch on Eden and MHGU Recomp (`EVIDENCE.json` runtime_r69_2026_11_15). It is r68 with Korean: when the game's English text is a Korean patch's, WishFinder shows the tester's `lang_kor.txt`, draws the welcome window in a Korean Noto subset and wraps Korean at spaces. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
