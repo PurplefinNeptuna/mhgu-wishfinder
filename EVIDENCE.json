@@ -926,5 +926,16 @@
     "verify": "PASSED",
     "runtime_test": "NOT RUN",
     "host_render": "welcome-harness, Korean pages 1-4 with cjk-kore.otf and the patch's names: every character drawn, lines broken at spaces, all text inside its panel"
+  },
+  "runtime_r69_2026_11_15": {
+    "emulators": [
+      "Eden master-1848b23121",
+      "MHGU Recomp 0.17.2"
+    ],
+    "installed_nro_sha256_prefix": "b646fa99a0db011a",
+    "equals_candidate": "r69",
+    "korean_patch": "MHGU_Korean (korean-save v1.0.5)",
+    "log": "work/wishfinder/runs/r69-eden-2026-11-15.txt: 5 launches with 'WishFinder r69 loaded'; the 4 with '[korean-save] v1.0.5' each log 'WishFinder: the game's English text is Korean; using lang_kor.txt', the 1 without it logs none. work/wishfinder/runs/r69-recomp-2026-11-15.txt: the same Korean line beside KatSmithy; the run ended in SIGSEGV in host libc+1b1a00 under guest main frames f_5da8fc, f_d8692c (no WishFinder frame; the report names the Keyboard Movement engine module).",
+    "tester": "\"while there are unfortunate unrelated crash, wishfinder works with korean language\"; accepted, not itemized (which TESTING.md Korean steps were seen, and which host the crash was on, not stated)"
   }
 }
