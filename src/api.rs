@@ -1,4 +1,4 @@
-//! Exported C API, version 7; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
+//! Exported C API, version 8; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
@@ -6,13 +6,52 @@ use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishfinder_core::{
     weapon_path,
-    api::{ApiEntry, Batch, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
+    api::{Api, ApiEntry, Batch, CLIENT_EXPORT, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
     store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
 };
 
 #[unsafe(no_mangle)]
 pub extern "C" fn wishfinder_api_version() -> u32 {
     VERSION
+}
+
+/// The table handed to each plugin's `wishfinder_on_register`.
+static API: Api = Api {
+    version: VERSION,
+    add: wishfinder_add,
+    remove: wishfinder_remove,
+    sync: wishfinder_sync,
+    search: wishfinder_search,
+    smithy_node: wishfinder_smithy_node,
+    weapon_owned: wishfinder_weapon_owned,
+    weapon_step: wishfinder_weapon_step,
+    weapon_parent: wishfinder_weapon_parent,
+    smithy_sound: wishfinder_smithy_sound,
+    target: wishfinder_target,
+    protected: wishfinder_protected,
+    smithy_entry: wishfinder_smithy_entry,
+    armor_piece: wishfinder_armor_piece,
+};
+
+/// Calls `wishfinder_on_register(&API)` in every loaded NRO that exports it and returns how many
+/// were called. For WishFinder's first update: every plugin is loaded and has run its
+/// `forge_onInit` by then, in any load order.
+pub fn call_plugins() -> u32 {
+    let mut called = 0;
+    memory::code_mappings(|base| {
+        let Some(entry) = wishfinder_core::nro::nro_symbol(&mut memory::Process, base, CLIENT_EXPORT) else {
+            return;
+        };
+        // An ARM function inside mapped code; anything else is not called.
+        if entry & 3 != 0 || !memory::executable(entry, 4) {
+            return;
+        }
+        // SAFETY: the plugin exports this name for this call, with this C signature (`API.md`).
+        let register = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Api)>(entry as usize) };
+        register(&API);
+        called += 1;
+    });
+    called
 }
 
 /// # Safety

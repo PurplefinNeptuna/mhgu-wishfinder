@@ -13,6 +13,7 @@ mod smithy_tables;
 mod welcome;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 static REPORTED: AtomicU32 = AtomicU32::new(0);
+static REGISTERED: AtomicBool = AtomicBool::new(false);
 /// The smithy hook still to install once the smithy's own mod has taken its hook; see `hooks`.
 static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
 /// Updates spent waiting for that. My Weapon Tree takes the smithy update at start-up and
@@ -106,6 +107,10 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
             Ok(owner) => core::mem::forget(owner),
             Err(reason) => log::error!("WishFinder smithy hook: {reason}"),
         }
+    }
+    // Every plugin has run its `forge_onInit` by the first update, in any load order.
+    if !REGISTERED.swap(true, Ordering::Relaxed) {
+        log::info!("WishFinder: wishfinder_on_register called in {} plugins", api::call_plugins());
     }
     native::UPDATES.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     settings::update();

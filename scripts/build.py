@@ -101,6 +101,13 @@ def build():
 
 def test():
     unpackaged();env,rust=environment()
+    # The symbol reader that finds wishfinder_on_register runs on this build's own NRO against its nm listing.
+    staged=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro'
+    elf=CARGO_TARGET/'armv7a-none-eabi/release/libwishfinder.so'
+    if not staged.exists() or not elf.exists(): raise ValueError('Build first: the symbol reader test reads the staged NRO')
+    listing=WORK_ROOT/'symbols.txt'
+    listing.write_text(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True))
+    env.update(WISHFINDER_NRO=str(staged),WISHFINDER_SYMBOLS=str(listing))
     for manifest in ['core/Cargo.toml']:
         run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/manifest,
              '--target','x86_64-unknown-linux-gnu'],cwd=MOD.parent,env=env)

@@ -1,4 +1,4 @@
-//! The C API other plugins call, version 5: types and conversion. The contract for callers, with
+//! The C API other plugins call, version 8: types and conversion. The contract for callers, with
 //! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 added the
 //! smithy node read, the weapon-step table read, the equipment-level read and the sound; version 3
 //! rebuilt the weapon steps as the Smithy's own weapon-list steps, one per level, and added the
@@ -6,11 +6,37 @@
 //! craft where a create row prices the level and an upgrade for every process step; version 5 adds
 //! chain targets, whose steps the player cannot remove while the target is listed; version 6 adds
 //! the armor node and the armor piece under the forge-list cursor; version 7 adds any armor piece's
-//! craft from the shipped table. The smithy node
-//! reports no level, because the game carries none on that screen.
+//! craft from the shipped table; version 8 hands the calls to each plugin's `wishfinder_on_register`
+//! as an `Api` table. The smithy node reports no level, because the game carries none on that screen.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
-pub const VERSION: u32 = 7;
+pub const VERSION: u32 = 8;
+/// What a plugin exports to be handed the `Api` table.
+pub const CLIENT_EXPORT: &[u8] = b"wishfinder_on_register";
+
+/// The calls as a table, passed to each plugin's `wishfinder_on_register`: every entry is the export
+/// of that name with `wishfinder_` before it. It stays valid for the whole process. A later version
+/// only adds entries at the end.
+#[repr(C)]
+pub struct Api {
+    /// `VERSION`.
+    pub version: u32,
+    pub add: unsafe extern "C" fn(*const ApiEntry) -> bool,
+    pub remove: extern "C" fn(u32) -> bool,
+    pub sync: unsafe extern "C" fn(u32, *const ApiEntry, u32) -> bool,
+    pub search: extern "C" fn(u32, u32) -> bool,
+    pub smithy_node: unsafe extern "C" fn(*mut SmithyNode) -> bool,
+    pub weapon_owned: extern "C" fn(u32, u16) -> u8,
+    pub weapon_step: unsafe extern "C" fn(u32, u16, u8, *mut ApiEntry) -> bool,
+    pub weapon_parent: unsafe extern "C" fn(u32, u16, u8, *mut u32) -> bool,
+    pub smithy_sound: extern "C" fn(u8) -> bool,
+    pub target: unsafe extern "C" fn(*const ApiEntry) -> bool,
+    pub protected: extern "C" fn(u32) -> bool,
+    pub smithy_entry: unsafe extern "C" fn(*mut ApiEntry) -> bool,
+    pub armor_piece: unsafe extern "C" fn(u32, u16, *mut ApiEntry) -> bool,
+}
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(core::mem::size_of::<Api>() == 56);
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

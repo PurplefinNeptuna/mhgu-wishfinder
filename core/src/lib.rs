@@ -6,6 +6,7 @@ pub mod definitive_edition;
 pub mod imitation;
 pub mod lang;
 pub mod mailbox;
+pub mod nro;
 pub mod quest_build;
 pub mod quests;
 pub mod store;

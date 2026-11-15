@@ -937,5 +937,14 @@
     "korean_patch": "MHGU_Korean (korean-save v1.0.5)",
     "log": "work/wishfinder/runs/r69-eden-2026-11-15.txt: 5 launches with 'WishFinder r69 loaded'; the 4 with '[korean-save] v1.0.5' each log 'WishFinder: the game's English text is Korean; using lang_kor.txt', the 1 without it logs none. work/wishfinder/runs/r69-recomp-2026-11-15.txt: the same Korean line beside KatSmithy; the run ended in SIGSEGV in host libc+1b1a00 under guest main frames f_5da8fc, f_d8692c (no WishFinder frame; the report names the Keyboard Movement engine module).",
     "tester": "\"while there are unfortunate unrelated crash, wishfinder works with korean language\", then \"i check the imgui. wishlist and smithy text, it worked\": the welcome window, the Wishlist pages and the smithy text seen in Korean (host not stated; the arrival popup not mentioned)"
+  },
+  "static_r70": {
+    "date": "2026-11-16",
+    "nro_sha256": "33f3acb042dfd797b7e9e50691d5872da238b217b7e357f6a46ecdc783ae63c5",
+    "candidate_zip_sha256": "0a9f891017ed0307a3879888e21c7d8cbf6993572d55a941df634bc03f0c61d3",
+    "request": "\"can you make wishfinder api finding reversed like purple-lib too?\"",
+    "change": "API version 8: on its first forge_onUpdate WishFinder walks the R-X mappings, reads each NRO's symbol table for wishfinder_on_register and calls it with the 56-byte api::API table; the fifteen exports stay",
+    "tests": "67 core host tests; core/tests/nro.rs: the reader over this build's own NRO gives every checked export its nm address and no wishfinder_on_register; 35 adapter cases (wishfinder_api_version answers 8); verify: the same 22 exports",
+    "runtime": "NOT RUN"
   }
 }

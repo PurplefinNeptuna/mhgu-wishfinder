@@ -84,6 +84,33 @@ pub fn sync_code(address: u32, bytes: usize) -> bool {
     result == 0
 }
 
+/// Calls `each` with the base of every mapping that is readable and executable: each plugin NRO's
+/// code, among others. Forge maps an NRO's segments at their file offsets from that base.
+pub fn code_mappings(mut each: impl FnMut(u32)) {
+    let mut address = 0u64;
+    for _ in 0..65536 {
+        let mut info = MemoryInfo::default();
+        let mut page = 0;
+        // SAFETY: as in `mapped`.
+        let ok = unsafe { mwc_svc_query(&mut info, &mut page, address) == 0 };
+        let Some(end) = info.address.checked_add(info.size) else { return };
+        if !ok || info.size == 0 || end >= 1 << 32 {
+            return;
+        }
+        if info.permissions & 5 == 5 {
+            each(info.address as u32);
+        }
+        address = end;
+    }
+}
+/// The process's memory, each read checked readable first: a mapping that is no NRO never faults.
+pub struct Process;
+impl wishfinder_core::nro::Memory for Process {
+    fn read(&mut self, address: u32, out: &mut [u8]) -> bool {
+        copy(address, out)
+    }
+}
+
 /// Copy scalars without constructing references to game-owned objects.
 pub fn word(address: u32) -> Option<u32> {
     if address & 3 != 0 || !readable(address, 4) {
