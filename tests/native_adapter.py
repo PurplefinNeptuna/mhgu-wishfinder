@@ -47,7 +47,9 @@ TOWN_VT,QUEST_VT=DATA+0x304000,DATA+0x304400
 POUCH_GUI=DATA+0x305000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME,ITEM_TABLE=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800,0xfc00])
 # The shop message manager, the UI object factory and the Req. Materials window it makes.
-MESSAGES,FACTORY,WINDOW=DATA+0xc23000,DATA+0xc23100,DATA+0xc23200
+# The game's image and data as mapped here: 34 MiB, past sResource's cell at main+0x2126a64.
+GAME_BYTES=0x2200000
+MESSAGES,FACTORY,WINDOW,RESOURCES,LAYOUT=DATA+0xc23000,DATA+0xc23100,DATA+0xc23200,DATA+0xc23300,DATA+0xc23400
 VIEWPORT=DATA+0x7f0000
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -82,7 +84,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     global CASES,WELCOME_FILE
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
-    u.mem_map(ENGINE,4096);u.mem_map(0x41000000,0x20000);u.mem_map(GAME,0x2000000)
+    u.mem_map(ENGINE,4096);u.mem_map(0x41000000,0x20000);u.mem_map(GAME,GAME_BYTES)
     # Real game code rebuilds/traverses the draw cache and destroys the owned tree.
     for first,last in [(0xa494a0,0xa4964c),(0xa48668,0xa486fc),(0xa475e0,0xa47648),
                        (0xa38828,0xa38944),(0xa38bc0,0xa38e50),(0xa49b28,0xa49bac),(0xa4844c,0xa48470),(0x540c08,0x540c64),
@@ -209,7 +211,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
     # The save data's folders, and wishfinder.ini at the root where r72 and earlier kept it.
-    dirs=set();old_disk=None;help_records=[];option_records=[]
+    dirs=set();old_disk=None;help_records=[];option_records=[];layouts=[]
     # welcome.bin, and r72's quest table at the root beside the folder (stale_root).
     welcome_disk=welcome_saved;old_cache=stale_root;welcome_commits=0
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
@@ -536,7 +538,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             # over the address space (`memory::code_mappings`) moves on.
             # The u64 address is r2/r3 (AAPCS).
             query=r[2]|r[3]<<32
-            mapped=[(ENGINE,4096),(GAME,0x2000000)]
+            mapped=[(ENGINE,4096),(GAME,GAME_BYTES)]
             hit=next(((b,n) for b,n in mapped if b<=query<b+n),None)
             if hit:region,size,perm=hit[0],hit[1],7
             else:
@@ -573,7 +575,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's Req. Materials window (cUIOShopCmnWindow): its title texts, the factory that makes it with
         # the real vtable, show and hide, the item colour table and its deleting destructor (vtable slot 4).
         if address==GAME+0x55bc7c:assert (r[0],r[1])==(MESSAGES,14) and r[2] in (0x1d,0x99);ret(cpu,ITEM_NAME);return
+        # The page loads the window's layout by path first (sResource::create, blocking) and drops its reference.
+        if address==GAME+0xbcad18:
+            assert (r[0],r[1],r[3])==(RESOURCES,GAME+0x212619c,1) and text(cpu,r[2])[3:]=='\\GUI\\04_lobby\\shop\\shop_cmn_win',text(cpu,r[2])
+            layouts.append(text(cpu,r[2])[:3]);calls.append('materials-layout');ret(cpu,LAYOUT);return
+        if address==GAME+0xbc8414:assert (r[0],r[1])==(RESOURCES,LAYOUT);calls.append('materials-layout-released');ret(cpu);return
         if address==GAME+0x65c1e0:
+            assert calls[-1]=='materials-layout','the layout is loaded before the factory looks for it'
             assert (r[0],r[1],r[2],r[3])==(FACTORY,GAME+0x189a7d8,0,0),[hex(x) for x in r]
             u.mem_write(WINDOW,bytes(84));word(WINDOW,GAME+0x176e640);u.mem_write(WINDOW+0x18,b'\1');calls.append('materials-made');ret(cpu,WINDOW);return
         if address==GAME+0x56de60:assert r[0]==WINDOW;u.mem_write(WINDOW+0x18,b'\1');ret(cpu);return
@@ -663,7 +671,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address in traced:return trace(cpu,address,size,_)
         i=bisect.bisect_right(starts,address)
         assert i==len(starts) or starts[i]>=address+size,('a traced address inside a block',hex(starts[i]-GAME))
-    u.hook_add(unicorn.UC_HOOK_BLOCK,game_block,None,GAME,GAME+0x2000000-1)
+    u.hook_add(unicorn.UC_HOOK_BLOCK,game_block,None,GAME,GAME+GAME_BYTES-1)
     for begin,end in [(ENGINE,ENGINE+4096-1)]+[(MODULE+names[n],MODULE+names[n]+3) for n in ('mwc_svc_get_info','mwc_svc_flush','mwc_svc_query')]:
         u.hook_add(unicorn.UC_HOOK_CODE,trace,None,begin,end)
     def call(address,a=0,b=0,c=0,d=0):
@@ -1382,6 +1390,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         name=DATA+0xc22000;u.mem_write(name,b'cUIOShopCmnWindow\0');word(GAME+0x189a7d8+4,name)
         word(GAME+0x176e640+4,GAME+0x58a880);u.mem_write(ITEM_RECORD+0x18,b'\x07\x05')
         word(GAME+0x1899220,MESSAGES if where=='lobby' else 0);word(GAME+0x18a1cd8,FACTORY)
+        u.mem_write(name+0x20,b'rGUI\0');word(GAME+0x212619c+4,name+0x20);word(GAME+0x2126a64,RESOURCES)
         assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
@@ -1391,6 +1400,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         window_shown=lambda:u.mem_read(WINDOW+0x18,1)[0]
         if where=='lobby':
             assert calls.count('materials-made')==1 and read(WINDOW+0x20)==0xffffffff and read(WINDOW+0x50)&1 and window_shown()==1
+            assert calls.count('materials-layout')==calls.count('materials-layout-released')==1,'one reference taken and given back'
+            assert layouts==['eng'],'the layout of the game\'s language folder'
             block=read(WINDOW+0x4c);records=[struct.unpack('<IHBxHHII',u.mem_read(block+4+i*20,20)) for i in range(4)]
             assert [(r[1],r[2],r[3],r[5],r[6]) for r in records]==[(7,1,n,0,ITEM_NAME) for n in (5,2,5,1)],records
             assert all(r[0]==0xff000005 for r in records) and [r[4] for r in records]==[pouch.get(i,0)+box.get(i,0) for i in (1300,1303,537,375)],records

@@ -1479,8 +1479,10 @@ fn fill(pouch: u32, cursor: u32) {
 }
 /// The smithy's Req. Materials window (`cUIOShopCmnWindow`, vtable `0x176e640`, layout `shop_cmn_win`) beside the
 /// entries list, for the selected entry's own four materials. The game's object factory `0x65c1e0(factory, DTI, 0,
-/// 0)` makes it as the smithy makes its slot 10: the object finds its layout (already loaded with the smithy's
-/// language archive, or creation returns 0), gets a GUI holder and binds. It draws four 20-byte records through
+/// 0)` makes it as the smithy makes its slot 10: the object finds its layout among the loaded resources (or creation
+/// returns 0), gets a GUI holder and binds. Outside the smithy the layout is not loaded, so the page loads it first
+/// by path (`sResource::create`, blocking), which registers it under the key the object's lookup uses, and drops its
+/// own reference once the window holds one. It draws four 20-byte records through
 /// the pointer at `+0x4c` whenever `+0x50 & 1` (`0x58a924`), reading its title from message file 14, so it is made
 /// only when both title texts are there. Natives are in `work/wishfinder/REQ_MATERIALS.md`.
 const UI_FACTORY_CELL: u32 = 0x18a1cd8;
@@ -1490,6 +1492,19 @@ const MESSAGE_CELL: u32 = 0x1899220;
 const SHOP_MESSAGES: u32 = 14;
 /// The window's title texts in the shop message file: "Req. Materials" and "Owned/Needed".
 const MATERIALS_TITLES: [u32; 2] = [0x1d, 0x99];
+/// `sResource` (`create(this, dti, path, mode)` `0xbcad18`, mode 1 a blocking load; `release` `0xbc8414`) and the
+/// `rGUI` class object.
+const RESOURCE_CELL: u32 = 0x2126a64;
+const RGUI_DTI: u32 = 0x212619c;
+/// The window's layout by the game's language folder, as its slot 0x28 picks a file ID (`0x16305ac`: English for
+/// every language past Italian); `~crc32` of each path is that file's key in the game's table.
+const MATERIALS_LAYOUTS: [&core::ffi::CStr; 5] = [
+    c"eng\\GUI\\04_lobby\\shop\\shop_cmn_win",
+    c"fre\\GUI\\04_lobby\\shop\\shop_cmn_win",
+    c"spa\\GUI\\04_lobby\\shop\\shop_cmn_win",
+    c"ger\\GUI\\04_lobby\\shop\\shop_cmn_win",
+    c"ita\\GUI\\04_lobby\\shop\\shop_cmn_win",
+];
 /// The live window, 0 when there is none.
 static MATERIALS: AtomicU32 = AtomicU32::new(0);
 /// What the window draws: a word, then four records {u32 colour, u16 icon, u8 present, u8, u16 needed, u16 owned,
@@ -1507,9 +1522,16 @@ fn materials_open() {
     let titles = cell(MESSAGE_CELL).is_some_and(|m| MATERIALS_TITLES.iter().all(|&id| call4(0x55bc7c, m, SHOP_MESSAGES, id, 0) != 0));
     let class = memory::word(base() + MATERIALS_DTI + 4).is_some_and(|name| c_text_is(name, b"cUIOShopCmnWindow"));
     let mode = cell(GUIDE_CELL).and_then(|m| memory::word(m + 0x1a4));
-    let mut object = 0;
-    if titles && class && let Some(factory) = cell(UI_FACTORY_CELL) {
-        object = call4(0x65c1e0, factory, base() + MATERIALS_DTI, 0, 0);
+    let factory = cell(UI_FACTORY_CELL);
+    let resources = cell(RESOURCE_CELL).filter(|_| memory::word(base() + RGUI_DTI + 4).is_some_and(|name| c_text_is(name, b"rGUI")));
+    let (mut layout, mut object) = (0, 0);
+    if titles && class && let (Some(factory), Some(resources)) = (factory, resources) {
+        let path = MATERIALS_LAYOUTS[if language() < MATERIALS_LAYOUTS.len() { language() } else { 0 }];
+        layout = call4(0xbcad18, resources, base() + RGUI_DTI, path.as_ptr() as u32, 1);
+        if layout != 0 {
+            object = call4(0x65c1e0, factory, base() + MATERIALS_DTI, 0, 0);
+            call2(0xbc8414, resources, layout);
+        }
     }
     let mask = if object != 0 { memory::word(object + 0x20) } else { None };
     if object != 0 {
@@ -1527,7 +1549,10 @@ fn materials_open() {
         MATERIALS.store(object, Ordering::Relaxed);
     }
     log::info!(
-        "WishFinder materials window: titles {titles}, class {class}, mode {mode:?}, mask {mask:08x?}, {}",
+        "WishFinder materials window: titles {titles}, class {class}, factory {}, resources {}, layout {}, mode {mode:?}, mask {mask:08x?}, {}",
+        factory.is_some(),
+        resources.is_some(),
+        layout != 0,
         if object != 0 { "made" } else { "not made" }
     );
 }
