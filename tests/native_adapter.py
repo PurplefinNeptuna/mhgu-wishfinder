@@ -67,13 +67,15 @@ ICONS=[(192.,96.,224.,128.),(96.,32.,128.,64.),(32.,64.,64.,96.),(64.,0.,96.,32.
 SHIELD=(425.,272.,445.,298.)
 ATLAS_SIZE={21:0x04000200,9:0x02000200}
 CASES=0
+# welcome.bin as the first welcome case saved it, for the case that reads it back.
+WELCOME_FILE=None
 FREQUENCY=19200000
 
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
-              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False,korean=False,old_root=False,stale_root=False):
-    global CASES
+              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False,korean=False,old_root=False,stale_root=False,welcome_saved=None):
+    global CASES,WELCOME_FILE
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
     u.mem_map(ENGINE,4096);u.mem_map(0x41000000,0x20000);u.mem_map(GAME,0x2000000)
@@ -204,6 +206,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
     # The save data's folders, and wishfinder.ini at the root where r72 and earlier kept it.
     dirs=set();old_disk=None
+    # welcome.bin, and r72's quest table at the root beside the folder (stale_root).
+    welcome_disk=welcome_saved;old_cache=stale_root;welcome_commits=0
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
     files=dict(ROMFS_BUILD if quest_build else ROMFS_CACHED)
     # The shipped text files, which the plugin reads once the session shows the game's language.
@@ -245,7 +249,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         raise AssertionError('unterminated string')
     def trace(cpu,address,size,_):
         nonlocal object_attempts,factory_index,hook_count,draw_object,vertex_offset
-        nonlocal disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk
+        nonlocal disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk,welcome_disk,old_cache,welcome_commits
         r=[cpu.reg_read(x)for x in REGS[:4]]
         if address==RETURN or (fitting and address==GAME+0xa423cc):cpu.emu_stop();return
         if fitting and address==GAME+0xa45b58:
@@ -276,6 +280,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                 assert mounted>0
                 if cache_disk is None:ret(cpu,0x202);return
                 handle=next_handle;next_handle+=1;handles[handle]=('cache',r[2]);word(r[0],handle);ret(cpu);return
+            if path=='savedata:/WishFinder/welcome.bin':
+                assert mounted>0
+                if welcome_disk is None:ret(cpu,0x202);return
+                handle=next_handle;next_handle+=1;handles[handle]=('welcome',r[2]);word(r[0],handle);ret(cpu);return
             assert path!='app:/nativeNX/plugins/wishfinder/weaponPath.bin','nothing ships beside the NRO'
             if path.startswith('app:/nativeNX/'):
                 rel=path[len('app:/nativeNX/'):]
@@ -301,6 +309,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs10DeleteFileEPKc':
             path=text(cpu,r[0]);assert mounted>0 and not handles and path in ['savedata:/wishfinder.ini','savedata:/wishfinder_quests.bin'],path
             if path.endswith('.ini') and old_disk is not None:old_disk=None;ret(cpu);return
+            if path.endswith('.bin') and old_cache:old_cache=False;ret(cpu);return
             ret(cpu,0x202);return
         if imported=='_ZN2nn2fs10CreateFileEPKcx':
             # A file in the folder needs the folder first.
@@ -309,11 +318,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                 assert mounted>0
                 if cache_disk is not None:ret(cpu,1);return
                 cache_disk=b'';ret(cpu);return
+            if text(cpu,r[0])=='savedata:/WishFinder/welcome.bin':
+                assert mounted>0
+                if welcome_disk is not None:ret(cpu,1);return
+                welcome_disk=b'';ret(cpu);return
             if disk is not None or fs_fail=='create':ret(cpu,1);return
             disk=b'';ret(cpu);return
         if imported=='_ZN2nn2fs11SetFileSizeENS0_10FileHandleEx':
             assert r[0] in handles and r[3]==0
             if isinstance(handles[r[0]],tuple):
+                if handles[r[0]]==('welcome',2):welcome_disk=(welcome_disk+bytes(r[2]))[:r[2]];ret(cpu);return
                 assert handles[r[0]]==('cache',2);cache_disk=(cache_disk+bytes(r[2]))[:r[2]];ret(cpu);return
             if fs_fail=='resize':ret(cpu,1);return
             disk=(disk+bytes(r[2]))[:r[2]];ret(cpu);return
@@ -329,6 +343,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                 cpu.mem_write(buffer,content);ret(cpu);return
             assert offset==0 and read(read(sp+8))==1
             if isinstance(handles[r[0]],tuple):
+                if handles[r[0]]==('welcome',2):welcome_disk=bytes(cpu.mem_read(buffer,length));last_write='welcome';ret(cpu);return
                 assert handles[r[0]]==('cache',2);cache_disk=bytes(cpu.mem_read(buffer,length));last_write='cache';ret(cpu);return
             if fs_fail=='write':ret(cpu,1);return
             disk=bytes(cpu.mem_read(buffer,length));last_write='ini';ret(cpu);return
@@ -336,6 +351,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs14CommitSaveDataEPKc':
             assert not handles and text(cpu,r[0])=='savedata'
             if last_write=='cache':cache_commits+=1;last_write=None;ret(cpu);return
+            if last_write=='welcome':welcome_commits+=1;last_write=None;ret(cpu);return
             commits+=1;last_write=None;ret(cpu,int(fs_fail=='commit'));return
         if imported=='_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci':
             path=text(cpu,r[1]);assert path.startswith('app:/nativeNX/') and r[2]==2,(path,r[2])
@@ -620,7 +636,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
     def payload(handle):
-        if isinstance(handle,tuple):return files[handle[1]] if handle[0]=='romfs' else old_disk if handle[0]=='old' else cache_disk
+        if isinstance(handle,tuple):return files[handle[1]] if handle[0]=='romfs' else {'old':old_disk,'welcome':welcome_disk}.get(handle[0],cache_disk)
         return disk
     disk,old_disk=(None,saved) if old_root else (saved,saved if stale_root else None)
     picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
@@ -733,8 +749,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # An r72 file at the root: copied into the folder and deleted in one commit; the second commit is the rewrite
     # that adds the settings SAVED lacks, made in the folder.
     if old_root:assert old_disk is None and saved.split(b'\n')[1] in disk and commits==2 and dirs=={'WishFinder'},(commits,dirs,old_disk,disk)
-    # A root file a host copied back beside the folder: the folder's is read, and the next save deletes the root one.
-    if stale_root:assert old_disk is None and commits==1,(commits,old_disk)
+    # Root files a host copied back beside the folder: the folder's file is read, and the load deletes both root
+    # files in a commit of its own; the second commit is the rewrite.
+    if stale_root:assert old_disk is None and not old_cache and commits==2,(commits,old_disk,old_cache)
     if overlay:
         # One bar for both builds: the weapon table started an update before the list (no save needed),
         # so 3 x 8 of its 47 entries and 2 x 8 of the 22 quest files are read: 40 of 69.
@@ -982,7 +999,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The pictures' pieces and names, read once when the window opened: published with the atlas's pixels, every
         # texture streamed and every text table found (no log line). The cut itself is checked in core::texture.
         assets=read(native('9IMITATION'));assert assets and read(assets),'the packed atlas'
-        assert 'loc/arc/quest/gq.arc' in app_reads and not [m for m in startup_logs if 'pictures' in m or 'plain shapes' in m],startup_logs[-3:]
+        assert 'loc/arc/quest/gq.arc' in app_reads and not [m for m in startup_logs if 'pictures go' in m or 'plain shapes' in m],startup_logs[-3:]
+        if welcome_saved is None:
+            # Saved once, in a commit of its own, for the next opening.
+            assert welcome_disk[:4]==b'WFWI' and welcome_commits==1,(welcome_disk and welcome_disk[:4],welcome_commits)
+            WELCOME_FILE=welcome_disk
+        else:
+            # Read back: nothing streamed or saved again.
+            assert 'WishFinder welcome pictures read from the save' in startup_logs and welcome_commits==0 and welcome_disk==welcome_saved,startup_logs[-3:]
         # While blocked, the hook after sPad::move empties the nine pad records' input (66 bytes from +400 of
         # each 2896-byte record from +0x40) and leaves the rest of the object alone.
         pad=DATA+0xc00000;u.mem_write(pad,b'\xab'*0x6000)
@@ -1632,6 +1656,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('a Korean patch: lang_kor.txt and its popup wording',saved=NOTICES_ON,flow='korean',log_level=1,korean=True),
          test_case('arrival popups turned off',saved=NOTICES_OFF,flow='notices off'),
          test_case('welcome window at the first arrival: input blocked, popup held, never again',saved=NOTICES_WELCOME,flow='welcome'),
+         test_case('welcome window with its pictures saved: read back, not cut again',saved=NOTICES_WELCOME,flow='welcome',log_level=1,welcome_saved=WELCOME_FILE),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),

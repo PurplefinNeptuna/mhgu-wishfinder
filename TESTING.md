@@ -1,7 +1,7 @@
-# Testing WishFinder r73
+# Testing WishFinder r74
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r73 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r74 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -16,6 +16,18 @@ Use a save that r72 already ran on, so its save folder (on Eden, the MHGU folder
 3. The quest table is built once more (the bar at the bottom left, see "The quest table"). Afterwards
    `WishFinder/wishfinder_quests.bin` exists and the root one is gone.
 4. Change a setting, restart and load: the change is kept, and no `moved` line appears.
+5. **Leftovers.** Put a copy of `wishfinder.ini` and `wishfinder_quests.bin` back at the save folder's root, beside
+   the folder, and load: the log says `WishFinder removed its old files from the save folder's root` and both
+   root files are gone. MHGU Recomp's `save_0` still has such copies, so its next run should show this line.
+
+## The welcome window's saved pictures
+
+On MHGU Recomp, set `[Welcome] show = on` in `WishFinder/wishfinder.ini` and `level = info` in Forge's `config.ini`.
+1. Load and wait for the welcome window. It opens with the pictures and names as before, and
+   `WishFinder/welcome.bin` (about 150 KB) now exists.
+2. Restart with `show = on` again and load: the log says `WishFinder welcome pictures read from the save`, and the
+   window opens without the 2-second pause, with the same pictures and names.
+3. Change the game's language and open it again: no `read from the save` line, and the names are in the new language.
 
 Do this on Eden first. MHGU Recomp's `run.sh` copies back only files Eden already has, so a folder first made
 there would not reach Eden. Afterwards, change a setting on MHGU Recomp and check that Eden has the change.
@@ -280,7 +292,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r73 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r74 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
@@ -296,6 +308,8 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 | `WishFinder: a weapon derives into one with no level 1 step` (or `an armor piece is listed twice`, `a smithy table has no rows`, `a smithy row is out of range`) | The loaded tables broke one of the table's rules; the table from the game's files stays for the session. |
 | `WishFinder: Not enough save data space to keep the quest table; it is rebuilt each start` | Quest pins work; the table is not saved. |
 | `WishFinder: Could not ... the quest table file` | Saving the table failed. Quest pins work this session; the next start builds it again. |
+| `WishFinder: ... the welcome pictures ...` | Saving `welcome.bin` failed or the save is nearly full. The window draws normally; the next opening reads the game's files again. |
+| `WishFinder: could not remove its old files from the save folder's root` | The root copies stay; the next settings save tries again. |
 | `WishFinder pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `WishFinder pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
 | `WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |

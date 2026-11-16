@@ -16,8 +16,34 @@ const PATH: &[u8] = b"savedata:/WishFinder/wishfinder.ini\0";
 const OLD_PATH: &CStr = c"savedata:/wishfinder.ini";
 const OLD_CACHE_PATH: &CStr = c"savedata:/wishfinder_quests.bin";
 pub const TABLE_BYTES_MAX: usize = 4 * 1024 * 1024;
-/// The quest table built from the game's files, beside the save (`quest_build::cache_bytes`).
-const CACHE_PATH: &CStr = c"savedata:/WishFinder/wishfinder_quests.bin";
+/// A file WishFinder rebuilds when it is missing or stale, saved only while the save data keeps CACHE_HEADROOM free,
+/// with its messages for `write_saved`'s failures.
+pub struct Saved {
+    path: &'static CStr,
+    limit: usize,
+    no_room: &'static str,
+    open: &'static str,
+    write: &'static str,
+    commit: &'static str,
+}
+/// The quest table built from the game's files (`quest_build::cache_bytes`).
+pub const QUESTS: Saved = Saved {
+    path: c"savedata:/WishFinder/wishfinder_quests.bin",
+    limit: TABLE_BYTES_MAX + 64,
+    no_room: "Not enough save data space to keep the quest table; it is rebuilt each start",
+    open: "Could not open the quest table file for writing",
+    write: "Could not write the quest table file",
+    commit: "Could not commit the quest table file",
+};
+/// The welcome window's pictures and names (`imitation::cache_bytes`): the 147,456-byte atlas and under 4 KiB of names.
+pub const WELCOME: Saved = Saved {
+    path: c"savedata:/WishFinder/welcome.bin",
+    limit: 256 * 1024,
+    no_room: "Not enough save data space to keep the welcome pictures; they are read again next time",
+    open: "Could not open the welcome pictures file for writing",
+    write: "Could not write the welcome pictures file",
+    commit: "Could not commit the welcome pictures file",
+};
 /// The game's own save file, read (never written) for its downloaded event quests.
 const GAME_SAVE: &CStr = c"savedata:/system";
 /// Room left after the cache, so the game's own save always fits.
@@ -364,13 +390,13 @@ impl Romfs for GameFiles<'_> {
         }
     }
 }
-/// The saved quest table, if there is one. Ok(false): none, or the save data is not mounted.
-pub fn read_cache(out: &mut Vec<u8>) -> Result<bool, &'static str> {
+/// A saved file, if there is one. Ok(false): none, or the save data is not mounted.
+pub fn read_saved(file: &Saved, out: &mut Vec<u8>) -> Result<bool, &'static str> {
     let _storage = Storage::new();
     if !forge::fs::savedata::mount() {
         return Ok(false);
     }
-    let result = read_file(CACHE_PATH.as_ptr(), TABLE_BYTES_MAX + 64, out);
+    let result = read_file(file.path.as_ptr(), file.limit, out);
     forge::fs::savedata::unmount();
     result
 }
@@ -415,32 +441,32 @@ pub fn read_event_quests(out: &mut Vec<u32>) -> Result<(), &'static str> {
     forge::fs::savedata::unmount();
     result
 }
-/// Save the built quest table beside the save, only while the save data keeps CACHE_HEADROOM free.
-pub fn write_cache(bytes: &[u8]) -> Result<(), &'static str> {
+/// Save a rebuilt file in WishFinder's folder, only while the save data keeps CACHE_HEADROOM free.
+pub fn write_saved(file: &Saved, bytes: &[u8]) -> Result<(), &'static str> {
     let _storage = Storage::new();
     if !forge::fs::savedata::mount() {
-        return Err("Could not mount the save data for the quest table");
+        return Err("Could not mount the save data");
     }
-    let result = unsafe { write_cache_mounted(bytes) };
+    let result = unsafe { write_saved_mounted(file, bytes) };
     forge::fs::savedata::unmount();
     result
 }
-/// SAFETY: the save data is mounted and no other handle to CACHE_PATH is open.
-unsafe fn write_cache_mounted(bytes: &[u8]) -> Result<(), &'static str> {
+/// SAFETY: the save data is mounted and no other handle to the file is open.
+unsafe fn write_saved_mounted(file: &Saved, bytes: &[u8]) -> Result<(), &'static str> {
     unsafe {
         let mut free = 0i64;
         if free_space(&mut free, c"savedata:/".as_ptr()) != 0 {
             return Err("Could not read the save data's free space");
         }
         if free < bytes.len() as i64 + CACHE_HEADROOM {
-            return Err("Not enough save data space to keep the quest table; it is rebuilt each start");
+            return Err(file.no_room);
         }
         ensure_dir();
         {
-            let path = CACHE_PATH.as_ptr();
+            let path = file.path.as_ptr();
             let mut handle = 0;
             if open(&mut handle, path, 2) != 0 && (create(path, bytes.len() as i64) != 0 || open(&mut handle, path, 2) != 0) {
-                return Err("Could not open the quest table file for writing");
+                return Err(file.open);
             }
             let handle = Handle(handle);
             let option = 1u32; // SDK WriteOption::Flush.
@@ -448,13 +474,13 @@ unsafe fn write_cache_mounted(bytes: &[u8]) -> Result<(), &'static str> {
                 || write(handle.0, 0, bytes.as_ptr(), bytes.len() as u32, &option) != 0
                 || flush(handle.0) != 0
             {
-                return Err("Could not write the quest table file");
+                return Err(file.write);
             }
         }
-        // Gone with the same commit as the new table; absent after the first time, so the result is not checked.
+        // r72's root table goes with the first commit here; absent after that, so the result is not checked.
         delete_file(OLD_CACHE_PATH.as_ptr());
         if commit(c"savedata".as_ptr()) != 0 {
-            return Err("Could not commit the quest table file");
+            return Err(file.commit);
         }
         Ok(())
     }
@@ -469,6 +495,15 @@ impl Files for Storage {
     fn read(&mut self, out: &mut Vec<u8>) -> Result<bool, &'static str> {
         out.clear();
         if read_file(PATH.as_ptr().cast(), MAX_FILE_BYTES, out)? {
+            // Root copies beside the folder (a host's save sync brings them back) go at the session's first read,
+            // which is the load, so a save's read-back never commits early.
+            if !ROOT_CHECKED.swap(true, core::sync::atomic::Ordering::Relaxed) && unsafe { remove_root_files() } {
+                if self.commit() {
+                    log::info!("WishFinder removed its old files from the save folder's root");
+                } else {
+                    log::error!("WishFinder: could not remove its old files from the save folder's root");
+                }
+            }
             return Ok(true);
         }
         if !read_file(OLD_PATH.as_ptr(), MAX_FILE_BYTES, out)? {
@@ -488,14 +523,26 @@ impl Files for Storage {
         unsafe {
             ensure_dir();
             write_settings(text)?;
-            // Every save, not only the move: a host that copies a save back without deleting brings the root file
-            // back. Absent almost always, so the result is not checked.
-            delete_file(OLD_PATH.as_ptr());
+            // Every save, not only the move: a host that copies a save back without deleting brings the root files
+            // back. Absent almost always.
+            remove_root_files();
             Ok(())
         }
     }
     fn commit(&mut self) -> bool {
         unsafe { commit(c"savedata".as_ptr()) == 0 }
+    }
+}
+/// Whether the read ran once this session, so root copies are looked for once.
+static ROOT_CHECKED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+/// Delete r72's root `wishfinder.ini` and `wishfinder_quests.bin`; true when either was there. A delete that finds
+/// nothing fails, which is the usual case and not an error.
+/// SAFETY: the save data is mounted and neither file is open.
+unsafe fn remove_root_files() -> bool {
+    unsafe {
+        let ini = delete_file(OLD_PATH.as_ptr()) == 0;
+        let table = delete_file(OLD_CACHE_PATH.as_ptr()) == 0;
+        ini || table
     }
 }
 /// SAFETY: the save data is mounted and WishFinder's folder exists. The handle closes before it returns.

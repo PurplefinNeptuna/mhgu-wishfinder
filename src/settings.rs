@@ -242,7 +242,7 @@ fn start_quests(state: &mut State) {
         return;
     };
     let mut saved = Vec::new();
-    if let Ok(true) = config::read_cache(&mut saved)
+    if let Ok(true) = config::read_saved(&config::QUESTS, &mut saved)
         && let Some(table) = quest_build::cache_table(&saved, fingerprint)
         && publish_table(table.to_vec())
     {
@@ -327,7 +327,7 @@ fn build_quests(state: &mut State) {
                 return;
             }
             log::info!("WishFinder quest table built: {files} quest files, {skipped} skipped, {updates} updates");
-            if let Err(reason) = config::write_cache(&saved) {
+            if let Err(reason) = config::write_saved(&config::QUESTS, &saved) {
                 report(state, reason);
             }
         }
@@ -749,19 +749,45 @@ fn read_imitation(state: &mut State) {
         return;
     }
     state.icons_tried = true;
-    // The stream needs no SDK work buffer (`GameFiles::inflate_each`); whole tables do.
-    let (pixels, places) = match imitation::atlas(&mut config::GameFiles::new(&mut [])) {
+    let code = wishfinder_core::lang::GAME_CODES[(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(wishfinder_core::lang::KOREAN)];
+    // Cutting the pictures takes about 2 seconds on MHGU Recomp, so a copy is kept in the save, keyed by the
+    // language and its source archives' sizes. None when a source cannot be opened: then nothing is saved.
+    let fingerprint = imitation::sources(code)
+        .into_iter()
+        .map(|path| config::file_size(&format!("app:/nativeNX/{path}")).map(|size| (path, size)))
+        .collect::<Option<Vec<_>>>()
+        .map(|sizes| imitation::fingerprint(code, &sizes));
+    let mut saved = Vec::new();
+    let cached = fingerprint
+        .filter(|_| matches!(config::read_saved(&config::WELCOME, &mut saved), Ok(true)))
+        .and_then(|f| imitation::from_cache(&saved, f));
+    drop(saved);
+    let (atlas, names) = match cached {
+        Some((atlas, names)) => {
+            log::info!("WishFinder welcome pictures read from the save");
+            (Ok(atlas), Ok(names))
+        }
+        None => {
+            // The stream needs no SDK work buffer (`GameFiles::inflate_each`); whole tables do.
+            let atlas = imitation::atlas(&mut config::GameFiles::new(&mut []));
+            let mut work = vec![0; config::ZLIB_WORK];
+            let names = imitation::names(&mut config::GameFiles::new(&mut work), code);
+            if let (Some(f), Ok(atlas), Ok(names)) = (fingerprint, &atlas, &names)
+                && let Err(reason) = config::write_saved(&config::WELCOME, &imitation::cache_bytes(f, atlas, names))
+            {
+                log::error!("WishFinder: {reason}");
+            }
+            (atlas, names)
+        }
+    };
+    let (pixels, places) = match atlas {
         Ok(atlas) => (Box::leak(atlas.pixels.into_boxed_slice()).as_mut_ptr(), atlas.places),
         Err(reason) => {
             log::error!("WishFinder: {reason}; the welcome window draws plain shapes");
             (core::ptr::null_mut(), [wishfinder_core::texture::rect(0, 0, 0, 0); imitation::PIECES])
         }
     };
-    let code = wishfinder_core::lang::GAME_CODES[(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(wishfinder_core::lang::KOREAN)];
-    let mut work = vec![0; config::ZLIB_WORK];
-    let names = imitation::names(&mut config::GameFiles::new(&mut work), code)
-        .map_err(|reason| log::error!("WishFinder: {reason}; the welcome window's pictures go without names"))
-        .ok();
+    let names = names.map_err(|reason| log::error!("WishFinder: {reason}; the welcome window's pictures go without names")).ok();
     let assets = native::Imitation { pixels: core::sync::atomic::AtomicPtr::new(pixels), places, names };
     native::IMITATION.store(Box::into_raw(Box::new(assets)), Ordering::Release);
 }

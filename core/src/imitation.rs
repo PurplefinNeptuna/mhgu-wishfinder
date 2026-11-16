@@ -2,7 +2,7 @@
 //! game's own textures (cut by `texture::Cut`, packed into one small atlas) and example names from the game's own
 //! text tables in the game's language. Nothing of either ships with WishFinder.
 use crate::{
-    quest_build::{ArcTable, Romfs, arc_table, arc_unpack},
+    quest_build::{ArcTable, Fingerprint, Romfs, arc_table, arc_unpack},
     texture::{Cut, Rect, rect},
 };
 use alloc::{format, string::String, vec, vec::Vec};
@@ -63,6 +63,7 @@ pub const ATLAS_WIDTH: usize = 256;
 pub const ATLAS_HEIGHT: usize = 144;
 
 /// The example names, in the game's language, in these orders.
+#[derive(Debug, PartialEq, Eq)]
 pub struct Names {
     /// The smithy list: Petrified Rod, Iron Bayonet, Bone Staff, Hortadent, Azure Bayonet, Wardance Cudgel, Fader Rod,
     /// Sand Anchor; then the Wishlist page's General's Bayonet, Sage Rod, Sturdy Glaive.
@@ -187,9 +188,97 @@ pub fn atlas(fs: &mut impl Romfs) -> Result<Atlas, &'static str> {
     Ok(Atlas { pixels, places: places.try_into().map_err(|_| "a piece is missing")? })
 }
 
+/// The files a saved copy depends on, by the game's language folder `code`: the welcome pictures' textures and the
+/// names' two archives. A mod's edit that keeps every size is not seen, as with the quest table.
+pub fn sources(code: &str) -> [String; 3] {
+    [String::from(TEXTURES), format!("{code}/arc/resident_{code}.arc"), String::from(QUEST_ARCHIVE)]
+}
+/// The saved copy's fingerprint: the language, each source's (path, size), and what is cut and looked up (the
+/// rectangles, table indices and quests), so a change to those builds the copy again without a version bump.
+pub fn fingerprint(code: &str, sizes: &[(String, u64)]) -> u64 {
+    let mut f = Fingerprint::default();
+    f.bytes(CACHE_MAGIC);
+    f.bytes(code.as_bytes());
+    for (path, size) in sizes {
+        f.file(path, *size);
+    }
+    f.bytes(format!("{:?}{:?}{:?}{ATLAS_WIDTH}x{ATLAS_HEIGHT}", SOURCES.map(|(e, b, p)| (e, b, p)), TABLES, QUESTS).as_bytes());
+    f.value()
+}
+/// The saved copy, `savedata:/WishFinder/welcome.bin`: `WFWI`, u64 fingerprint, the atlas's places as u16 x, y, w, h,
+/// its pixels, then each name list (`Names` order) as a u16 count and u16-length UTF-8 strings.
+pub const CACHE_MAGIC: &[u8; 4] = b"WFWI";
+pub fn cache_bytes(fingerprint: u64, atlas: &Atlas, names: &Names) -> Vec<u8> {
+    let mut out = Vec::with_capacity(atlas.pixels.len() + 1024);
+    out.extend_from_slice(CACHE_MAGIC);
+    out.extend_from_slice(&fingerprint.to_le_bytes());
+    for r in &atlas.places {
+        for v in [r.x, r.y, r.w, r.h] {
+            out.extend_from_slice(&(v as u16).to_le_bytes());
+        }
+    }
+    out.extend_from_slice(&atlas.pixels);
+    for list in [&names.weapons, &names.items, &names.common, &names.menu, &names.quests] {
+        out.extend_from_slice(&(list.len() as u16).to_le_bytes());
+        for name in list {
+            out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            out.extend_from_slice(name.as_bytes());
+        }
+    }
+    out
+}
+/// Reads a saved copy front to back; None past its end.
+struct Reader<'a>(&'a [u8]);
+impl<'a> Reader<'a> {
+    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+        let (head, rest) = (self.0.get(..n)?, &self.0[n..]);
+        self.0 = rest;
+        Some(head)
+    }
+    fn u16(&mut self) -> Option<usize> {
+        Some(u16::from_le_bytes(self.take(2)?.try_into().ok()?) as usize)
+    }
+}
+/// The atlas and names in a saved copy, only for this fingerprint and only when the whole file is as written.
+pub fn from_cache(bytes: &[u8], fingerprint: u64) -> Option<(Atlas, Names)> {
+    let mut r = Reader(bytes);
+    if r.take(4)? != CACHE_MAGIC || u64::from_le_bytes(r.take(8)?.try_into().ok()?) != fingerprint {
+        return None;
+    }
+    let mut places = [rect(0, 0, 0, 0); PIECES];
+    for place in &mut places {
+        *place = rect(r.u16()?, r.u16()?, r.u16()?, r.u16()?);
+        if place.x + place.w > ATLAS_WIDTH || place.y + place.h > ATLAS_HEIGHT {
+            return None;
+        }
+    }
+    let pixels = r.take(ATLAS_WIDTH * ATLAS_HEIGHT * 4)?.to_vec();
+    let mut list = || -> Option<Vec<String>> {
+        (0..r.u16()?).map(|_| { let len = r.u16()?; core::str::from_utf8(r.take(len)?).ok().map(String::from) }).collect()
+    };
+    let names = Names { weapons: list()?, items: list()?, common: list()?, menu: list()?, quests: list()? };
+    r.0.is_empty().then_some((Atlas { pixels, places }, names))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_saved_copy_reads_back_only_whole_and_for_its_fingerprint() {
+        let places = pack(&[(48, 48); PIECES]).unwrap().try_into().unwrap();
+        let atlas = Atlas { pixels: (0..ATLAS_WIDTH * ATLAS_HEIGHT * 4).map(|i| i as u8).collect(), places };
+        let list = |s: &[&str]| s.iter().map(|s| String::from(*s)).collect::<Vec<_>>();
+        let names = Names { weapons: list(&["Bone Staff", "刀"]), items: list(&[]), common: list(&["%dz"]), menu: list(&["Manual"]), quests: list(&["A", "B"]) };
+        let bytes = cache_bytes(7, &atlas, &names);
+        let (back, back_names) = from_cache(&bytes, 7).unwrap();
+        assert!(back.pixels == atlas.pixels && back.places == atlas.places && back_names == names);
+        assert!(from_cache(&bytes, 8).is_none());
+        assert!(from_cache(&bytes[..bytes.len() - 1], 7).is_none());
+        assert!(from_cache(&[bytes.as_slice(), &[0]].concat(), 7).is_none());
+        let sizes = |n| vec![(String::from("eng/arc/resident_eng.arc"), n)];
+        assert_ne!(fingerprint("eng", &sizes(1)), fingerprint("eng", &sizes(2)));
+        assert_ne!(fingerprint("eng", &sizes(1)), fingerprint("fre", &sizes(1)));
+    }
     #[test]
     fn every_piece_fits_the_atlas_once_in_piece_order() {
         let mut sizes: Vec<(Piece, Rect)> = SOURCES.iter().flat_map(|(_, _, p)| p.iter().copied()).collect();
