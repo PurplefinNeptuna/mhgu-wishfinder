@@ -5,7 +5,7 @@ Forge/kernel/MT factories and GPU commands are doubles; game archive bytes are
 unchanged. Native prepaint dispatch, texture draw and quad generation execute;
 world transforms, bounding-box calculation and actual pixels are not simulated.
 """
-import json,struct,subprocess,sys,re,tempfile,zlib
+import bisect,inspect,json,struct,subprocess,sys,re,tempfile,zlib
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import MOD,BUILD_ROOT,CONFIG,VERSION,input_path
@@ -528,8 +528,18 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             if bits&0x80:page=(page-1)%pages
             u.mem_write(c+0xd,bytes([row]));u.mem_write(c+0x10,struct.pack('<H',page));ret(cpu,1);return
         if address==MODULE+names['mwc_svc_query']:
-            region,size=(ENGINE,4096) if ENGINE<=r[2]<ENGINE+4096 else (GAME,0x2000000)
-            cpu.mem_write(r[0],struct.pack('<QQ6I',region,size,0,0,7,0,0,0));word(r[1],0);ret(cpu);return
+            # The process as the plugin sees it: Forge's stubs (ENGINE) and the game's image and data (GAME) mapped
+            # RWX, everything else unmapped, each gap reported up to the next mapping as the kernel does, so a walk
+            # over the address space (`memory::code_mappings`) moves on.
+            # The u64 address is r2/r3 (AAPCS).
+            query=r[2]|r[3]<<32
+            mapped=[(ENGINE,4096),(GAME,0x2000000)]
+            hit=next(((b,n) for b,n in mapped if b<=query<b+n),None)
+            if hit:region,size,perm=hit[0],hit[1],7
+            else:
+                region=max([b+n for b,n in mapped if b+n<=query],default=0)
+                size=min([b for b,_ in mapped if b>query],default=1<<32)-region;perm=0
+            cpu.mem_write(r[0],struct.pack('<QQ6I',region,size,0,0,perm,0,0,0));word(r[1],0);ret(cpu);return
         if address==imports.get('forge_mem_getMainTextAddr'):ret(cpu,GAME);return
         if site==0x616cb0:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert r+list(struct.unpack('<3I',cpu.mem_read(sp,12)))==[UI,0,2,0,0,0,ROWS]
@@ -628,9 +638,20 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                 if address==GAME+0xa4fc9c:drawn.append(r[0]);draw_object=r[0]
             else:ret(cpu);return
         if ENGINE+0x300<=address<ENGINE+4096:raise AssertionError(('unexpected import',import_by_address.get(address),hex(address)))
-    # The trace only answers game code, Forge's import stubs and the plugin's three syscall stubs, so it watches
-    # only those ranges; the plugin's own code runs untraced, which keeps the cases fast.
-    for begin,end in [(GAME,GAME+0x2000000-1),(ENGINE,ENGINE+4096-1)]+[(MODULE+names[n],MODULE+names[n]+3) for n in ('mwc_svc_get_info','mwc_svc_flush','mwc_svc_query')]:
+    # The trace answers Forge's import stubs and the hook continuations (both in ENGINE) and the plugin's three syscall
+    # stubs instruction by instruction, and game code only at the addresses it names: every `GAME+0x...` in its
+    # source, the STYLE calls and the fake Purple-lib table. Each of those starts a basic block (a function entry or a
+    # call's return), so the game's code is watched a block at a time, which is what keeps the cases fast; a named
+    # address inside a block would be skipped, so `game_block` refuses one.
+    traced={GAME+int(h,16) for h in re.findall(r'GAME\+0x([0-9a-f]+)',inspect.getsource(trace))}
+    traced|={GAME+o for o in STYLE}|set(range(PURPLE_LIB,PURPLE_LIB+0x40,4))
+    starts=sorted(traced)
+    def game_block(cpu,address,size,_):
+        if address in traced:return trace(cpu,address,size,_)
+        i=bisect.bisect_right(starts,address)
+        assert i==len(starts) or starts[i]>=address+size,('a traced address inside a block',hex(starts[i]-GAME))
+    u.hook_add(unicorn.UC_HOOK_BLOCK,game_block,None,GAME,GAME+0x2000000-1)
+    for begin,end in [(ENGINE,ENGINE+4096-1)]+[(MODULE+names[n],MODULE+names[n]+3) for n in ('mwc_svc_get_info','mwc_svc_flush','mwc_svc_query')]:
         u.hook_add(unicorn.UC_HOOK_CODE,trace,None,begin,end)
     def call(address,a=0,b=0,c=0,d=0):
         u.reg_write(arm.UC_ARM_REG_SP,STACK);u.reg_write(arm.UC_ARM_REG_LR,RETURN);u.reg_write(arm.UC_ARM_REG_R0,a);u.reg_write(arm.UC_ARM_REG_R1,b);u.reg_write(arm.UC_ARM_REG_R2,c);u.reg_write(arm.UC_ARM_REG_R3,d)
