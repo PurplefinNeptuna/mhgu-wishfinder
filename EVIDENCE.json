@@ -1049,5 +1049,17 @@
       "MHGURecomp exited (0)"
     ],
     "meaning": "With the layout loaded by path (sResource::create) the factory made cUIOShopCmnWindow on both hosts in town; the new object's mode mask read 0 and the UI mode word 0. In the quest the two title texts of message file 14 were not loaded, and r81 did not try the layout without them (its 'layout false' there is 'not tried'). Copies work/wishfinder/runs/r81-eden-2026-11-16.txt and r81-recomp-2026-11-16.txt. Not shown: Ryubing, a Switch, a language other than English."
+  },
+  "runtime_r82_2026_11_16": {
+    "emulator": "Eden and MHGU Recomp 0.17.5 (logs of 2026-11-16, copies work/wishfinder/runs/r82-eden-2026-11-16.txt and r82-recomp-2026-11-16.txt)",
+    "user": "\"ok, in both eden and recomp, it work correctly even when i jump directly to quest without opening wishlist menu or smithy\"",
+    "installed": "e05edf9f0bc969ae in Eden's load folder and MHGU Recomp's mods folder, matching the r82 candidate",
+    "log": [
+      "WishFinder r82 loaded",
+      "WishFinder materials window: titles true, class true, factory true, resources true, layout true, mode Some(0), mask Some(00000000), made",
+      "WishFinder materials window: titles false, class true, factory true, resources true, layout true, mode Some(0), mask Some(00000000), made",
+      "MHGURecomp exited (0)"
+    ],
+    "meaning": "On both hosts the window was made in town (title texts loaded) and in a quest (title texts not loaded, the layout still loaded by path); the user saw it work in the quest without having opened the page or the smithy first, so the titles came from the copy made at the town arrival. Not shown: Ryubing, a Switch, a language other than English."
   }
 }
