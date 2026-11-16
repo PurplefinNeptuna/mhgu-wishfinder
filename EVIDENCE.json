@@ -967,5 +967,19 @@
     "change": "r71 without the ImFontAtlas_RemoveFont call on close: the CJK font stays for the session; verify refuses an NRO that imports ImFontAtlas_RemoveFont (fires on r71's NRO)",
     "tests": "build.sh test passed (core host tests, nro.rs, examples.rs, 35 adapter cases, verify); the API kit's bytes equal r71's",
     "runtime": "NOT RUN"
+  },
+  "runtime_r72_2026_11_16": {
+    "emulator": "Eden master-6828dc59dc and MHGU Recomp 0.17.5, MHGU_Korean 1.0.5 enabled",
+    "user": "\"now wishfinder, and both bridge works on eden and recomp, promote them all\"",
+    "installed": "337a7857df645cd5 in Eden's load folder and MHGU Recomp's mods folder, matching the r72 candidate",
+    "log": [
+      "WishFinder r72 loaded",
+      "WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades (Eden)",
+      "WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades (MHGU Recomp)",
+      "WishFinder: wishfinder_on_register called in 2 plugins",
+      "WishFinder: the game's English text is Korean; using lang_kor.txt",
+      "MHGURecomp exited (0)"
+    ],
+    "meaning": "r72 ran on Eden master-6828dc59dc (eden_log.txt 2026-11-16 09:01, copy work/wishfinder/runs/r72-eden-2026-11-16.txt) and MHGU Recomp 0.17.5 (recomplog.txt 2026-11-16 09:02, copy work/wishfinder/runs/r72-recomp-2026-11-16.txt), both with MHGU_Korean 1.0.5: 'WishFinder r72 loaded', 'wishfinder_on_register called in 2 plugins' and 'the game's English text is Korean; using lang_kor.txt' on both; beside My Weapon Tree 0.65 on Eden and KatSmithy on MHGU Recomp, where the game exited normally ('MHGURecomp exited (0)', no SIGSEGV). The user: \"now wishfinder, and both bridge works on eden and recomp, promote them all\". Not shown: Ryubing, a Switch, languages other than Korean with r72."
   }
 }

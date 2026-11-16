@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r72 DEVELOPMENT candidate at `build/wishfinder/candidates/r72/`: r71 (API version 8 and the API kit `wishfinder-api-r72.zip`, section Plugin API) with the CJK font kept for the session when the welcome window closes, because MHGU Recomp's `ImFontAtlas_RemoveFont` crashed the game a few frames after a Chinese or Korean window closed (section Welcome window). Built and host-tested, not run in game. The last gameplay-accepted build is r69 (ZIP at `build/wishfinder/candidates/r69/`), tester-accepted in Korean with the MHGU_Korean patch on Eden and MHGU Recomp (`EVIDENCE.json` runtime_r69_2026_11_15). Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r72 is READY_TO_DISTRIBUTE, released at `build/wishfinder/releases/r72/` with the API kit `wishfinder-api-r72.zip` (section Plugin API), and works on Eden and MHGU Recomp 0.17.5 with the MHGU_Korean patch, beside My Weapon Tree 0.65 on Eden and KatSmithy on MHGU Recomp (`EVIDENCE.json` runtime_r72_2026_11_16). It hands its API table to every plugin that exports `wishfinder_on_register` and keeps the CJK font for the session (section Welcome window, and Do not). The tested candidate stays in `build/wishfinder/candidates/r72/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
