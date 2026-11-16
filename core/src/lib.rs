@@ -7,6 +7,7 @@ pub mod imitation;
 pub mod lang;
 pub mod mailbox;
 pub mod nro;
+pub mod purple_lib;
 pub mod quest_build;
 pub mod quests;
 pub mod store;

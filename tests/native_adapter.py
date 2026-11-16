@@ -67,6 +67,8 @@ ICONS=[(192.,96.,224.,128.),(96.,32.,128.,64.),(32.,64.,64.,96.),(64.,0.,96.,32.
 SHIELD=(425.,272.,445.,298.)
 ATLAS_SIZE={21:0x04000200,9:0x02000200}
 CASES=0
+# Purple-lib's table entries, inside the traced game range; the first is add_help.
+PURPLE_LIB=0x33000000+0x1ff0000
 # welcome.bin as the first welcome case saved it, for the case that reads it back.
 WELCOME_FILE=None
 FREQUENCY=19200000
@@ -205,7 +207,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
     # The save data's folders, and wishfinder.ini at the root where r72 and earlier kept it.
-    dirs=set();old_disk=None
+    dirs=set();old_disk=None;help_records=[]
     # welcome.bin, and r72's quest table at the root beside the folder (stale_root).
     welcome_disk=welcome_saved;old_cache=stale_root;welcome_commits=0
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
@@ -251,6 +253,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         nonlocal object_attempts,factory_index,hook_count,draw_object,vertex_offset
         nonlocal disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk,welcome_disk,old_cache,welcome_commits
         r=[cpu.reg_read(x)for x in REGS[:4]]
+        # Purple-lib's table (`purplelib_on_register`): add_help copies the record; nothing else may be called.
+        if address==PURPLE_LIB:help_records.append(bytes(cpu.mem_read(r[0],28)));ret(cpu,1);return
+        assert not PURPLE_LIB<address<PURPLE_LIB+0x40,('unexpected Purple-lib call',hex(address))
         if address==RETURN or (fitting and address==GAME+0xa423cc):cpu.emu_stop();return
         if fitting and address==GAME+0xa45b58:
             # Glyph measurement and final glyph scaling are supplied; execute
@@ -1033,6 +1038,26 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # Back from a quest: the popup alone, no second window.
         word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();tick(90)
         assert not flag('12WELCOME_OPEN') and len(popups)==3,popups
+        # Purple-lib (API version 4) takes one Village/Hub topic whose `open` asks for the window, which opens with
+        # show = off once the arrival is over, on its first page, with its pictures read again.
+        table=DATA+0xc20000;u.mem_write(table,struct.pack('<I7I',4,PURPLE_LIB+0x10,PURPLE_LIB,*[PURPLE_LIB+0x10+4*i for i in range(1,6)]))
+        call(MODULE+names['purplelib_on_register'],table);call(MODULE+names['purplelib_on_register'],table)
+        assert len(help_records)==1,'one topic, however often Purple-lib calls'
+        size,_,category,pages,title,page,open_=struct.unpack('<7I',help_records[0])
+        assert (size,category,pages)==(28,18,1) and open_,help_records
+        call(title,0,0);assert text(u,u.reg_read(arm.UC_ARM_REG_R0))=='WishFinder'
+        call(page,0,0,0);assert text(u,u.reg_read(arm.UC_ARM_REG_R0))=='WishFinder'
+        # LLVM may suffix a static's name (`4PAGE.0.llvm.N`).
+        window=lambda n:MODULE+next(v for k,v in names.items() if '7welcome'+n+'.' in k or k.endswith('7welcome'+n))
+        old_assets=read(native('9IMITATION'));u.mem_write(window('4PAGE'),struct.pack('<I',3))
+        call(open_,0);assert not flag('12WELCOME_OPEN'),'open only asks; the update opens it'
+        for _ in range(4):call(MODULE+names['forge_onImGuiFreeRender'])
+        reads=sum('welcome pictures read from the save' in m for m in startup_logs)
+        tick();assert flag('12WELCOME_OPEN')==flag('13INPUT_BLOCKED')==1 and not flag('13WELCOME_ASKED'),'the topic opens the window'
+        assert read(window('4PAGE'))==0 and u.mem_read(window('12WAIT_RELEASE'),1)[0]==1,'a new window starts on its first page'
+        tick();assets=read(native('9IMITATION'));assert assets and assets!=old_assets and read(assets),'pictures read again'
+        assert log_level>1 or sum('welcome pictures read from the save' in m for m in startup_logs)==reads+1
+        assert b'[Welcome]\nshow = off\n' in disk,'opening from Help leaves the setting alone'
         word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'welcome':True}
     if flow=='notices off':
         # The popup is on by default; a list saved with `notify = off` never queues a line.

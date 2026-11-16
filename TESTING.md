@@ -1,7 +1,7 @@
-# Testing WishFinder r74
+# Testing WishFinder r75
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r74 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r75 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -19,6 +19,21 @@ Use a save that r72 already ran on, so its save folder (on Eden, the MHGU folder
 5. **Leftovers.** Put a copy of `wishfinder.ini` and `wishfinder_quests.bin` back at the save folder's root, beside
    the folder, and load: the log says `WishFinder removed its old files from the save folder's root` and both
    root files are gone. MHGU Recomp's `save_0` still has such copies, so its next run should show this line.
+
+## The Help topic
+
+Install Purple-lib r19 or later beside WishFinder. The log should say
+`WishFinder: welcome window topic added to the village and hub Help`.
+
+1. In the village, open the game's Help (Village/Hub). **WishFinder** is listed after the game's own topics.
+2. Pick it with A. The help closes and the welcome window opens on its first page, with "Never show this window
+   again" unticked. Holding A after picking must not tick it.
+3. Turn a page, close the window, and pick the topic again: it opens on the first page, pictures and names as before.
+4. With `[Welcome] show = off` in `WishFinder/wishfinder.ini`, the topic still opens the window, and closing it
+   without ticking leaves `show = off`.
+5. Without Purple-lib, WishFinder works as before and the log has no Help topic line.
+
+Once on MHGU Recomp with Chinese or Korean too: open the topic twice and stay a minute; no `SIGSEGV`.
 
 ## The welcome window's saved pictures
 
@@ -292,7 +307,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r74 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r75 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

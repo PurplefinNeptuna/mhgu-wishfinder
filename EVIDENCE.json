@@ -992,5 +992,15 @@
       "WishFinder quest table read from the save (MHGU Recomp)"
     ],
     "meaning": "r73 moved the r72 wishfinder.ini into savedata:/WishFinder/ on Eden first (copy work/wishfinder/runs/r73-eden-2026-11-16.txt); afterwards Eden's save holds WishFinder/wishfinder.ini and WishFinder/wishfinder_quests.bin and no root copies. MHGU Recomp's save_0 holds the folder and still the root copies its run.sh left from earlier runs (it never deletes there; no settings save ran on MHGU Recomp to delete the root ini), and MHGU Recomp read the quest table from the folder (copy work/wishfinder/runs/r73-recomp-2026-11-16.txt). The user: \"its working\". Not shown: Ryubing, a Switch."
+  },
+  "runtime_r74_2026_11_16": {
+    "emulator": "Eden (eden_log.txt 2026-11-16 15:14) and MHGU Recomp 0.17.5 (recomplog.txt 2026-11-16 15:18)",
+    "user": "\"okay, working on both.\"",
+    "installed": "5691637480920dfa in Eden's load folder and MHGU Recomp's mods folder, matching the r74 candidate",
+    "log": [
+      "WishFinder r74 loaded",
+      "WishFinder welcome pictures read from the save (Eden and MHGU Recomp)"
+    ],
+    "meaning": "r74 read the welcome pictures back from savedata:/WishFinder/welcome.bin on both hosts (copies work/wishfinder/runs/r74-eden-2026-11-16.txt and r74-recomp-2026-11-16.txt). Both saves hold WishFinder/welcome.bin, wishfinder.ini and wishfinder_quests.bin, and MHGU Recomp's save_0 no longer has the root wishfinder.ini and wishfinder_quests.bin; the 'removed its old files' line is in neither kept log (MHGU Recomp's log is replaced each run, so an earlier r74 run there is the likely one). The user: \"okay, working on both.\" Not shown: the time saved, Ryubing, a Switch."
   }
 }

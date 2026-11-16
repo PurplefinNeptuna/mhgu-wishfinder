@@ -7,6 +7,7 @@ mod gui;
 mod hooks;
 mod memory;
 mod native;
+mod purple_lib;
 mod settings;
 mod signatures;
 mod smithy_tables;
@@ -95,6 +96,17 @@ pub extern "C" fn forge_onInit() {
 }
 /// Hooks publish failure bits only. Report each genuine failure once here;
 /// successful row updates never generate log lines.
+/// Purple-lib's call at its first update (`purple_lib`).
+/// # Safety
+/// `api` is null or Purple-lib's table, which stays valid for the whole run.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn purplelib_on_register(api: *const wishfinder_core::purple_lib::Api) {
+    // SAFETY: the caller's contract.
+    if let Some(api) = unsafe { api.as_ref() } {
+        purple_lib::register(api);
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn forge_onUpdate(_delta: f32) {
     // Forge passes sMain::mDeltaTime (main+0x68), which counts frames, not seconds.

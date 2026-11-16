@@ -105,6 +105,24 @@ static ON_CLOSE: AtomicBool = AtomicBool::new(true);
 static CHECKED: AtomicBool = AtomicBool::new(false);
 /// The left stick's last direction (0 none, 1 right, 2 left, 3 up, 4 down), so a push moves once.
 static STICK: AtomicU32 = AtomicU32::new(0);
+/// Set when the window opens: input waits until every button is up, so the press that opened it (the Help topic's
+/// A) does not also act on it.
+static WAIT_RELEASE: AtomicBool = AtomicBool::new(false);
+/// From `forge_onUpdate` before the window opens (closed, so the render thread does not use these): its first page,
+/// the cursor on Close, "Never show again" unticked, and a fresh release countdown.
+pub fn reset() {
+    PAGE.store(0, Ordering::Relaxed);
+    ON_CLOSE.store(true, Ordering::Relaxed);
+    CHECKED.store(false, Ordering::Relaxed);
+    STICK.store(0, Ordering::Relaxed);
+    CLOSED_FRAMES.store(0, Ordering::Relaxed);
+    HELD_FRAMES.store(0, Ordering::Relaxed);
+    WAIT_RELEASE.store(true, Ordering::Release);
+}
+/// No picture texture is alive, so a new window may replace the pictures.
+pub fn released() -> bool {
+    ATLAS_TEXTURE.load(Ordering::Acquire).is_null()
+}
 
 /// The loaded CJK fonts belong to the context they were added to. A shutdown hook advances the epoch,
 /// so a context reusing a freed one's address still loads its own (the Damage Numbers pattern).
@@ -155,7 +173,7 @@ static ATLAS_TEXTURE: AtomicPtr<ImTextureData> = AtomicPtr::new(core::ptr::null_
 static ATLAS_HOOK: AtomicU32 = AtomicU32::new(0);
 fn atlas_texture() -> *mut ImTextureData {
     let made = ATLAS_TEXTURE.load(Ordering::Relaxed);
-    // SAFETY: published once, never freed.
+    // SAFETY: replaced only by `native::open_welcome`, while the window is closed and this texture released.
     let Some(assets) = (unsafe { native::IMITATION.load(Ordering::Acquire).as_ref() }) else { return made };
     let pixels = assets.pixels.load(Ordering::Acquire);
     if !made.is_null() || pixels.is_null() || get_io().BackendFlags.0 & ImGuiBackendFlags::RendererHasTextures.0 == 0 {
@@ -192,7 +210,7 @@ fn atlas_texture() -> *mut ImTextureData {
         texture
     }
 }
-/// Frames since the window closed. The window shows once per launch, so on closing it gives back what it holds: the
+/// Frames since the window closed. On closing the window gives back what it holds: the
 /// icon texture (after `RELEASE_FRAMES`, so no frame still in flight samples it: Forge's backend frees a texture in
 /// `WantDestroy` once `UnusedFrames` > 0, and ImGui counts those only for its own atlases). The CJK font stays for the
 /// session: MHGU Recomp's `ImFontAtlas_RemoveFont` reads the font after ImGui frees it and crashes the game.
@@ -449,6 +467,12 @@ const HELD_LIMIT: u32 = 180;
 
 /// The player's input this frame: page turns, the cursor, A and B.
 fn input() {
+    if WAIT_RELEASE.load(Ordering::Acquire) {
+        if any_held() {
+            return;
+        }
+        WAIT_RELEASE.store(false, Ordering::Relaxed);
+    }
     let (x, y) = Input::get_stick_l();
     let direction = if x > 0.6 {
         1

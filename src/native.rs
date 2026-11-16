@@ -1864,9 +1864,7 @@ pub fn notices_update() {
         }
         let rendering = frames != RENDER_SEEN.load(Ordering::Relaxed);
         if stayed + 1 == ARRIVAL_UPDATES && rendering && SETTINGS_LOADED.load(Ordering::Acquire) && crate::welcome::ready() && WELCOME_PENDING.swap(false, Ordering::Relaxed) && WELCOME.load(Ordering::Acquire) {
-            WELCOME_LANGUAGE.store(language() as u32, Ordering::Relaxed);
-            INPUT_BLOCKED.store(true, Ordering::Release);
-            WELCOME_OPEN.store(true, Ordering::Release);
+            open_welcome();
         }
         if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire) {
             let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
@@ -1884,6 +1882,20 @@ pub fn notices_update() {
             NOTICE_COUNT.store(n as u32, Ordering::Relaxed);
             NOTICE_NEXT.store(0, Ordering::Relaxed);
         }
+    }
+    // The Help topic's request (`purple_lib`), whatever `[Welcome] show` says: after the arrival, with frames drawn
+    // during this stay, and once the last window has closed, its input block ended and its texture is gone.
+    if stayed >= ARRIVAL_UPDATES
+        && WELCOME_ASKED.load(Ordering::Acquire)
+        && !WELCOME_OPEN.load(Ordering::Acquire)
+        && !INPUT_BLOCKED.load(Ordering::Acquire)
+        && RENDER_FRAMES.load(Ordering::Relaxed) != RENDER_SEEN.load(Ordering::Relaxed)
+        && SETTINGS_LOADED.load(Ordering::Acquire)
+        && crate::welcome::ready()
+        && crate::welcome::released()
+    {
+        WELCOME_ASKED.store(false, Ordering::Relaxed);
+        open_welcome();
     }
     // The popup waits for the welcome window, which sits over the same place.
     if WELCOME_OPEN.load(Ordering::Acquire) {
@@ -1906,6 +1918,25 @@ pub fn notices_update() {
     }
 }
 
+/// Open the welcome window from `forge_onUpdate`, only while it is closed and its texture released: the window starts
+/// on its first page, and the pictures and names are read again in the window's language (`settings::read_imitation`).
+fn open_welcome() {
+    crate::welcome::reset();
+    let old = IMITATION.swap(core::ptr::null_mut(), Ordering::AcqRel);
+    if !old.is_null() {
+        // SAFETY: published by `settings::read_imitation` with `Box::into_raw`; the render thread reads it only while
+        // the window is open, and it is closed with its texture released.
+        drop(unsafe { alloc::boxed::Box::from_raw(old) });
+    }
+    WELCOME_LANGUAGE.store(language() as u32, Ordering::Relaxed);
+    INPUT_BLOCKED.store(true, Ordering::Release);
+    WELCOME_OPENS.fetch_add(1, Ordering::Release);
+    WELCOME_OPEN.store(true, Ordering::Release);
+}
+/// The Help topic was picked (`purple_lib`); `notices_update` opens the window when it can.
+pub static WELCOME_ASKED: AtomicBool = AtomicBool::new(false);
+/// Windows opened this launch, so `settings::read_imitation` reads the pictures once per opening.
+pub static WELCOME_OPENS: AtomicU32 = AtomicU32::new(0);
 /// The list file has been read (or found missing or damaged), so `WELCOME` holds the player's choice.
 pub static SETTINGS_LOADED: AtomicBool = AtomicBool::new(false);
 /// The welcome window setting (`[Welcome] show`).
@@ -1977,3 +2008,14 @@ pub struct Imitation {
     pub names: Option<wishfinder_core::imitation::Names>,
 }
 pub static IMITATION: AtomicPtr<Imitation> = AtomicPtr::new(core::ptr::null_mut());
+impl Drop for Imitation {
+    /// Pixels no texture took yet.
+    fn drop(&mut self) {
+        let pixels = *self.pixels.get_mut();
+        if !pixels.is_null() {
+            let bytes = wishfinder_core::imitation::ATLAS_WIDTH * wishfinder_core::imitation::ATLAS_HEIGHT * 4;
+            // SAFETY: leaked as a boxed slice of `bytes` by `settings::read_imitation`, and not yet taken by a texture.
+            drop(unsafe { alloc::boxed::Box::from_raw(core::ptr::slice_from_raw_parts_mut(pixels, bytes)) });
+        }
+    }
+}

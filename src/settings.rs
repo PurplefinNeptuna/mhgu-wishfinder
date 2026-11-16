@@ -63,8 +63,8 @@ struct State {
     list_changed: bool,
     /// The event quest read's outcome has been logged once.
     events_logged: bool,
-    /// The welcome window's icons have been read (or failed) this launch.
-    icons_tried: bool,
+    /// `native::WELCOME_OPENS` when the pictures were last read: once per opening.
+    icons_read: u32,
     /// The language whose text file was last read, and whether a failure was logged.
     language: Option<usize>,
     language_logged: bool,
@@ -102,7 +102,7 @@ pub fn init() {
             dirty: false,
             list_changed: false,
             events_logged: false,
-            icons_tried: false,
+            icons_read: 0,
             language: None,
             language_logged: false,
             korean_checked: false,
@@ -745,10 +745,11 @@ fn load_language(state: &mut State) {
 /// the reason is logged once.
 fn read_imitation(state: &mut State) {
     use wishfinder_core::imitation;
-    if state.icons_tried || !native::WELCOME_OPEN.load(Ordering::Acquire) {
+    let opens = native::WELCOME_OPENS.load(Ordering::Acquire);
+    if state.icons_read == opens || !native::WELCOME_OPEN.load(Ordering::Acquire) {
         return;
     }
-    state.icons_tried = true;
+    state.icons_read = opens;
     let code = wishfinder_core::lang::GAME_CODES[(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(wishfinder_core::lang::KOREAN)];
     // Cutting the pictures takes about 2 seconds on MHGU Recomp, so a copy is kept in the save, keyed by the
     // language and its source archives' sizes. None when a source cannot be opened: then nothing is saved.
