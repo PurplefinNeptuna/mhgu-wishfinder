@@ -1893,23 +1893,16 @@ pub fn notices_update() {
     // during this stay, and once the last window has closed and its input block ended.
     if WELCOME_ASKED.load(Ordering::Acquire) {
         let gates = [
-            ("arrived", stayed >= ARRIVAL_UPDATES),
-            ("closed", !WELCOME_OPEN.load(Ordering::Acquire)),
-            ("unblocked", !INPUT_BLOCKED.load(Ordering::Acquire)),
-            ("rendering", RENDER_FRAMES.load(Ordering::Relaxed) != RENDER_SEEN.load(Ordering::Relaxed)),
-            ("loaded", SETTINGS_LOADED.load(Ordering::Acquire)),
-            ("words", crate::welcome::ready()),
+            stayed >= ARRIVAL_UPDATES,
+            !WELCOME_OPEN.load(Ordering::Acquire),
+            !INPUT_BLOCKED.load(Ordering::Acquire),
+            RENDER_FRAMES.load(Ordering::Relaxed) != RENDER_SEEN.load(Ordering::Relaxed),
+            SETTINGS_LOADED.load(Ordering::Acquire),
+            crate::welcome::ready(),
         ];
-        if gates.iter().all(|&(_, ok)| ok) {
+        if gates.iter().all(|&ok| ok) {
             WELCOME_ASKED.store(false, Ordering::Relaxed);
-            ASK_WAITED.store(0, Ordering::Relaxed);
             open_welcome("the Help topic");
-        } else if ASK_WAITED.fetch_add(1, Ordering::Relaxed) + 1 == ASK_LOG_UPDATES {
-            for (name, ok) in gates {
-                if !ok {
-                    log::warn!("WishFinder: the Help topic's window is still waiting: not {name}");
-                }
-            }
         }
     }
     // The popup waits for the welcome window, which sits over the same place.
@@ -1955,9 +1948,6 @@ pub static WELCOME_ASKED: AtomicBool = AtomicBool::new(false);
 pub static WELCOME_CLOSED_BY: AtomicU32 = AtomicU32::new(0);
 pub const CLOSED_BY_PLAYER: u32 = 1;
 const CLOSED_BY_STALL: u32 = 2;
-/// Town updates a Help request has waited, and after how many the gates still closed are logged (once a request).
-static ASK_WAITED: AtomicU32 = AtomicU32::new(0);
-const ASK_LOG_UPDATES: u32 = 300;
 /// Windows opened this launch, so `settings::read_imitation` reads the pictures once per opening.
 pub static WELCOME_OPENS: AtomicU32 = AtomicU32::new(0);
 /// The list file has been read (or found missing or damaged), so `WELCOME` holds the player's choice.

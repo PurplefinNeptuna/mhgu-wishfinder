@@ -1013,5 +1013,19 @@
       "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 2 added"
     ],
     "meaning": "The topic registered and showed on both hosts (copies work/wishfinder/runs/r75-eden-2026-11-16.txt and r75-recomp-2026-11-16.txt), and picking it closed the help with no window seen. Neither log has 'welcome pictures read from the save', yet Eden's WishFinder/welcome.bin was rewritten at 15:38:05 during the Eden run, so read_imitation ran (a window was opened in WishFinder's state) and cut the pictures afresh; r75 logged neither the opening, the closing nor a cut, so which opening it was and why it was not seen are unknown. r76 logs each."
+  },
+  "runtime_r76_2026_11_16": {
+    "emulator": "Eden (eden_log.txt 2026-11-16 15:59) and MHGU Recomp 0.17.5 (recomplog.txt 2026-11-16 16:02), Purple-lib r21",
+    "user": "\"now its working on both\"",
+    "installed": "6e4be5e9f8b47883 in Eden's load folder and MHGU Recomp's mods folder, matching the r76 candidate",
+    "log": [
+      "WishFinder: welcome window topic added to the village and hub Help",
+      "WishFinder: welcome window opened by the arrival",
+      "WishFinder: welcome window opened by the Help topic",
+      "WishFinder welcome pictures read from the save",
+      "WishFinder: welcome window closed by the player",
+      "MHGURecomp exited (0)"
+    ],
+    "meaning": "On Eden the arrival opened the window once and the Help topic three times; on MHGU Recomp the arrival once and the Help topic once. Every opening read the pictures from welcome.bin and every one was closed by the player; no 'still waiting' line and no stall close on either host (copies work/wishfinder/runs/r76-eden-2026-11-16.txt and r76-recomp-2026-11-16.txt). The user: \"now its working on both\". Not shown: Ryubing, a Switch, Chinese or Korean with r76."
   }
 }
