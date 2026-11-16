@@ -960,7 +960,7 @@
   "static_r72": {
     "date": "2026-11-16",
     "nro_sha256": "337a7857df645cd5342911f2e9f37de937cd331fb027f9c23c3843c4479c2e5e",
-    "candidate_zip_sha256": "a646b26e4c50c984779d388cc606beeb60ede44d2ea0df8d6877f905fb91fd5f",
+    "candidate_zip_sha256": "cfe8fdd5095edc915de917ac0d82f091a004bde5245b3973fa5fb59c16e15b0d",
     "api_kit_sha256": "5aa55b1c146901fa8d2593303608023be9fcd65d9ac09a0e9e5bfe21bf946481",
     "request": "\"wishfinder welcome screen cause crash in newer recomp 0.17.X because keyboard input stuffs?\"; after a run without the BetterKeyboard module: \"still crash\"",
     "cause": "Both MHGU Recomp 0.17.5 crash logs (work/wishfinder/recomp-0.17.5-crash/, with and without BetterKeyboard) end in SIGSEGV at host libc+1b1a00 under forge_plugins_imgui > guest_call > interp_run > ig_ImFontAtlas_RemoveFont (forge_imgui_thunks.inc:2633, m_after(a1), inlined; addr2line -i on the 0.17.5 binary) > pull > mirror_of > pull > memcpy, with r12 038f8f5c = wishfinder.nro (at 03890000) + 0x68f5c, r71's R_ARM_JUMP_SLOT for ImFontAtlas_RemoveFont. Recomp 0.17.5's ig_ImFontAtlas_RemoveFont calls m_after(a1) on the font the call just freed.",
