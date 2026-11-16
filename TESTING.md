@@ -50,10 +50,10 @@ there would not reach Eden. Afterwards, change a setting on MHGU Recomp and chec
 
 ## The API table
 
-WishFinder now hands its API to the plugins that export `wishfinder_on_register`. Run once with no bridge, then once with the My Weapon Tree bridge r9 or the KatSmithy bridge r18
-installed beside the mod it bridges. The log should say
+WishFinder now hands its API to the plugins that export `wishfinder_on_register`. Run once with no bridge, then once with the My Weapon Tree bridge beside My Weapon Tree, or with
+KatSmithy 8f93b or later, which registers itself. The log should say
 `WishFinder: wishfinder_on_register called in 0 plugins`, then `... in 1 plugins`, and the
-bridge should work as before (its own `TESTING.md` has the steps).
+bridge or KatSmithy should work as before (the bridge's own `TESTING.md` has its steps).
 
 ## Closing the welcome window on MHGU Recomp
 
@@ -285,14 +285,13 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 
-## What WishFinder reads for the KatSmithy bridge
+## What WishFinder reads for KatSmithy
 
-These steps need KatSmithy with KatLib and the bridge; the bridge's own `TESTING.md` has the
-R3 walk over the weapon tree. WishFinder's part is that what it answers matches what you see.
+These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinder itself. WishFinder's part is that what it answers matches what you see.
 
 17. **Owned levels.** Equip a weapon whose box copies are a lower level than the weapon in hand.
     R3 on that weapon's next level in KatSmithy's tree should queue from the level you carry, not the box copy's.
-18. **Finished steps.** With a step of the bridge on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list.
+18. **Finished steps.** With a step queued from KatSmithy's tree on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list.
 19. **A chain stays together.** Queue a weapon at level 4 or above from KatSmithy's tree. In
     **Plugin UI > WishFinder** the top level reads `(chain)` and every level below it reads
     `(needed for <name> lvN)` with no **Remove** button. R3 on one of those lower levels on the

@@ -437,7 +437,7 @@
     "runtime_test": "NOT RUN"
   },
   "runtime_r18_r9_2026_11_09": {
-    "see": "mods/wishfinder-katsmithy-bridge/EVIDENCE.json runtime_r18_r9_2026_11_09, the same run"
+    "see": "mods/wishfinder-katsmithy-bridge/EVIDENCE.json runtime_r18_r9_2026_11_09 (retired; in Git at 2888d72), the same run"
   },
   "runtime_r19_2026_11_09": {
     "date": "2026-11-09",

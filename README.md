@@ -219,8 +219,9 @@ smithy itself and refuses a spot it did not find untouched, so WishFinder waits 
 KatSmithy to take its hook and then takes its own a few seconds after the game starts,
 which keeps KatSmithy working.
 
-A separate bridge mod, wishfinder-katsmithy-bridge, reads the smithy row through
-WishFinder so a right-stick press inside KatSmithy's weapon tree can be answered. WishFinder's API names the weapon each smithy step derives
+Newer KatSmithy builds talk to WishFinder themselves, so a right-stick press inside
+KatSmithy's weapon tree adds to your list. If you still have the old wishfinder-katsmithy-bridge
+installed, remove it. WishFinder's API names the weapon each smithy step derives
 from, whether the game makes each step as a craft or an upgrade, keeps a queued weapon line
 together as a chain, and gives the armor pieces of KatSmithy's armor page, one piece or a whole set.
 

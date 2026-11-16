@@ -13,9 +13,9 @@
 - **Entry names** in the panel give the kind and, for every weapon key, the level it reaches, level 1 included (`Craft: Defender lv1`, `Upgrade: Petrified Blade lv2`).
 - **Chain targets** (`wishfinder_target`, `wishfinder_protected`, `Store::targets`, saved as `target = KEY` lines): a target's chain comes from `weaponPath.bin` (`impl Chains for Table`: the same number below the target's level, then each derive parent up to its derive level, six parents at most, kinds not compared). A listed step another target needs refuses removal from the panel, the Smithy's R3 (`native::PROTECTED`, published beside `KEYS`) and `wishfinder_remove`. Removing a target takes every step of its chain that is not a target, not the player's own and that no other target needs (`Store::withdraw`); a finished craft still clears anything (`Store::remove`). The player's own entries (`Store::own`, saved as `own = KEY` lines) are those the Smithy's R3 adds, and a plugin's adds (`Store::fresh`) that no target reaches once an update passes with no request (`Store::settle`), so a chain whose steps and target arrive over two updates keeps its steps. A file without `own` lines keeps the older rule: every step goes with its chain.
 
-## Game knowledge for the KatSmithy bridge
+## Game knowledge for KatSmithy
 
-WishFinder owns the game knowledge; `mods/wishfinder-katsmithy-bridge` reads it (`work/wishfinder-katsmithy-bridge/PLAN.md`). `wishfinder_api_version()` is 8, the version 1 calls and the 64-byte entry are unchanged, and the contract is `API.md`. It ships `weaponPath.bin` version 5 and reads it (`core/src/weapon_path.rs`).
+WishFinder owns the game knowledge; KatSmithy 8f93b and later read it through the API themselves (the retired `wishfinder-katsmithy-bridge` did before; design in `work/wishfinder-katsmithy-bridge/PLAN.md`). `wishfinder_api_version()` is 8, the version 1 calls and the 64-byte entry are unchanged, and the contract is `API.md`. It ships `weaponPath.bin` version 5 and reads it (`core/src/weapon_path.rs`).
 
 - `wishfinder_smithy_node`: state, equipment type, weapon number and a fill counter, filled inside the `0x6f1ae8` hook before the screen gate, so it answers while a Kat-style mod drives that list; two reserved zero bytes, because the game has no selected level there. It also fills on an armor row (types 1..5).
 - `wishfinder_smithy_entry` hands out that armor row's craft (`NODE_KEY`/`NODE_ITEMS`, filled with the node from `selected(this, KIND_CRAFT, index)`, so it is the key the forge finish reports) only when the row's number equals window `+0x5e`. KatSmithy moves the game's cursor onto the real armor row and forges through the game's list handler there (its `ARMUI synced … idx … page … row` and `ARMUI A: forge … W+0x6C |= 0x2000` lines), while a weapon row is a slot it rewrites, so weapon rows never give an entry.
@@ -327,7 +327,7 @@ The game rules and files the builders follow (intruder slots, captures and part 
 - **Clear a craft finish's kind 1 twin.** The Upgrade Equipment capture of the level *above* sits at
   the same row byte, so clearing it would delete an entry for a step the player has not made. Only
   the upgrade finish clears the other kind, and only at its own row level.
-- **Read KatSmithy's state in WishFinder.** Its bss moves with each build. The KatSmithy bridge alone reads two pinned words of it, with a check that rejects any other build.
+- **Read KatSmithy's state in WishFinder.** Its bss moves with each build. KatSmithy hands WishFinder what it needs through the API.
 - **Key behaviour off KatSmithy's file name, ini keys, log lines or hook list.** The shipped name moved
   from `smithyrise.nro` to `katsmithy.nro`, the hook set moved with it, and the ini is user-editable.
 - **Take the smithy node from inside a hook when a Kat-style mod is installed.** It borrows a weapon id

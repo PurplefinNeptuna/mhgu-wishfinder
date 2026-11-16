@@ -305,7 +305,6 @@ into your plugin's `src/`; the comment at its top shows a `forge_onUpdate` that 
 without `std`. WishFinder's host tests hand it a table built the way WishFinder builds its own, over
 a small fake WishFinder, and check each of the four jobs.
 
-Two bridges in WishFinder's source use the API: `wishfinder-mwt-bridge` keeps My Weapon Tree's
-goals on the list with `sync`, and `wishfinder-katsmithy-bridge` uses the Smithy reads, `add`,
-`remove`, `target` and the tones. Each keeps its copy of the table in `core/src/lib.rs` and exports
-`wishfinder_on_register` from `src/lib.rs`.
+`wishfinder-mwt-bridge` in WishFinder's source uses the API: it keeps My Weapon Tree's goals on
+the list with `sync`, keeps its copy of the table in `core/src/lib.rs` and exports
+`wishfinder_on_register` from `src/lib.rs`. KatSmithy calls the API itself from its own tree.
