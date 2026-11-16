@@ -935,7 +935,7 @@
     "installed_nro_sha256_prefix": "b646fa99a0db011a",
     "equals_candidate": "r69",
     "korean_patch": "MHGU_Korean (korean-save v1.0.5)",
-    "log": "work/wishfinder/runs/r69-eden-2026-11-15.txt: 5 launches with 'WishFinder r69 loaded'; the 4 with '[korean-save] v1.0.5' each log 'WishFinder: the game's English text is Korean; using lang_kor.txt', the 1 without it logs none. work/wishfinder/runs/r69-recomp-2026-11-15.txt: the same Korean line beside KatSmithy; the run ended in SIGSEGV in host libc+1b1a00 under guest main frames f_5da8fc, f_d8692c (no WishFinder frame; the report names the Keyboard Movement engine module).",
+    "log": "work/wishfinder/runs/r69-eden-2026-11-15.txt: 5 launches with 'WishFinder r69 loaded'; the 4 with '[korean-save] v1.0.5' each log 'WishFinder: the game's English text is Korean; using lang_kor.txt', the 1 without it logs none. work/wishfinder/runs/r69-recomp-2026-11-15.txt: the same Korean line beside KatSmithy; the run ended in SIGSEGV in host libc+1b1a00 under guest main frames f_5da8fc, f_d8692c (no WishFinder frame; the report names the Keyboard Movement engine module). Cause, read later from that crash's registers: r12 03967f14 is wishfinder.nro (loaded at 03900000) + 0x67f14, r69's GOT slot for ImFontAtlas_RemoveFont; the r71 crash on MHGU Recomp 0.17.5 (work/wishfinder/recomp-0.17.5-crash/, with and without the Keyboard Movement module) has r12 at r71's slot for the same function.",
     "tester": "\"while there are unfortunate unrelated crash, wishfinder works with korean language\", then \"i check the imgui. wishlist and smithy text, it worked\": the welcome window, the Wishlist pages and the smithy text seen in Korean (host not stated; the arrival popup not mentioned)"
   },
   "static_r70": {
@@ -955,6 +955,17 @@
     "request": "\"similar to purple-lib, give c++ and rust example and pack it to release too\"; \"the example feels incomplete and not using the full api\"; \"also not humanized enough, use humanizer skill\"",
     "change": "r70's runtime plus wishfinder-api-r71.zip (API.md, examples/cpp/example.cpp, examples/cpp/wishfinder.h, examples/rust/wishfinder_client.rs); both examples use all 13 table calls",
     "tests": "67 core host tests; nro.rs; examples.rs: the Rust example's four jobs over a fake WishFinder through an api::Api table, and the table order in API.md, wishfinder.h and the Rust example; the Rust example builds without std (-D warnings); verify: the C++ example compiles with the C++ template's flags, imports only _GLOBAL_OFFSET_TABLE_ and defines wishfinder_on_register, and the header compiles as C; 35 adapter cases; the candidate kit equals the release packager's zip_bytes of DISTRIBUTION.json archives",
+    "runtime": "NOT RUN"
+  },
+  "static_r72": {
+    "date": "2026-11-16",
+    "nro_sha256": "337a7857df645cd5342911f2e9f37de937cd331fb027f9c23c3843c4479c2e5e",
+    "candidate_zip_sha256": "a646b26e4c50c984779d388cc606beeb60ede44d2ea0df8d6877f905fb91fd5f",
+    "api_kit_sha256": "5aa55b1c146901fa8d2593303608023be9fcd65d9ac09a0e9e5bfe21bf946481",
+    "request": "\"wishfinder welcome screen cause crash in newer recomp 0.17.X because keyboard input stuffs?\"; after a run without the BetterKeyboard module: \"still crash\"",
+    "cause": "Both MHGU Recomp 0.17.5 crash logs (work/wishfinder/recomp-0.17.5-crash/, with and without BetterKeyboard) end in SIGSEGV at host libc+1b1a00 under forge_plugins_imgui > guest_call > interp_run > ig_ImFontAtlas_RemoveFont (forge_imgui_thunks.inc:2633, m_after(a1), inlined; addr2line -i on the 0.17.5 binary) > pull > mirror_of > pull > memcpy, with r12 038f8f5c = wishfinder.nro (at 03890000) + 0x68f5c, r71's R_ARM_JUMP_SLOT for ImFontAtlas_RemoveFont. Recomp 0.17.5's ig_ImFontAtlas_RemoveFont calls m_after(a1) on the font the call just freed.",
+    "change": "r71 without the ImFontAtlas_RemoveFont call on close: the CJK font stays for the session; verify refuses an NRO that imports ImFontAtlas_RemoveFont (fires on r71's NRO)",
+    "tests": "build.sh test passed (core host tests, nro.rs, examples.rs, 35 adapter cases, verify); the API kit's bytes equal r71's",
     "runtime": "NOT RUN"
   }
 }

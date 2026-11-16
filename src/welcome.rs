@@ -12,7 +12,7 @@ use forge::{
     sys::imgui::{
         ImDrawFlags, ImDrawList_AddText_FontPtr, ImGuiBackendFlags, ImTextureData, ImTextureData_Create,
         ImTextureData_GetPixels, ImTextureData_GetTexRef, ImTextureData_ImTextureData, ImTextureData_destroy,
-        ImTextureFormat, ImTextureStatus, ImTextureData_SetStatus, ImFontAtlas_RemoveFont, igRegisterUserTexture,
+        ImTextureFormat, ImTextureStatus, ImTextureData_SetStatus, igRegisterUserTexture,
         igRemoveContextHook, igUnregisterUserTexture, ImFont as RawFont, ImFontConfig_ImFontConfig, ImFontConfig_destroy,
         ImFontFlags, ImFont_CalcTextSizeA, ImGuiContext, ImGuiContextHook, ImGuiContextHookType, ImVec2,
         igAddContextHook, igGetCurrentContext,
@@ -194,7 +194,8 @@ fn atlas_texture() -> *mut ImTextureData {
 }
 /// Frames since the window closed. The window shows once per launch, so on closing it gives back what it holds: the
 /// icon texture (after `RELEASE_FRAMES`, so no frame still in flight samples it: Forge's backend frees a texture in
-/// `WantDestroy` once `UnusedFrames` > 0, and ImGui counts those only for its own atlases) and the CJK fonts.
+/// `WantDestroy` once `UnusedFrames` > 0, and ImGui counts those only for its own atlases). The CJK font stays for the
+/// session: MHGU Recomp's `ImFontAtlas_RemoveFont` reads the font after ImGui frees it and crashes the game.
 static CLOSED_FRAMES: AtomicU32 = AtomicU32::new(0);
 const RELEASE_FRAMES: u32 = 3;
 fn release() {
@@ -218,12 +219,6 @@ fn release() {
                     ImTextureData_SetStatus(texture, ImTextureStatus::WantDestroy);
                     t.UnusedFrames = 1;
                 }
-            }
-        }
-        for font in &FONTS {
-            let loaded = font.swap(core::ptr::null_mut(), Ordering::Relaxed);
-            if !loaded.is_null() {
-                ImFontAtlas_RemoveFont(get_io().Fonts, loaded);
             }
         }
     }

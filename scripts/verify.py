@@ -78,6 +78,9 @@ def verify():
     # igBegin draws only the quest table build's progress window (settings::progress).
     if imports&{'forge_graphics_getContext','forge_config_create'}:
         raise ValueError('Unrequested settings/overlay dependency')
+    # MHGU Recomp's handler reads the font after ImGui frees it and crashes (DEVELOPMENT.md, Do not).
+    if 'ImFontAtlas_RemoveFont' in imports:
+        raise ValueError('ImFontAtlas_RemoveFont crashes MHGU Recomp: keep the CJK font for the session')
     if not {'igTreeNode_Str','igTreePop','igColorEdit3','igCheckbox','forge_fs_mountSaveData','forge_fs_unmountSaveData'} <= imports:
         raise ValueError('Settings/config integration imports missing')
     # The quest table is built in the game from its own files, through these SDK exports.
