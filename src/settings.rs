@@ -759,10 +759,19 @@ fn read_imitation(state: &mut State) {
         .collect::<Option<Vec<_>>>()
         .map(|sizes| imitation::fingerprint(code, &sizes));
     let mut saved = Vec::new();
-    let cached = fingerprint
-        .filter(|_| matches!(config::read_saved(&config::WELCOME, &mut saved), Ok(true)))
-        .and_then(|f| imitation::from_cache(&saved, f));
+    let found = fingerprint.is_some() && matches!(config::read_saved(&config::WELCOME, &mut saved), Ok(true));
+    let cached = fingerprint.filter(|_| found).and_then(|f| imitation::from_cache(&saved, f));
     drop(saved);
+    if cached.is_none() {
+        let why = if fingerprint.is_none() {
+            "a source archive could not be opened"
+        } else if !found {
+            "none saved"
+        } else {
+            "the saved copy is for other files or another language"
+        };
+        log::info!("WishFinder cutting the welcome pictures from the game's files ({why})");
+    }
     let (atlas, names) = match cached {
         Some((atlas, names)) => {
             log::info!("WishFinder welcome pictures read from the save");

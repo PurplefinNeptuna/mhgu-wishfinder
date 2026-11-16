@@ -1843,6 +1843,12 @@ fn notice_text(out: &mut [u8; NOTICE_BYTES], name: &[u8], key: u32) {
 }
 /// Called from `forge_onUpdate`.
 pub fn notices_update() {
+    // How the last window closed, logged here because the render thread and the pad hook only set it.
+    match WELCOME_CLOSED_BY.swap(0, Ordering::Relaxed) {
+        CLOSED_BY_PLAYER => log::info!("WishFinder: welcome window closed by the player"),
+        CLOSED_BY_STALL => log::warn!("WishFinder: welcome window closed: no frame drawn for {STALLED_PAD_FRAMES} pad updates"),
+        _ => {}
+    }
     let kind = hunter_kind();
     if kind == Some(QUEST_ADD_ITEM) {
         NOTICE_ARMED.store(true, Ordering::Relaxed);
@@ -1864,7 +1870,7 @@ pub fn notices_update() {
         }
         let rendering = frames != RENDER_SEEN.load(Ordering::Relaxed);
         if stayed + 1 == ARRIVAL_UPDATES && rendering && SETTINGS_LOADED.load(Ordering::Acquire) && crate::welcome::ready() && WELCOME_PENDING.swap(false, Ordering::Relaxed) && WELCOME.load(Ordering::Acquire) {
-            open_welcome();
+            open_welcome("the arrival");
         }
         if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire) {
             let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
@@ -1884,18 +1890,27 @@ pub fn notices_update() {
         }
     }
     // The Help topic's request (`purple_lib`), whatever `[Welcome] show` says: after the arrival, with frames drawn
-    // during this stay, and once the last window has closed, its input block ended and its texture is gone.
-    if stayed >= ARRIVAL_UPDATES
-        && WELCOME_ASKED.load(Ordering::Acquire)
-        && !WELCOME_OPEN.load(Ordering::Acquire)
-        && !INPUT_BLOCKED.load(Ordering::Acquire)
-        && RENDER_FRAMES.load(Ordering::Relaxed) != RENDER_SEEN.load(Ordering::Relaxed)
-        && SETTINGS_LOADED.load(Ordering::Acquire)
-        && crate::welcome::ready()
-        && crate::welcome::released()
-    {
-        WELCOME_ASKED.store(false, Ordering::Relaxed);
-        open_welcome();
+    // during this stay, and once the last window has closed and its input block ended.
+    if WELCOME_ASKED.load(Ordering::Acquire) {
+        let gates = [
+            ("arrived", stayed >= ARRIVAL_UPDATES),
+            ("closed", !WELCOME_OPEN.load(Ordering::Acquire)),
+            ("unblocked", !INPUT_BLOCKED.load(Ordering::Acquire)),
+            ("rendering", RENDER_FRAMES.load(Ordering::Relaxed) != RENDER_SEEN.load(Ordering::Relaxed)),
+            ("loaded", SETTINGS_LOADED.load(Ordering::Acquire)),
+            ("words", crate::welcome::ready()),
+        ];
+        if gates.iter().all(|&(_, ok)| ok) {
+            WELCOME_ASKED.store(false, Ordering::Relaxed);
+            ASK_WAITED.store(0, Ordering::Relaxed);
+            open_welcome("the Help topic");
+        } else if ASK_WAITED.fetch_add(1, Ordering::Relaxed) + 1 == ASK_LOG_UPDATES {
+            for (name, ok) in gates {
+                if !ok {
+                    log::warn!("WishFinder: the Help topic's window is still waiting: not {name}");
+                }
+            }
+        }
     }
     // The popup waits for the welcome window, which sits over the same place.
     if WELCOME_OPEN.load(Ordering::Acquire) {
@@ -1918,14 +1933,15 @@ pub fn notices_update() {
     }
 }
 
-/// Open the welcome window from `forge_onUpdate`, only while it is closed and its texture released: the window starts
+/// Open the welcome window from `forge_onUpdate`, only while it is closed: the window starts
 /// on its first page, and the pictures and names are read again in the window's language (`settings::read_imitation`).
-fn open_welcome() {
+fn open_welcome(by: &str) {
+    log::info!("WishFinder: welcome window opened by {by}");
     crate::welcome::reset();
     let old = IMITATION.swap(core::ptr::null_mut(), Ordering::AcqRel);
     if !old.is_null() {
         // SAFETY: published by `settings::read_imitation` with `Box::into_raw`; the render thread reads it only while
-        // the window is open, and it is closed with its texture released.
+        // the window is open (`welcome::atlas_texture`, `welcome::render`), and it is closed.
         drop(unsafe { alloc::boxed::Box::from_raw(old) });
     }
     WELCOME_LANGUAGE.store(language() as u32, Ordering::Relaxed);
@@ -1935,6 +1951,13 @@ fn open_welcome() {
 }
 /// The Help topic was picked (`purple_lib`); `notices_update` opens the window when it can.
 pub static WELCOME_ASKED: AtomicBool = AtomicBool::new(false);
+/// How the last window closed: `CLOSED_BY_PLAYER` (`welcome::input`) or `CLOSED_BY_STALL` (`clear_pads`).
+pub static WELCOME_CLOSED_BY: AtomicU32 = AtomicU32::new(0);
+pub const CLOSED_BY_PLAYER: u32 = 1;
+const CLOSED_BY_STALL: u32 = 2;
+/// Town updates a Help request has waited, and after how many the gates still closed are logged (once a request).
+static ASK_WAITED: AtomicU32 = AtomicU32::new(0);
+const ASK_LOG_UPDATES: u32 = 300;
 /// Windows opened this launch, so `settings::read_imitation` reads the pictures once per opening.
 pub static WELCOME_OPENS: AtomicU32 = AtomicU32::new(0);
 /// The list file has been read (or found missing or damaged), so `WELCOME` holds the player's choice.
@@ -1984,7 +2007,9 @@ pub fn clear_pads(pad: u32) {
     if PAD_SEEN.swap(frames, Ordering::Relaxed) != frames {
         PAD_STALLED.store(0, Ordering::Relaxed);
     } else if PAD_STALLED.fetch_add(1, Ordering::Relaxed) + 1 >= STALLED_PAD_FRAMES {
-        WELCOME_OPEN.store(false, Ordering::Release);
+        if WELCOME_OPEN.swap(false, Ordering::AcqRel) {
+            WELCOME_CLOSED_BY.store(CLOSED_BY_STALL, Ordering::Relaxed);
+        }
         INPUT_BLOCKED.store(false, Ordering::Release);
         return;
     }

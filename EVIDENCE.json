@@ -1002,5 +1002,16 @@
       "WishFinder welcome pictures read from the save (Eden and MHGU Recomp)"
     ],
     "meaning": "r74 read the welcome pictures back from savedata:/WishFinder/welcome.bin on both hosts (copies work/wishfinder/runs/r74-eden-2026-11-16.txt and r74-recomp-2026-11-16.txt). Both saves hold WishFinder/welcome.bin, wishfinder.ini and wishfinder_quests.bin, and MHGU Recomp's save_0 no longer has the root wishfinder.ini and wishfinder_quests.bin; the 'removed its old files' line is in neither kept log (MHGU Recomp's log is replaced each run, so an earlier r74 run there is the likely one). The user: \"okay, working on both.\" Not shown: the time saved, Ryubing, a Switch."
+  },
+  "runtime_r75_2026_11_16": {
+    "emulator": "Eden (eden_log.txt 2026-11-16 15:39) and MHGU Recomp 0.17.5 (recomplog.txt 2026-11-16 15:40), Purple-lib r21",
+    "user": "\"tested on both, opening wishfinder topics in village/hub help does nothing but closing the help menu\"",
+    "installed": "ff2ce497f785e669 in Eden's load folder and MHGU Recomp's mods folder, matching the r75 candidate",
+    "log": [
+      "WishFinder r75 loaded",
+      "WishFinder: welcome window topic added to the village and hub Help",
+      "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 2 added"
+    ],
+    "meaning": "The topic registered and showed on both hosts (copies work/wishfinder/runs/r75-eden-2026-11-16.txt and r75-recomp-2026-11-16.txt), and picking it closed the help with no window seen. Neither log has 'welcome pictures read from the save', yet Eden's WishFinder/welcome.bin was rewritten at 15:38:05 during the Eden run, so read_imitation ran (a window was opened in WishFinder's state) and cut the pictures afresh; r75 logged neither the opening, the closing nor a cut, so which opening it was and why it was not seen are unknown. r76 logs each."
   }
 }

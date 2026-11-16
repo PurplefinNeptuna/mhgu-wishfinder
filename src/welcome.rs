@@ -119,10 +119,6 @@ pub fn reset() {
     HELD_FRAMES.store(0, Ordering::Relaxed);
     WAIT_RELEASE.store(true, Ordering::Release);
 }
-/// No picture texture is alive, so a new window may replace the pictures.
-pub fn released() -> bool {
-    ATLAS_TEXTURE.load(Ordering::Acquire).is_null()
-}
 
 /// The loaded CJK fonts belong to the context they were added to. A shutdown hook advances the epoch,
 /// so a context reusing a freed one's address still loads its own (the Damage Numbers pattern).
@@ -172,8 +168,30 @@ static ATLAS_TEXTURE: AtomicPtr<ImTextureData> = AtomicPtr::new(core::ptr::null_
 /// The texture's context shutdown hook, removed when the window frees the texture itself.
 static ATLAS_HOOK: AtomicU32 = AtomicU32::new(0);
 fn atlas_texture() -> *mut ImTextureData {
-    let made = ATLAS_TEXTURE.load(Ordering::Relaxed);
-    // SAFETY: replaced only by `native::open_welcome`, while the window is closed and this texture released.
+    let mut made = ATLAS_TEXTURE.load(Ordering::Relaxed);
+    // A window opened again soon after the last closed finds that one's texture still being given back (`release`):
+    // marked to die but not yet freed, it is kept; already freed by the renderer, it goes and a new one is made.
+    // SAFETY: the texture is this context's, registered by this function; the renderer changes its status only on
+    // this thread.
+    unsafe {
+        if let Some(t) = made.as_mut() {
+            match t.Status {
+                ImTextureStatus::WantDestroy => {
+                    ImTextureData_SetStatus(made, ImTextureStatus::OK);
+                    t.UnusedFrames = 0;
+                }
+                ImTextureStatus::Destroyed => {
+                    igRemoveContextHook(igGetCurrentContext(), ATLAS_HOOK.load(Ordering::Relaxed));
+                    igUnregisterUserTexture(made);
+                    ImTextureData_destroy(made);
+                    ATLAS_TEXTURE.store(core::ptr::null_mut(), Ordering::Relaxed);
+                    made = core::ptr::null_mut();
+                }
+                _ => {}
+            }
+        }
+    }
+    // SAFETY: replaced only by `native::open_welcome`, while the window is closed.
     let Some(assets) = (unsafe { native::IMITATION.load(Ordering::Acquire).as_ref() }) else { return made };
     let pixels = assets.pixels.load(Ordering::Acquire);
     if !made.is_null() || pixels.is_null() || get_io().BackendFlags.0 & ImGuiBackendFlags::RendererHasTextures.0 == 0 {
@@ -511,6 +529,7 @@ fn input() {
             native::WELCOME_NEVER.store(true, Ordering::Release);
         }
         native::WELCOME_OPEN.store(false, Ordering::Release);
+        native::WELCOME_CLOSED_BY.store(native::CLOSED_BY_PLAYER, Ordering::Relaxed);
     }
 }
 
