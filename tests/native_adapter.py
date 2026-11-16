@@ -1085,12 +1085,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert len(option_records)==1,'one page'
         size,_,_,count,row,get,set_,closed,value_text,action=struct.unpack('<10I',option_records[0])
         assert (size,count,value_text,action)==(40,10,0,0) and row and get and set_ and closed,option_records
-        out=DATA+0xc21000;rows=[]
+        out=DATA+0xc21000;rows=[];helps=[]
         for i in range(10):
             u.mem_write(out,bytes(40));call(row,0,0,i,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==1,i
             name,help_,labels,label_count=struct.unpack('<4I',u.mem_read(out,16))
             assert label_count==2 and help_ and [text(u,read(labels)),text(u,read(labels+4))]==['Off','On'],i
-            rows.append(text(u,name))
+            rows.append(text(u,name));helps.append(text(u,help_))
+        assert rows[2]=='Large monster' and rows[4]=='Intruder monster','the legend without its bracket'
+        assert helps[9]=='Opens the welcome window the first time you\r\narrive after loading a save.',helps[9]
         assert rows[0]=='Guaranteed quest reward' and rows[6:]==['Fishing','Secret area gathering','Ready-to-craft popup','Welcome window'],rows
         call(row,0,0,10,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==0,'ten rows only'
         value=lambda i:(call(get,0,i),u.reg_read(arm.UC_ARM_REG_R0))[1]

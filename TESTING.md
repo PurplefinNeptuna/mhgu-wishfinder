@@ -1,7 +1,7 @@
-# Testing WishFinder r78
+# Testing WishFinder r79
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r78 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r79 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
@@ -26,7 +26,8 @@ Install Purple-lib r19 or later beside WishFinder. The log should say `WishFinde
 `WishFinder: welcome window topic added to the village and hub Help`.
 
 1. **Mod Options > WishFinder** lists ten Off/On rows: the eight quest pin sources, named as in the welcome window's
-   legend, then the ready-to-craft popup and the welcome window. Each row's help line shows at the bottom.
+   legend without its bracket (**Large monster**, **Intruder monster**), then the ready-to-craft popup and the welcome
+   window. Each row's help shows at the bottom on at most three lines, none running past the box.
 2. Turn **Large monster** off and leave the page: the counter's large monster icons go, `WishFinder/wishfinder.ini`
    has `large_monster = off`, and **Plugin UI > WishFinder** shows it unticked. Turn it back on the same way.
 3. In French and in Chinese or Korean, the row names and Off/On are in that language.
@@ -305,7 +306,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r78 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r79 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

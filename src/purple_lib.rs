@@ -38,9 +38,9 @@ static ENGLISH: Words = Words {
     names: [
         c"Guaranteed quest reward",
         c"Probable quest reward",
-        c"Large monster (break, carve, capture)",
+        c"Large monster",
         c"Small monster",
-        c"Intruder monster (break, carve, capture)",
+        c"Intruder monster",
         c"Gathering",
         c"Fishing",
         c"Secret area gathering",
@@ -49,35 +49,42 @@ static ENGLISH: Words = Words {
     ],
     help: [
         SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP,
-        c"After you load your save and after each quest, a popup lists what you can craft now.",
-        c"Opens the welcome window the first time you arrive after loading a save.",
+        c"After you load your save and after each quest, a\r\npopup lists what you can craft now.",
+        c"Opens the welcome window the first time you\r\narrive after loading a save.",
     ],
     labels: [c"Off".as_ptr(), c"On".as_ptr()],
 };
-const SOURCE_HELP: &CStr = c"Marks the quests that can give a missing material this way.";
+const SOURCE_HELP: &CStr = c"Marks the quests that can give a missing\r\nmaterial this way.";
 static WORDS: AtomicPtr<Words> = AtomicPtr::new(core::ptr::null_mut());
 fn words() -> &'static Words {
     // SAFETY: published once per language by `publish` and never freed.
     unsafe { WORDS.load(Ordering::Acquire).as_ref() }.unwrap_or(&ENGLISH)
 }
-/// The page's words from the game language's text file (`settings::load_language`), each missing one in English.
+/// The page's words from the game language's text file (`settings::load_language`), each missing one in English:
+/// a legend line without its bracket as a row name, help lines broken for the help bar (`api::help_lines`).
 pub fn publish(text: &wishfinder_core::lang::Text) {
+    fn leak(word: &str, english: &'static CStr) -> &'static CStr {
+        CString::new(word).map_or(english, |w| Box::leak(w.into_boxed_c_str()))
+    }
     fn word(text: &wishfinder_core::lang::Text, key: &str, english: &'static CStr) -> &'static CStr {
-        match text.get(key).and_then(|w| CString::new(w).ok()) {
-            Some(w) => Box::leak(w.into_boxed_c_str()),
-            None => english,
-        }
+        text.get(key).map_or(english, |w| leak(w, english))
+    }
+    fn name(text: &wishfinder_core::lang::Text, key: &str, english: &'static CStr) -> &'static CStr {
+        text.get(key).map_or(english, |w| leak(api::short_name(w), english))
+    }
+    fn lines(text: &wishfinder_core::lang::Text, key: &str, english: &'static CStr) -> &'static CStr {
+        text.get(key).map_or(english, |w| leak(&api::help_lines(w, api::HELP_COLUMNS), english))
     }
     let mut names = ENGLISH.names;
     let mut help = ENGLISH.help;
     for (i, legend) in LEGEND.iter().enumerate() {
-        names[i] = word(text, &alloc::format!("welcome.legend{legend}"), ENGLISH.names[i]);
-        help[i] = word(text, "options.source_help", SOURCE_HELP);
+        names[i] = name(text, &alloc::format!("welcome.legend{legend}"), ENGLISH.names[i]);
+        help[i] = lines(text, "options.source_help", SOURCE_HELP);
     }
     names[ROW_POPUP as usize] = word(text, "options.popup", ENGLISH.names[ROW_POPUP as usize]);
-    help[ROW_POPUP as usize] = word(text, "welcome.popup", ENGLISH.help[ROW_POPUP as usize]);
+    help[ROW_POPUP as usize] = lines(text, "welcome.popup", ENGLISH.help[ROW_POPUP as usize]);
     names[ROW_WELCOME as usize] = word(text, "options.welcome", ENGLISH.names[ROW_WELCOME as usize]);
-    help[ROW_WELCOME as usize] = word(text, "options.welcome_help", ENGLISH.help[ROW_WELCOME as usize]);
+    help[ROW_WELCOME as usize] = lines(text, "options.welcome_help", ENGLISH.help[ROW_WELCOME as usize]);
     let labels = [word(text, "options.off", c"Off").as_ptr(), word(text, "options.on", c"On").as_ptr()];
     WORDS.store(Box::into_raw(Box::new(Words { names, help, labels })), Ordering::Release);
 }
