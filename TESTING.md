@@ -1,24 +1,25 @@
-# Testing WishFinder r79
+# Testing WishFinder r80
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r79 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r80 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
 
-## Save files in a WishFinder folder
+## The Req. Materials window (probe)
 
-Use a save that r72 already ran on, so its save folder (on Eden, the MHGU folder under
-`~/.local/share/eden/nand/user/save/`) holds `wishfinder.ini` and `wishfinder_quests.bin` beside `system`. Load the save.
+Set `level = info` in Forge's `config.ini`. With a few entries on the list (a weapon or armor craft, an upgrade, a
+decoration), open Hunter's Notes > WishFinder in the village, then in the hub, then in a quest.
 
-1. The log says `WishFinder moved wishfinder.ini into the WishFinder folder`, and your list and settings are as before.
-2. The save folder has a `WishFinder` folder holding `wishfinder.ini`, and the root `wishfinder.ini` is gone.
-3. The quest table is built once more (the bar at the bottom left, see "The quest table"). Afterwards
-   `WishFinder/wishfinder_quests.bin` exists and the root one is gone.
-4. Change a setting, restart and load: the change is kept, and no `moved` line appears.
-5. **Leftovers.** Put a copy of `wishfinder.ini` and `wishfinder_quests.bin` back at the save folder's root, beside
-   the folder, and load: the log says `WishFinder removed its old files from the save folder's root` and both
-   root files are gone. MHGU Recomp's `save_0` still has such copies, so its next run should show this line.
+1. The log has one line per opening: `WishFinder materials window: titles ..., class ..., mode ..., mask ..., made`
+   or `not made`. Send the log either way; `not made` with `titles false` or after `titles true, class true` says
+   which part the game has not loaded.
+2. When made: the smithy's Req. Materials window shows for the selected entry, with that entry's own materials as
+   owned/needed, red where you are short. Say where it sits and whether anything covers it or it covers anything.
+3. Move through the entries: the window follows. On R (the materials list) it goes; on L it returns.
+4. Close the page with B, and again with (+): the window goes each time, and reopening the page brings it back.
+5. Leave the menu open on the page for a minute, then close it, open the smithy and craft or browse: the smithy's
+   own Req. Materials window still works.
 
 ## Purple-lib: Mod Options and the Help topic
 
@@ -306,7 +307,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r79 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r80 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

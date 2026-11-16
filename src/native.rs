@@ -1477,6 +1477,117 @@ fn fill(pouch: u32, cursor: u32) {
     }
     select(pouch, cursor);
 }
+/// The smithy's Req. Materials window (`cUIOShopCmnWindow`, vtable `0x176e640`, layout `shop_cmn_win`) beside the
+/// entries list, for the selected entry's own four materials. The game's object factory `0x65c1e0(factory, DTI, 0,
+/// 0)` makes it as the smithy makes its slot 10: the object finds its layout (already loaded with the smithy's
+/// language archive, or creation returns 0), gets a GUI holder and binds. It draws four 20-byte records through
+/// the pointer at `+0x4c` whenever `+0x50 & 1` (`0x58a924`), reading its title from message file 14, so it is made
+/// only when both title texts are there. Natives are in `work/wishfinder/REQ_MATERIALS.md`.
+const UI_FACTORY_CELL: u32 = 0x18a1cd8;
+const MATERIALS_DTI: u32 = 0x189a7d8;
+const MATERIALS_VTABLE: u32 = 0x176e640;
+const MESSAGE_CELL: u32 = 0x1899220;
+const SHOP_MESSAGES: u32 = 14;
+/// The window's title texts in the shop message file: "Req. Materials" and "Owned/Needed".
+const MATERIALS_TITLES: [u32; 2] = [0x1d, 0x99];
+/// The live window, 0 when there is none.
+static MATERIALS: AtomicU32 = AtomicU32::new(0);
+/// What the window draws: a word, then four records {u32 colour, u16 icon, u8 present, u8, u16 needed, u16 owned,
+/// u32 0, char* name}, as the smithy's `0x6fa3d8` fills its own at `+0x2e20`.
+static mut MATERIALS_BLOCK: [u32; 21] = [0; 21];
+fn c_text_is(pointer: u32, text: &[u8]) -> bool {
+    memory::readable(pointer, text.len() + 1)
+        && unsafe { core::slice::from_raw_parts(pointer as *const u8, text.len() + 1) } == [text, &[0]].concat()
+}
+/// Make the window, hidden, when the page opens. Logs what it found, once per opening.
+fn materials_open() {
+    if MATERIALS.load(Ordering::Relaxed) != 0 {
+        return;
+    }
+    let titles = cell(MESSAGE_CELL).is_some_and(|m| MATERIALS_TITLES.iter().all(|&id| call4(0x55bc7c, m, SHOP_MESSAGES, id, 0) != 0));
+    let class = memory::word(base() + MATERIALS_DTI + 4).is_some_and(|name| c_text_is(name, b"cUIOShopCmnWindow"));
+    let mode = cell(GUIDE_CELL).and_then(|m| memory::word(m + 0x1a4));
+    let mut object = 0;
+    if titles && class && let Some(factory) = cell(UI_FACTORY_CELL) {
+        object = call4(0x65c1e0, factory, base() + MATERIALS_DTI, 0, 0);
+    }
+    let mask = if object != 0 { memory::word(object + 0x20) } else { None };
+    if object != 0 {
+        if memory::word(object) != Some(base() + MATERIALS_VTABLE) || !memory::writable(object + 0x20, 0x34) {
+            log::error!("WishFinder: the materials window is not the expected object; left alone");
+            return;
+        }
+        unsafe {
+            *core::ptr::addr_of_mut!(MATERIALS_BLOCK) = [0; 21];
+            // Every UI mode may draw it (`0x56e2d8` tests this mask against the manager's mode).
+            core::ptr::write_volatile((object + 0x20) as *mut u32, u32::MAX);
+            core::ptr::write_volatile((object + 0x4c) as *mut u32, core::ptr::addr_of!(MATERIALS_BLOCK) as u32);
+        }
+        call1(0x56dfac, object);
+        MATERIALS.store(object, Ordering::Relaxed);
+    }
+    log::info!(
+        "WishFinder materials window: titles {titles}, class {class}, mode {mode:?}, mask {mask:08x?}, {}",
+        if object != 0 { "made" } else { "not made" }
+    );
+}
+/// Show entry `entry`'s materials, or hide the window for a row that has none (a material row, an empty row).
+fn materials_show(entry: Option<usize>) {
+    let object = MATERIALS.load(Ordering::Relaxed);
+    if object == 0 || memory::word(object) != Some(base() + MATERIALS_VTABLE) {
+        return;
+    }
+    let mut block = [0u32; 21];
+    let mut any = false;
+    if let (Some(i), Some(items), Some(text)) = (entry.filter(|&i| i < MAX_ENTRIES), cell(ITEM_CELL), cell(ITEM_TEXT_CELL)) {
+        for (slot, material) in KEY_ITEMS[i].iter().enumerate() {
+            let material = material.load(Ordering::Relaxed);
+            let (item, count) = ((material >> 8) as u16, material & 0xff);
+            if item == 0 || count == 0 || item as u32 > item_max() {
+                continue;
+            }
+            let record = call2(0x194228, items, item as u32);
+            let (Some(icon), Some(colour), Some(index)) = (byte(record + 0x18), byte(record + 0x19), memory::word(record + 8)) else { continue };
+            let name = call2(0xb84114, text, index.wrapping_mul(2));
+            if name == 0 {
+                continue;
+            }
+            let at = 1 + slot * 5;
+            block[at] = call4(0x560d3c, 0, colour as u32, 1, 0);
+            // u16 icon, then the present byte.
+            block[at + 1] = icon as u32 | 1 << 16;
+            // u16 needed, u16 owned.
+            block[at + 2] = count | owned(item).min(0xffff) << 16;
+            block[at + 4] = name;
+            any = true;
+        }
+    }
+    let shown = byte(object + 0x18).unwrap_or(0) != 0;
+    if any {
+        unsafe {
+            *core::ptr::addr_of_mut!(MATERIALS_BLOCK) = block;
+            let dirty = (object + 0x50) as *mut u32;
+            core::ptr::write_volatile(dirty, core::ptr::read_volatile(dirty) | 1);
+        }
+        if !shown {
+            call1(0x56de60, object);
+        }
+    } else if shown {
+        call1(0x56dfac, object);
+    }
+}
+/// Destroy the window as the game replaces a slot's object: its deleting destructor, vtable slot 4.
+fn materials_close() {
+    let object = MATERIALS.swap(0, Ordering::Relaxed);
+    if object == 0 || memory::word(object) != Some(base() + MATERIALS_VTABLE) {
+        return;
+    }
+    // A loaded vtable holds absolute addresses.
+    if let Some(destroy) = memory::word(base() + MATERIALS_VTABLE + 4) {
+        let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(destroy as usize) };
+        unsafe { f(object) };
+    }
+}
 /// The description window follows the selected row as the game's fill drives it: shown (slot 0x18) with
 /// the item through 0x5ba1b4 for a material or decoration, hidden (slot 0x1c) for equipment, which has no
 /// item. Its byte +0x18 says whether it is shown.
@@ -1489,6 +1600,9 @@ fn select(pouch: u32, cursor: u32) {
     let shown = byte(window + 0x18).unwrap_or(0) != 0;
     let slot = |offset: u32| memory::word(window).and_then(|vt| memory::word(vt + offset));
     let key = ROW_KEYS.get(row).map(|r| r.load(Ordering::Relaxed)).unwrap_or(0);
+    // The materials window follows the selected entry; the materials list has no entries.
+    let index = memory::half(cursor + 0x10).unwrap_or(0) as usize * ROWS_PER_PAGE as usize + row;
+    materials_show((NOTES_LIST.load(Ordering::Relaxed) == 0 && key != 0).then_some(index));
     if item != 0 || key != 0 {
         if !shown && let Some(show) = slot(0x18) {
             let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(show as usize) };
@@ -1577,6 +1691,7 @@ fn release(pouch: u32) {
     }
     NOTES_POUCH.store(0, Ordering::Relaxed);
     NOTES_MENU_OPEN.store(false, Ordering::Relaxed);
+    materials_close();
     guide_sync(&[]);
 }
 /// The pouch's side menu (screen +0xa4, the Discard/Swap/Deliver/Give list): its own cursor is the
@@ -1657,6 +1772,7 @@ fn notes_step(this: u32) -> Option<u32> {
         }
         NOTES_POUCH.store(pouch, Ordering::Relaxed);
         write_word(this + 0x58, 1);
+        materials_open();
         // What the pouch page's open shows that this page has no use for: the discard Yes/No (0x5bc490)
         // and the quest delivery window (0x5bc304 with 0). The open pushes the pouch's button guide (preset
         // 0xb, with Sort); preset 2 is the one the start menu sets for itself (0x65e794(2, 1)).

@@ -46,6 +46,8 @@ TOWN_VT,QUEST_VT=DATA+0x304000,DATA+0x304400
 # The pouch screen's GUI holder, with node 0 and node 39 positions at +0x100 and +0x110.
 POUCH_GUI=DATA+0x305000
 SMITHY,PAD,POUCH,BOX,EQUIP,EQUIP_OBJECT,ITEMS,ITEM_TEXT,ITEM_RECORD,NAME,ITEM_NAME,ITEM_TABLE=(DATA+0x184000+x for x in [0,0x8000,0xf000,0xf100,0xf200,0xf300,0xf400,0xf500,0xf600,0xf700,0xf800,0xfc00])
+# The shop message manager, the UI object factory and the Req. Materials window it makes.
+MESSAGES,FACTORY,WINDOW=DATA+0xc23000,DATA+0xc23100,DATA+0xc23200
 VIEWPORT=DATA+0x7f0000
 MENU,MENU_SLOTS,MENU_HOLDER,MENU_INSTANCES,MENU_ROWS=DATA+0x194000,DATA+0x194100,DATA+0x194200,DATA+0x195000,DATA+0x198000
 # Equipment box and the two gear packs the API reads, plus the caller's node record.
@@ -568,6 +570,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             ret(cpu,0);return
         if address==GAME+0x887660:assert r[0] in SMITHY_RESOURCES.values();released[0]+=1;ret(cpu);return
         if address==GAME+0x194228:assert r[0]==ITEMS;word(ITEM_RECORD+8,r[1]);ret(cpu,ITEM_RECORD);return
+        # The smithy's Req. Materials window (cUIOShopCmnWindow): its title texts, the factory that makes it with
+        # the real vtable, show and hide, the item colour table and its deleting destructor (vtable slot 4).
+        if address==GAME+0x55bc7c:assert (r[0],r[1])==(MESSAGES,14) and r[2] in (0x1d,0x99);ret(cpu,ITEM_NAME);return
+        if address==GAME+0x65c1e0:
+            assert (r[0],r[1],r[2],r[3])==(FACTORY,GAME+0x189a7d8,0,0),[hex(x) for x in r]
+            u.mem_write(WINDOW,bytes(84));word(WINDOW,GAME+0x176e640);u.mem_write(WINDOW+0x18,b'\1');calls.append('materials-made');ret(cpu,WINDOW);return
+        if address==GAME+0x56de60:assert r[0]==WINDOW;u.mem_write(WINDOW+0x18,b'\1');ret(cpu);return
+        if address==GAME+0x56dfac:assert r[0]==WINDOW;u.mem_write(WINDOW+0x18,b'\0');ret(cpu);return
+        if address==GAME+0x560d3c:assert r[2]==1;ret(cpu,0xff000000|r[1]);return
+        if address==GAME+0x58a880:assert r[0]==WINDOW;calls.append('materials-destroyed');ret(cpu);return
         if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
         if address==GAME+0x546f28:assert r[0]==HOLDER;ret(cpu,gui_identity);return
         if address==GAME+0x7aef68:ret(cpu,MAP_DTI if r[0]==0x57fd7fb5 else DTI if r[0]==0x1b6313a3 else MESSAGE_DTI if r[0]==TITLE_CRC else UNUSED_TEXT_DTI if r[0]==0x313f6cc4 else ROOT_DTI);return
@@ -1366,10 +1378,24 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(MENU+0x48,0);help_lines.clear();menu_call('wl_notes_help');assert help_lines==[];word(MENU+0x48,1)
         # Opening row 6 opens the pouch screen with the entries: equipment rows have no item, the decoration does.
         word(MENU+0x50,6);word(MENU+0x58,0);press(0);pouch_texts.clear();described.clear();box[341]=1;box[396]=2
+        # The smithy's window can be made in the lobby (its class, texts and factory are there), not in a quest.
+        name=DATA+0xc22000;u.mem_write(name,b'cUIOShopCmnWindow\0');word(GAME+0x189a7d8+4,name)
+        word(GAME+0x176e640+4,GAME+0x58a880);u.mem_write(ITEM_RECORD+0x18,b'\x07\x05')
+        word(GAME+0x1899220,MESSAGES if where=='lobby' else 0);word(GAME+0x18a1cd8,FACTORY)
         assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
         assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(2,1)
+        # The selected entry's own four materials, as the smithy's records: colour, icon and present, needed and
+        # owned, name; shown and dirty, every UI mode allowed.
+        window_shown=lambda:u.mem_read(WINDOW+0x18,1)[0]
+        if where=='lobby':
+            assert calls.count('materials-made')==1 and read(WINDOW+0x20)==0xffffffff and read(WINDOW+0x50)&1 and window_shown()==1
+            block=read(WINDOW+0x4c);records=[struct.unpack('<IHBxHHII',u.mem_read(block+4+i*20,20)) for i in range(4)]
+            assert [(r[1],r[2],r[3],r[5],r[6]) for r in records]==[(7,1,n,0,ITEM_NAME) for n in (5,2,5,1)],records
+            assert all(r[0]==0xff000005 for r in records) and [r[4] for r in records]==[pouch.get(i,0)+box.get(i,0) for i in (1300,1303,537,375)],records
+        else:
+            assert 'materials-made' not in calls,'no shop texts in a quest: no window'
         assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet."
         # The guide names the other list's button only: R for the materials here; the swapped L/R setting shows ZR.
         assert extras()==[(15,'Help'),(5,'Material'),None,None],extras()
@@ -1434,19 +1460,23 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert counts_shown.get(341)=='0/1' and counts_shown.get(396)=='5/2',counts_shown
         # R on the materials stays there, silently; L opens the entries, R the materials again.
         sounds.clear();press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials'
+        assert where!='lobby' or window_shown()==0,'the materials list has no entry to show'
         assert extras()==[(15,'Help'),(4,'Wishlist'),None,None],'on the materials the guide offers L back to the entries'
         press(0x100);menu_call('wl_notes_page_'+where);assert sounds==[1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist'
+        assert where!='lobby' or window_shown()==1,'back on the entries the window returns'
         press(0x200);menu_call('wl_notes_page_'+where);assert sounds==[1,1] and text(u,read(POUCH_OBJECT+0xb8))=='Wishlist Materials';press(0)
         # B gives the screen back: the game's title and blank rows, and the cancel tone.
         sounds.clear();press(0x4000);assert menu_call('wl_notes_page_'+where)==2 and sounds==[2] and calls.count('pouch-close')==1;press(0)
         assert read(POUCH_OBJECT+0xb8)==0 and all(row_item(i)==(0,0) and row_text(i)=='' for i in range(8))
         assert extras()==[(15,'Help'),None,None,None],'the L and R labels leave with the page'
+        assert calls.count('materials-destroyed')==calls.count('materials-made')==(where=='lobby'),'the window goes with the page'
         # The menu's close-all ((+), slot 0x78 at level 3) closes WishFinder's page first, then runs the game's close;
         # with the page already closed, or on another level, it only runs the game's.
         word(MENU+0x58,0);menu_call('wl_notes_page_'+where);assert read(POUCH_OBJECT+0xb8)!=0
         word(MENU+0x48,1);menu_call('wl_notes_close_'+where);assert calls.count('pouch-close')==1 and calls[-1]=='notes-game-close'
         word(MENU+0x48,3);menu_call('wl_notes_close_'+where)
         assert calls.count('pouch-close')==2 and calls[-1]=='notes-game-close' and read(POUCH_OBJECT+0xb8)==0
+        assert calls.count('materials-destroyed')==calls.count('materials-made')==2*(where=='lobby'),'and with the menu close'
         menu_call('wl_notes_close_'+where);assert calls.count('pouch-close')==2;word(MENU+0x48,1)
         # The real Item Pouch drawing later is left alone; a screen still titled WishFinder's (the menu closed under the
         # page) is given back on its next draw.
@@ -1495,7 +1525,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             # Put the entry back for the tests that follow.
             press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick();press(0)
             assert b'entry = 0107003B ' in disk and disk.count(b'entry =')==3,disk
-        calls[:]=[c for c in calls if c not in ('pouch-open','pouch-close','pouch-drawn','notes-game-page','pouch-no-confirm','pouch-no-delivery') and not c.startswith('notes-')]
+        calls[:]=[c for c in calls if c not in ('pouch-open','pouch-close','pouch-drawn','notes-game-page','pouch-no-confirm','pouch-no-delivery') and not c.startswith(('notes-','materials-'))]
     pouch.clear();box.clear();sounds.clear();press(0)
     # A craft of something unlisted, or under the wrong screen, changes nothing.
     smithy_row(0x03,index=3,number=60,selected=3);call(MODULE+names['wl_equipment_done'],SMITHY);tick()
