@@ -106,10 +106,23 @@ def verify():
     # The version the reader accepts, and the test input the in-game builders are held to.
     if resources.get('weapon_table_version')!=5 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
         raise ValueError('weaponPath.bin version or fingerprint differs')
+    # The C++ API example builds for the Switch with the workspace's C++ plugin template flags,
+    # imports nothing but the linker-provided GOT symbol and defines wishfinder_on_register.
+    gxx=Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-g++';example=CARGO_TARGET/'example.o'
+    subprocess.run([gxx,'-std=c++17','-Wall','-Wextra','-Werror','-O2','-fPIC','-marm','-march=armv8-a+crc+crypto',
+        '-mfloat-abi=softfp','-mfpu=crypto-neon-fp-armv8','-fno-exceptions','-fno-rtti','-fno-unwind-tables',
+        '-fno-asynchronous-unwind-tables','-fno-threadsafe-statics','-fno-builtin','-fno-tree-loop-distribute-patterns',
+        '-c',MOD/'examples/cpp/example.cpp','-o',example],check=True)
+    undefined=set(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-u',example],text=True).split())-{'U','_GLOBAL_OFFSET_TABLE_'}
+    if undefined:raise ValueError('C++ example imports '+str(undefined))
+    if not re.search(r' T wishfinder_on_register$',subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-g','--defined-only',example],text=True),re.M):
+        raise ValueError('C++ example does not define wishfinder_on_register')
+    # The header alone also compiles as C.
+    subprocess.run([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-gcc','-std=c11','-Wall','-Wextra','-Werror','-fsyntax-only','-x','c',MOD/'examples/cpp/wishfinder.h'],check=True)
     record('verify.json',{'status':'PASSED','nro_sha256':digest(nro_path),'elf_sha256':digest(elf),
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':windows,'hook_abi_bytes':24,
         'ordinary_hook_slots':4,'texture_constructor':'0xa4f60c','texture_dti_placement_virtual':False,'forge_trampoline_bytes':32,'forge_pool_chunk_bytes':16384,
         'compiled_status_writes':writes,'runtime_active':True,'text_relocations':False,
         'gui_attachment':'Game-owned native children and expanded draw caches','runtime_test':'NOT RUN'})
-    print('PASS: native imports/signatures, Hook ABI compilation, active callback path and payload inventory')
+    print('PASS: native imports/signatures, Hook ABI compilation, active callback path, C++ API example and payload inventory')
 if __name__=='__main__':verify()

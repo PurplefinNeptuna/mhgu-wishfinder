@@ -946,5 +946,15 @@
     "change": "API version 8: on its first forge_onUpdate WishFinder walks the R-X mappings, reads each NRO's symbol table for wishfinder_on_register and calls it with the 56-byte api::API table; the fifteen exports stay",
     "tests": "67 core host tests; core/tests/nro.rs: the reader over this build's own NRO gives every checked export its nm address and no wishfinder_on_register; 35 adapter cases (wishfinder_api_version answers 8); verify: the same 22 exports",
     "runtime": "NOT RUN"
+  },
+  "static_r71": {
+    "date": "2026-11-16",
+    "nro_sha256": "7b5c1c458fcbdb06a45c6969a2989e2fe54246dc658e34225a126630b853d240",
+    "candidate_zip_sha256": "76f70a221723cfb48ca67963b15508b6314c05811c1efb6791fc153058dfd312",
+    "api_kit_sha256": "5aa55b1c146901fa8d2593303608023be9fcd65d9ac09a0e9e5bfe21bf946481",
+    "request": "\"similar to purple-lib, give c++ and rust example and pack it to release too\"; \"the example feels incomplete and not using the full api\"; \"also not humanized enough, use humanizer skill\"",
+    "change": "r70's runtime plus wishfinder-api-r71.zip (API.md, examples/cpp/example.cpp, examples/cpp/wishfinder.h, examples/rust/wishfinder_client.rs); both examples use all 13 table calls",
+    "tests": "67 core host tests; nro.rs; examples.rs: the Rust example's four jobs over a fake WishFinder through an api::Api table, and the table order in API.md, wishfinder.h and the Rust example; the Rust example builds without std (-D warnings); verify: the C++ example compiles with the C++ template's flags, imports only _GLOBAL_OFFSET_TABLE_ and defines wishfinder_on_register, and the header compiles as C; 35 adapter cases; the candidate kit equals the release packager's zip_bytes of DISTRIBUTION.json archives",
+    "runtime": "NOT RUN"
   }
 }

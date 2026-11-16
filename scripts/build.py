@@ -108,6 +108,10 @@ def test():
     listing=WORK_ROOT/'symbols.txt'
     listing.write_text(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True))
     env.update(WISHFINDER_NRO=str(staged),WISHFINDER_SYMBOLS=str(listing))
+    # The Rust API example goes into a forge-rs plugin, so it must build without std.
+    nostd=WORK_ROOT/'example-no-std';nostd.mkdir(parents=True,exist_ok=True)
+    (nostd/'lib.rs').write_text('#![no_std]\n#[path = "'+str(MOD/'examples/rust/wishfinder_client.rs')+'"]\npub mod wishfinder_client;\n')
+    run([rust/'rustc','--edition','2024','--crate-type','rlib','-D','warnings','--out-dir',nostd,nostd/'lib.rs'],cwd=MOD.parent,env=env)
     for manifest in ['core/Cargo.toml']:
         run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/manifest,
              '--target','x86_64-unknown-linux-gnu'],cwd=MOD.parent,env=env)
@@ -140,6 +144,20 @@ def test():
                      'archive_replacements':0,
                      'host':True,'resource':True,'arm':True,'runtime_test':'NOT RUN'})
 def verify(): run([PYTHON,MOD/'scripts/verify.py'])
+def api_kit(dest):
+    """The API kit for other mods' authors: API.md and the examples, nothing else. Fixed
+    timestamps make its bytes match the kit the release packager builds from DISTRIBUTION.json
+    `archives`."""
+    kit=dest/('wishfinder-api-'+VERSION+'.zip')
+    kit_files=['API.md',*sorted(str(p.relative_to(MOD)) for p in (MOD/'examples').rglob('*') if p.is_file())]
+    with zipfile.ZipFile(kit,'w') as z:
+        for n in kit_files:
+            info=zipfile.ZipInfo(n,(1980,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+            info.external_attr=0o100644<<16;z.writestr(info,(MOD/n).read_bytes(),compresslevel=9)
+    with zipfile.ZipFile(kit) as z:
+        assert z.testzip() is None and z.namelist()==kit_files
+        assert all(z.read(n)==(MOD/n).read_bytes() for n in kit_files)
+    return kit
 def package():
     spec=json.loads((MOD/'DISTRIBUTION.json').read_text())
     if spec['status'] in ('READY_TO_DISTRIBUTE','PUBLISHED'):
@@ -164,6 +182,7 @@ def package():
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         z.writestr('README.md',guide)
         for n in sorted(payloads): z.write(source/n,package_name+'/'+n)
+    api_kit(dest)
     import mod_distribution as distribution
     (dest/'README.html').write_bytes(distribution.readme_html(guide))
     (dest/'GAMEBANANA_README.html').write_bytes(distribution.gamebanana_readme_html(guide,spec['gamebanana']))

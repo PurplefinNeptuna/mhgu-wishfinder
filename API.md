@@ -5,9 +5,9 @@ put items on the player's wishlist, keep its own items there, ask what is listed
 read the Smithy screen the player is standing on. Quest icons and material totals then
 include those items like any other.
 
-Your mod does not link against WishFinder. It exports one function, `wishfinder_on_register`,
-and WishFinder r70 and later call it with a table of the other functions. When WishFinder is
-missing nothing calls it, and your mod loads and works as before.
+Your mod doesn't link against WishFinder. It exports one function, `wishfinder_on_register`, and
+WishFinder r70 and later call it with a table of the other functions. Without WishFinder nothing
+calls it, and your mod loads and works as it would anyway.
 
 ## Header
 
@@ -80,30 +80,29 @@ typedef struct {
 void wishfinder_on_register(const WishFinderApi *api);
 ```
 
-Each table entry is the WishFinder function named `wishfinder_` plus the entry's name
-(`protected_` is `wishfinder_protected`; `protected` is a C++ keyword), and the rest of this page
-uses those names.
+Each table entry is the WishFinder function named `wishfinder_` plus the entry's name, and the rest
+of this page uses those full names. The one exception is `protected_`, which is
+`wishfinder_protected`: `protected` is a C++ keyword.
 
 ## When you get the table
 
-Define `wishfinder_on_register` in your plugin and export it, as you export `forge_onInit`.
-WishFinder reads the name from your plugin's symbol table, so a function that is not exported is
-never called. A Rust plugin exports it with `#[unsafe(no_mangle)] pub extern "C"`.
+Define `wishfinder_on_register` in your plugin and export it the way you export `forge_onInit`.
+WishFinder looks the name up in your plugin's symbol table, so it never calls a function you didn't
+export. In Rust, `#[unsafe(no_mangle)] pub extern "C"` exports it.
 
-WishFinder calls it once, from its first `forge_onUpdate`. Forge runs every plugin's `forge_onInit`
-before any `forge_onUpdate`, so what your `forge_onInit` set up is ready, and the plugins' load
-order does not matter. Keep the table (or the entries you use): it stays valid for as long as the
-game runs. Use it when `api->version` is at least the version you were built for. A later version
-only adds entries at the end of the table.
+WishFinder calls it once, on its first `forge_onUpdate`. Forge runs every plugin's `forge_onInit`
+before any `forge_onUpdate`, so whatever your `forge_onInit` set up is ready, and load order doesn't
+matter. Keep the table, or the entries you use. It stays valid for as long as the game runs.
 
-When `wishfinder_on_register` has not been called by your second `forge_onUpdate`, WishFinder is
-not installed, is older than r70, or is switched off.
+Check `api->version >= 8` before you use it. Version 8 is the first that hands the table over and it
+has every call on this page; later versions only add entries at the end. If your second
+`forge_onUpdate` comes and `wishfinder_on_register` hasn't been called, WishFinder isn't installed,
+is switched off or is older than r70.
 
-Check `api->version >= 8` before you use the table: version 8 is the first that hands it over, and
-it has every call below. The entry layout is the same in every version. An older WishFinder still
-exports these names, and version 2 published a level in the node where version 3 keeps two
-reserved bytes. Version 3 keys every weapon step as a craft; version 4 keys each one as the
-Smithy makes it.
+The entry layout hasn't changed since version 1. Older WishFinders still export these functions by
+name, with two differences: version 2 put a level in the node where version 3 keeps two reserved
+bytes, and version 3 keys every weapon step as a craft where version 4 keys each one as the Smithy
+makes it.
 
 ## Two ways to list items
 
@@ -282,60 +281,31 @@ Weapon and armor numbers are the game's own, as in `arc/facility/blacksmith.arc`
 armor craft is not checked yet. A key that doesn't match still lists and counts toward
 quests; it just won't leave the list by itself when crafted.
 
-## Example: C++
+## Examples
 
-```cpp
-static const WishFinderApi *wishfinder;
+The API kit, `wishfinder-api-rN.zip`, has two examples beside this file. Both use every call in the
+table to do the same four things:
 
-extern "C" void wishfinder_on_register(const WishFinderApi *api) {
-    if (api && api->version >= 8) wishfinder = api;
-}
+- keep two items of the mod's own on the player's WishFinder, tagged `[EXA]` (`sync`);
+- add or remove the armor piece under the Smithy's cursor, with the Smithy's tones
+  (`smithy_entry`, `search`, `protected_`, `add`, `remove`, `smithy_sound`);
+- add every piece of an armor set that isn't listed yet (`armor_piece`);
+- queue what the player still needs to finish the weapon under the cursor, including the weapons
+  it's derived from, and make the last step a chain target (`smithy_node`, `weapon_owned`,
+  `weapon_step`, `weapon_parent`, `target`). Pressed again, it takes the line off.
 
-// Later, in forge_onUpdate or a button handler:
-if (wishfinder) {
-    WishFinderEntry e{};
-    e.key = wishfinder_key(0, 14, 59, 1);
-    e.items[0] = 1300; e.counts[0] = 5;
-    std::strncpy(e.name, "Giant's Tower", sizeof e.name - 1);
-    wishfinder->add(&e); // false: try again next frame
-}
-```
+[`examples/cpp/example.cpp`](examples/cpp/example.cpp) is for C++, with the header
+[`examples/cpp/wishfinder.h`](examples/cpp/wishfinder.h), which C can use too. It's written like the
+workspace's C++ plugin template (`g++ -std=c++17`, no exceptions, no RTTI, no standard library).
+WishFinder's `verify` compiles it for the Switch with the template's flags and checks that it
+defines `wishfinder_on_register` and imports nothing.
 
-## Example: Rust (forge-rs)
+[`examples/rust/wishfinder_client.rs`](examples/rust/wishfinder_client.rs) is for forge-rs. Copy it
+into your plugin's `src/`; the comment at its top shows a `forge_onUpdate` that uses it. It builds
+without `std`. WishFinder's host tests hand it a table built the way WishFinder builds its own, over
+a small fake WishFinder, and check each of the four jobs.
 
-```rust
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WishFinderEntry { pub key: u32, pub items: [u16; 4], pub counts: [u8; 4], pub name: [u8; 48] }
-
-// The table's start; a mod that calls only `sync` can stop there, since WishFinder owns the table.
-#[repr(C)]
-pub struct WishFinderApi {
-    pub version: u32,
-    pub add: usize,
-    pub remove: usize,
-    pub sync: unsafe extern "C" fn(u32, *const WishFinderEntry, u32) -> bool,
-}
-
-static SYNC: AtomicUsize = AtomicUsize::new(0);
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishfinder_on_register(api: *const WishFinderApi) {
-    let Some(api) = (unsafe { api.as_ref() }) else { return };
-    if api.version >= 8 {
-        SYNC.store(api.sync as usize, Ordering::Relaxed);
-    }
-}
-
-// Later, in forge_onUpdate. `entries: &[WishFinderEntry]` is your current list.
-let owner = u32::from_le_bytes(*b"MWT\0");
-if let s @ 1.. = SYNC.load(Ordering::Relaxed) {
-    let sync: unsafe extern "C" fn(u32, *const WishFinderEntry, u32) -> bool = unsafe { core::mem::transmute(s) };
-    unsafe { sync(owner, entries.as_ptr(), entries.len() as u32) };
-}
-```
-
-`mods/wishfinder-mwt-bridge` is a complete forge-rs plugin that does this with `sync`, and
-`mods/wishfinder-katsmithy-bridge` uses the Smithy reads, the add, remove and target calls and the
-sound. Both keep their copy of the table in `core/src/lib.rs` and export `wishfinder_on_register`
-from `src/lib.rs`.
+Two bridges in WishFinder's source use the API: `wishfinder-mwt-bridge` keeps My Weapon Tree's
+goals on the list with `sync`, and `wishfinder-katsmithy-bridge` uses the Smithy reads, `add`,
+`remove`, `target` and the tones. Each keeps its copy of the table in `core/src/lib.rs` and exports
+`wishfinder_on_register` from `src/lib.rs`.
