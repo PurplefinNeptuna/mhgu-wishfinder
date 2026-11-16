@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r72 is r71 with the CJK font kept for the session when the welcome window closes: MHGU Recomp's ImFontAtlas_RemoveFont reads the font after ImGui frees it, which crashed the game a few frames after a Chinese or Korean welcome window closed. r71 added the API kit (wishfinder-api-r72.zip beside the mod ZIP: API.md, a C++ example with its header and a Rust example) and r70 API version 8, which hands every plugin exporting wishfinder_on_register a 56-byte table of WishFinder's API functions.",
+  "reason": "r73 is r72 with WishFinder's save files in a WishFinder folder of the save data (savedata:/WishFinder/wishfinder.ini and wishfinder_quests.bin), so the save folder's root keeps only the game's files and the folder. A wishfinder.ini at the root, from r72 or earlier, is copied into the folder and deleted in one commit on the first read; the old quest table is deleted when the new one is saved, so it is built once again. r72 kept the CJK font for the session when the welcome window closes.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r72",
+  "version": "r73",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r72.zip",
-  "runtime_test": "r72 ran on Eden master-6828dc59dc (eden_log.txt 2026-11-16 09:01, copy work/wishfinder/runs/r72-eden-2026-11-16.txt) and MHGU Recomp 0.17.5 (recomplog.txt 2026-11-16 09:02, copy work/wishfinder/runs/r72-recomp-2026-11-16.txt), both with MHGU_Korean 1.0.5: 'WishFinder r72 loaded', 'wishfinder_on_register called in 2 plugins' and 'the game's English text is Korean; using lang_kor.txt' on both; beside My Weapon Tree 0.65 on Eden and KatSmithy on MHGU Recomp, where the game exited normally ('MHGURecomp exited (0)', no SIGSEGV). The user: \"now wishfinder, and both bridge works on eden and recomp, promote them all\". Not shown: Ryubing, a Switch, languages other than Korean with r72.",
+  "archive": "wishfinder-r73-candidate.zip",
+  "runtime_test": "r73 has not run in game. r72, the last gameplay-accepted build, ran on Eden and MHGU Recomp 0.17.5 with MHGU_Korean 1.0.5 beside both bridges, and the tester approved its promotion: \"now wishfinder, and both bridge works on eden and recomp, promote them all\" (EVIDENCE.json runtime_r72_2026_11_16).",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -131,7 +131,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r72.zip": {
+    "wishfinder-api-r73.zip": {
       "API.md": "mods/wishfinder/API.md",
       "examples/cpp/example.cpp": "mods/wishfinder/examples/cpp/example.cpp",
       "examples/cpp/wishfinder.h": "mods/wishfinder/examples/cpp/wishfinder.h",
@@ -140,60 +140,58 @@
   },
   "payloads": {
     "manifest.txt": {
-      "source": "build/wishfinder/candidates/r72/package/manifest.txt",
+      "source": "build/wishfinder/candidates/r73/package/manifest.txt",
       "sha256": "279fcc28f9a003ec4e3879483a8fb23f488ba286854b920956a3028a19ec3dcb"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder.nro",
       "sha256": "337a7857df645cd5342911f2e9f37de937cd331fb027f9c23c3843c4479c2e5e"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
       "sha256": "f61e5839a5d1c05720408db748a380bd869e111f2e9d5a9ad5278ec088ac06ce"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
       "sha256": "84f43d3831f5757861877a97315190defe2b6bd5fd51315068df98672834b8a7"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
       "sha256": "9248ee3e6b9668fd0433a38eb8effb6022ea622d0656c345b72cc76673af1fc1"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
       "sha256": "8900052c6dbc47e2cb7af273697695b735b8c8c2b817d16faf3eb11c80838a64"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
       "sha256": "ce52eaae5515aa872172fd8264005a932d19c1e6395c440ec38622b595fbbdb6"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
       "sha256": "822054746dfd4bb687f0633057baca9c68dc026f3c90d3cc1e48952e82dcaa00"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
       "sha256": "fc5376e117e35a2799cd7296c04464d77f0acb1b581a3991019be75c230ea804"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
       "sha256": "04479c8143bbf64732235eebe72348e67414c1e5017e7884701a0bf446ff1d1f"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
       "sha256": "10b1f493c0e992018c2b4e4039c8438734fc47865585aa6638a44fbdc252e440"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
       "sha256": "a2e0e7711ac71666418f078499db1d0dd3edc7b31ee7b1cda116f4b9e0a65ed0"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r72/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "source": "build/wishfinder/candidates/r73/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
       "sha256": "48952b24f97c7e45e5752be02e4b26262e68acb4d3ec51381da11f7c2c15c48b"
     }
   },
-  "approval": {
-    "date": "2026-11-16",
-    "basis": "After the Eden and MHGU Recomp runs with MHGU_Korean 1.0.5, the user approved: \"now wishfinder, and both bridge works on eden and recomp, promote them all\". The promoted bytes are the r72 candidate the hosts loaded (wishfinder.nro 337a7857df645cd5342911f2e9f37de937cd331fb027f9c23c3843c4479c2e5e, installed hashes in Eden's load folder and MHGU Recomp's mods folder match)."
-  }
+  "candidate": "build/wishfinder/candidates/r73/delivery",
+  "candidate_builder": "scripts/build.py"
 }

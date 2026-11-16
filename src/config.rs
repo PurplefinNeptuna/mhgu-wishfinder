@@ -9,10 +9,15 @@ use alloc::{format, string::String, vec, vec::Vec};
 use core::ffi::{CStr, c_char};
 use wishfinder_core::quest_build::Romfs;
 use wishfinder_core::text::{Files, MAX_FILE_BYTES};
-const PATH: &[u8] = b"savedata:/wishfinder.ini\0";
+/// WishFinder's files live in their own folder, so the save folder's root holds only the game's and the folder.
+const DIR: &CStr = c"savedata:/WishFinder";
+const PATH: &[u8] = b"savedata:/WishFinder/wishfinder.ini\0";
+/// Where r72 and earlier kept the files: the settings move on the first read, the old table goes when a new one is saved.
+const OLD_PATH: &CStr = c"savedata:/wishfinder.ini";
+const OLD_CACHE_PATH: &CStr = c"savedata:/wishfinder_quests.bin";
 pub const TABLE_BYTES_MAX: usize = 4 * 1024 * 1024;
 /// The quest table built from the game's files, beside the save (`quest_build::cache_bytes`).
-const CACHE_PATH: &CStr = c"savedata:/wishfinder_quests.bin";
+const CACHE_PATH: &CStr = c"savedata:/WishFinder/wishfinder_quests.bin";
 /// The game's own save file, read (never written) for its downloaded event quests.
 const GAME_SAVE: &CStr = c"savedata:/system";
 /// Room left after the cache, so the game's own save always fits.
@@ -100,6 +105,18 @@ unsafe extern "C" {
     fn resize(handle: u32, len: i64) -> u32;
     #[link_name = "_ZN2nn2fs10CreateFileEPKcx"]
     fn create(path: *const c_char, len: i64) -> u32;
+    #[link_name = "_ZN2nn2fs15CreateDirectoryEPKc"]
+    fn create_directory(path: *const c_char) -> u32;
+    #[link_name = "_ZN2nn2fs10DeleteFileEPKc"]
+    fn delete_file(path: *const c_char) -> u32;
+}
+/// Make WishFinder's folder. The result is not checked: the folder usually exists already, and a folder that
+/// could not be made shows up as the file create that follows failing, which is reported.
+/// SAFETY: the save data is mounted.
+unsafe fn ensure_dir() {
+    unsafe {
+        create_directory(DIR.as_ptr());
+    }
 }
 // FileHandle and FsContext pointers are one 32-bit ARM word, unlike generic
 // ARM64 nnheaders. i64 offsets use AAPCS even-register/stack alignment.
@@ -418,6 +435,7 @@ unsafe fn write_cache_mounted(bytes: &[u8]) -> Result<(), &'static str> {
         if free < bytes.len() as i64 + CACHE_HEADROOM {
             return Err("Not enough save data space to keep the quest table; it is rebuilt each start");
         }
+        ensure_dir();
         {
             let path = CACHE_PATH.as_ptr();
             let mut handle = 0;
@@ -433,6 +451,8 @@ unsafe fn write_cache_mounted(bytes: &[u8]) -> Result<(), &'static str> {
                 return Err("Could not write the quest table file");
             }
         }
+        // Gone with the same commit as the new table; absent after the first time, so the result is not checked.
+        delete_file(OLD_CACHE_PATH.as_ptr());
         if commit(c"savedata".as_ptr()) != 0 {
             return Err("Could not commit the quest table file");
         }
@@ -448,29 +468,54 @@ impl Files for Storage {
     }
     fn read(&mut self, out: &mut Vec<u8>) -> Result<bool, &'static str> {
         out.clear();
-        read_file(PATH.as_ptr().cast(), MAX_FILE_BYTES, out)
+        if read_file(PATH.as_ptr().cast(), MAX_FILE_BYTES, out)? {
+            return Ok(true);
+        }
+        if !read_file(OLD_PATH.as_ptr(), MAX_FILE_BYTES, out)? {
+            return Ok(false);
+        }
+        // An r72-or-earlier file at the root: copy it into the folder, where `write` also deletes it, in one commit.
+        // On failure the old file stays and is read again next start, so the settings still load.
+        let moved = self.write(out).is_ok() && self.commit();
+        if moved {
+            log::info!("WishFinder moved wishfinder.ini into the WishFinder folder");
+        } else {
+            log::error!("WishFinder: could not move wishfinder.ini into the WishFinder folder; using the old one");
+        }
+        Ok(true)
     }
     fn write(&mut self, text: &[u8]) -> Result<(), &'static str> {
         unsafe {
-            let mut handle = 0;
-            if open(&mut handle, PATH.as_ptr().cast(), 2) != 0
-                && (create(PATH.as_ptr().cast(), text.len() as i64) != 0
-                    || open(&mut handle, PATH.as_ptr().cast(), 2) != 0)
-            {
-                return Err("Could not open wishfinder.ini for writing");
-            }
-            let handle = Handle(handle);
-            let option = 1u32; // SDK WriteOption::Flush.
-            if resize(handle.0, text.len() as i64) != 0
-                || write(handle.0, 0, text.as_ptr(), text.len() as u32, &option) != 0
-                || flush(handle.0) != 0
-            {
-                return Err("Could not write wishfinder.ini");
-            }
+            ensure_dir();
+            write_settings(text)?;
+            // Every save, not only the move: a host that copies a save back without deleting brings the root file
+            // back. Absent almost always, so the result is not checked.
+            delete_file(OLD_PATH.as_ptr());
             Ok(())
         }
     }
     fn commit(&mut self) -> bool {
         unsafe { commit(c"savedata".as_ptr()) == 0 }
+    }
+}
+/// SAFETY: the save data is mounted and WishFinder's folder exists. The handle closes before it returns.
+unsafe fn write_settings(text: &[u8]) -> Result<(), &'static str> {
+    unsafe {
+        let mut handle = 0;
+        if open(&mut handle, PATH.as_ptr().cast(), 2) != 0
+            && (create(PATH.as_ptr().cast(), text.len() as i64) != 0
+                || open(&mut handle, PATH.as_ptr().cast(), 2) != 0)
+        {
+            return Err("Could not open wishfinder.ini for writing");
+        }
+        let handle = Handle(handle);
+        let option = 1u32; // SDK WriteOption::Flush.
+        if resize(handle.0, text.len() as i64) != 0
+            || write(handle.0, 0, text.as_ptr(), text.len() as u32, &option) != 0
+            || flush(handle.0) != 0
+        {
+            return Err("Could not write wishfinder.ini");
+        }
+        Ok(())
     }
 }

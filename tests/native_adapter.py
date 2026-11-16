@@ -72,7 +72,7 @@ FREQUENCY=19200000
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
-              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False,korean=False):
+              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False,korean=False,old_root=False,stale_root=False):
     global CASES
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -202,6 +202,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
+    # The save data's folders, and wishfinder.ini at the root where r72 and earlier kept it.
+    dirs=set();old_disk=None
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
     files=dict(ROMFS_BUILD if quest_build else ROMFS_CACHED)
     # The shipped text files, which the plugin reads once the session shows the game's language.
@@ -243,7 +245,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         raise AssertionError('unterminated string')
     def trace(cpu,address,size,_):
         nonlocal object_attempts,factory_index,hook_count,draw_object,vertex_offset
-        nonlocal disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write
+        nonlocal disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk
         r=[cpu.reg_read(x)for x in REGS[:4]]
         if address==RETURN or (fitting and address==GAME+0xa423cc):cpu.emu_stop();return
         if fitting and address==GAME+0xa45b58:
@@ -270,7 +272,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if imported=='_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE':assert r[0]==0x123;contexts-=1;ret(cpu);return
         if imported=='_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci':
             path=text(cpu,r[1])
-            if path=='savedata:/wishfinder_quests.bin':
+            if path=='savedata:/WishFinder/wishfinder_quests.bin':
                 assert mounted>0
                 if cache_disk is None:ret(cpu,0x202);return
                 handle=next_handle;next_handle+=1;handles[handle]=('cache',r[2]);word(r[0],handle);ret(cpu);return
@@ -279,7 +281,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
                 rel=path[len('app:/nativeNX/'):]
                 if rel not in files:ret(cpu,0x202);return
                 assert r[2]==1;app_reads.append(rel);handle=next_handle;next_handle+=1;handles[handle]=('romfs',rel);word(r[0],handle);ret(cpu);return
-            assert path=='savedata:/wishfinder.ini' and mounted>0
+            if path=='savedata:/wishfinder.ini':
+                assert mounted>0 and r[2]==1
+                if old_disk is None:ret(cpu,0x202);return
+                handle=next_handle;next_handle+=1;handles[handle]=('old',1);word(r[0],handle);ret(cpu);return
+            assert path=='savedata:/WishFinder/wishfinder.ini' and mounted>0
             if disk is None or fs_fail=='open':ret(cpu,0x202);return
             handle=next_handle;next_handle+=1;handles[handle]=r[2];word(r[0],handle);ret(cpu);return
         if imported=='_ZN2nn2fs9CloseFileENS0_10FileHandleE':assert r[0] in handles;del handles[r[0]];ret(cpu);return
@@ -287,8 +293,19 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert r[1] in handles
             if fs_fail=='size':ret(cpu,1);return
             cpu.mem_write(r[0],struct.pack('<q',len(payload(handles[r[1]]))));ret(cpu);return
+        if imported=='_ZN2nn2fs15CreateDirectoryEPKc':
+            assert text(cpu,r[0])=='savedata:/WishFinder' and mounted>0
+            # 0x402 is the SDK's PathAlreadyExists.
+            if 'WishFinder' in dirs:ret(cpu,0x402);return
+            dirs.add('WishFinder');ret(cpu);return
+        if imported=='_ZN2nn2fs10DeleteFileEPKc':
+            path=text(cpu,r[0]);assert mounted>0 and not handles and path in ['savedata:/wishfinder.ini','savedata:/wishfinder_quests.bin'],path
+            if path.endswith('.ini') and old_disk is not None:old_disk=None;ret(cpu);return
+            ret(cpu,0x202);return
         if imported=='_ZN2nn2fs10CreateFileEPKcx':
-            if text(cpu,r[0])=='savedata:/wishfinder_quests.bin':
+            # A file in the folder needs the folder first.
+            if 'WishFinder' not in dirs:ret(cpu,0x202);return
+            if text(cpu,r[0])=='savedata:/WishFinder/wishfinder_quests.bin':
                 assert mounted>0
                 if cache_disk is not None:ret(cpu,1);return
                 cache_disk=b'';ret(cpu);return
@@ -603,9 +620,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             raise AssertionError((str(error),hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_LR)),[hex(u.reg_read(r))for r in REGS[:8]])) from error
         assert u.reg_read(arm.UC_ARM_REG_SP)==STACK,(hex(u.reg_read(arm.UC_ARM_REG_PC)),hex(u.reg_read(arm.UC_ARM_REG_SP)))
     def payload(handle):
-        if isinstance(handle,tuple):return files[handle[1]] if handle[0]=='romfs' else cache_disk
+        if isinstance(handle,tuple):return files[handle[1]] if handle[0]=='romfs' else old_disk if handle[0]=='old' else cache_disk
         return disk
-    disk=saved;picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
+    disk,old_disk=(None,saved) if old_root else (saved,saved if stale_root else None)
+    picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
     pouch={};box={}
     word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP)
     word(GAME+0x1838bb4,SESSION);word(GAME+0x1838d80,STATUS)
@@ -710,8 +728,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             word(leaf+0x70,root);word(leaf+0x74,GUI_OWNER);word(leaf+0x78,GUI_RESOURCE);word(leaf+0x6c,leaves[j+1] if j<3 else 0)
         menu_roots.append(root)
     # Storage not ready: nothing is lost, and the list loads once it is.
-    tick();assert mounted==contexts==0 and disk==saved
+    tick();assert mounted==contexts==0 and disk==(None if old_root else saved)
     fs_ready=True;tick(2);assert mounted==contexts==0 and not handles
+    # An r72 file at the root: copied into the folder and deleted in one commit; the second commit is the rewrite
+    # that adds the settings SAVED lacks, made in the folder.
+    if old_root:assert old_disk is None and saved.split(b'\n')[1] in disk and commits==2 and dirs=={'WishFinder'},(commits,dirs,old_disk,disk)
+    # A root file a host copied back beside the folder: the folder's is read, and the next save deletes the root one.
+    if stale_root:assert old_disk is None and commits==1,(commits,old_disk)
     if overlay:
         # One bar for both builds: the weapon table started an update before the list (no save needed),
         # so 3 x 8 of its 47 entries and 2 x 8 of the 22 quest files are read: 40 of 69.
@@ -1612,6 +1635,8 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
+         test_case('an r72 wishfinder.ini at the save root moves into the WishFinder folder',saved=SAVED,flow='reload',old_root=True),
+         test_case('a root wishfinder.ini beside the folder is deleted by the next save',saved=SAVED,flow='reload',stale_root=True),
          test_case('secondary table',primary_count=16),test_case('both tables',primary_count=20),
          test_case('first texture allocation failure leaves the row untouched',fail_object=True),
          test_case('second texture allocation failure leaves the row untouched',fail_at=2),

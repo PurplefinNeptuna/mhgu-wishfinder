@@ -1,10 +1,24 @@
-# Testing WishFinder r72
+# Testing WishFinder r73
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r72 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r73 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
+
+## Save files in a WishFinder folder
+
+Use a save that r72 already ran on, so its save folder (on Eden, the MHGU folder under
+`~/.local/share/eden/nand/user/save/`) holds `wishfinder.ini` and `wishfinder_quests.bin` beside `system`. Load the save.
+
+1. The log says `WishFinder moved wishfinder.ini into the WishFinder folder`, and your list and settings are as before.
+2. The save folder has a `WishFinder` folder holding `wishfinder.ini`, and the root `wishfinder.ini` is gone.
+3. The quest table is built once more (the bar at the bottom left, see "The quest table"). Afterwards
+   `WishFinder/wishfinder_quests.bin` exists and the root one is gone.
+4. Change a setting, restart and load: the change is kept, and no `moved` line appears.
+
+Do this on Eden first. MHGU Recomp's `run.sh` copies back only files Eden already has, so a folder first made
+there would not reach Eden. Afterwards, change a setting on MHGU Recomp and check that Eden has the change.
 
 ## The API table
 
@@ -89,7 +103,7 @@ the game's own, read from your game's files and tinted with each source's colour
 The quest table is built from the game's files the first time, then read from the save. Set
 `level = info` in Forge's `config.ini` to see the lines below.
 
-1. **First start.** Close the emulator and delete `wishfinder_quests.bin` from the save folder if
+1. **First start.** Close the emulator and delete `WishFinder/wishfinder_quests.bin` from the save folder if
    it is there (on Eden, the MHGU folder under `~/.local/share/eden/nand/user/save/`). Start the
    game. The log should show `WishFinder building the quest table from 1854 quest files` and, a few
    seconds later, `WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates`. Meanwhile a
@@ -97,7 +111,7 @@ The quest table is built from the game's files the first time, then read from th
    smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
    that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
    icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
-   should now hold `wishfinder_quests.bin`, 480,122 bytes. A table saved by r54 is built again once.
+   should now hold `WishFinder/wishfinder_quests.bin`, 480,122 bytes. A table saved by r54 is built again once.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and
    the icons show at once.
 3. **With MHGU Definitive Edition 2.0.0.** Enable it and start: the table is built again, from
@@ -266,7 +280,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r72 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r73 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
