@@ -1,15 +1,16 @@
-# Testing WishFinder r81
+# Testing WishFinder r82
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r81 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r82 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
 `recomplog.txt` beside the executable.
 
-## The Req. Materials window (probe)
+## The Req. Materials window
 
 Set `level = info` in Forge's `config.ini`. With a few entries on the list (a weapon or armor craft, an upgrade, a
-decoration), open Hunter's Notes > WishFinder in the village, then in the hub, then in a quest.
+decoration), open Hunter's Notes > WishFinder in the village, then in the hub, then in a quest. In the quest the
+window should now show too, with the same "Req. Materials" and "Owned/Needed" titles as in town.
 
 1. The log has one line per opening: `WishFinder materials window: titles ..., class ..., factory ..., resources
    ..., layout ..., mode ..., mask ..., made` or `not made`. Send the log either way; the first `false` names the
@@ -307,7 +308,7 @@ R3 walk over the weapon tree. WishFinder's part is that what it answers matches 
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r81 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r82 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

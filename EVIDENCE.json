@@ -1037,5 +1037,17 @@
       "MHGURecomp exited (0)"
     ],
     "meaning": "On both hosts the shop message file's two title texts were loaded and the DTI at main+0x189a7d8 was named cUIOShopCmnWindow, the UI mode word was 0, and 0x65c1e0 returned 0, so no window was made; r80 did not log whether the factory cell was set. The layout shop_cmn_win not being loaded with the start menu open is the reading r81 tests by loading it."
+  },
+  "runtime_r81_2026_11_16": {
+    "emulator": "Eden (eden_log.txt 2026-11-16 17:59) and MHGU Recomp 0.17.5 (recomplog.txt 2026-11-16 17:58)",
+    "user": "\"tested on both recomp and eden, in village/hub work perfectly, but not in quest\"",
+    "installed": "8bb3ed476924e5ac in Eden's load folder and MHGU Recomp's mods folder, matching the r81 candidate",
+    "log": [
+      "WishFinder r81 loaded",
+      "WishFinder materials window: titles true, class true, factory true, resources true, layout true, mode Some(0), mask Some(00000000), made (Eden once, MHGU Recomp twice)",
+      "WishFinder materials window: titles false, class true, factory true, resources true, layout false, mode Some(0), mask None, not made (once on each, the quest)",
+      "MHGURecomp exited (0)"
+    ],
+    "meaning": "With the layout loaded by path (sResource::create) the factory made cUIOShopCmnWindow on both hosts in town; the new object's mode mask read 0 and the UI mode word 0. In the quest the two title texts of message file 14 were not loaded, and r81 did not try the layout without them (its 'layout false' there is 'not tried'). Copies work/wishfinder/runs/r81-eden-2026-11-16.txt and r81-recomp-2026-11-16.txt. Not shown: Ryubing, a Switch, a language other than English."
   }
 }

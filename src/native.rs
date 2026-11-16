@@ -1483,8 +1483,10 @@ fn fill(pouch: u32, cursor: u32) {
 /// returns 0), gets a GUI holder and binds. Outside the smithy the layout is not loaded, so the page loads it first
 /// by path (`sResource::create`, blocking), which registers it under the key the object's lookup uses, and drops its
 /// own reference once the window holds one. It draws four 20-byte records through
-/// the pointer at `+0x4c` whenever `+0x50 & 1` (`0x58a924`), reading its title from message file 14, so it is made
-/// only when both title texts are there. Natives are in `work/wishfinder/REQ_MATERIALS.md`.
+/// the pointer at `+0x4c` whenever `+0x50 & 1` (`0x58a924`), reading its two title texts from message file 14, which
+/// a quest does not load: the text setter clears a text it is given none for (`0x547564`), so the page keeps a copy
+/// of both from the town and sets them after each draw the game had none for. Natives are in
+/// `work/wishfinder/REQ_MATERIALS.md`.
 const UI_FACTORY_CELL: u32 = 0x18a1cd8;
 const MATERIALS_DTI: u32 = 0x189a7d8;
 const MATERIALS_VTABLE: u32 = 0x176e640;
@@ -1505,6 +1507,28 @@ const MATERIALS_LAYOUTS: [&core::ffi::CStr; 5] = [
     c"ger\\GUI\\04_lobby\\shop\\shop_cmn_win",
     c"ita\\GUI\\04_lobby\\shop\\shop_cmn_win",
 ];
+/// The title texts as last found loaded (the town), for a quest; empty until then.
+static mut MATERIALS_TITLE_TEXT: [[u8; 64]; 2] = [[0; 64]; 2];
+/// The game's two title texts, when its shop message file is loaded.
+fn materials_titles() -> Option<[u32; 2]> {
+    let messages = cell(MESSAGE_CELL)?;
+    let texts = MATERIALS_TITLES.map(|id| call4(0x55bc7c, messages, SHOP_MESSAGES, id, 0));
+    texts.iter().all(|&t| t != 0).then_some(texts)
+}
+/// Copy the title texts while the game has them: at each town arrival and each opening of the page.
+fn cache_materials_titles() -> bool {
+    let Some(texts) = materials_titles() else { return false };
+    for (slot, text) in texts.into_iter().enumerate() {
+        let out = unsafe { &mut *core::ptr::addr_of_mut!(MATERIALS_TITLE_TEXT[slot]) };
+        let mut len = 0;
+        while len < out.len() - 1 && let Some(b) = byte(text + len as u32).filter(|&b| b != 0) {
+            out[len] = b;
+            len += 1;
+        }
+        out[len] = 0;
+    }
+    true
+}
 /// The live window, 0 when there is none.
 static MATERIALS: AtomicU32 = AtomicU32::new(0);
 /// What the window draws: a word, then four records {u32 colour, u16 icon, u8 present, u8, u16 needed, u16 owned,
@@ -1519,13 +1543,13 @@ fn materials_open() {
     if MATERIALS.load(Ordering::Relaxed) != 0 {
         return;
     }
-    let titles = cell(MESSAGE_CELL).is_some_and(|m| MATERIALS_TITLES.iter().all(|&id| call4(0x55bc7c, m, SHOP_MESSAGES, id, 0) != 0));
+    let titles = cache_materials_titles();
     let class = memory::word(base() + MATERIALS_DTI + 4).is_some_and(|name| c_text_is(name, b"cUIOShopCmnWindow"));
     let mode = cell(GUIDE_CELL).and_then(|m| memory::word(m + 0x1a4));
     let factory = cell(UI_FACTORY_CELL);
     let resources = cell(RESOURCE_CELL).filter(|_| memory::word(base() + RGUI_DTI + 4).is_some_and(|name| c_text_is(name, b"rGUI")));
     let (mut layout, mut object) = (0, 0);
-    if titles && class && let (Some(factory), Some(resources)) = (factory, resources) {
+    if class && let (Some(factory), Some(resources)) = (factory, resources) {
         let path = MATERIALS_LAYOUTS[if language() < MATERIALS_LAYOUTS.len() { language() } else { 0 }];
         layout = call4(0xbcad18, resources, base() + RGUI_DTI, path.as_ptr() as u32, 1);
         if layout != 0 {
@@ -1596,6 +1620,20 @@ fn materials_show(entry: Option<usize>) {
         }
         if !shown {
             call1(0x56de60, object);
+        }
+        // Draw now (vtable slot 0x4c, which also clears the dirty bit), so the titles set next are not cleared by
+        // a later draw: the game's own when it has them, the copies when it has none (a quest).
+        if let Some(draw) = memory::word(base() + MATERIALS_VTABLE + 0x4c) {
+            let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(draw as usize) };
+            unsafe { f(object) };
+        }
+        if materials_titles().is_none() {
+            for (part, text) in unsafe { &*core::ptr::addr_of!(MATERIALS_TITLE_TEXT) }.iter().enumerate() {
+                if text[0] != 0 {
+                    // Instance 1 `Anm_title_m`, parts 1 and 2, as the draw sets them.
+                    call4(0x56ea08, object, 1, part as u32 + 1, text.as_ptr() as u32);
+                }
+            }
         }
     } else if shown {
         call1(0x56dfac, object);
@@ -2012,6 +2050,9 @@ pub fn notices_update() {
         let rendering = frames != RENDER_SEEN.load(Ordering::Relaxed);
         if stayed + 1 == ARRIVAL_UPDATES && rendering && SETTINGS_LOADED.load(Ordering::Acquire) && crate::welcome::ready() && WELCOME_PENDING.swap(false, Ordering::Relaxed) && WELCOME.load(Ordering::Acquire) {
             open_welcome("the arrival");
+        }
+        if stayed + 1 == ARRIVAL_UPDATES {
+            cache_materials_titles();
         }
         if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire) {
             let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
