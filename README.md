@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r77.zip`.
+2. Extract `wishfinder-r78.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -28,7 +28,8 @@ and **Close Menu** with up and down, and press A. B closes it too. The game igno
 it is open. It comes back at the next game start unless you tick **Never show this window again**. To see it again
 after that, tick **Welcome window after loading a save** in **Plugin UI > WishFinder** and press
 **Save & apply**. With Purple-lib r19 or later installed, the Help in the
-village and hub also lists **WishFinder**, which opens the window at any time.
+village and hub also lists **WishFinder**, which opens the window at any time, and **Options > Mod Options > WishFinder**
+turns each quest pin, the popup and the welcome window on or off.
 
 Highlight a weapon, armor piece, decoration or upgrade in the smithy's list and
 click the right stick. A sound confirms it, and a pin appears on the item's icon

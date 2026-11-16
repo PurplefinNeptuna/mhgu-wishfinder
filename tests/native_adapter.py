@@ -207,7 +207,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     picker_values=None; save_clicked=False;reset_clicked=False; panel_open=True;tree_balance=0
     disk=None;handles={};next_handle=1;mounted=0;contexts=0;fs_ready=False;fs_fail='';commits=0
     # The save data's folders, and wishfinder.ini at the root where r72 and earlier kept it.
-    dirs=set();old_disk=None;help_records=[]
+    dirs=set();old_disk=None;help_records=[];option_records=[]
     # welcome.bin, and r72's quest table at the root beside the folder (stale_root).
     welcome_disk=welcome_saved;old_cache=stale_root;welcome_commits=0
     # The quest table: built from `files` (under app:/nativeNX/) or read back from the save.
@@ -253,8 +253,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         nonlocal object_attempts,factory_index,hook_count,draw_object,vertex_offset
         nonlocal disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk,welcome_disk,old_cache,welcome_commits
         r=[cpu.reg_read(x)for x in REGS[:4]]
-        # Purple-lib's table (`purplelib_on_register`): add_help copies the record; nothing else may be called.
+        # Purple-lib's table (`purplelib_on_register`): add_help and add_options copy the record; nothing else may be called.
         if address==PURPLE_LIB:help_records.append(bytes(cpu.mem_read(r[0],28)));ret(cpu,1);return
+        if address==PURPLE_LIB+4:option_records.append(bytes(cpu.mem_read(r[0],40)));ret(cpu,1);return
         assert not PURPLE_LIB<address<PURPLE_LIB+0x40,('unexpected Purple-lib call',hex(address))
         if address==RETURN or (fitting and address==GAME+0xa423cc):cpu.emu_stop();return
         if fitting and address==GAME+0xa45b58:
@@ -1061,7 +1062,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert not flag('12WELCOME_OPEN') and len(popups)==3,popups
         # Purple-lib (API version 4) takes one Village/Hub topic whose `open` asks for the window, which opens with
         # show = off once the arrival is over, on its first page, with its pictures read again.
-        table=DATA+0xc20000;u.mem_write(table,struct.pack('<I7I',4,PURPLE_LIB+0x10,PURPLE_LIB,*[PURPLE_LIB+0x10+4*i for i in range(1,6)]))
+        table=DATA+0xc20000;u.mem_write(table,struct.pack('<I7I',4,PURPLE_LIB+4,PURPLE_LIB,*[PURPLE_LIB+0x10+4*i for i in range(1,6)]))
         call(MODULE+names['purplelib_on_register'],table);call(MODULE+names['purplelib_on_register'],table)
         assert len(help_records)==1,'one topic, however often Purple-lib calls'
         size,_,category,pages,title,page,open_=struct.unpack('<7I',help_records[0])
@@ -1079,6 +1080,24 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         tick();assets=read(native('9IMITATION'));assert assets and assets!=old_assets and read(assets),'pictures read again'
         assert log_level>1 or sum('welcome pictures read from the save' in m for m in startup_logs)==reads+1
         assert b'[Welcome]\nshow = off\n' in disk,'opening from Help leaves the setting alone'
+        # The Mod Options page: ten Off/On rows named from the text file (the pin rows by the legend, fishing after
+        # secret area gathering there), get and set on the published settings, the file saved when the page closes.
+        assert len(option_records)==1,'one page'
+        size,_,_,count,row,get,set_,closed,value_text,action=struct.unpack('<10I',option_records[0])
+        assert (size,count,value_text,action)==(40,10,0,0) and row and get and set_ and closed,option_records
+        out=DATA+0xc21000;rows=[]
+        for i in range(10):
+            u.mem_write(out,bytes(40));call(row,0,0,i,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==1,i
+            name,help_,labels,label_count=struct.unpack('<4I',u.mem_read(out,16))
+            assert label_count==2 and help_ and [text(u,read(labels)),text(u,read(labels+4))]==['Off','On'],i
+            rows.append(text(u,name))
+        assert rows[0]=='Guaranteed quest reward' and rows[6:]==['Fishing','Secret area gathering','Ready-to-craft popup','Welcome window'],rows
+        call(row,0,0,10,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==0,'ten rows only'
+        value=lambda i:(call(get,0,i),u.reg_read(arm.UC_ARM_REG_R0))[1]
+        assert (value(2),value(8),value(9))==(1,1,0),'large monster and the popup on, the welcome window off'
+        saves=commits;call(set_,0,2,0);assert value(2)==0 and not read(native('7ENABLED'))>>2&1,'applied at once'
+        tick(2);assert commits==saves,'saved only when the page closes'
+        call(closed,0);tick();assert b'large_monster = off' in disk and b'[Welcome]\nshow = off\n' in disk,disk
         word(PLAYER_BASE,0);press(0);CASES+=1;return {'case':label,'welcome':True}
     if flow=='notices off':
         # The popup is on by default; a list saved with `notify = off` never queues a line.

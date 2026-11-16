@@ -167,3 +167,30 @@ chS = 切换愿望清单
 [popup.line]
 eng = {name} is ready to craft.
 chS = 可以制作{name}了
+
+## Mod Options (Purple-lib, optional): the toggles' labels, the popup and welcome rows, and the help line of
+## every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is welcome.popup).
+
+[options.off]
+eng = Off
+chS = 不使用
+
+[options.on]
+eng = On
+chS = 使用
+
+[options.popup]
+eng = Ready-to-craft popup
+chS = 可制作提示窗口
+
+[options.welcome]
+eng = Welcome window
+chS = 欢迎窗口
+
+[options.welcome_help]
+eng = Opens the welcome window the first time you arrive after loading a save.
+chS = 读取存档后第一次抵达时打开欢迎窗口。
+
+[options.source_help]
+eng = Marks the quests that can give a missing material this way.
+chS = 以此方式标示能获得不足素材的任务。

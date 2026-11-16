@@ -60,6 +60,8 @@ struct State {
     draft: Settings,
     loaded: bool,
     dirty: bool,
+    /// Mod Options changed a setting since its page last closed.
+    options_changed: bool,
     list_changed: bool,
     /// The event quest read's outcome has been logged once.
     events_logged: bool,
@@ -100,6 +102,7 @@ pub fn init() {
             draft: Settings::DEFAULT,
             loaded: false,
             dirty: false,
+            options_changed: false,
             list_changed: false,
             events_logged: false,
             icons_read: 0,
@@ -456,6 +459,21 @@ pub fn update() {
             state.dirty = true;
             state.retry = 0.0;
         }
+        // Mod Options (`purple_lib`) already published its change; the panel follows, pending panel edits of other
+        // settings kept, and the file saves when the page closes.
+        if crate::purple_lib::EDITED.swap(false, Ordering::AcqRel) {
+            let (enabled, popup, welcome) =
+                (native::ENABLED.load(Ordering::Acquire), native::POPUP.load(Ordering::Acquire), native::WELCOME.load(Ordering::Acquire));
+            for settings in [&mut state.applied, &mut state.draft] {
+                (settings.enabled, settings.popup, settings.welcome) = (enabled, popup, welcome);
+            }
+            native::GENERATION.fetch_add(1, Ordering::AcqRel);
+            state.options_changed = true;
+        }
+        if crate::purple_lib::SAVE.swap(false, Ordering::AcqRel) && core::mem::take(&mut state.options_changed) {
+            state.dirty = true;
+            state.retry = 0.0;
+        }
         let mut changed = core::mem::take(&mut state.list_changed);
         let chains = chains();
         while let Some(entry) = native::CAPTURED.pop() {
@@ -723,6 +741,7 @@ fn load_language(state: &mut State) {
         Ok(file) => {
             let text = wishfinder_core::lang::parse(&file, used);
             native::publish_words(&text);
+            crate::purple_lib::publish(&text);
             if crate::welcome::publish(&text) {
                 if used == code {
                     return;

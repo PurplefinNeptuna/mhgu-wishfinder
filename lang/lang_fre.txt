@@ -167,3 +167,30 @@ fre = Souhait oui/non
 [popup.line]
 eng = {name} is ready to craft.
 fre = Vous pouvez fabriquer : {name}
+
+## Mod Options (Purple-lib, optional): the toggles' labels, the popup and welcome rows, and the help line of
+## every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is welcome.popup).
+
+[options.off]
+eng = Off
+fre = Désactivé
+
+[options.on]
+eng = On
+fre = Activé
+
+[options.popup]
+eng = Ready-to-craft popup
+fre = Fenêtre de fabrication
+
+[options.welcome]
+eng = Welcome window
+fre = Fenêtre de bienvenue
+
+[options.welcome_help]
+eng = Opens the welcome window the first time you arrive after loading a save.
+fre = Ouvre la fenêtre de bienvenue à votre première arrivée après le chargement d'une sauvegarde.
+
+[options.source_help]
+eng = Marks the quests that can give a missing material this way.
+fre = Marque les quêtes qui peuvent donner un matériau manquant de cette façon.
