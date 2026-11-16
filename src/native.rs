@@ -1516,8 +1516,8 @@ fn materials_titles() -> Option<[u32; 2]> {
     texts.iter().all(|&t| t != 0).then_some(texts)
 }
 /// Copy the title texts while the game has them: at each town arrival and each opening of the page.
-fn cache_materials_titles() -> bool {
-    let Some(texts) = materials_titles() else { return false };
+fn cache_materials_titles() {
+    let Some(texts) = materials_titles() else { return };
     for (slot, text) in texts.into_iter().enumerate() {
         let out = unsafe { &mut *core::ptr::addr_of_mut!(MATERIALS_TITLE_TEXT[slot]) };
         let mut len = 0;
@@ -1527,7 +1527,6 @@ fn cache_materials_titles() -> bool {
         }
         out[len] = 0;
     }
-    true
 }
 /// The live window, 0 when there is none.
 static MATERIALS: AtomicU32 = AtomicU32::new(0);
@@ -1538,47 +1537,53 @@ fn c_text_is(pointer: u32, text: &[u8]) -> bool {
     memory::readable(pointer, text.len() + 1)
         && unsafe { core::slice::from_raw_parts(pointer as *const u8, text.len() + 1) } == [text, &[0]].concat()
 }
-/// Make the window, hidden, when the page opens. Logs what it found, once per opening.
+/// Make the window, hidden, when the page opens. The first window of a launch is logged; a failure names its step.
 fn materials_open() {
     if MATERIALS.load(Ordering::Relaxed) != 0 {
         return;
     }
-    let titles = cache_materials_titles();
-    let class = memory::word(base() + MATERIALS_DTI + 4).is_some_and(|name| c_text_is(name, b"cUIOShopCmnWindow"));
-    let mode = cell(GUIDE_CELL).and_then(|m| memory::word(m + 0x1a4));
-    let factory = cell(UI_FACTORY_CELL);
-    let resources = cell(RESOURCE_CELL).filter(|_| memory::word(base() + RGUI_DTI + 4).is_some_and(|name| c_text_is(name, b"rGUI")));
-    let (mut layout, mut object) = (0, 0);
-    if class && let (Some(factory), Some(resources)) = (factory, resources) {
-        let path = MATERIALS_LAYOUTS[if language() < MATERIALS_LAYOUTS.len() { language() } else { 0 }];
-        layout = call4(0xbcad18, resources, base() + RGUI_DTI, path.as_ptr() as u32, 1);
-        if layout != 0 {
-            object = call4(0x65c1e0, factory, base() + MATERIALS_DTI, 0, 0);
-            call2(0xbc8414, resources, layout);
+    cache_materials_titles();
+    match materials_make() {
+        Ok(object) => {
+            MATERIALS.store(object, Ordering::Relaxed);
+            static LOGGED: AtomicBool = AtomicBool::new(false);
+            if !LOGGED.swap(true, Ordering::Relaxed) {
+                log::info!("WishFinder: materials window made");
+            }
         }
+        Err(step) => log::warn!("WishFinder: no materials window: {step}"),
     }
-    let mask = if object != 0 { memory::word(object + 0x20) } else { None };
-    if object != 0 {
-        if memory::word(object) != Some(base() + MATERIALS_VTABLE) || !memory::writable(object + 0x20, 0x34) {
-            log::error!("WishFinder: the materials window is not the expected object; left alone");
-            return;
-        }
-        unsafe {
-            *core::ptr::addr_of_mut!(MATERIALS_BLOCK) = [0; 21];
-            // Every UI mode may draw it (`0x56e2d8` tests this mask against the manager's mode).
-            core::ptr::write_volatile((object + 0x20) as *mut u32, u32::MAX);
-            core::ptr::write_volatile((object + 0x4c) as *mut u32, core::ptr::addr_of!(MATERIALS_BLOCK) as u32);
-        }
-        call1(0x56dfac, object);
-        MATERIALS.store(object, Ordering::Relaxed);
+}
+/// The window, hidden and pointed at `MATERIALS_BLOCK`, or the step that failed.
+fn materials_make() -> Result<u32, &'static str> {
+    if !memory::word(base() + MATERIALS_DTI + 4).is_some_and(|name| c_text_is(name, b"cUIOShopCmnWindow")) {
+        return Err("its class is not where 1.4.0 has it");
     }
-    log::info!(
-        "WishFinder materials window: titles {titles}, class {class}, factory {}, resources {}, layout {}, mode {mode:?}, mask {mask:08x?}, {}",
-        factory.is_some(),
-        resources.is_some(),
-        layout != 0,
-        if object != 0 { "made" } else { "not made" }
-    );
+    let factory = cell(UI_FACTORY_CELL).ok_or("no UI object factory")?;
+    let resources = cell(RESOURCE_CELL)
+        .filter(|_| memory::word(base() + RGUI_DTI + 4).is_some_and(|name| c_text_is(name, b"rGUI")))
+        .ok_or("no resource manager")?;
+    let path = MATERIALS_LAYOUTS[if language() < MATERIALS_LAYOUTS.len() { language() } else { 0 }];
+    let layout = call4(0xbcad18, resources, base() + RGUI_DTI, path.as_ptr() as u32, 1);
+    if layout == 0 {
+        return Err("its layout did not load");
+    }
+    let object = call4(0x65c1e0, factory, base() + MATERIALS_DTI, 0, 0);
+    call2(0xbc8414, resources, layout);
+    if object == 0 {
+        return Err("the game made no window");
+    }
+    if memory::word(object) != Some(base() + MATERIALS_VTABLE) || !memory::writable(object + 0x20, 0x34) {
+        return Err("the game made another object; left alone");
+    }
+    unsafe {
+        *core::ptr::addr_of_mut!(MATERIALS_BLOCK) = [0; 21];
+        // Every UI mode may draw it (`0x56e2d8` tests this mask against the manager's mode).
+        core::ptr::write_volatile((object + 0x20) as *mut u32, u32::MAX);
+        core::ptr::write_volatile((object + 0x4c) as *mut u32, core::ptr::addr_of!(MATERIALS_BLOCK) as u32);
+    }
+    call1(0x56dfac, object);
+    Ok(object)
 }
 /// Show entry `entry`'s materials, or hide the window for a row that has none (a material row, an empty row).
 fn materials_show(entry: Option<usize>) {
