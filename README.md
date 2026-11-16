@@ -206,7 +206,7 @@ With My Weapon Tree installed, its own screens handle weapon crafting, weapon
 upgrades and armor crafting, so the right stick does what My Weapon Tree does there.
 WishFinder keeps the right stick for decorations and armor upgrades.
 
-A separate bridge mod, wishfinder-mwt-bridge, copies My Weapon Tree 0.65's wish list
+A separate bridge mod, wishfinder-mwt-bridge, copies My Weapon Tree 0.67's wish list
 into WishFinder as the crafts and upgrades still needed. Those items show in
 **Plugin UI > WishFinder** tagged `[MWT]` and get quest icons for their materials.
 They change only through My Weapon Tree, and aren't saved in `wishfinder.ini`.
