@@ -1349,13 +1349,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     for i in range(4):word(SMITHY+0x2d18+i*8,1);word(SMITHY+0x2d1c+i*8,DATA+0x2fe000)
     word(SMITHY+0x2d38,0);word(SMITHY+0x2d3c,0)
     call(GAME+0x54edec,cursor,4,1,0);u.mem_write(cursor+0xd,b'\2')
-    help_lines.clear();sounds.clear();logged=len(startup_logs);call(MODULE+names['wl_smithy'],SMITHY)
+    help_lines.clear();sounds.clear();call(MODULE+names['wl_smithy'],SMITHY)
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5 and read(cursor+0xe)&255==5 and read(cursor+0xd)&255==2,'five rows, row kept'
     assert read(SMITHY+0x2d38)==1 and text(u,read(SMITHY+0x2d3c))=='Wishlist' and not help_lines and not sounds
     u.mem_write(cursor+0xd,b'\4');call(MODULE+names['wl_smithy'],SMITHY);call(MODULE+names['wl_smithy'],SMITHY)
     assert help_lines==['Craft the equipment and decorations on your wishlist.'],help_lines
     word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');call(MODULE+names['wl_smithy'],SMITHY);call(MODULE+names['wl_smithy'],SMITHY)
-    assert sounds==[1,1] and [m for m in startup_logs[logged:] if 'smithy row' in m]==(['WishFinder: smithy row chosen'] if log_level<=1 else []),(sounds,startup_logs[logged:])
+    assert sounds==[1,1],sounds
     # Back from a submenu the game sets four rows again: the fifth comes back. A submenu's labels are left alone.
     call(GAME+0x54edec,cursor,4,1,0);word(SMITHY+0x6c,0);call(MODULE+names['wl_smithy'],SMITHY)
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5

@@ -503,7 +503,7 @@ const TOP_CURSOR: u32 = 0x1f64;
 const MENU_ROW: u32 = 4;
 /// Whether WishFinder's help line is up for the fifth row; the game shows its own on every cursor move.
 static MENU_HELP: AtomicBool = AtomicBool::new(false);
-/// Called after the smithy's update: the fifth top row, its help line, and A on it.
+/// Called after the smithy's update: the fifth top row, its help line, and A on it (the accept sound for now).
 pub fn smithy_menu(this: u32) {
     let top = memory::word(this) == Some(base() + SMITHY_VTABLE)
         && byte(this + 4) == Some(1)
@@ -531,10 +531,6 @@ pub fn smithy_menu(this: u32) {
     }
     if memory::word(this + 0x6c).is_some_and(|pressed| pressed & A != 0) && byte(this + 0x4c) == Some(MENU_ROW as u8) {
         sound(SOUND_ACCEPT);
-        static LOGGED: AtomicBool = AtomicBool::new(false);
-        if !LOGGED.swap(true, Ordering::Relaxed) {
-            log::info!("WishFinder: smithy row chosen");
-        }
     }
 }
 /// Called before the smithy's update, which copies the same pad word into +0x6c.

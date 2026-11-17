@@ -1,19 +1,19 @@
-# Testing WishFinder r86
+# Testing WishFinder r87
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r86 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r87 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## The smithy's fifth row
 
-Set `level = info` in Forge's `config.ini`. This build only adds the row: choosing it opens nothing yet.
+This build only adds the row: choosing it opens nothing yet.
 
 1. At the smithy in the village and in the hub, the top menu has a fifth row, "Wishlist", under Decorations. Say
    whether it lines up with the other four and whether anything overlaps it.
 2. Move onto it: the help line at the bottom reads "Craft the equipment and decorations on your wishlist." On the
    other four rows the game's own lines show as before.
-3. Press A on it: the accept sound plays and the menu stays. The log says `WishFinder: smithy row chosen` once.
+3. Press A on it: the accept sound plays and the menu stays.
 4. Open each of the other four rows and come back with B: the fifth row is there every time, the cursor where
    you left it, and the four work as before.
 5. Steps 1 to 4 with My Weapon Tree on Eden, and with KatSmithy on MHGU Recomp: say whether their screens change
@@ -305,7 +305,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r86 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r87 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
@@ -323,7 +323,6 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `WishFinder: Could not ... the quest table file` | Saving the table failed. Quest pins work this session; the next start builds it again. |
 | `WishFinder: ... the welcome pictures ...` | Saving `welcome.bin` failed or the save is nearly full. The window draws normally; the next opening reads the game's files again. |
 | `WishFinder: welcome window opened by the arrival` / `by the Help topic` | The window opened, and what opened it. |
-| `WishFinder: smithy row chosen` | A on the smithy's fifth row, once per start. Hidden by Forge's default filter. |
 | `WishFinder: welcome window closed by the player` / `closed: no frame drawn for 60 pad updates` | Closed with B, (+) or A on Close Menu / Forge drew no frame for two seconds, so it closed to give the game its buttons back. |
 | `WishFinder cutting the welcome pictures from the game's files (...)` | No usable `welcome.bin`; the reason is in brackets. |
 | `WishFinder: could not remove its old files from the save folder's root` | The root copies stay; the next settings save tries again. |

@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r86 DEVELOPMENT candidate at `build/wishfinder/candidates/r86/`, the last gameplay-accepted build: a fifth row on the smithy's top menu, "Wishlist" with its own help line, whose A only plays the accept sound and logs (Phase 2 of `work/wishfinder/SMITHY_MENU_PLAN.md`; section Smithy), accepted on Eden with My Weapon Tree and on MHGU Recomp with KatSmithy (`EVIDENCE.json` runtime_r86_2026_11_17). It keeps r85's upgrade clearing for KatSmithy's tree and r84's description window. r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Seventeen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r87 DEVELOPMENT candidate at `build/wishfinder/candidates/r87/`: r86 without its `smithy row chosen` log line (forge-modding P7 after r86's acceptance), built and host-tested, not run in game. r86, the last gameplay-accepted build, adds a fifth row on the smithy's top menu, "Wishlist" with its own help line, whose A only plays the accept sound (Phase 2 of `work/wishfinder/SMITHY_MENU_PLAN.md`; section Smithy), on Eden with My Weapon Tree and on MHGU Recomp with KatSmithy (`EVIDENCE.json` runtime_r86_2026_11_17). r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Seventeen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -233,7 +233,7 @@ Pad: `*0x188c670` +0x6bfc is menu pressed, the word the smithy copies to +0x6c. 
 
 Sounds: `0x54f260(0, n)`, with 1 accept, 2 cancel, 3 deny, as the smithy uses them.
 
-Fifth top row (`native::smithy_menu`, after the smithy update): on state 1 with the top label block (style 7), when the cursor `+0x1f64` counts 4 rows, `0x54edec(cursor, 5, 1, 1)` keeps the row and label row 4 becomes `{1, words().label}`. The game sets four rows only on the open, on B from a submenu and on leaving Upgrade Equipment, so this runs after each. On row 4 the help line is WishFinder's (`smithy.row_help`), once per arrival, over the game's table entry 4 ("Select a weapon category."); A there (+0x4c = 4, which the game ignores) plays the accept sound and logs once. The native facts are in the menus reference, Smithy top menu.
+Fifth top row (`native::smithy_menu`, after the smithy update): on state 1 with the top label block (style 7), when the cursor `+0x1f64` counts 4 rows, `0x54edec(cursor, 5, 1, 1)` keeps the row and label row 4 becomes `{1, words().label}`. The game sets four rows only on the open, on B from a submenu and on leaving Upgrade Equipment, so this runs after each. On row 4 the help line is WishFinder's (`smithy.row_help`), once per arrival, over the game's table entry 4 ("Select a weapon category."); A there (+0x4c = 4, which the game ignores) plays the accept sound. The native facts are in the menus reference, Smithy top menu.
 
 Enough: `0x54ff2c` is pouch `0x19c21c` (`*0x18584b8`) plus box `0x199048` (`*0x1858438`). Both only read their arrays (`0x525878`, called by the box count, reads a flag word), so `forge_onUpdate` re-reads them once a second and when the list changes, and does nothing until both cells are set. Pins use the result.
 
