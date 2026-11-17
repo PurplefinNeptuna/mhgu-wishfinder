@@ -862,6 +862,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             assert hook_count==16 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
             tick(87);assert hook_count==16,'the site is not ours before the wait ends'
             tick(1);assert hook_count==17 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
+        cursor=SMITHY+0x1f64;word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));word(SMITHY+0x6c,0)
+        call(GAME+0x54edec,cursor,4,1,0);call(MODULE+names['wl_smithy'],SMITHY)
+        assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==(4 if mwt else 5),'fifth row only without My Weapon Tree'
+        word(SMITHY+4,3)
         # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
         # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
         press();sounds.clear()

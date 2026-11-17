@@ -1117,5 +1117,16 @@
       "MHGURecomp exited (0)."
     ],
     "meaning": "The fifth top row worked on both hosts as the tester checked it (TESTING.md, The smithy's fifth row); A on it logged once on each. KatSmithy logged the top menu with +0x4c = 4 and the cursor on row 4, then moving back up the rows, with no other reaction logged."
+  },
+  "runtime_r88_2026_11_17": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r88-katsmithy-recomp-2026-11-17.txt, sha256 4d31148c414f217c...) and Eden with My Weapon Tree 0.67 (work/wishfinder/runs/r88-mwt-eden-2026-11-17.txt, sha256 f9e47a1ea4212b00...)",
+    "user": "With two screenshots of the page: \"some mistakes:\\n1. jewel mistaken as talisman\\n2. my weapon tree draw over the crafting\"; then \"if this is hard, maybe we can disable \\\"craft from wishlist\\\" feature from my weapon tree, they have their own wishlist system after all\"",
+    "log": [
+      "WishFinder r88 loaded",
+      "WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades",
+      "[KatSmithy] f=16908 ARM-WIN W+4=00000057 4C=4 4D=0 5C=04940001 5E=1172 mode=0 cursor=0 page=0",
+      "WishFinder: My Weapon Tree found"
+    ],
+    "meaning": "The page opened on both hosts. Under KatSmithy it showed the entries with the list screen, Req. Materials window and detail panel, and KatSmithy logged the page's state 0x57 without taking over; a Capture Jwl 1 row showed the talisman icon from the type table (type 6). Under My Weapon Tree its armor tree drew over the page on the selected Chain Helm X. r89 gives decorations the item's icon and the decoration list's header builder, and leaves the fifth row off when My Weapon Tree is installed."
   }
 }

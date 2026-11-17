@@ -510,7 +510,10 @@ pub fn smithy_menu(this: u32) {
         page_step(this);
         return;
     }
-    let top = memory::word(this) == Some(base() + SMITHY_VTABLE)
+    // My Weapon Tree draws its own tree over the smithy's list screen when the page sets an armor or weapon type
+    // (the tester's r88 run), and has its own wish list, so with it installed the smithy has no fifth row.
+    let top = SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_MWT
+        && memory::word(this) == Some(base() + SMITHY_VTABLE)
         && byte(this + 4) == Some(1)
         && byte(this + MENU_LABELS) == Some(7)
         && memory::half(this + MENU_LABELS + 2) == Some(0);
@@ -573,7 +576,13 @@ fn page_entry(this: u32, row: u32) -> Option<usize> {
 }
 /// The smithy's type for an entry's key: its category, 6 (talismans and decorations) for a decoration.
 fn page_type(key: u32) -> u16 {
-    if (key >> 30) as u8 == KIND_DECORATION { 6 } else { (key >> 16 & 0xff) as u16 }
+    if key == 0 {
+        0
+    } else if (key >> 30) as u8 == KIND_DECORATION {
+        6
+    } else {
+        (key >> 16 & 0xff) as u16
+    }
 }
 fn page_open(this: u32) {
     if page_order() == 0 {
@@ -670,15 +679,18 @@ fn page_fill(this: u32) {
     page_select(this);
 }
 /// The selected entry drives what follows the cursor: its type and number (+0x5c, +0x5e) for the header
-/// (`0x6f8648`, which also writes all eight display records from +0x5c, so WishFinder's go over them), the Req.
-/// Materials window (`0x6fa3d8`, from the selected row's materials) and the preview (`0x6f9b18(window, 0)`).
+/// (`0x6f8648` for equipment, the decoration list's `0x6f8a08` for a decoration; each also writes all eight
+/// display records, so WishFinder's go over them), the Req. Materials window (`0x6fa3d8`, from the selected
+/// row's materials) and the preview (`0x6f9b18(window, 0)`).
 fn page_select(this: u32) {
     let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
-    if let Some(i) = page_entry(this, row) {
-        let key = KEYS[i].load(Ordering::Relaxed);
-        let _ = write_half(this + 0x5c, page_type(key)) && write_half(this + 0x5e, key as u16);
+    let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+    let _ = write_half(this + 0x5c, page_type(key)) && write_half(this + 0x5e, key as u16);
+    if key != 0 && (key >> 30) as u8 == KIND_DECORATION {
+        call1(0x6f8a08, this);
+    } else {
+        call1(0x6f8648, this);
     }
-    call1(0x6f8648, this);
     page_records(this);
     call1(0x6fa3d8, this);
     call2(0x6f9b18, this, 0);
@@ -697,13 +709,15 @@ fn page_records(this: u32) {
         let (kind, category, number) = ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16);
         let name = list_row(0, i).map(|(_, _, _, name)| name).unwrap_or([0; wishfinder_core::store::NAME_BYTES]);
         label(&mut names[row as usize], &name, key, true);
-        let colour = if kind == KIND_DECORATION {
+        // A decoration is an item, as the decoration list draws it (`0x6f8a08`): the item's own icon (+0x18) and
+        // colour (+0x19); equipment takes its type's icon from the table at 0x165000c and its rarity's colour.
+        let (colour, icon) = if kind == KIND_DECORATION {
             let record = cell(ITEM_CELL).map(|items| call2(0x194228, items, number as u32)).unwrap_or(0);
-            byte(record + 0x19).map(|c| call4(0x560d3c, 0, c as u32, 1, 0)).unwrap_or(0)
+            (byte(record + 0x19).map(|c| call4(0x560d3c, 0, c as u32, 1, 0)).unwrap_or(0), byte(record + 0x18).unwrap_or(0))
         } else {
-            equipment_virtual(category, number, 0x1c, 0).map(|rarity| call4(0x560ef0, 0, rarity & 0xff, 1, 0)).unwrap_or(0)
+            let colour = equipment_virtual(category, number, 0x1c, 0).map(|rarity| call4(0x560ef0, 0, rarity & 0xff, 1, 0));
+            (colour.unwrap_or(0), byte(base() + 0x165000c + page_type(key) as u32).unwrap_or(0))
         };
-        let icon = byte(base() + 0x165000c + page_type(key) as u32).unwrap_or(0);
         let name = names[row as usize].as_ptr() as u32;
         let _ = write_word(at, colour)
             && write_half(at + 4, icon as u16)
