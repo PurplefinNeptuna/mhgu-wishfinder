@@ -595,18 +595,22 @@ fn page_open(this: u32) {
     }
     // The list's detail view off, as `0x6f2c90` leaves it: `0x6fa3d8` fills the Req. Materials window only then.
     let _ = write_byte(this + 0x49, 0);
-    for slot in [0, 1, 4, 11] {
+    // The game's list also shows 7, the Blademaster/Gunner box, which says nothing about the wishlist.
+    for slot in [0, 1, 4, 7, 11] {
         call2(HIDE, this, slot);
     }
-    for slot in [7, 3, 2, 5, 10] {
+    for slot in [3, 2, 5, 10] {
         call2(SHOW, this, slot);
     }
     let cursor = this + TOP_CURSOR;
     call4(0x54edec, cursor, ROWS_ON_PAGE, 1, 0);
     call4(0x54ee34, cursor, PAGE_COUNT.load(Ordering::Relaxed), 3, 0);
+    // The detail panel's own page cursor (L and R), back to its first page as entering a list leaves it.
+    call2(0x54ecc0, this + PANEL_CURSOR, 0);
     page_fill(this);
-    // The guide preset the game's lists set (`0x65e794(0x34, 0x21)` on entering a weapon list).
-    call2(0x65e794, 0x34, 0x21);
+    // The top menu's preset (2: Back and Select); the lists' 0x34 adds Toggle Display and Skills, which the page
+    // does not do.
+    call2(0x65e794, 2, 0x21);
     sound(SOUND_ACCEPT);
 }
 /// Back to the top menu with the cursor on the fifth row, as B from a submenu leaves it (the labels are still
@@ -641,13 +645,19 @@ fn page_step(this: u32) {
     }
     let (row, page) = (byte(cursor + 0xd), memory::half(cursor + 0x10));
     // The game's list passes its repeat word (+0x70); the cursor plays its own move sounds.
-    call2(0x54ee98, cursor, memory::word(this + 0x70).unwrap_or(0));
+    let repeat = memory::word(this + 0x70).unwrap_or(0);
+    let moved = call2(0x54ee98, cursor, repeat);
     if memory::half(cursor + 0x10) != page {
         page_fill(this);
     } else if byte(cursor + 0xd) != row {
         page_select(this);
+    } else if moved & 0xf0 == 0 && call2(0x54ee98, this + PANEL_CURSOR, repeat) != 0 {
+        // As the game's list (`0x6f48f0`): with no list move, L and R page the detail panel, and the preview follows.
+        call2(0x6f9b18, this, 0);
     }
 }
+/// The equipment detail panel's page cursor (UI object 5 holds it at its +0x4c, `0x57e938`).
+const PANEL_CURSOR: u32 = 0x1f88;
 /// The eight rows of the cursor's page: the row block the game's fill would write for what the page uses
 /// (status +0, number +2, level +9, four {u16 item, u8 count} at +0x14), 0x10 on an empty row as the fill
 /// leaves it; then the selection.
@@ -733,6 +743,30 @@ fn page_records(this: u32) {
             && write_word(at + 8, 0)
             && write_word(at + 0x10, name)
             && write_word(at + 0x14, name);
+    }
+}
+/// The shop list's header block sits at the smithy object's +0x2d50; the list object keeps a pointer to it at +0x50.
+const LIST_BLOCK: u32 = 0x2d50;
+/// Whether the page hid the list's "Displaying" bar (pane 16), which the list update never shows again itself.
+static DISPLAY_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// Called after the shop list's update (`0x58b908`, every shop's `cUIOFacilityShopMenu`), which sets the header
+/// (pane 5, text 1) from a message table by the block's +0xd each frame. On WishFinder's page the header reads
+/// the wishlist's name and the bar showing the armor filter (pane 16, filled by `0x58cb8c`) is hidden; the first
+/// update of the smithy's list off the page shows the bar again.
+pub fn shop_list(list: u32) {
+    let Some(window) = memory::word(list + 0x50).and_then(|block| block.checked_sub(LIST_BLOCK)) else {
+        return;
+    };
+    // Other shops' lists have their own layouts, so pane 16 is touched only on the smithy's.
+    if memory::word(window) != Some(base() + SMITHY_VTABLE) {
+        return;
+    }
+    if byte(window + 4) == Some(PAGE_STATE) {
+        call4(0x56ea08, list, 5, 1, words().guide[0].as_ptr() as u32);
+        call4(0x56e528, list, 16, 0, 0);
+        DISPLAY_HIDDEN.store(true, Ordering::Relaxed);
+    } else if DISPLAY_HIDDEN.swap(false, Ordering::Relaxed) {
+        call4(0x56e528, list, 16, 1, 0);
     }
 }
 /// Called before the smithy's update, which copies the same pad word into +0x6c.

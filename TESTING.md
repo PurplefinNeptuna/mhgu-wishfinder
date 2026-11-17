@@ -1,7 +1,7 @@
-# Testing WishFinder r90
+# Testing WishFinder r91
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r90 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r91 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -11,15 +11,15 @@ Have a few entries on the list: a weapon craft, a weapon upgrade, an armor piece
 now and some you cannot. This build shows the page; A on an entry does nothing yet, and prices read 0.
 
 1. At the smithy, pick the fifth row, "Wishlist": the smithy's own list screen opens with your entries, the ones
-   you can make now first (white), the rest grey. Say what the header above the list shows.
+   you can make now first (white), the rest grey. The header reads "Wishlist"; no Blademaster/Gunner box, no Displaying bar.
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on the Hunter's Notes page) and colour look right for
    that entry. Say which rows look wrong, decorations especially.
 3. Move through the rows, and to the next page with more than eight entries: the 3D preview and the Req.
    Materials window follow the selected entry, with owned/needed counts. The help line reads "The equipment and
    decorations you want to craft."
-4. B goes back to the top menu with the cursor on "Wishlist". The other four rows still work afterwards.
+4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.
-6. With KatSmithy on MHGU Recomp: does it draw over the page? A selected decoration shows its panel at top left.
+6. L and R turn the equipment panel's pages (1/4 ...). A selected decoration shows its own panel at top left.
 7. With My Weapon Tree on Eden the top menu has only the game's four rows.
 
 ## Purple-lib: Mod Options and the Help topic

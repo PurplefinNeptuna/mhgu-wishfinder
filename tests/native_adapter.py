@@ -205,7 +205,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
+    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[]
     # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
     # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
     plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
@@ -513,6 +513,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x5bc490:assert r[0]==POUCH_OBJECT;calls.append('pouch-no-confirm');ret(cpu);return
         if address==GAME+0x5bc304:assert (r[0],r[1])==(POUCH_OBJECT,0);calls.append('pouch-no-delivery');ret(cpu);return
         if address==GAME+0x65e794:guides.append((r[0],r[1]));ret(cpu);return
+        if address==GAME+0x56ea08 and r[1]==5:list_panes.append((r[0],r[1],r[2],text(cpu,r[3])));ret(cpu);return
+        if address==GAME+0x56e528:list_panes.append((r[0],r[1],r[2]));ret(cpu);return
+        if address==GAME+0x54ecc0 and r[0]==SMITHY+0x1f88:screen.append(('cursor-reset',r[0]-SMITHY,r[1]));ret(cpu);return
         if address==GAME+0x56e530:icons[(r[0],r[1],r[2],'shown')]=r[3];ret(cpu);return
         if address==GAME+0x56ea38:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert struct.unpack('<2I',cpu.mem_read(sp,8))==(0,1) and r[2] in (1,2)
@@ -532,7 +535,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             if bits&0x10:row=(row-1)%per
             if bits&0x20:page=(page+1)%pages
             if bits&0x80:page=(page-1)%pages
-            u.mem_write(c+0xd,bytes([row]));u.mem_write(c+0x10,struct.pack('<H',page));ret(cpu,1);return
+            if c==SMITHY+0x1f88:
+                # The detail panel's page cursor: 0x400 stands for L or R here; it answers what it turned.
+                if bits&0x400:panel_pages.append(1)
+                ret(cpu,bits&0x400);return
+            u.mem_write(c+0xd,bytes([row]));u.mem_write(c+0x10,struct.pack('<H',page));ret(cpu,bits&0xf0);return
         if address==MODULE+names['mwc_svc_query']:
             # The process as the plugin sees it: Forge's stubs (ENGINE) and the game's image and data (GAME) mapped
             # RWX, everything else unmapped, each gap reported up to the next mapping as the kernel does, so a walk
@@ -553,6 +560,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if site==0x6f1ae8:assert r[0]==SMITHY;calls.append('smithy-original');ret(cpu);return
         if site==0x6fbcfc:assert r[0]==SMITHY;calls.append('equipment-original');ret(cpu);return
         if site==0x6fdf14:assert r[0]==SMITHY;calls.append('decoration-original');ret(cpu);return
+        if site==0x58b908:calls.append('list-original');ret(cpu);return
         if site==0x70301c:
             # The game's upgrade writes the new record, then calls the pay step (0x7035d0) on the smithy.
             assert r[0]==SMITHY;calls.append('upgrade-original')
@@ -756,9 +764,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if fail_hook:
         assert hook_count==fail_hook and not read(MODULE+names['wl_active'])&255
         assert any('restored originals' in message for message in startup_logs),startup_logs
-        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
+        for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c,0x58b908]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
         CASES+=1;return {'case':label,'startup_rollback':True}
-    assert hook_count==(16 if mwt or kat else 17) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+    assert hook_count==(17 if mwt or kat else 18) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
     found=[]
     if mwt:found.append('WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
     if kat:found.append('WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
@@ -768,7 +776,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
         # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
         word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
-    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest'),(0x782af8,'wl_list'),(0xbaade4,'wl_pad'),(0x70301c,'wl_upgrade')]:
+    for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest'),(0x782af8,'wl_list'),(0xbaade4,'wl_pad'),(0x70301c,'wl_upgrade'),(0x58b908,'wl_shop_list')]:
         if (mwt or kat) and address=='wl_smithy':
             # Their hook, or the game's own bytes where that mod's probe is switched off.
             expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
@@ -854,14 +862,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     if mwt or kat:
         if probe:
             # WishFinder installs last, and its trampoline runs their hook before ours.
-            assert hook_count==17 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-            assert bytes(u.mem_read(ENGINE+0x800+16*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+            assert hook_count==18 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert bytes(u.mem_read(ENGINE+0x800+17*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
         else:
             # With that mod's probe off the site stays the game's, so WishFinder takes it once
             # the wait ends: three updates in it is still untouched, and the 91st installs.
-            assert hook_count==16 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-            tick(87);assert hook_count==16,'the site is not ours before the wait ends'
-            tick(1);assert hook_count==17 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+            assert hook_count==17 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+            tick(87);assert hook_count==17,'the site is not ours before the wait ends'
+            tick(1);assert hook_count==18 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
         # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
         cursor=SMITHY+0x1f64;word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));word(SMITHY+0x6c,0)
         call(GAME+0x54edec,cursor,4,1,0);call(MODULE+names['wl_smithy'],SMITHY)
@@ -1370,8 +1378,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.mem_write(GAME+0x165000c,native_image[0x165000c:0x165000c+24])
     word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');screen.clear();call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==0x57 and sounds==[1],(hex(read(SMITHY+4)),sounds)
-    assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',11),('show',7),('show',3),('show',2),('show',5),('show',10)],screen
-    assert screen[9:]==['records',('hide',20),('show',5),'materials',('preview',0)] and guides[-1]==(0x34,0x21),(screen,guides[-1:])
+    assert screen[:10]==[('hide',0),('hide',1),('hide',4),('hide',7),('hide',11),('show',3),('show',2),('show',5),('show',10),('cursor-reset',0x1f88,0)],screen
+    assert screen[10:]==['records',('hide',20),('show',5),'materials',('preview',0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==1 and read(cursor+0xe)&255==8 and read(cursor+0xd)&255==0
     # Row 0 is the entry: the craft key's number and level, its type for the header, the preview and the materials,
     # and its display record (weapon icon from the game's table, rarity colour, the page's name). Row 1 is empty.
@@ -1382,9 +1390,20 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert help_lines[-1].startswith('The equipment and decorations you want to craft.'),help_lines
     # The game's list code does not run on it: the update leaves the state and WishFinder's rows alone.
     word(SMITHY+0x6c,0);screen.clear();call(MODULE+names['wl_smithy'],SMITHY);assert read(SMITHY+4)==0x57 and not screen
+    # With the list still, L and R page the detail panel, and the preview follows, as on the game's lists.
+    word(SMITHY+0x70,0x400);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x70,0)
+    assert panel_pages==[1] and screen==[('preview',0)],(panel_pages,screen);screen.clear()
+    # The shop list's update (every shop's list object; its +0x50 is the header block, smithy +0x2d50): on the page
+    # its header reads the wishlist's name and the Displaying bar (pane 16) is hidden.
+    shop_list=DATA+0x2fc000;word(shop_list+0x50,SMITHY+0x2d50);calls.clear();list_panes.clear()
+    call(MODULE+names['wl_shop_list'],shop_list)
+    assert calls==['list-original'] and list_panes==[(shop_list,5,1,'Wishlist'),(shop_list,16,0)],(calls,list_panes)
     # B goes back to the top menu, cursor on the fifth row, through the game's own screen switch.
     sounds.clear();word(SMITHY+0x6c,0x4000);call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==1 and screen==['menu-screen'] and sounds==[2] and guides[-1]==(2,0x21),(read(SMITHY+4),screen,sounds)
+    # Off the page the bar comes back once, and the list is the game's own again.
+    list_panes.clear();call(MODULE+names['wl_shop_list'],shop_list);call(MODULE+names['wl_shop_list'],shop_list)
+    assert list_panes==[(shop_list,16,1)],list_panes
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5 and read(cursor+0xd)&255==4 and read(SMITHY+0x4c)&255==4
     assert help_lines[-1]=='Craft the equipment and decorations on your wishlist.',help_lines[-1:]
     # Back from a submenu the game sets four rows again: the fifth comes back. A submenu's labels are left alone.

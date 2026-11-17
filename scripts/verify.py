@@ -38,7 +38,7 @@ def verify():
         raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
     if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
         raise ValueError('Native object-map allocator DTI differs')
-    if len(windows)!=95:raise ValueError('Supporting signature windows missing')
+    if len(windows)!=98:raise ValueError('Supporting signature windows missing')
     assert image[0x616cb0:0x616cb8]==bytes.fromhex('f04f2de904d04de2')
     # What each native address is rests on these: GOT slots and the vtable slot.
     word=lambda at:struct.unpack_from('<I',image,at)[0]
@@ -57,12 +57,14 @@ def verify():
     # by the bl at 0x3ddf24, before the views are built.
     if word(0x1754954+0x1c)!=0x3ddf1c or word(0x3ddf24)!=0xeb1f33ae:raise ValueError('Pad update path differs')
     if word(0x177d988+0x24)!=0x6f1ae8:raise ValueError('Smithy update is not at its vtable slot')
+    # The shop list's update: its vtable slot 0x4c runs 0x58b8f0, whose tail branch is the only call into 0x58b908.
+    if word(0x176e8ac+0x4c)!=0x58b8f0:raise ValueError('Shop list update is not at its vtable slot')
     # The hunter's add-item, player vtable slot 0x360: the village and hub hunter's is 0x28806c (the
     # arrival test), every quest hunter's 0x3015e0 (the quest test).
     quest_players=[0x174a354,0x174ac20,0x174b4f0,0x174cf64,0x174d838,0x174e110,0x174f2b4,0x1750450,0x17515ec]
     if word(0x1748534+0x360)!=0x28806c or any(word(v+0x360)!=0x3015e0 for v in quest_players):raise ValueError('Hunter add-item slots differ')
     # Displaced prologues must move: no PC-relative word in any hook's first eight bytes.
-    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c]:
+    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c,0x58b908]:
         for at in (site,site+4):
             if (word(at)>>16)&15==15:raise ValueError('PC-relative prologue: '+hex(at))
         disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
