@@ -686,10 +686,18 @@ fn page_select(this: u32) {
     let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
     let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
     let _ = write_half(this + 0x5c, page_type(key)) && write_half(this + 0x5e, key as u16);
-    if key != 0 && (key >> 30) as u8 == KIND_DECORATION {
+    // A decoration shows the decoration list's panel (UI object 20, `cUIOSkillDeco`, bound to +0x30b8: the
+    // selected row +0x30bd and the per-row records `0x6f8a08` writes) in place of the equipment panel (5), as
+    // the decoration list's entry `0x6f4ef4` does.
+    let decoration = key != 0 && (key >> 30) as u8 == KIND_DECORATION;
+    if decoration {
         call1(0x6f8a08, this);
+        call2(HIDE, this, 5);
+        call2(SHOW, this, 20);
     } else {
         call1(0x6f8648, this);
+        call2(HIDE, this, 20);
+        call2(SHOW, this, 5);
     }
     page_records(this);
     call1(0x6fa3d8, this);

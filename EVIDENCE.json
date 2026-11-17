@@ -1128,5 +1128,16 @@
       "WishFinder: My Weapon Tree found"
     ],
     "meaning": "The page opened on both hosts. Under KatSmithy it showed the entries with the list screen, Req. Materials window and detail panel, and KatSmithy logged the page's state 0x57 without taking over; a Capture Jwl 1 row showed the talisman icon from the type table (type 6). Under My Weapon Tree its armor tree drew over the page on the selected Chain Helm X. r89 gives decorations the item's icon and the decoration list's header builder, and leaves the fifth row off when My Weapon Tree is installed."
+  },
+  "runtime_r89_2026_11_17": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r89-katsmithy-recomp-2026-11-17.txt, sha256 2ef126a10dbf8d82...) and Eden with My Weapon Tree 0.67 (work/wishfinder/runs/r89-mwt-eden-2026-11-17.txt, sha256 57db2a7862e41e8f...)",
+    "user": "With screenshots of the page and of the game's own Decorations list: \"still no description like real deco page, at least the 5th meno wont show in eden + mwt\"",
+    "log": [
+      "WishFinder r89 loaded",
+      "WishFinder: KatSmithy found",
+      "[KatSmithy] f=5197 ARM-WIN W+4=00000057 4C=4 4D=0 5C=04940001 5E=1172 mode=0 cursor=0 page=0",
+      "WishFinder: My Weapon Tree found"
+    ],
+    "meaning": "Under KatSmithy the Capture Jwl 1 row showed the jewel's own icon and the header read Decorations with RARE 4; the top-left panel still showed the equipment panel's \"(None)\" where the game's decoration list shows the decoration panel (name, slots, skills, description). Under My Weapon Tree the top menu had no fifth row. r90 shows the decoration panel (UI object 20) for a selected decoration."
   }
 }

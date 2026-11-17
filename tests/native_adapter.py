@@ -1371,7 +1371,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');screen.clear();call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==0x57 and sounds==[1],(hex(read(SMITHY+4)),sounds)
     assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',11),('show',7),('show',3),('show',2),('show',5),('show',10)],screen
-    assert screen[9:]==['records','materials',('preview',0)] and guides[-1]==(0x34,0x21),(screen,guides[-1:])
+    assert screen[9:]==['records',('hide',20),('show',5),'materials',('preview',0)] and guides[-1]==(0x34,0x21),(screen,guides[-1:])
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==1 and read(cursor+0xe)&255==8 and read(cursor+0xd)&255==0
     # Row 0 is the entry: the craft key's number and level, its type for the header, the preview and the materials,
     # and its display record (weapon icon from the game's table, rarity colour, the page's name). Row 1 is empty.

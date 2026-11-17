@@ -1,7 +1,7 @@
-# Testing WishFinder r89
+# Testing WishFinder r90
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r89 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r90 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -19,7 +19,7 @@ now and some you cannot. This build shows the page; A on an entry does nothing y
    decorations you want to craft."
 4. B goes back to the top menu with the cursor on "Wishlist". The other four rows still work afterwards.
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.
-6. With KatSmithy on MHGU Recomp: does it draw over the page? A decoration row shows the jewel's own icon.
+6. With KatSmithy on MHGU Recomp: does it draw over the page? A selected decoration shows its panel at top left.
 7. With My Weapon Tree on Eden the top menu has only the game's four rows.
 
 ## Purple-lib: Mod Options and the Help topic
@@ -308,7 +308,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r89 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r90 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
