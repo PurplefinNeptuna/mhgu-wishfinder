@@ -630,7 +630,10 @@ pub fn finished(this: u32, decoration: bool) {
     };
     let kind = match (decoration, state) {
         (true, 5) => KIND_DECORATION,
-        (false, 3) => KIND_CRAFT,
+        // Inside the weapon upgrade (`0x70301c` calls this pay step at `0x7035d0`) the screen
+        // describes the upgrade only on Upgrade Equipment; KatSmithy upgrades with the Forge list up,
+        // so its row would name a craft. `upgraded` reports those from the box record.
+        (false, 3) if !UPGRADING.load(Ordering::Relaxed) => KIND_CRAFT,
         (false, 7) => KIND_UPGRADE,
         _ => return,
     };
@@ -647,6 +650,51 @@ pub fn finished(this: u32, decoration: bool) {
     // reports it, and lists saved by an older WishFinder keyed every weapon step kind 0.
     let craft = key(KIND_CRAFT, row.category, row.number, row.level);
     if kind == KIND_UPGRADE && weapon_category(row.category as u32) && listed(craft) {
+        FINISHED.push(craft);
+    }
+}
+
+/// Set while the weapon upgrade `0x70301c` runs, for `finished`.
+pub static UPGRADING: AtomicBool = AtomicBool::new(false);
+/// The equipment box `sEquipBox` (its GOT word `0x1839394` names this cell).
+const EQUIP_BOX_CELL: u32 = 0x1856fe8;
+/// The box record the weapon upgrade `0x70301c` works on, as it picks it: index
+/// `+0x20c0 (u16) * +0x20be * +0x20bf + (+0x20be * +0x20bd + +0x20bc) & 0xff`, low 16 bits, through
+/// the getter `0x143894(box, 0, index)`. Returns the record and its u16 +4 (type bits 0..4, level
+/// from 0 in bits 5..9) and +6 (number).
+pub fn upgrade_record(this: u32) -> Option<(u32, u16, u16)> {
+    let at = |offset: u32| byte(this + offset).map(u32::from);
+    let (bc, bd, be, bf) = (at(0x20bc)?, at(0x20bd)?, at(0x20be)?, at(0x20bf)?);
+    let c0 = memory::half(this + 0x20c0)? as u32;
+    let index = (c0 * be * bf + ((be * bd + bc) & 0xff)) & 0xffff;
+    let record = call4(0x143894, cell(EQUIP_BOX_CELL)?, 0, index, 0);
+    if record == 0 {
+        return None;
+    }
+    Some((record, memory::half(record + 4)?, memory::half(record + 6)?))
+}
+/// After the weapon upgrade: when the record it picked changed, the upgrade made that type,
+/// number and level, so its kind 1 key (and a weapon's kind 0 twin at that level, as `finished`
+/// clears) is done, whichever screen called it.
+pub fn upgraded(before: Option<(u32, u16, u16)>) {
+    let Some((record, was, was_number)) = before else {
+        return;
+    };
+    let (Some(now), Some(number)) = (memory::half(record + 4), memory::half(record + 6)) else {
+        return;
+    };
+    // Type bits 0..4 and level bits 5..9 only: the game's record copy keeps bit 15 apart from them.
+    let category = now & 0x1f;
+    if (now & 0x3ff, number) == (was & 0x3ff, was_number) || !(1..=23).contains(&category) {
+        return;
+    }
+    let level = (now >> 5 & 0x1f) as u8;
+    let upgrade = key(KIND_UPGRADE, category, number, level);
+    let craft = key(KIND_CRAFT, category, number, level);
+    if listed(upgrade) {
+        FINISHED.push(upgrade);
+    }
+    if weapon_category(category as u32) && listed(craft) {
         FINISHED.push(craft);
     }
 }

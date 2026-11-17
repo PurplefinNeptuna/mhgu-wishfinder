@@ -1,10 +1,9 @@
-# Testing WishFinder r84
+# Testing WishFinder r85
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r84 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r85 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
-The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is
-`recomplog.txt` beside the executable.
+The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## The Req. Materials window
 
@@ -292,7 +291,8 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 17. **Owned levels.** Equip a weapon whose box copies are a lower level than the weapon in hand.
     R3 on that weapon's next level in KatSmithy's tree should queue from the level you carry, not the box copy's.
-18. **Finished steps.** With a step queued from KatSmithy's tree on the list, craft it in KatSmithy's tree, and upgrade a listed step on the upgrade screen. Each should leave the list.
+18. **Finished steps.** Queue a weapon line from KatSmithy's tree (craft lv1 and upgrades above it). Craft lv1 in the tree, then upgrade it a level at a time
+    in the tree (its direct upgrade): each step leaves the list as it is made. An upgrade on the game's upgrade screen should too.
 19. **A chain stays together.** Queue a weapon at level 4 or above from KatSmithy's tree. In
     **Plugin UI > WishFinder** the top level reads `(chain)` and every level below it reads
     `(needed for <name> lvN)` with no **Remove** button. R3 on one of those lower levels on the
@@ -308,7 +308,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r84 loaded` | All sixteen hooks installed at start-up. With My Weapon Tree or KatSmithy fifteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r85 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

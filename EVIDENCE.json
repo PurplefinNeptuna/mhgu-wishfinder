@@ -1061,5 +1061,24 @@
       "MHGURecomp exited (0)"
     ],
     "meaning": "On both hosts the window was made in town (title texts loaded) and in a quest (title texts not loaded, the layout still loaded by path); the user saw it work in the quest without having opened the page or the smithy first, so the titles came from the copy made at the town arrival. Not shown: Ryubing, a Switch, a language other than English."
+  },
+  "runtime_r84_2026_11_17": {
+    "emulator": "MHGU Recomp with KatSmithy and KatLib (log of 2026-11-17, copy work/wishfinder/runs/r84-katsmithy-recomp-2026-11-17.txt, sha256 d3c30685fcfbe2e8...)",
+    "user": "\"some issue with katsmithy, when i craft the chain, wishlist didnt disappeared even when the chain all got crafted\"; with five screenshots of the entries list: \"the item that can be crafted stayed gray now somehow, even though my chain crafting rule satisfied\"",
+    "installed": "81b93a5b14661a1f in MHGU Recomp's mods folder, matching the r84 candidate",
+    "log": [
+      "WishFinder r84 loaded",
+      "WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades",
+      "[KatSmithy] f=623720 FULL DIRECT A -> game's craft confirm is open (W+4=0E03), 1 frames after the request",
+      "[KatSmithy] f=624034 ARM-WIN W+4=00000003 4C=0 4D=10 5C=00150014 5E=21 mode=0 cursor=1 page=1",
+      "[KatSmithy] f=625213 UPG direct: committed (funds 806436 -> 802836)",
+      "[KatSmithy] f=625649 UPG direct: committed (funds 802836 -> 781236)",
+      "[KatSmithy] f=626584 UPG direct: committed (funds 781236 -> 757836)",
+      "[KatSmithy] f=627439 UPG direct: committed (funds 757836 -> 732636)",
+      "[KatSmithy] f=627557 ARM-WIN W+4=00000002 4C=0 4D=10 5C=00150014 5E=21 mode=0 cursor=3 page=1",
+      "[KatSmithy] f=627844 WF R3 tree: cat=20 number=21 level=4 owned=5 start=1 steps=4 listed=3 target='Sturdy Glaive' key=43140015 protected=1",
+      "[KatSmithy] f=628214 WF   step 1 key=41140015 'Sturdy Glaive' items 325/1247/0/0 x 5/2/0/0 (listed)"
+    ],
+    "meaning": "The lv1 craft went through the game's craft confirm and its step left the list (listed=3 of 4 before R3 queued it again). The four upgrades ran through KatSmithy's direct upgrade, which calls the game's 0x70301c with the window last logged in state 3, so WishFinder's pay-step hook named a craft and the upgrade steps stayed listed; r85 reads the box record instead. The grey rows in the screenshots follow the chain rule: Dragonite Ore 5 for lv1 plus 5 for lv2 against 8 owned. The description box showed on the entries list; the screenshots do not show the moment the page opens."
   }
 }

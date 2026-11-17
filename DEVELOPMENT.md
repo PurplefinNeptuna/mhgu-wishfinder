@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r84 DEVELOPMENT candidate at `build/wishfinder/candidates/r84/`: r83 with the description window kept on an equipment row when the page opens (it showed only after R then L), built and host-tested, not run in game. r82, the last gameplay-accepted build, shows the smithy's own Req. Materials window beside the Hunter's Notes entries list (section Hunter's Notes, Req. Materials window) on Eden and MHGU Recomp in the village, the hub and a quest (`EVIDENCE.json` runtime_r82_2026_11_16). The Mod Options page and the Help topic that opens the welcome window (section Welcome window) run on both too; r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Sixteen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r85 DEVELOPMENT candidate at `build/wishfinder/candidates/r85/`: r84 plus a hook on the weapon upgrade `0x70301c`, so an upgrade made from KatSmithy's tree clears its listed step (section Hooks), built and host-tested, not run in game. r84 (description window on an equipment row when the page opens) ran on MHGU Recomp; the opening itself is unconfirmed. r82, the last gameplay-accepted build, shows the smithy's own Req. Materials window beside the Hunter's Notes entries list (section Hunter's Notes, Req. Materials window) on Eden and MHGU Recomp in the village, the hub and a quest (`EVIDENCE.json` runtime_r82_2026_11_16). r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Seventeen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -21,7 +21,7 @@ WishFinder owns the game knowledge; KatSmithy 8f93b and later read it through th
 - `wishfinder_smithy_entry` hands out that armor row's craft (`NODE_KEY`/`NODE_ITEMS`, filled with the node from `selected(this, KIND_CRAFT, index)`, so it is the key the forge finish reports) only when the row's number equals window `+0x5e`. KatSmithy moves the game's cursor onto the real armor row and forges through the game's list handler there (its `ARMUI synced … idx … page … row` and `ARMUI A: forge … W+0x6C |= 0x2000` lines), while a weapon row is a slot it rewrites, so weapon rows never give an entry.
 - `wishfinder_armor_piece` gives any armor piece's craft from `weaponPath.bin`'s armor classes (`ARMOR_CLASS + type`, one level-1 create row per piece from `armorCreateA00..04.acrd`), keyed kind 0 at row level 0, the finish key the game reports for Leather Headgear (`00010001`, `EVIDENCE.json`).
 - `wishfinder_weapon_owned`: the highest level owned, from the `sEquipBox` records plus the weapon in hand, reached by loading the pointer the game keeps at `uPlayerBase + 0x13c4` (`main+0x275d78`); each record's level bits plus one, because the game stores the level counting from 0.
-- `wishfinder_weapon_step`: one Smithy step per call, keyed as the Smithy makes it: kind 0 where a create row prices the level, kind 1 for a process step, with the game's 0-based row level. That is the key the Forge screen's finish reports for a craft and the Upgrade Equipment screen's for an upgrade; `native::finished` also clears the other kind's twin for an upgrade finish.
+- `wishfinder_weapon_step`: one Smithy step per call, keyed as the Smithy makes it: kind 0 where a create row prices the level, kind 1 for a process step, with the game's 0-based row level. That is the key the Forge screen's finish reports for a craft and the Upgrade Equipment screen's for an upgrade, and the key the upgrade hook builds from the box record; an upgrade finish also clears the other kind's twin.
 - `wishfinder_weapon_parent`: the weapon a derived first level comes out of. `wishfinder_smithy_sound` plays the Smithy's tone on request.
 - `wishfinder_add` and `wishfinder_remove` carry a whole list in one update; `wishfinder_add` answers false rather than promise more than the list has room for.
 
@@ -111,7 +111,8 @@ Entry hooks that run code before or after the original and call it once, so each
 | --- | --- | --- | --- |
 | `0x616cb0` | Normal quest row builder | 7: UI, selected, page, new, other, cursor, eight quest pointers | After: pins |
 | `0x6f1ae8` | `uUIBlackSmith` update, vtable `0x177d988` slot 0x24 | this | Before: R3 capture |
-| `0x6fbcfc` | Pays and consumes for a confirmed row; called by craft `0x6fb224` and upgrade `0x70301c` | this | Before: finished |
+| `0x6fbcfc` | Pays and consumes for a confirmed row; called by craft `0x6fb224` and upgrade `0x70301c` | this | Before: finished, from the screen (state 3 craft, 7 upgrade; state 3 inside `0x70301c` is skipped) |
+| `0x70301c` | Upgrades one box record, then pays (`0x6fbcfc` at `0x7035d0`); called by Upgrade Equipment (`0x702de8`) and by KatSmithy's tree with the Forge list's state 3 up | this | Before and after: `upgraded`, from the box record |
 | `0x6fdf14` | Decoration: consumes, pays, adds the item; called from `0x6f513c` | this | Before: finished |
 | `0x7918d8` / `0x6793d0` | Start menu slot 0x9c, fills the submenu rows: village and hub `uUILobbyStartMenu` (vtable `0x177e424`) / in-quest `uUIQuestStartMenu` (`0x177aeb8`) | this | After: Hunter's Notes row 6 |
 | `0x792490` / `0x6786d0` | Slot 0xb0, "has a submenu" for a top index; sizes the submenu cursor | this, top index | After: cursor 6 rows to 7 |
@@ -121,7 +122,7 @@ Entry hooks that run code before or after the original and call it once, so each
 | `0xbaade4` | `sPad::move`, called each frame only from `sFestaPad::move` `0x3ddf1c` (vtable `0x1754954` slot 0x1c, `bl` at `0x3ddf24`) | pad | After: empties the pad records while the welcome window blocks input |
 | `0x782af8` | `uUIQuestCounter` list draw, tail-called by its update `0x781e34` (vtable `0x177e2d4` slot 9); runs the rank, star or quest row builder for the page | counter | After: rank and star row pins |
 
-`0x6fd690` is the box-space check before confirm, so a finish hook runs only for a craft that proceeds.
+`0x6fd690` is the box-space check before confirm, so a finish hook runs only for a craft that proceeds. `native::upgrade_record` picks the box record as `0x70301c` does (index and setter in the equipment reference, Smithy window and its code), and `upgraded` reports only when its type, level or number changed.
 
 ## Hunter's Notes
 
