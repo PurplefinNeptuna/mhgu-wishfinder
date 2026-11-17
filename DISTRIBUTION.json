@@ -12,7 +12,7 @@
   "version": "r86",
   "package_name": "wishfinder",
   "archive": "wishfinder-r86-candidate.zip",
-  "runtime_test": "r86 has not run in game. r85 is accepted on MHGU Recomp with KatSmithy: five direct upgrades of a queued Petrified Saber chain left the list, and the description box showed on opening Hunter's Notes > WishFinder; the user: \"ok, its working, and yes, description box shows\" (EVIDENCE.json runtime_r85_2026_11_17). On Eden with My Weapon Tree, an armor upgrade on the game's own Upgrade Equipment screen still cleared its step (EVIDENCE.json runtime_r85_eden_2026_11_17). Not run on Ryubing or with a weapon upgrade on the game's own screen.",
+  "runtime_test": "r86 is accepted on Eden with My Weapon Tree and on MHGU Recomp with KatSmithy: the smithy's fifth row; the user: \"okay, its working on both\" (EVIDENCE.json runtime_r86_2026_11_17). r85 is accepted on MHGU Recomp with KatSmithy: five direct upgrades of a queued Petrified Saber chain left the list, and the description box showed on opening Hunter's Notes > WishFinder; the user: \"ok, its working, and yes, description box shows\" (EVIDENCE.json runtime_r85_2026_11_17). On Eden with My Weapon Tree, an armor upgrade on the game's own Upgrade Equipment screen still cleared its step (EVIDENCE.json runtime_r85_eden_2026_11_17). Not run on Ryubing or with a weapon upgrade on the game's own screen.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {

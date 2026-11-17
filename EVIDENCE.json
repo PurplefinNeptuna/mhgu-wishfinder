@@ -1103,5 +1103,19 @@
       "WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades"
     ],
     "meaning": "An armor upgrade on the game's own Upgrade Equipment screen (My Weapon Tree leaves armor upgrades to the game) still cleared its listed step with the new upgrade hook installed. WishFinder logs no finish line, so which of the two paths (the pay step on state 7, or the box record) removed it is not shown."
+  },
+  "runtime_r86_2026_11_17": {
+    "emulator": "Eden with My Weapon Tree 0.67 (log copy work/wishfinder/runs/r86-mwt-eden-2026-11-17.txt, sha256 f61713317b11f6fd...) and MHGU Recomp with KatSmithy (work/wishfinder/runs/r86-katsmithy-recomp-2026-11-17.txt, sha256 77b1d03fb6617762...)",
+    "user": "\"okay, its working on both\"",
+    "installed": "2e73dd2e2489a4a7 in Eden's load folder and MHGU Recomp's mods folder, matching the r86 candidate",
+    "log": [
+      "WishFinder r86 loaded",
+      "WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades",
+      "WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades",
+      "WishFinder: smithy row chosen",
+      "[KatSmithy] f=9841 ARM-WIN W+4=00000001 4C=4 4D=0 5C=00000000 5E=0 mode=0 cursor=4 page=0",
+      "MHGURecomp exited (0)."
+    ],
+    "meaning": "The fifth top row worked on both hosts as the tester checked it (TESTING.md, The smithy's fifth row); A on it logged once on each. KatSmithy logged the top menu with +0x4c = 4 and the cursor on row 4, then moving back up the rows, with no other reaction logged."
   }
 }
