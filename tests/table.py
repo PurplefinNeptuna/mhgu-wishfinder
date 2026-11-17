@@ -57,7 +57,10 @@ assert all((NOVACRYSTAL in quests[q][X])==(facts[q]['start']==1) for q in dunes_
 assert not any(NOVACRYSTAL in quests[q][A] for q in dunes_high)
 assert sum(bool(q[X]) for q in quests.values())==434
 # Fishing areas come from the fish table rows: Wanchovy is in 48 of the 64 (map, level) tables.
-assert len(fishing)==64 and sum(375 in t for t in fishing.values())==48
+assert len(fishing)==64 and sum(375 in t for t in fishing.values())==13
+# Ancient Fish (373): Kiranico's eight spots, high and G rank: Hills BC and 11, Peaks 6 and 7, Island 10,
+# Marshlands 3, Steppe 10, Seaway 2.
+assert {k:v[373] for k,v in fishing.items() if 373 in v}=={(m,lv):a for m,a in ((2,1|1<<11),(4,3<<6),(6,1<<10),(7,1<<3),(11,1<<10),(14,1<<2)) for lv in (2,4)}
 # Rank: the same monster's G-rank material is carved only on mHagiLv 4 quests. Shard
 # appears on 15 quests across Hub G rank, and on no low-rank Village quest.
 assert not any(SHARD in quests[q][L] for q in quests if q<1000),'Shard carved below G'
@@ -80,9 +83,9 @@ assert any(quests[q][S] for q in quests)
 assert sum(bool(q[S]) for q in quests.values())==1201
 assert sum(bool(q[F]) for q in quests.values())==1085
 assert sum(bool(q[A]) for q in quests.values())>1600
-# Fish come from the 362..381 item block only.
-assert all(item in range(362,382) for q in quests.values() for item in q[F])
-assert sum(WANCHOVY in q[F] for q in quests.values())==953
+# Fish are the 20 items of the game's fishing index table (main+0x162a7b0).
+assert all(item in {*range(362,376),*range(2064,2069),382} for q in quests.values() for item in q[F])
+assert sum(WANCHOVY in q[F] for q in quests.values())==400
 # Reward rules on hand-built tables: forced first entry on a flag-1 frame, flag 3 only
 # when one item can come out, repel (flag 4) and sub rewards only possible.
 from generate_quests import rewards

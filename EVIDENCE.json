@@ -1156,5 +1156,13 @@
       "WishFinder r91 loaded"
     ],
     "meaning": "The header read Wishlist and the Blademaster box, the Displaying bar and Toggle Display/Skills were gone. The equipment panel's page arrows showed the left stick and the stick's left and right turned its pages: the page left the panel's arrow mode and its page cursor's input mode as the screen before set them, where the game's list sets arrow mode 1 (0x6f2d60) and sizes the cursor with mode 5, L and R (0x6f58bc). r92 sets both."
+  },
+  "runtime_r92_2026_11_17": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r92-katsmithy-recomp-2026-11-17.txt, sha256 182276c6e5987baf...); installed wishfinder.nro sha256 5f6401741d9e5821..., the r92 candidate's",
+    "user": "\"okay, its working, but another issue i found, currently i need ancient fish, but its shown at many place that kiranico didnt list, which one is wrong?\"",
+    "log": [
+      "[forge] plugin wishfinder.nro (mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro)"
+    ],
+    "meaning": "The page's panel paging by L and R is accepted. Fishing pins named the wrong fish: the table read rate index i as item 362 + i, where the game's index table main+0x162a7b0 puts Wanchovy at 5 and Goldenfish, Silverfish, Brocadefish, King Brocadefish and Premium Sashimi at 14..18, so Ancient Fish showed Gastronome Tuna's spots. r93 reads that table."
   }
 }

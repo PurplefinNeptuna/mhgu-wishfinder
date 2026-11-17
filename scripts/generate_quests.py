@@ -37,7 +37,8 @@ DEFINITIVE={int(q):([(int(a,16),int(b,16)) for a,b in re.findall(r'\(0x([0-9a-f]
 LINK=['b1','b2','b3','b4','b5','z1','z2','z3','rem1','rem2','add1','add2','sub','supp','plus']
 GATHER_FILE={0:'easy',1:'low',2:'high',3:'tuto',4:'clct1',5:'clct2',6:'clct3',9:'g'}
 GATHER_LEVEL={v:k for k,v in GATHER_FILE.items()}
-FISH_ITEM_BASE=362
+# Item for each fishing table rate index: main+0x162a7b0 (core/src/quest_build.rs FISH_ITEMS).
+FISH_ITEMS=[362,363,364,365,366,375,367,368,369,370,371,372,373,374,2064,2065,2066,2067,2068,382]
 
 def entries(path,wanted):
     """Read only the ARC table and the wanted entries, so large archives stay cheap."""
@@ -306,10 +307,10 @@ class Sources:
         for m,area,lv,rates in self.fish:
             for i,v in enumerate(rates):
                 # Masks are u16; a row naming area 16 or later (none in 1.4.0, at most 13) is left out.
-                if v and area<16: out.setdefault((m,lv),{})[FISH_ITEM_BASE+i]=out.get((m,lv),{}).get(FISH_ITEM_BASE+i,0)|1<<area
+                if v and area<16: out.setdefault((m,lv),{})[FISH_ITEMS[i]]=out.get((m,lv),{}).get(FISH_ITEMS[i],0)|1<<area
         return out
     def fishing(self,map_no,level,areas=None):
-        return {FISH_ITEM_BASE+i for m,area,lv,rates in self.fish if m==map_no and lv==level and (areas is None or area in areas)
+        return {FISH_ITEMS[i] for m,area,lv,rates in self.fish if m==map_no and lv==level and (areas is None or area in areas)
                 for i,v in enumerate(rates) if v}
 
 def quest_record(path,sources):

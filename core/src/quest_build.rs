@@ -55,7 +55,10 @@ const FISHING_SPOTS: [u16; 2] = [10, 11];
 /// questLink slot names, in file order: 15 slots of 20 bytes after an 8-byte header, the name at +4.
 const LINK: [&str; 15] =
     ["b1", "b2", "b3", "b4", "b5", "z1", "z2", "z3", "rem1", "rem2", "add1", "add2", "sub", "supp", "plus"];
-const FISH_ITEM_BASE: u16 = 362;
+/// Item for each fishing table rate index: main+0x162a7b0's 20 u16s (Wanchovy at 5, Goldenfish to Premium Sashimi
+/// at 14..18), matched to Kiranico's per-area rates for six fish.
+const FISH_ITEMS: [u16; 20] =
+    [362, 363, 364, 365, 366, 375, 367, 368, 369, 370, 371, 372, 373, 374, 2064, 2065, 2066, 2067, 2068, 382];
 /// The largest entry read is the fishing table, 15,008 bytes; anything far past that is not ours.
 const ENTRY_MAX: usize = 1 << 20;
 const ENTRY: usize = 80;
@@ -429,7 +432,7 @@ impl Builder {
             for (i, rate) in f.rates.iter().enumerate() {
                 // Masks are u16; a row naming area 16 or later (none in 1.4.0, at most 13) is left out.
                 if *rate != 0 && f.area < 16 {
-                    *fishing.entry((f.map, f.level)).or_default().entry(FISH_ITEM_BASE + i as u16).or_default() |= 1 << f.area;
+                    *fishing.entry((f.map, f.level)).or_default().entry(FISH_ITEMS[i]).or_default() |= 1 << f.area;
                 }
             }
         }
@@ -604,7 +607,7 @@ impl Builder {
             .iter()
             .flatten()
             .filter(|f| f.map == m.map && f.level == m.fish && fish_areas.as_ref().is_none_or(|a: &BTreeSet<u8>| a.contains(&f.area)))
-            .flat_map(|Fish { rates, .. }| rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEM_BASE + i as u16))
+            .flat_map(|Fish { rates, .. }| rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEMS[i]))
             .collect();
         small.sort();
         let facts = Facts {
@@ -966,7 +969,7 @@ struct Fish {
 }
 
 /// `loc/arc/quest.arc`'s fishing table: f32, u32 count, count 24-byte rows {u8 map, u8 area, u8 kind,
-/// u8 level, 20 rates}; a rate above 0 gives fish item 362 + index.
+/// u8 level, 20 rates}; a rate above 0 gives fish item `FISH_ITEMS[index]`.
 fn fish_table(fs: &mut impl Romfs) -> Result<Vec<Fish>, Error> {
     let Read::Entries(found) = entries(fs, QUEST_LIST, &[TYPE_FISH])? else { return Err(Error::QuestList) };
     let fish = found.first().ok_or(Error::QuestList)?;
@@ -1026,9 +1029,9 @@ impl Fingerprint {
 /// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table. The version is
 /// part of the fingerprint and names the build rules, so a table saved under other rules is built again:
 /// 2 adds the Definitive Edition stand-ins and areas (`definitive_edition`), 3 captures and part breaks (`RESULT_LIST`),
-/// 4 the version 3 table (secret area gathering, areas and material origins).
+/// 4 the version 3 table (secret area gathering, areas and material origins), 5 fish items by `FISH_ITEMS`.
 pub const CACHE_MAGIC: &[u8; 4] = b"WLQC";
-pub const CACHE_VERSION: u32 = 4;
+pub const CACHE_VERSION: u32 = 5;
 const CACHE_HEAD: usize = 20;
 
 pub fn cache_bytes(fingerprint: u64, table: &[u8]) -> Vec<u8> {

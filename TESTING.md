@@ -1,7 +1,7 @@
-# Testing WishFinder r92
+# Testing WishFinder r93
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r92 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r93 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -139,9 +139,8 @@ The quest table is built from the game's files the first time, then read from th
    smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
    that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
    icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
-   should now hold `WishFinder/wishfinder_quests.bin`, 480,122 bytes. A table saved by r54 is built again once.
-2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and
-   the icons show at once.
+   should now hold `WishFinder/wishfinder_quests.bin`, 480,122 bytes. A table saved by r92 or earlier is built again once.
+2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and the icons show at once.
 3. **With MHGU Definitive Edition 2.0.0.** Enable it and start: the table is built again, from
    1893 quest files, and the saved file becomes 492,591 bytes. With a Stygian Zinogre weapon on the list,
    its G rank quests also pin Stygian materials that only a break or a capture gives.
@@ -246,9 +245,10 @@ These run anywhere, KatSmithy or not.
    "You're under a Rath" should take turns between a purple monster part (an intruder) and a
    teal pickaxe. Each icon should stay for about a second, not flicker. Each has a
    black shadow.
-5. **Shape and colour.** Check that a fish icon shows on a fishing-only quest and a
-   gold ticket on a quest that always rewards the item. Say whether the icons read
-   well at their size, and whether one overlaps the row's own quest icon.
+5. **Shape and colour.** Check that a fish icon shows on a fishing-only quest and a gold ticket on a quest that always
+   rewards the item. With Ancient Fish on the list, fish icons show only on high and G rank quests in Verdant Hills,
+   Misty Peaks, Deserted Island, Marshlands, Ancestral Steppe and Frozen Seaway, as on Kiranico. Say whether the icons
+   read well at their size, and whether one overlaps the row's own quest icon.
 6. **Paging.** Scroll the counter. Icons follow their quests and never stick to a
    reused row. In the smithy, the paw-shield pin stays on its item as before.
 7. **Sources.** Turn "Monster: large intruder" off, then Save & apply. The purple

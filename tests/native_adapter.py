@@ -1716,6 +1716,8 @@ def arc_file(entries):
         table+=name.encode().ljust(64,b'\0')+struct.pack('<4I',kind,len(packed),len(content)|0x40000000,offset)
         offset+=len(packed);body+=packed
     return head+table+body
+# core::quest_build::CACHE_VERSION.
+CACHE_VERSION=5
 def fingerprint(files):
     # core::quest_build::Fingerprint, written again so the cached cases start from a saved table;
     # the build case checks the plugin writes these very bytes.
@@ -1723,7 +1725,7 @@ def fingerprint(files):
     def feed(b):
         nonlocal h
         for x in b:h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',3,4))
+    feed(b'WLQT'+struct.pack('<II',3,CACHE_VERSION))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))
@@ -1733,7 +1735,7 @@ def fingerprint(files):
     # mhgu_de, absent here: an empty listing.
     feed(b'mhgu_de'+struct.pack('<Q',0))
     return h
-def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',4,fingerprint(files),len(table))+table
+def saved_quests(files,table):return b'WLQC'+struct.pack('<IQI',CACHE_VERSION,fingerprint(files),len(table))+table
 def quest_arc(quest,monster,reward):
     mib=bytearray(213);mib[12:16]=struct.pack('<I',quest);mib[20]=1;mib[47]=1;mib[100:102]=struct.pack('<H',monster)
     link=bytearray(8+15*20);link[8+8*20+4:8+8*20+9]=b'rem_a'
@@ -1746,7 +1748,7 @@ IPL=bytearray(0x24+16);IPL[0x10]=1;IPL[0x14]=8;IPL[0x24:0x2c]=struct.pack('<II',
 # bui_s0, one record for em007_00: a capture section of 1304, then the end.
 BUI=bytearray(BUI_RECORD);BUI[0]=7;BUI[2:4]=bytes([10,1]);BUI[38:42]=struct.pack('<BBH',100,1,1304);BUI[42]=255
 RESULT=arc_file([('quest\\bui\\bui_s0',TYPE_BUI,struct.pack('<fI',2.0,1)+bytes(BUI))])
-FISH_ROW=bytes([1,0,0,0])+bytes(13)+b'\x05'+bytes(6)
+FISH_ROW=bytes([1,0,0,0])+bytes(5)+b'\x05'+bytes(14)
 # Loaded Smithy tables in the game's layout (DTI offsets): one resource per file ID, its count at
 # +0x64 and records at [+0x6c]. Every class gets one create and one process row for number 1; table 07
 # (category 14) adds number 50 crafted at level 1 and number 51 derived from 50 at its level 1.
