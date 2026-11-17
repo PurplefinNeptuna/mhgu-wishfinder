@@ -605,8 +605,14 @@ fn page_open(this: u32) {
     let cursor = this + TOP_CURSOR;
     call4(0x54edec, cursor, ROWS_ON_PAGE, 1, 0);
     call4(0x54ee34, cursor, PAGE_COUNT.load(Ordering::Relaxed), 3, 0);
-    // The detail panel's own page cursor (L and R), back to its first page as entering a list leaves it.
-    call2(0x54ecc0, this + PANEL_CURSOR, 0);
+    // The detail panels' page arrows as entering a list sets them (`0x6f2d60`: mode 1, the L and R icons); the
+    // screen before may have left another mode (2 shows the left stick).
+    for slot in [5, 6] {
+        let panel = call2(0x65cb3c, this, slot);
+        if panel != 0 {
+            call2(0x57e65c, panel, 1);
+        }
+    }
     page_fill(this);
     // The top menu's preset (2: Back and Select); the lists' 0x34 adds Toggle Display and Skills, which the page
     // does not do.
@@ -658,6 +664,25 @@ fn page_step(this: u32) {
 }
 /// The equipment detail panel's page cursor (UI object 5 holds it at its +0x4c, `0x57e938`).
 const PANEL_CURSOR: u32 = 0x1f88;
+const GEAR_CELL: u32 = 0x1885b58;
+/// The panel's page cursor for the selected type, as the list fill `0x6f53e4` sizes it (`0x6f57f4`): the page count
+/// `0x57edac` gives for the player's gear entry of that type (`0xdae68` slot, 255 none; `0x277454`, `0xdf814`), 1
+/// without one, then `0x54edec(cursor, pages, 5, 0)` (mode 5: L and R) and back to page 0. The game sizes it per
+/// list; the page's entries differ in type, so it is sized per selection.
+fn panel_cursor(this: u32) {
+    let kind = memory::half(this + 0x5c).unwrap_or(0) as u32;
+    let mut pages = 1;
+    if kind != 0 {
+        let slot = call1(0xdae68, kind);
+        if let Some(data) = cell(GEAR_CELL).filter(|_| slot != 255 && call2(0x65cb3c, this, 5) != 0) {
+            let record = call2(0xdf814, call1(0x277454, data) + 4, slot);
+            pages = call4(0x57edac, record, 0, 0x8048, 0) & 0xff;
+        }
+    }
+    let cursor = this + PANEL_CURSOR;
+    call4(0x54edec, cursor, pages, 5, 0);
+    call2(0x54ecc0, cursor, 0);
+}
 /// The eight rows of the cursor's page: the row block the game's fill would write for what the page uses
 /// (status +0, number +2, level +9, four {u16 item, u8 count} at +0x14), 0x10 on an empty row as the fill
 /// leaves it; then the selection.
@@ -712,6 +737,8 @@ fn page_select(this: u32) {
     page_records(this);
     call1(0x6fa3d8, this);
     call2(0x6f9b18, this, 0);
+    // After the preview, which may put the selection in the gear entry the page count reads.
+    panel_cursor(this);
     help_line(words().help[0]);
 }
 /// Each row's display record (0x18 bytes at +0x2d60 + row*0x18, as `0x6f8648` writes them): +0 rarity colour,

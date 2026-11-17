@@ -1,7 +1,7 @@
-# Testing WishFinder r91
+# Testing WishFinder r92
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r91 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r92 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -19,7 +19,7 @@ now and some you cannot. This build shows the page; A on an entry does nothing y
    decorations you want to craft."
 4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.
-6. L and R turn the equipment panel's pages (1/4 ...). A selected decoration shows its own panel at top left.
+6. The equipment panel's arrows show L and R, which turn its pages (1/2, 1/4 ...); the stick does not. A decoration shows its own panel.
 7. With My Weapon Tree on Eden the top menu has only the game's four rows.
 
 ## Purple-lib: Mod Options and the Help topic

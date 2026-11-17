@@ -39,6 +39,7 @@ FOREIGN=DATA+0x82000
 INSTANCE_ARRAY=DATA+0x27000
 A_BUTTON=0x2000
 MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,DATA+0x302000,DATA+0x302200,DATA+0x302300,DATA+0x302400,DATA+0x302500
+SMITHY_PANELS,GEAR=DATA+0x2fb000,DATA+0x2fa000
 # The button guide: UI manager behind cell 0x1899458, its object 5, and a label of the game's own extra entry.
 GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
 # Hunter vtables with only slot 0x360, the add-item that tells the village hunter from the quest one.
@@ -205,7 +206,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[]
+    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[]
     # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
     # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
     plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
@@ -490,6 +491,12 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # The Item Pouch screen's game side, as the page drives it.
         if address==GAME+0x1869ec:assert r[0]==MENU+0x220;calls.append('pouch-open');ret(cpu);return
         if address==GAME+0x188bec:assert r[0]==MENU+0x220;calls.append('pouch-close');ret(cpu);return
+        if address==GAME+0x65cb3c and r[0]==SMITHY and r[1] in (5,6):ret(cpu,SMITHY_PANELS+0x100*(r[1]-5));return
+        if address==GAME+0x57e65c:arrows.append(((r[0]-SMITHY_PANELS)//0x100+5,r[1]));ret(cpu);return
+        if address==GAME+0xdae68:ret(cpu,0 if r[0]==7 else 255);return
+        if address==GAME+0x57edac:
+            # The page count for the gear entry the list reads: slot 0 of the player's gear (0x277454, 0xdf814).
+            assert (r[0],r[1],r[2])==(GEAR+124+4+20,0,0x8048),(hex(r[0]),r[1],hex(r[2]));ret(cpu,2);return
         if address==GAME+0x65cb3c:ret(cpu,POUCH_OBJECT if (r[0],r[1])==(MENU,4) else GUIDE if (r[0],r[1])==(GUIDE_MANAGER,5) else 0);return
         if address==GAME+0x55d2b4:assert (r[0],r[1])==(GUIDE_MANAGER,0);ret(cpu,GUIDE_MANAGER);return
         if address==GAME+0x6439ec:assert r[0]==GUIDE and r[3]==1;relaid.append((r[1],r[2]));ret(cpu);return
@@ -1376,10 +1383,15 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert help_lines==['Craft the equipment and decorations on your wishlist.'],help_lines
     # A there opens WishFinder's page on the smithy's list screen, in a state of its own (one entry listed here).
     u.mem_write(GAME+0x165000c,native_image[0x165000c:0x165000c+24])
+    word(GAME+0x1885b58,GEAR)
     word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');screen.clear();call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==0x57 and sounds==[1],(hex(read(SMITHY+4)),sounds)
-    assert screen[:10]==[('hide',0),('hide',1),('hide',4),('hide',7),('hide',11),('show',3),('show',2),('show',5),('show',10),('cursor-reset',0x1f88,0)],screen
-    assert screen[10:]==['records',('hide',20),('show',5),'materials',('preview',0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
+    assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',7),('hide',11),('show',3),('show',2),('show',5),('show',10)],screen
+    assert screen[9:]==['records',('hide',20),('show',5),'materials',('preview',0),('cursor-reset',0x1f88,0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
+    # The detail panels' arrows show L and R (mode 1), and their page cursor reads L and R (mode 5) with the
+    # page count of the weapon's gear entry.
+    panel=SMITHY+0x1f88
+    assert arrows==[(5,1),(6,1)] and struct.unpack('<H',u.mem_read(panel+0x14,2))[0]==2 and read(panel+0x18)==5,(arrows,u.mem_read(panel,0x24).hex())
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==1 and read(cursor+0xe)&255==8 and read(cursor+0xd)&255==0
     # Row 0 is the entry: the craft key's number and level, its type for the header, the preview and the materials,
     # and its display record (weapon icon from the game's table, rarity colour, the page's name). Row 1 is empty.
