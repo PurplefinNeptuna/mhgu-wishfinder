@@ -56,7 +56,7 @@ dunes_high=[q for q in quests if facts[q]['map']==5 and facts[q]['pick']==2]
 assert all((NOVACRYSTAL in quests[q][X])==(facts[q]['start']==1) for q in dunes_high)
 assert not any(NOVACRYSTAL in quests[q][A] for q in dunes_high)
 assert sum(bool(q[X]) for q in quests.values())==434
-# Fishing areas come from the fish table rows: Wanchovy is in 48 of the 64 (map, level) tables.
+# Fishing areas come from the fish table rows: Wanchovy is in 13 of the 64 (map, level) tables.
 assert len(fishing)==64 and sum(375 in t for t in fishing.values())==13
 # Ancient Fish (373): Kiranico's eight spots, high and G rank: Hills BC and 11, Peaks 6 and 7, Island 10,
 # Marshlands 3, Steppe 10, Seaway 2.
@@ -86,6 +86,29 @@ assert sum(bool(q[A]) for q in quests.values())>1600
 # Fish are the 20 items of the game's fishing index table (main+0x162a7b0).
 assert all(item in {*range(362,376),*range(2064,2069),382} for q in quests.values() for item in q[F])
 assert sum(WANCHOVY in q[F] for q in quests.values())==400
+# Kiranico cross-checks (mhgu.kiranico.com), one per source: the table must name the same items there.
+# Rathian high and G rank: item -> origin bits (body 1, tail 2, drop 8, capture 32, head 64, wings 128,
+# back 256 breaks) from her monster page.
+assert origins[(1,2)]=={1173:235,1176:353,461:33,1178:129,1180:1,1181:267,1183:34,1235:34,1172:2,1184:362,1234:32,
+    2128:8,2129:8,1175:64,1232:128,433:128}
+assert origins[(1,4)]=={1174:235,1177:353,1179:129,462:33,1181:1,1182:267,1184:34,1235:34,1173:2,1185:362,2129:8,
+    1176:64,1233:128}
+# Firecell Stone (335) mining: Volcano (8) low 11, high 2..6 and 8..11, G 1..11; V. Hollow (12) 3, 4, 8, 9.
+def areas(*a):return sum(1<<x for x in a)
+assert gathering[(8,1)][335]==areas(11) and gathering[(8,2)][335]==areas(2,3,4,5,6,8,9,10,11)
+assert gathering[(8,9)][335]==areas(*range(1,12)) and all(gathering[(12,lv)][335]==areas(3,4,8,9) for lv in (1,2,9))
+# Rewards, every item of every frame: Hub G2 and Village 8* "Fishing's Lure", Hub 5* "Wrath of the Rathian".
+assert quests[11228][R]=={220,225,227,259,260,276,322,332,333,343,349,350,354,355,364,367,372,373,375,426,659,661,663,
+    664,667}
+assert quests[835][R]=={219,222,225,259,260,271,278,292,296,314,315,329,347,348,362,364,368,370,373,414,440,801,802,813,
+    815,817,819,821}
+assert quests[10528][R]=={99,341,347,348,354,409,413,414,432,433,461,1173,1176,1178,1180,1181,1184}
+# Small monsters: Kelbi and Melynx low rank carves in quest 409; Remobra and Melynx G rank in quest 11228.
+assert {45,526,527,2088,1718,1721,1783,2090}<=quests[409][S]
+assert {565,566,568,570,85,1718,1721,1784,2090}<=quests[11228][S]
+# Intruders: quest 10528's Yian Garuga, Gypceros and Deviljho (slots 3..5) give Garuga Scale+, Gypceros Head
+# and Deviljho Scalp only by chance.
+assert facts[10528]['monsters']==(1,0,18,9,43) and {703,728,1517}<=quests[10528][C]-quests[10528][L]
 # Reward rules on hand-built tables: forced first entry on a flag-1 frame, flag 3 only
 # when one item can come out, repel (flag 4) and sub rewards only possible.
 from generate_quests import rewards
