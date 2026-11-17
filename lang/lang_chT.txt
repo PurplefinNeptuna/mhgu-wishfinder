@@ -162,6 +162,12 @@ chT = 所需素材
 eng = Toggle Wishlist
 chT = 切換願望清單
 
+## The help line for the Wishlist row on the smithy's top menu.
+
+[smithy.row_help]
+eng = Craft the equipment and decorations on your wishlist.
+chT = 製作願望清單中的裝備與裝飾品。
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

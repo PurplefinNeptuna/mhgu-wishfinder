@@ -124,6 +124,11 @@ eng = Material
 [smithy.toggle]
 eng = Toggle Wishlist
 
+## The help line for the Wishlist row on the smithy's top menu.
+
+[smithy.row_help]
+eng = Craft the equipment and decorations on your wishlist.
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

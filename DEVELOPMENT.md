@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r85 DEVELOPMENT candidate at `build/wishfinder/candidates/r85/`, the last gameplay-accepted build: on MHGU Recomp with KatSmithy, upgrades made from KatSmithy's tree clear their listed steps through the hook on the weapon upgrade `0x70301c` (section Hooks), and the description window shows on an equipment row when the page opens (`EVIDENCE.json` runtime_r85_2026_11_17). On Eden with My Weapon Tree, an armor upgrade on the game's Upgrade Equipment still clears its step; a weapon upgrade on that screen and Ryubing are unrun. r82 showed the smithy's own Req. Materials window beside the entries list on Eden and MHGU Recomp in town and in a quest. r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Seventeen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r86 DEVELOPMENT candidate at `build/wishfinder/candidates/r86/`: r85 plus a fifth row on the smithy's top menu, "Wishlist" with its own help line, whose A only plays the accept sound and logs (Phase 2 of `work/wishfinder/SMITHY_MENU_PLAN.md`; section Smithy), built and host-tested, not run in game. r85, the last gameplay-accepted build, clears upgrades made from KatSmithy's tree (MHGU Recomp) and armor upgrades on Eden, and shows the description window when the Hunter's Notes page opens (`EVIDENCE.json` runtime_r85_2026_11_17, runtime_r85_eden_2026_11_17). r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Seventeen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -232,6 +232,8 @@ Key is kind, the row's 0-based level, category and number in one word. Equipment
 Pad: `*0x188c670` +0x6bfc is menu pressed, the word the smithy copies to +0x6c. Table `0x162aa24` of {output, menu bit}, read by `0x3de4b0`, holds bits 0x2 and 0x4. Select 0x1 and Start 0x8 are verified by `0x65f808` and `0x65f830`; L3 0x2 and R3 0x4 are inference from that layout. No smithy handler, preview slot or cursor mode (table `0x162d0c0`) tests 0x2 or 0x4.
 
 Sounds: `0x54f260(0, n)`, with 1 accept, 2 cancel, 3 deny, as the smithy uses them.
+
+Fifth top row (`native::smithy_menu`, after the smithy update): on state 1 with the top label block (style 7), when the cursor `+0x1f64` counts 4 rows, `0x54edec(cursor, 5, 1, 1)` keeps the row and label row 4 becomes `{1, words().label}`. The game sets four rows only on the open, on B from a submenu and on leaving Upgrade Equipment, so this runs after each. On row 4 the help line is WishFinder's (`smithy.row_help`), once per arrival, over the game's table entry 4 ("Select a weapon category."); A there (+0x4c = 4, which the game ignores) plays the accept sound and logs once. The native facts are in the menus reference, Smithy top menu.
 
 Enough: `0x54ff2c` is pouch `0x19c21c` (`*0x18584b8`) plus box `0x199048` (`*0x1858438`). Both only read their arrays (`0x525878`, called by the box count, reads a flag word), so `forge_onUpdate` re-reads them once a second and when the list changes, and does nothing until both cells are set. Pins use the result.
 

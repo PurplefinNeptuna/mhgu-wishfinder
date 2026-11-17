@@ -162,6 +162,12 @@ ita = Materiali
 eng = Toggle Wishlist
 ita = Desiderio sì/no
 
+## The help line for the Wishlist row on the smithy's top menu.
+
+[smithy.row_help]
+eng = Craft the equipment and decorations on your wishlist.
+ita = Crea l'equipaggiamento e le decorazioni della tua lista dei desideri.
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

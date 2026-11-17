@@ -162,6 +162,12 @@ spa = Materiales
 eng = Toggle Wishlist
 spa = Deseo sí/no
 
+## The help line for the Wishlist row on the smithy's top menu.
+
+[smithy.row_help]
+eng = Craft the equipment and decorations on your wishlist.
+spa = Fabrica el equipo y las joyas de tu lista de deseos.
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

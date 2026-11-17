@@ -106,6 +106,7 @@ pub unsafe extern "C" fn wl_smithy(this: u32) {
     if wl_active.load(Ordering::Acquire) {
         native::smithy_pins(this);
         native::smithy_guide(this);
+        native::smithy_menu(this);
     }
 }
 /// main+0x6fbcfc pays and consumes for a confirmed weapon, armor or upgrade row.

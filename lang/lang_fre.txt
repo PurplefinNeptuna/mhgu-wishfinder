@@ -162,6 +162,12 @@ fre = Matériaux
 eng = Toggle Wishlist
 fre = Souhait oui/non
 
+## The help line for the Wishlist row on the smithy's top menu.
+
+[smithy.row_help]
+eng = Craft the equipment and decorations on your wishlist.
+fre = Fabriquez l'équipement et les joyaux de votre liste de souhaits.
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

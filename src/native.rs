@@ -493,6 +493,50 @@ pub fn smithy_guide(this: u32) {
     let want: &[(u32, &'static str)] = if shown { &[(ICON_R3, words().toggle)] } else { &[] };
     guide_sync(want);
 }
+/// The smithy's top menu (state 1): its label block at +0x2d14 (byte style 7, u16 +2 = 0, then {u32 flags,
+/// char* text} rows at +0x2d18 + row*8, room for 7) and its cursor at +0x1f64, whose row count the top panel
+/// draws (`0x592ffc`). The game sets four rows on the open, on B from a submenu and on leaving Upgrade
+/// Equipment (`0x54edec(cursor, 4, 1, 0)`), the only writers of state 1, so the fifth goes back on whenever
+/// the count reads 4. A on it stores 4 in +0x4c and the game does nothing more.
+const MENU_LABELS: u32 = 0x2d14;
+const TOP_CURSOR: u32 = 0x1f64;
+const MENU_ROW: u32 = 4;
+/// Whether WishFinder's help line is up for the fifth row; the game shows its own on every cursor move.
+static MENU_HELP: AtomicBool = AtomicBool::new(false);
+/// Called after the smithy's update: the fifth top row, its help line, and A on it.
+pub fn smithy_menu(this: u32) {
+    let top = memory::word(this) == Some(base() + SMITHY_VTABLE)
+        && byte(this + 4) == Some(1)
+        && byte(this + MENU_LABELS) == Some(7)
+        && memory::half(this + MENU_LABELS + 2) == Some(0);
+    if !top {
+        MENU_HELP.store(false, Ordering::Relaxed);
+        return;
+    }
+    let cursor = this + TOP_CURSOR;
+    if memory::half(cursor + 0x14) == Some(MENU_ROW as u16) {
+        // Keep the player's row (`keep` 1); the label is a plain char*, as the game's message texts are.
+        call4(0x54edec, cursor, MENU_ROW + 1, 1, 1);
+        let entry = this + MENU_LABELS + 4 + MENU_ROW * 8;
+        let _ = write_word(entry, 1) && write_word(entry + 4, words().label.as_ptr() as u32);
+        MENU_HELP.store(false, Ordering::Relaxed);
+    }
+    if byte(cursor + 0xd) != Some(MENU_ROW as u8) {
+        MENU_HELP.store(false, Ordering::Relaxed);
+        return;
+    }
+    // The game's move put its own line up (the help table at 0x16500cc has four rows): replace it once.
+    if !MENU_HELP.swap(true, Ordering::Relaxed) {
+        help_line(words().smithy_help);
+    }
+    if memory::word(this + 0x6c).is_some_and(|pressed| pressed & A != 0) && byte(this + 0x4c) == Some(MENU_ROW as u8) {
+        sound(SOUND_ACCEPT);
+        static LOGGED: AtomicBool = AtomicBool::new(false);
+        if !LOGGED.swap(true, Ordering::Relaxed) {
+            log::info!("WishFinder: smithy row chosen");
+        }
+    }
+}
 /// Called before the smithy's update, which copies the same pad word into +0x6c.
 pub fn smithy(this: u32) {
     // The node goes out first: under KatSmithy `our_screen` is false on the weapon list, and that
@@ -1030,6 +1074,8 @@ struct Words {
     notice: (&'static str, &'static str),
     /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName` 84).
     toggle: &'static str,
+    /// The help line for WishFinder's row on the smithy's top menu.
+    smithy_help: &'static str,
 }
 /// The compiled fallback, until the language file is read or when it cannot be.
 const ENGLISH: Words = Words {
@@ -1044,6 +1090,7 @@ const ENGLISH: Words = Words {
     toggle: "Toggle Wishlist\0",
     guide: ["Wishlist\0", "Material\0"],
     notice: ("", " is ready to craft."),
+    smithy_help: "Craft the equipment and decorations on your wishlist.\0",
 };
 /// The words from the game language's text file (`settings::load_language`), leaked for the process once read.
 static LOADED_WORDS: AtomicPtr<Words> = AtomicPtr::new(core::ptr::null_mut());
@@ -1089,6 +1136,7 @@ pub fn publish_words(text: &wishfinder_core::lang::Text) {
         guide: [get("guide.entries", ENGLISH.guide[0]), get("guide.materials", ENGLISH.guide[1])],
         notice,
         toggle: get("smithy.toggle", ENGLISH.toggle),
+        smithy_help: get("smithy.row_help", ENGLISH.smithy_help),
     };
     let words = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(words));
     // shortcut: past eight language changes in one session the oldest set stops being recognised; a session changes

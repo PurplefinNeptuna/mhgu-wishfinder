@@ -162,6 +162,12 @@ ger = Materialien
 eng = Toggle Wishlist
 ger = Wunsch ja/nein
 
+## The help line for the Wishlist row on the smithy's top menu.
+
+[smithy.row_help]
+eng = Craft the equipment and decorations on your wishlist.
+ger = Schmiede Ausrüstung und Dekorationen von deiner Wunschliste.
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

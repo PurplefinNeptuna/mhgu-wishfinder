@@ -162,6 +162,12 @@ kor = 소재
 eng = Toggle Wishlist
 kor = 찜 목록 전환
 
+## The help line for the Wishlist row on the smithy's top menu.
+
+[smithy.row_help]
+eng = Craft the equipment and decorations on your wishlist.
+kor = 찜 목록의 장비와 장식주를 제작합니다.
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

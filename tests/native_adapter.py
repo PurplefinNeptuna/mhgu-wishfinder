@@ -1343,6 +1343,25 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     panel_text.clear();call(MODULE+names['forge_onImGuiRender'])
     joined='\n'.join(panel_text)
     assert "Craft: Giant's Tower" in joined and 'WishFinder (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
+    # The smithy's top menu (state 1): the game set four rows with its own cursor setter and four labels; WishFinder
+    # adds the fifth after the update, keeps the row, replaces the help line on it once, and answers A there.
+    cursor=SMITHY+0x1f64;word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));word(SMITHY+0x6c,0)
+    for i in range(4):word(SMITHY+0x2d18+i*8,1);word(SMITHY+0x2d1c+i*8,DATA+0x2fe000)
+    word(SMITHY+0x2d38,0);word(SMITHY+0x2d3c,0)
+    call(GAME+0x54edec,cursor,4,1,0);u.mem_write(cursor+0xd,b'\2')
+    help_lines.clear();sounds.clear();logged=len(startup_logs);call(MODULE+names['wl_smithy'],SMITHY)
+    assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5 and read(cursor+0xe)&255==5 and read(cursor+0xd)&255==2,'five rows, row kept'
+    assert read(SMITHY+0x2d38)==1 and text(u,read(SMITHY+0x2d3c))=='Wishlist' and not help_lines and not sounds
+    u.mem_write(cursor+0xd,b'\4');call(MODULE+names['wl_smithy'],SMITHY);call(MODULE+names['wl_smithy'],SMITHY)
+    assert help_lines==['Craft the equipment and decorations on your wishlist.'],help_lines
+    word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');call(MODULE+names['wl_smithy'],SMITHY);call(MODULE+names['wl_smithy'],SMITHY)
+    assert sounds==[1,1] and [m for m in startup_logs[logged:] if 'smithy row' in m]==(['WishFinder: smithy row chosen'] if log_level<=1 else []),(sounds,startup_logs[logged:])
+    # Back from a submenu the game sets four rows again: the fifth comes back. A submenu's labels are left alone.
+    call(GAME+0x54edec,cursor,4,1,0);word(SMITHY+0x6c,0);call(MODULE+names['wl_smithy'],SMITHY)
+    assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5
+    u.mem_write(SMITHY+0x2d14,bytes([8,0,1,0]));call(GAME+0x54edec,cursor,4,1,0);call(MODULE+names['wl_smithy'],SMITHY)
+    assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==4,'a submenu keeps its rows'
+    word(SMITHY+4,3);u.mem_write(SMITHY+0x4c,b'\0');sounds.clear();help_lines.clear()
     # A craft capture of the level 1 row, keyed kind 0 at row byte 0, and an upgrade-screen
     # capture of the next row level, which shows its kind and the level its key names (the row
     # byte, shown one higher).
