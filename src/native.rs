@@ -1710,8 +1710,13 @@ fn place_description(pouch: u32, window: u32) {
 /// The description window for a weapon or armor row, filled part by part as its own draw fills them for an
 /// item (`0x5ba1e0`, instance 0): part 2 the icon (the equipment icon setter instead of the item one),
 /// part 6 the rarity (`0x56e704`, stored value), part 5 the text; parts 3 and 4 hidden. Its pending
-/// item redraw (+0x52) is cleared so it cannot paint over these.
+/// item redraw (+0x52) is cleared so it cannot paint over these. The window's draw (`0x5ba0e0`, mode +0x4c
+/// 0) shows instance 0 only while its item (u16 +0x50) is not 0, and the pouch's fill on the page's open
+/// can leave 0 there (an empty first pouch slot), so an item is set first through the setter.
 fn equipment_description(window: u32, row: usize, key: u32) {
+    if memory::half(window + 0x50) == Some(0) {
+        call4(0x5ba1b4, window, 1, DESCRIPTION_MODE, 0);
+    }
     let _ = write_byte(window + 0x52, 0);
     let gear = unsafe { &*core::ptr::addr_of!(ROW_GEAR[row]) };
     let icon: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) =

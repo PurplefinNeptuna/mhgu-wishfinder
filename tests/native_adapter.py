@@ -519,7 +519,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x65e5bc:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);e,va,line=struct.unpack('<3I',cpu.mem_read(sp,12))
             assert (r[0],r[1],r[2],r[3],e,va)==(4,0,1,14,0,1);help_lines.append(text(cpu,line));ret(cpu);return
-        if address==GAME+0x5ba1b4:assert r[0]==DESC_WINDOW and r[2]==2;described.append(r[1]);ret(cpu);return
+        if address==GAME+0x5ba1b4:assert r[0]==DESC_WINDOW and r[2]==2;described.append(r[1]);cpu.mem_write(r[0]+0x50,struct.pack('<H',r[1]));cpu.mem_write(r[0]+0x52,b'\1');ret(cpu);return
         if address==GAME+0x1f80:u.mem_write(DESC_WINDOW+0x18,b'\1');described.append('show');ret(cpu);return
         if address==GAME+0x1f84:u.mem_write(DESC_WINDOW+0x18,b'\0');described.append('hide');ret(cpu);return
         if address==GAME+0x65f8c4:ret(cpu,0x100);return
@@ -1394,7 +1394,11 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         word(GAME+0x176e640+4,GAME+0x58a880);word(GAME+0x176e640+0x4c,GAME+0x58a900);u.mem_write(ITEM_RECORD+0x18,b'\x07\x05')
         word(GAME+0x1899220,MESSAGES if where=='lobby' else 0);word(GAME+0x18a1cd8,FACTORY)
         u.mem_write(name+0x20,b'rGUI\0');word(GAME+0x212619c+4,name+0x20);word(GAME+0x2126a64,RESOURCES)
+        # Item 0 at +0x50, as the pouch's fill leaves it for an empty first slot: the window's draw hides it then.
+        u.mem_write(DESC_WINDOW+0x50,bytes(4))
         assert menu_call('wl_notes_page_'+where)==0 and read(MENU+0x58)==1 and calls.count('pouch-open')==1
+        # The open lands on an equipment row: the window gets an item, or its draw hides it.
+        assert struct.unpack('<H',u.mem_read(DESC_WINDOW+0x50,2))[0]!=0 and u.mem_read(DESC_WINDOW+0x52,1)==b'\0','an equipment row keeps the window drawn'
         assert text(u,read(POUCH_OBJECT+0xb8))=='Wishlist' and 'notes-game-page' not in calls
         assert struct.unpack('<HH',u.mem_read(CURSOR+0x12,4))==(1,3) and read(CURSOR+0xe)&255==8,'one page of three'
         assert calls.count('pouch-no-confirm')==1 and calls.count('pouch-no-delivery')==1 and guides[-1]==(2,1)
