@@ -1,23 +1,26 @@
-# Testing WishFinder r87
+# Testing WishFinder r88
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r87 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r88 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
-## The smithy's fifth row
+## The smithy's Wishlist page
 
-This build only adds the row: choosing it opens nothing yet.
+Have a few entries on the list: a weapon craft, a weapon upgrade, an armor piece and a decoration, some you can make
+now and some you cannot. This build shows the page; A on an entry does nothing yet, and prices read 0.
 
-1. At the smithy in the village and in the hub, the top menu has a fifth row, "Wishlist", under Decorations. Say
-   whether it lines up with the other four and whether anything overlaps it.
-2. Move onto it: the help line at the bottom reads "Craft the equipment and decorations on your wishlist." On the
-   other four rows the game's own lines show as before.
-3. Press A on it: the accept sound plays and the menu stays.
-4. Open each of the other four rows and come back with B: the fifth row is there every time, the cursor where
-   you left it, and the four work as before.
-5. Steps 1 to 4 with My Weapon Tree on Eden, and with KatSmithy on MHGU Recomp: say whether their screens change
-   in any way, or whether A on the fifth row does anything else.
+1. At the smithy, pick the fifth row, "Wishlist": the smithy's own list screen opens with your entries, the ones
+   you can make now first (white), the rest grey. Say what the header above the list shows.
+2. Each row's icon, name (`[C]`/`[U]` and the level, as on the Hunter's Notes page) and colour look right for
+   that entry. Say which rows look wrong, decorations especially.
+3. Move through the rows, and to the next page with more than eight entries: the 3D preview and the Req.
+   Materials window follow the selected entry, with owned/needed counts. The help line reads "The equipment and
+   decorations you want to craft."
+4. B goes back to the top menu with the cursor on "Wishlist". The other four rows still work afterwards.
+5. With an empty list, the fifth row plays the deny tone and stays on the menu.
+6. Steps 1 to 4 with My Weapon Tree on Eden and with KatSmithy on MHGU Recomp: say whether either draws over the
+   page, moves its cursor or changes anything.
 
 ## Purple-lib: Mod Options and the Help topic
 
@@ -305,7 +308,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r87 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r88 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

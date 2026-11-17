@@ -503,8 +503,13 @@ const TOP_CURSOR: u32 = 0x1f64;
 const MENU_ROW: u32 = 4;
 /// Whether WishFinder's help line is up for the fifth row; the game shows its own on every cursor move.
 static MENU_HELP: AtomicBool = AtomicBool::new(false);
-/// Called after the smithy's update: the fifth top row, its help line, and A on it (the accept sound for now).
+/// Called after the smithy's update: WishFinder's page while it is open, else the fifth top row, its help
+/// line, and A on it, which opens the page.
 pub fn smithy_menu(this: u32) {
+    if memory::word(this) == Some(base() + SMITHY_VTABLE) && byte(this + 4) == Some(PAGE_STATE) {
+        page_step(this);
+        return;
+    }
     let top = memory::word(this) == Some(base() + SMITHY_VTABLE)
         && byte(this + 4) == Some(1)
         && byte(this + MENU_LABELS) == Some(7)
@@ -530,7 +535,182 @@ pub fn smithy_menu(this: u32) {
         help_line(words().smithy_help);
     }
     if memory::word(this + 0x6c).is_some_and(|pressed| pressed & A != 0) && byte(this + 0x4c) == Some(MENU_ROW as u8) {
-        sound(SOUND_ACCEPT);
+        page_open(this);
+    }
+}
+/// WishFinder's page on the smithy's own list screen. It runs in a state of its own, which the smithy update's
+/// switch ignores (its shared tail only updates the preview model), so the game's list code does not run on it.
+/// The screen is switched as entering a list does (`0x6f31d8` sub-state 9: UI objects 0, 1, 4 hidden; 7, 3, 2, 5
+/// and the Req. Materials window 10 shown, 11 hidden) and back with the game's `0x6f4dc4`. The list object (slot
+/// 2) draws from the cursor at +0x1f64 and the display block at +0x2d50 alone; the rows are WishFinder's.
+const PAGE_STATE: u8 = 0x57;
+const SHOW: u32 = 0x65cba0;
+const HIDE: u32 = 0x65cbc4;
+/// Entries in page order (craftable first), as indexes into `KEYS`, and the list generation they came from.
+static PAGE_ORDER: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
+static PAGE_COUNT: AtomicU32 = AtomicU32::new(0);
+static PAGE_GENERATION: AtomicU32 = AtomicU32::new(0);
+/// The eight rows' names, which the display records point at.
+static mut PAGE_NAMES: [[u8; ROW_NAME_BYTES]; 8] = [[0; ROW_NAME_BYTES]; 8];
+fn page_order() -> u32 {
+    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
+    let mut n = 0;
+    for first in [true, false] {
+        for i in (0..count).filter(|&i| craftable(i) == first) {
+            PAGE_ORDER[n].store(i as u32, Ordering::Relaxed);
+            n += 1;
+        }
+    }
+    PAGE_COUNT.store(n as u32, Ordering::Relaxed);
+    PAGE_GENERATION.store(GENERATION.load(Ordering::Acquire), Ordering::Relaxed);
+    n as u32
+}
+/// The entry shown in a page row, as an index into `KEYS`.
+fn page_entry(this: u32, row: u32) -> Option<usize> {
+    let page = memory::half(this + TOP_CURSOR + 0x10)? as u32;
+    let at = page * ROWS_ON_PAGE + row;
+    (at < PAGE_COUNT.load(Ordering::Relaxed)).then(|| PAGE_ORDER[at as usize].load(Ordering::Relaxed) as usize)
+}
+/// The smithy's type for an entry's key: its category, 6 (talismans and decorations) for a decoration.
+fn page_type(key: u32) -> u16 {
+    if (key >> 30) as u8 == KIND_DECORATION { 6 } else { (key >> 16 & 0xff) as u16 }
+}
+fn page_open(this: u32) {
+    if page_order() == 0 {
+        sound(SOUND_DENY);
+        return;
+    }
+    // State byte +4 and its sub-states +5..+7, all 0 as a list's start.
+    if !write_word(this + 4, PAGE_STATE as u32) {
+        return;
+    }
+    // The list's detail view off, as `0x6f2c90` leaves it: `0x6fa3d8` fills the Req. Materials window only then.
+    let _ = write_byte(this + 0x49, 0);
+    for slot in [0, 1, 4, 11] {
+        call2(HIDE, this, slot);
+    }
+    for slot in [7, 3, 2, 5, 10] {
+        call2(SHOW, this, slot);
+    }
+    let cursor = this + TOP_CURSOR;
+    call4(0x54edec, cursor, ROWS_ON_PAGE, 1, 0);
+    call4(0x54ee34, cursor, PAGE_COUNT.load(Ordering::Relaxed), 3, 0);
+    page_fill(this);
+    // The guide preset the game's lists set (`0x65e794(0x34, 0x21)` on entering a weapon list).
+    call2(0x65e794, 0x34, 0x21);
+    sound(SOUND_ACCEPT);
+}
+/// Back to the top menu with the cursor on the fifth row, as B from a submenu leaves it (the labels are still
+/// the top menu's: the page never changed them).
+fn page_close(this: u32) {
+    call1(0x6f4dc4, this);
+    let _ = write_word(this + 4, 1);
+    let cursor = this + TOP_CURSOR;
+    call4(0x54edec, cursor, MENU_ROW + 1, 1, 0);
+    let _ = write_byte(cursor + 0xd, MENU_ROW as u8) && write_byte(this + 0x4c, MENU_ROW as u8);
+    MENU_HELP.store(false, Ordering::Relaxed);
+    call2(0x65e794, 2, 0x21);
+    sound(SOUND_CANCEL);
+}
+fn page_step(this: u32) {
+    let pressed = memory::word(this + 0x6c).unwrap_or(0);
+    if pressed & B != 0 {
+        page_close(this);
+        smithy_menu(this);
+        return;
+    }
+    let cursor = this + TOP_CURSOR;
+    if PAGE_GENERATION.load(Ordering::Relaxed) != GENERATION.load(Ordering::Acquire) {
+        let count = page_order().max(1);
+        let (row, page) = (byte(cursor + 0xd).unwrap_or(0), memory::half(cursor + 0x10).unwrap_or(0));
+        call4(0x54ee34, cursor, count, 3, 0);
+        // Keep the cursor's place where the list still reaches it.
+        let at = (page as u32 * ROWS_ON_PAGE + row as u32).min(count - 1);
+        let _ = write_half(cursor + 0x10, (at / ROWS_ON_PAGE) as u16) && write_byte(cursor + 0xd, (at % ROWS_ON_PAGE) as u8);
+        page_fill(this);
+        return;
+    }
+    let (row, page) = (byte(cursor + 0xd), memory::half(cursor + 0x10));
+    // The game's list passes its repeat word (+0x70); the cursor plays its own move sounds.
+    call2(0x54ee98, cursor, memory::word(this + 0x70).unwrap_or(0));
+    if memory::half(cursor + 0x10) != page {
+        page_fill(this);
+    } else if byte(cursor + 0xd) != row {
+        page_select(this);
+    }
+}
+/// The eight rows of the cursor's page: the row block the game's fill would write for what the page uses
+/// (status +0, number +2, level +9, four {u16 item, u8 count} at +0x14), 0x10 on an empty row as the fill
+/// leaves it; then the selection.
+fn page_fill(this: u32) {
+    for row in 0..ROWS_ON_PAGE {
+        let at = this + 0x28d4 + row * 0x30;
+        if !memory::writable(at, 0x30) {
+            return;
+        }
+        let mut block = [0u8; 0x30];
+        match page_entry(this, row) {
+            Some(i) => {
+                let key = KEYS[i].load(Ordering::Relaxed);
+                let status: u16 = if craftable(i) { 0 } else { 8 };
+                block[0..2].copy_from_slice(&status.to_le_bytes());
+                block[2..4].copy_from_slice(&(key as u16).to_le_bytes());
+                block[9] = (key >> 24 & 0x3f) as u8;
+                for (slot, material) in KEY_ITEMS[i].iter().enumerate() {
+                    let material = material.load(Ordering::Relaxed);
+                    block[0x14 + slot * 4..0x16 + slot * 4].copy_from_slice(&((material >> 8) as u16).to_le_bytes());
+                    block[0x16 + slot * 4] = material as u8;
+                }
+            }
+            None => block[0..2].copy_from_slice(&0x10u16.to_le_bytes()),
+        }
+        // SAFETY: checked writable above; the smithy object outlives this update.
+        unsafe { core::ptr::copy_nonoverlapping(block.as_ptr(), at as *mut u8, block.len()) };
+    }
+    page_select(this);
+}
+/// The selected entry drives what follows the cursor: its type and number (+0x5c, +0x5e) for the header
+/// (`0x6f8648`, which also writes all eight display records from +0x5c, so WishFinder's go over them), the Req.
+/// Materials window (`0x6fa3d8`, from the selected row's materials) and the preview (`0x6f9b18(window, 0)`).
+fn page_select(this: u32) {
+    let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
+    if let Some(i) = page_entry(this, row) {
+        let key = KEYS[i].load(Ordering::Relaxed);
+        let _ = write_half(this + 0x5c, page_type(key)) && write_half(this + 0x5e, key as u16);
+    }
+    call1(0x6f8648, this);
+    page_records(this);
+    call1(0x6fa3d8, this);
+    call2(0x6f9b18, this, 0);
+    help_line(words().help[0]);
+}
+/// Each row's display record (0x18 bytes at +0x2d60 + row*0x18, as `0x6f8648` writes them): +0 rarity colour,
+/// +4 icon id, +6 flags (1 craftable, 2 grey), +8 price, +0x10 and +0x14 the name.
+fn page_records(this: u32) {
+    let names = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_NAMES) };
+    for row in 0..ROWS_ON_PAGE {
+        let at = this + 0x2d60 + row * 0x18;
+        let Some(i) = page_entry(this, row) else {
+            continue;
+        };
+        let key = KEYS[i].load(Ordering::Relaxed);
+        let (kind, category, number) = ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16);
+        let name = list_row(0, i).map(|(_, _, _, name)| name).unwrap_or([0; wishfinder_core::store::NAME_BYTES]);
+        label(&mut names[row as usize], &name, key, true);
+        let colour = if kind == KIND_DECORATION {
+            let record = cell(ITEM_CELL).map(|items| call2(0x194228, items, number as u32)).unwrap_or(0);
+            byte(record + 0x19).map(|c| call4(0x560d3c, 0, c as u32, 1, 0)).unwrap_or(0)
+        } else {
+            equipment_virtual(category, number, 0x1c, 0).map(|rarity| call4(0x560ef0, 0, rarity & 0xff, 1, 0)).unwrap_or(0)
+        };
+        let icon = byte(base() + 0x165000c + page_type(key) as u32).unwrap_or(0);
+        let name = names[row as usize].as_ptr() as u32;
+        let _ = write_word(at, colour)
+            && write_half(at + 4, icon as u16)
+            && write_byte(at + 6, if craftable(i) { 1 } else { 2 })
+            && write_word(at + 8, 0)
+            && write_word(at + 0x10, name)
+            && write_word(at + 0x14, name);
     }
 }
 /// Called before the smithy's update, which copies the same pad word into +0x6c.
@@ -1174,6 +1354,14 @@ fn write_byte(address: u32, value: u8) -> bool {
         unsafe { core::ptr::write_volatile(address as *mut u8, value) };
         true
     }
+}
+fn write_half(address: u32, value: u16) -> bool {
+    address & 1 == 0
+        && memory::writable(address, 2)
+        && {
+            unsafe { core::ptr::write_volatile(address as *mut u16, value) };
+            true
+        }
 }
 fn write_word(address: u32, value: u32) -> bool {
     address & 3 == 0

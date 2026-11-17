@@ -205,7 +205,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
+    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={}
     # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
     # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
     plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
@@ -595,6 +595,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x56de60:assert r[0]==WINDOW;u.mem_write(WINDOW+0x18,b'\1');ret(cpu);return
         if address==GAME+0x56dfac:assert r[0]==WINDOW;u.mem_write(WINDOW+0x18,b'\0');ret(cpu);return
         if address==GAME+0x560d3c:assert r[2]==1;ret(cpu,0xff000000|r[1]);return
+        # The smithy screen's UI objects and the selected row's followers, recorded in call order.
+        if address in (GAME+0x65cba0,GAME+0x65cbc4):assert r[0]==SMITHY;screen.append(('show' if address==GAME+0x65cba0 else 'hide',r[1]));ret(cpu);return
+        if address==GAME+0x6f8648:assert r[0]==SMITHY;screen.append('records');ret(cpu);return
+        if address==GAME+0x6fa3d8:assert r[0]==SMITHY;screen.append('materials');ret(cpu);return
+        if address==GAME+0x6f9b18:assert r[0]==SMITHY;screen.append(('preview',r[1]));ret(cpu);return
+        if address==GAME+0x6f4dc4:assert r[0]==SMITHY;screen.append('menu-screen');ret(cpu);return
+        if address==GAME+0x560ef0:assert r[2]==1;ret(cpu,0xff000000|r[1]);return
         if address==GAME+0x58a880:assert r[0]==WINDOW;calls.append('materials-destroyed');ret(cpu);return
         # Its draw (vtable slot 0x4c) consumes the dirty bit; the title setter takes instance 1, parts 1 and 2.
         if address==GAME+0x58a900:assert r[0]==WINDOW;word(WINDOW+0x50,read(WINDOW+0x50)&~1);calls.append('materials-drawn');ret(cpu);return
@@ -1354,8 +1361,27 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert read(SMITHY+0x2d38)==1 and text(u,read(SMITHY+0x2d3c))=='Wishlist' and not help_lines and not sounds
     u.mem_write(cursor+0xd,b'\4');call(MODULE+names['wl_smithy'],SMITHY);call(MODULE+names['wl_smithy'],SMITHY)
     assert help_lines==['Craft the equipment and decorations on your wishlist.'],help_lines
-    word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');call(MODULE+names['wl_smithy'],SMITHY);call(MODULE+names['wl_smithy'],SMITHY)
-    assert sounds==[1,1],sounds
+    # A there opens WishFinder's page on the smithy's list screen, in a state of its own (one entry listed here).
+    u.mem_write(GAME+0x165000c,native_image[0x165000c:0x165000c+24])
+    word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');screen.clear();call(MODULE+names['wl_smithy'],SMITHY)
+    assert read(SMITHY+4)==0x57 and sounds==[1],(hex(read(SMITHY+4)),sounds)
+    assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',11),('show',7),('show',3),('show',2),('show',5),('show',10)],screen
+    assert screen[9:]==['records','materials',('preview',0)] and guides[-1]==(0x34,0x21),(screen,guides[-1:])
+    assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==1 and read(cursor+0xe)&255==8 and read(cursor+0xd)&255==0
+    # Row 0 is the entry: the craft key's number and level, its type for the header, the preview and the materials,
+    # and its display record (weapon icon from the game's table, rarity colour, the page's name). Row 1 is empty.
+    assert struct.unpack('<HH',u.mem_read(SMITHY+0x28d4,4))[1]==59 and struct.unpack('<H',u.mem_read(SMITHY+0x5c,2))[0]==7
+    assert struct.unpack('<H',u.mem_read(SMITHY+0x28d4+0x30,2))[0]==0x10
+    assert struct.unpack('<H',u.mem_read(SMITHY+0x2d64,2))[0]==55 and read(SMITHY+0x2d60)>>24==0xff
+    assert text(u,read(SMITHY+0x2d70)).startswith("[C] Giant's Tower") and read(SMITHY+0x2d70)==read(SMITHY+0x2d74)
+    assert help_lines[-1].startswith('The equipment and decorations you want to craft.'),help_lines
+    # The game's list code does not run on it: the update leaves the state and WishFinder's rows alone.
+    word(SMITHY+0x6c,0);screen.clear();call(MODULE+names['wl_smithy'],SMITHY);assert read(SMITHY+4)==0x57 and not screen
+    # B goes back to the top menu, cursor on the fifth row, through the game's own screen switch.
+    sounds.clear();word(SMITHY+0x6c,0x4000);call(MODULE+names['wl_smithy'],SMITHY)
+    assert read(SMITHY+4)==1 and screen==['menu-screen'] and sounds==[2] and guides[-1]==(2,0x21),(read(SMITHY+4),screen,sounds)
+    assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5 and read(cursor+0xd)&255==4 and read(SMITHY+0x4c)&255==4
+    assert help_lines[-1]=='Craft the equipment and decorations on your wishlist.',help_lines[-1:]
     # Back from a submenu the game sets four rows again: the fifth comes back. A submenu's labels are left alone.
     call(GAME+0x54edec,cursor,4,1,0);word(SMITHY+0x6c,0);call(MODULE+names['wl_smithy'],SMITHY)
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5
@@ -1395,8 +1421,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Each list screen captures under its own kind, and finishing removes only its own.
     press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick()
     smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),(396,2)));call(MODULE+names['wl_smithy'],SMITHY);tick()
-    # Five name lookups, and three more from the KatSmithy upgrade case's three R3 presses.
-    assert lookups.count((7,59))==8 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
+    # Five name lookups, three more from the KatSmithy upgrade case's three R3 presses, and the smithy page's rarity.
+    assert lookups.count((7,59))==9 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
     smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick()
     press(0)
     assert b'entry = 0107003B ' in disk and b'entry = 80000B09 ' in disk and b'entry = 44120006 ' in disk,disk
