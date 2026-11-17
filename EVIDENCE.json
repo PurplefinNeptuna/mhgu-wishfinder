@@ -1093,5 +1093,15 @@
       "MHGURecomp exited (0)."
     ],
     "meaning": "A Petrified Saber chain of five steps was queued from KatSmithy's tree and upgraded lv1 to lv6 with five direct upgrades; the user saw the steps leave the list (WishFinder logs no finish line) and the description box on opening the page, which also accepts r84's fix. The game's own Upgrade Equipment and an armor upgrade did not run in this session."
+  },
+  "runtime_r85_eden_2026_11_17": {
+    "emulator": "Eden with My Weapon Tree and the WishFinder bridge (log of 2026-11-17, copy work/wishfinder/runs/r85-mwt-eden-2026-11-17.txt, sha256 65623f19ffb496eb...)",
+    "user": "\"armor upgrade in eden still clear the wishlist as expected\"",
+    "installed": "79eaa8717b0628d7 in Eden's load folder, matching the r85 candidate",
+    "log": [
+      "WishFinder r85 loaded",
+      "WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades"
+    ],
+    "meaning": "An armor upgrade on the game's own Upgrade Equipment screen (My Weapon Tree leaves armor upgrades to the game) still cleared its listed step with the new upgrade hook installed. WishFinder logs no finish line, so which of the two paths (the pay step on state 7, or the box record) removed it is not shown."
   }
 }
