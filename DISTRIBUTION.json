@@ -12,7 +12,7 @@
   "version": "r85",
   "package_name": "wishfinder",
   "archive": "wishfinder-r85-candidate.zip",
-  "runtime_test": "r85 has not run in game. r84 ran on MHGU Recomp with KatSmithy: the description box showed on the entries list (the moment the page opens was not confirmed), and four direct upgrades of a listed Sturdy Glaive chain committed and the steps stayed listed; on r83 the description window was missing on opening the page until R then L. r82, the last gameplay-accepted build, showed the window in town and in a quest on Eden and MHGU Recomp; the user: \"in both eden and recomp, it work correctly even when i jump directly to quest without opening wishlist menu or smithy\" (EVIDENCE.json runtime_r82_2026_11_16).",
+  "runtime_test": "r85 is accepted on MHGU Recomp with KatSmithy: five direct upgrades of a queued Petrified Saber chain left the list, and the description box showed on opening Hunter's Notes > WishFinder; the user: \"ok, its working, and yes, description box shows\" (EVIDENCE.json runtime_r85_2026_11_17). Not run on Eden or Ryubing, the game's own Upgrade Equipment screen or an armor upgrade.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {

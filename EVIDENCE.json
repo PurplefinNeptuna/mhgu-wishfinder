@@ -1080,5 +1080,18 @@
       "[KatSmithy] f=628214 WF   step 1 key=41140015 'Sturdy Glaive' items 325/1247/0/0 x 5/2/0/0 (listed)"
     ],
     "meaning": "The lv1 craft went through the game's craft confirm and its step left the list (listed=3 of 4 before R3 queued it again). The four upgrades ran through KatSmithy's direct upgrade, which calls the game's 0x70301c with the window last logged in state 3, so WishFinder's pay-step hook named a craft and the upgrade steps stayed listed; r85 reads the box record instead. The grey rows in the screenshots follow the chain rule: Dragonite Ore 5 for lv1 plus 5 for lv2 against 8 owned. The description box showed on the entries list; the screenshots do not show the moment the page opens."
+  },
+  "runtime_r85_2026_11_17": {
+    "emulator": "MHGU Recomp with KatSmithy and KatLib (log of 2026-11-17, copy work/wishfinder/runs/r85-katsmithy-recomp-2026-11-17.txt, sha256 205caa6aa28b8a1d...)",
+    "user": "\"ok, its working, and yes, description box shows\"",
+    "installed": "79eaa8717b0628d7 in MHGU Recomp's mods folder, matching the r85 candidate",
+    "log": [
+      "WishFinder r85 loaded",
+      "[KatSmithy] f=5468 WF R3 tree: queued 5 of 5 missing steps, chain target set -> accept",
+      "[KatSmithy] f=7253 UPG direct: committed (funds 732636 -> 730936)",
+      "[KatSmithy] f=8705 UPG direct: committed (funds 720736 -> 707986)",
+      "MHGURecomp exited (0)."
+    ],
+    "meaning": "A Petrified Saber chain of five steps was queued from KatSmithy's tree and upgraded lv1 to lv6 with five direct upgrades; the user saw the steps leave the list (WishFinder logs no finish line) and the description box on opening the page, which also accepts r84's fix. The game's own Upgrade Equipment and an armor upgrade did not run in this session."
   }
 }
