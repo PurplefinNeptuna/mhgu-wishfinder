@@ -1384,10 +1384,13 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # A there opens WishFinder's page on the smithy's list screen, in a state of its own (one entry listed here).
     u.mem_write(GAME+0x165000c,native_image[0x165000c:0x165000c+24])
     word(GAME+0x1885b58,GEAR)
+    # A game list left the card off (header flags bit 3, other bits kept).
+    u.mem_write(SMITHY+0x2d5c,b'\x0d')
     word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');screen.clear();call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==0x57 and sounds==[1],(hex(read(SMITHY+4)),sounds)
     assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',7),('hide',11),('show',3),('show',2),('show',5),('show',10)],screen
     assert screen[9:]==['records',('hide',20),('show',5),'materials',('preview',0),('cursor-reset',0x1f88,0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
+    assert u.mem_read(SMITHY+0x2d5c,1)==b'\x05','the selection turns the card back on'
     # The detail panels' arrows show L and R (mode 1), and their page cursor reads L and R (mode 5) with the
     # page count of the weapon's gear entry.
     panel=SMITHY+0x1f88

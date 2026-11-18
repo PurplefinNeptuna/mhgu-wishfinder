@@ -1,7 +1,7 @@
-# Testing WishFinder r93
+# Testing WishFinder r94
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r93 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r94 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -12,11 +12,11 @@ now and some you cannot. This build shows the page; A on an entry does nothing y
 
 1. At the smithy, pick the fifth row, "Wishlist": the smithy's own list screen opens with your entries, the ones
    you can make now first (white), the rest grey. The header reads "Wishlist"; no Blademaster/Gunner box, no Displaying bar.
-2. Each row's icon, name (`[C]`/`[U]` and the level, as on the Hunter's Notes page) and colour look right for
-   that entry. Say which rows look wrong, decorations especially.
+2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
 3. Move through the rows, and to the next page with more than eight entries: the 3D preview and the Req.
-   Materials window follow the selected entry, with owned/needed counts. The help line reads "The equipment and
-   decorations you want to craft."
+   Materials window follow the selected entry, with owned/needed counts, and the card under the rows (icon, name,
+   rarity, owned) shows for every entry, decorations too; first open a game list and back out. The help line reads
+   "The equipment and decorations you want to craft."
 4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.
 6. The equipment panel's arrows show L and R, which turn its pages (1/2, 1/4 ...); the stick does not. A decoration shows its own panel.

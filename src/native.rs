@@ -725,6 +725,12 @@ fn page_select(this: u32) {
     // selected row +0x30bd and the per-row records `0x6f8a08` writes) in place of the equipment panel (5), as
     // the decoration list's entry `0x6f4ef4` does.
     let decoration = key != 0 && (key >> 30) as u8 == KIND_DECORATION;
+    // Header block flags +0xc (+0x2d5c): while bit 3 is set the list update skips the selected entry's card
+    // (`0x58c754`, from `0x58c04c`). The game's lists set it in their other states and clear it on each selection
+    // (`0x6f4318`), so the page does too.
+    if let Some(flags) = byte(this + LIST_BLOCK + 0xc) {
+        let _ = write_byte(this + LIST_BLOCK + 0xc, flags & !8);
+    }
     if decoration {
         call1(0x6f8a08, this);
         call2(HIDE, this, 5);

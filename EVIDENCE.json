@@ -1164,5 +1164,13 @@
       "[forge] plugin wishfinder.nro (mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro)"
     ],
     "meaning": "The page's panel paging by L and R is accepted. Fishing pins named the wrong fish: the table read rate index i as item 362 + i, where the game's index table main+0x162a7b0 puts Wanchovy at 5 and Goldenfish, Silverfish, Brocadefish, King Brocadefish and Premium Sashimi at 14..18, so Ancient Fish showed Gastronome Tuna's spots. r93 reads that table."
+  },
+  "runtime_r93_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r93-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 254a3a2c2ed2f76b..., the r93 candidate's",
+    "user": "With screenshots of Chain Mail X, Capture Jwl 1 and Chain Helm X on the page: \"non head armor and deco now lost the bottom desc\", then \"the one has descriptions is just helmet, the rest has no desc\"",
+    "log": [
+      "[forge] [INFO] WishFinder building the quest table from 1854 quest files"
+    ],
+    "meaning": "The quest table was built again under cache version 5. The list's card under the rows (name, rarity, owned) showed only for Chain Helm X: the list update calls the card's draw 0x58c754 only while bit 3 of the header block's +0xc (smithy +0x2d5c) is clear, which the game's lists set in their other states and clear on each selection (0x6f4318); the page never cleared it. r94 clears it on each selection."
   }
 }
