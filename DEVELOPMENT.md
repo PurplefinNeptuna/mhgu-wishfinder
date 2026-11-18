@@ -93,7 +93,8 @@ its header says version 5 so a wrong table is refused.
 | `src/native/notices.rs` | The arrival popup, the welcome trigger, pad clearing |
 | `src/native/words.rs` | The native screens' words per game language |
 | `src/gui.rs` | Pin creation on a row |
-| `src/settings.rs` | List ownership, file I/O and the panel, under a mutex |
+| `src/settings/mod.rs` | List ownership, publishing to the hooks, load and save, under a mutex |
+| `src/settings/builds.rs`, `src/settings/assets.rs`, `src/settings/panel.rs` | The quest and weapon table builds; the language file, welcome pictures and event quests; the Plugin UI panel |
 | `src/hooks.rs` | Install, rollback and detours |
 | `src/welcome.rs` | The welcome window: its words from the text file, input, the imitation pages (render thread) |
 | `src/purple_lib.rs`, `core/src/purple_lib.rs` | The optional Mod Options page and the Help topic that opens the welcome window; Purple-lib's records |
