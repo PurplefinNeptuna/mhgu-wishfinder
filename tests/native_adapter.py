@@ -520,7 +520,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x5bc490:assert r[0]==POUCH_OBJECT;calls.append('pouch-no-confirm');ret(cpu);return
         if address==GAME+0x5bc304:assert (r[0],r[1])==(POUCH_OBJECT,0);calls.append('pouch-no-delivery');ret(cpu);return
         if address==GAME+0x65e794:guides.append((r[0],r[1]));ret(cpu);return
-        if address==GAME+0x56ea08 and r[1]==5:list_panes.append((r[0],r[1],r[2],text(cpu,r[3])));ret(cpu);return
+        if address==GAME+0x56ea08 and r[1] in (5,16):list_panes.append((r[0],r[1],r[2],text(cpu,r[3])));ret(cpu);return
         if address==GAME+0x56e528:list_panes.append((r[0],r[1],r[2]));ret(cpu);return
         if address==GAME+0x54ecc0 and r[0]==SMITHY+0x1f88:screen.append(('cursor-reset',r[0]-SMITHY,r[1]));ret(cpu);return
         if address==GAME+0x56e530:icons[(r[0],r[1],r[2],'shown')]=r[3];ret(cpu);return
@@ -1409,16 +1409,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     word(SMITHY+0x70,0x400);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x70,0)
     assert panel_pages==[1] and screen==[('preview',0)],(panel_pages,screen);screen.clear()
     # The shop list's update (every shop's list object; its +0x50 is the header block, smithy +0x2d50): on the page
-    # its header reads the wishlist's name and the Displaying bar (pane 16) is hidden.
+    # its header reads the wishlist's name, and the kind 2 card (pane 16) stays with its Displaying texts (4, 5) blank.
     shop_list=DATA+0x2fc000;word(shop_list+0x50,SMITHY+0x2d50);calls.clear();list_panes.clear()
     call(MODULE+names['wl_shop_list'],shop_list)
-    assert calls==['list-original'] and list_panes==[(shop_list,5,1,'Wishlist'),(shop_list,16,0)],(calls,list_panes)
+    assert calls==['list-original'] and list_panes==[(shop_list,5,1,'Wishlist'),(shop_list,16,4,''),(shop_list,16,5,'')],(calls,list_panes)
     # B goes back to the top menu, cursor on the fifth row, through the game's own screen switch.
     sounds.clear();word(SMITHY+0x6c,0x4000);call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==1 and screen==['menu-screen'] and sounds==[2] and guides[-1]==(2,0x21),(read(SMITHY+4),screen,sounds)
-    # Off the page the bar comes back once, and the list is the game's own again.
+    # Off the page the list is the game's own again.
     list_panes.clear();call(MODULE+names['wl_shop_list'],shop_list);call(MODULE+names['wl_shop_list'],shop_list)
-    assert list_panes==[(shop_list,16,1)],list_panes
+    assert list_panes==[],list_panes
     assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5 and read(cursor+0xd)&255==4 and read(SMITHY+0x4c)&255==4
     assert help_lines[-1]=='Craft the equipment and decorations on your wishlist.',help_lines[-1:]
     # Back from a submenu the game sets four rows again: the fifth comes back. A submenu's labels are left alone.

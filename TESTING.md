@@ -1,7 +1,7 @@
-# Testing WishFinder r94
+# Testing WishFinder r95
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r94 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r95 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -11,7 +11,7 @@ Have a few entries on the list: a weapon craft, a weapon upgrade, an armor piece
 now and some you cannot. This build shows the page; A on an entry does nothing yet, and prices read 0.
 
 1. At the smithy, pick the fifth row, "Wishlist": the smithy's own list screen opens with your entries, the ones
-   you can make now first (white), the rest grey. The header reads "Wishlist"; no Blademaster/Gunner box, no Displaying bar.
+   you can make now first (white), the rest grey. The header reads "Wishlist"; no Blademaster/Gunner box, no "Displaying".
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
 3. Move through the rows, and to the next page with more than eight entries: the 3D preview and the Req.
    Materials window follow the selected entry, with owned/needed counts, and the card under the rows (icon, name,

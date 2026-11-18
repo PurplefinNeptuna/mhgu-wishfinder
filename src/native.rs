@@ -780,26 +780,22 @@ fn page_records(this: u32) {
 }
 /// The shop list's header block sits at the smithy object's +0x2d50; the list object keeps a pointer to it at +0x50.
 const LIST_BLOCK: u32 = 0x2d50;
-/// Whether the page hid the list's "Displaying" bar (pane 16), which the list update never shows again itself.
-static DISPLAY_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// Called after the shop list's update (`0x58b908`, every shop's `cUIOFacilityShopMenu`), which sets the header
-/// (pane 5, text 1) from a message table by the block's +0xd each frame. On WishFinder's page the header reads
-/// the wishlist's name and the bar showing the armor filter (pane 16, filled by `0x58cb8c`) is hidden; the first
-/// update of the smithy's list off the page shows the bar again.
+/// (pane 5, text 1) from a message table by the block's +0xd each frame. Pane 16 is the card under the rows for a
+/// kind 2 list (armor and decorations; `0x58c754` shows panes 15, 28, 16, 29, 31 by kind), and `0x58cb8c` writes
+/// its "Displaying" label and the armor filter in its texts 5 and 4. On WishFinder's page the header reads the
+/// wishlist's name and those two texts are blank; the card stays, and the game's lists write them again each frame.
 pub fn shop_list(list: u32) {
     let Some(window) = memory::word(list + 0x50).and_then(|block| block.checked_sub(LIST_BLOCK)) else {
         return;
     };
-    // Other shops' lists have their own layouts, so pane 16 is touched only on the smithy's.
-    if memory::word(window) != Some(base() + SMITHY_VTABLE) {
+    // Other shops' lists have their own layouts, so only the smithy's is touched.
+    if memory::word(window) != Some(base() + SMITHY_VTABLE) || byte(window + 4) != Some(PAGE_STATE) {
         return;
     }
-    if byte(window + 4) == Some(PAGE_STATE) {
-        call4(0x56ea08, list, 5, 1, words().guide[0].as_ptr() as u32);
-        call4(0x56e528, list, 16, 0, 0);
-        DISPLAY_HIDDEN.store(true, Ordering::Relaxed);
-    } else if DISPLAY_HIDDEN.swap(false, Ordering::Relaxed) {
-        call4(0x56e528, list, 16, 1, 0);
+    call4(0x56ea08, list, 5, 1, words().guide[0].as_ptr() as u32);
+    for text in [4, 5] {
+        call4(0x56ea08, list, 16, text, c"".as_ptr() as u32);
     }
 }
 /// Called before the smithy's update, which copies the same pad word into +0x6c.

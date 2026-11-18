@@ -1172,5 +1172,10 @@
       "[forge] [INFO] WishFinder building the quest table from 1854 quest files"
     ],
     "meaning": "The quest table was built again under cache version 5. The list's card under the rows (name, rarity, owned) showed only for Chain Helm X: the list update calls the card's draw 0x58c754 only while bit 3 of the header block's +0xc (smithy +0x2d5c) is clear, which the game's lists set in their other states and clear on each selection (0x6f4318); the page never cleared it. r94 clears it on each selection."
+  },
+  "runtime_r94_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r94-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 1bff266169ec5dec..., the r94 candidate's",
+    "user": "\"still the same\"",
+    "meaning": "Clearing the header flag's bit 3 did not bring the card back, so that gate was not the cause. The card pane is chosen by the header kind (0x58c754, panes 15, 28, 16, 29, 31 for kinds 0..4): armor below the head and decorations are kind 2, pane 16, the pane the page hid since r91 as the Displaying bar; helms are kind 1, pane 28. r95 leaves pane 16 shown and blanks its Displaying texts 4 and 5."
   }
 }
