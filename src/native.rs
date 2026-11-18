@@ -740,6 +740,11 @@ fn page_select(this: u32) {
         call2(HIDE, this, 20);
         call2(SHOW, this, 5);
     }
+    // Header kind +2 picks the card under the rows (`0x58c754`: panes 15, 28, 16, 29, 31 for kinds 0..4). The
+    // headers write 1 for a helm or weapon and 2 for other armor and decorations, whose card (pane 16) also holds
+    // the armor filter line (`0x58cb8c`); the page shows every entry on the helm's card. Only the list update
+    // reads the byte.
+    let _ = write_byte(this + LIST_BLOCK + 2, 1);
     page_records(this);
     call1(0x6fa3d8, this);
     call2(0x6f9b18, this, 0);
@@ -781,21 +786,15 @@ fn page_records(this: u32) {
 /// The shop list's header block sits at the smithy object's +0x2d50; the list object keeps a pointer to it at +0x50.
 const LIST_BLOCK: u32 = 0x2d50;
 /// Called after the shop list's update (`0x58b908`, every shop's `cUIOFacilityShopMenu`), which sets the header
-/// (pane 5, text 1) from a message table by the block's +0xd each frame. Pane 16 is the card under the rows for a
-/// kind 2 list (armor and decorations; `0x58c754` shows panes 15, 28, 16, 29, 31 by kind), and `0x58cb8c` writes
-/// its "Displaying" label and the armor filter in its texts 5 and 4. On WishFinder's page the header reads the
-/// wishlist's name and those two texts are blank; the card stays, and the game's lists write them again each frame.
+/// (pane 5, text 1) from a message table by the block's +0xd each frame. On WishFinder's page it reads the wishlist's
+/// name.
 pub fn shop_list(list: u32) {
     let Some(window) = memory::word(list + 0x50).and_then(|block| block.checked_sub(LIST_BLOCK)) else {
         return;
     };
-    // Other shops' lists have their own layouts, so only the smithy's is touched.
-    if memory::word(window) != Some(base() + SMITHY_VTABLE) || byte(window + 4) != Some(PAGE_STATE) {
-        return;
-    }
-    call4(0x56ea08, list, 5, 1, words().guide[0].as_ptr() as u32);
-    for text in [4, 5] {
-        call4(0x56ea08, list, 16, text, c"".as_ptr() as u32);
+    // Other shops' lists share the update, so only the smithy's is touched.
+    if memory::word(window) == Some(base() + SMITHY_VTABLE) && byte(window + 4) == Some(PAGE_STATE) {
+        call4(0x56ea08, list, 5, 1, words().guide[0].as_ptr() as u32);
     }
 }
 /// Called before the smithy's update, which copies the same pad word into +0x6c.

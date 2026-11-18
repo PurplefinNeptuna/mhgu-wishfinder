@@ -1,7 +1,7 @@
-# Testing WishFinder r95
+# Testing WishFinder r96
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r95 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r96 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -15,7 +15,7 @@ now and some you cannot. This build shows the page; A on an entry does nothing y
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
 3. Move through the rows, and to the next page with more than eight entries: the 3D preview and the Req.
    Materials window follow the selected entry, with owned/needed counts, and the card under the rows (icon, name,
-   rarity, owned) shows for every entry, decorations too; first open a game list and back out. The help line reads
+   rarity, owned) shows for every entry in the helm's layout, decorations too; first open a game list and back out. The help line reads
    "The equipment and decorations you want to craft."
 4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.

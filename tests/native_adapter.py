@@ -1391,6 +1391,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',7),('hide',11),('show',3),('show',2),('show',5),('show',10)],screen
     assert screen[9:]==['records',('hide',20),('show',5),'materials',('preview',0),('cursor-reset',0x1f88,0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
     assert u.mem_read(SMITHY+0x2d5c,1)==b'\x05','the selection turns the card back on'
+    assert u.mem_read(SMITHY+0x2d52,1)==b'\x01','every entry on the helm and weapon card'
     # The detail panels' arrows show L and R (mode 1), and their page cursor reads L and R (mode 5) with the
     # page count of the weapon's gear entry.
     panel=SMITHY+0x1f88
@@ -1409,10 +1410,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     word(SMITHY+0x70,0x400);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x70,0)
     assert panel_pages==[1] and screen==[('preview',0)],(panel_pages,screen);screen.clear()
     # The shop list's update (every shop's list object; its +0x50 is the header block, smithy +0x2d50): on the page
-    # its header reads the wishlist's name, and the kind 2 card (pane 16) stays with its Displaying texts (4, 5) blank.
+    # its header reads the wishlist's name.
     shop_list=DATA+0x2fc000;word(shop_list+0x50,SMITHY+0x2d50);calls.clear();list_panes.clear()
     call(MODULE+names['wl_shop_list'],shop_list)
-    assert calls==['list-original'] and list_panes==[(shop_list,5,1,'Wishlist'),(shop_list,16,4,''),(shop_list,16,5,'')],(calls,list_panes)
+    assert calls==['list-original'] and list_panes==[(shop_list,5,1,'Wishlist')],(calls,list_panes)
     # B goes back to the top menu, cursor on the fifth row, through the game's own screen switch.
     sounds.clear();word(SMITHY+0x6c,0x4000);call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==1 and screen==['menu-screen'] and sounds==[2] and guides[-1]==(2,0x21),(read(SMITHY+4),screen,sounds)
