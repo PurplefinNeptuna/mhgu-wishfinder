@@ -1203,11 +1203,11 @@
   },
   "runtime_r99_2026_11_18": {
     "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r99-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 46a8f108bda26cbb..., the r99 candidate's",
-    "user": "With a screenshot of Hunter's Notes: \"okay, it wishlist the kinsect, and not shown in jelly feeding menu, but icon shown as insect glaive\", then \"just tried to do upgrade on wishlisted kinsect, the wishlist cleared\"",
+    "user": "With a screenshot of Hunter's Notes: \"okay, it wishlist the kinsect, and not shown in jelly feeding menu, but icon shown as insect glaive\", then \"just tried to do upgrade on wishlisted kinsect, the wishlist cleared\", then \"note: it isnt bullshroud which i upgrade\"",
     "log": [
       "[forge] [INFO] WishFinder r99 loaded"
     ],
-    "saved": "wishfinder.ini at 08:40:25 holds entry = C6140014 415:2 373:2 0:0 0:0 | Bullshroud, with the game still running at 08:43",
-    "meaning": "R3 on the kinsect level-up list saved kind 3 key C6140014 named Bullshroud; the jelly screen showed no pin; the tester reports the entry cleared on the level-up, which the saved file had not caught up with when read. Hunter's Notes drew the entry with the glaive's icon and description (its stand-in record named type 20 number 20, Mind Stick \"Rock\"). r100 draws the kinsect icon."
+    "saved": "wishfinder.ini at 08:40:25 holds entry = C6140014 415:2 373:2 0:0 0:0 | Bullshroud and no other kind 3 entry",
+    "meaning": "R3 on the kinsect level-up list saved kind 3 keys under the kinsect's name (Bullshroud, C6140014, stays listed); the jelly screen showed no pin; the kinsect the tester levelled up, another one, left the list and the saved file. Hunter's Notes drew kinsect entries with the glaive's icon and description (its stand-in record named type 20 with the kinsect's number, for 20 Mind Stick \"Rock\"). r100 draws the kinsect icon."
   }
 }
