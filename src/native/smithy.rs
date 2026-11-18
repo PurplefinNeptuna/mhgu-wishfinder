@@ -83,7 +83,17 @@ pub(super) fn r3_list(this: u32, state: u32) -> Option<u8> {
 pub fn smithy_guide(this: u32) {
     let shown = memory::word(this) == Some(base() + SMITHY_VTABLE)
         && memory::word(this + 4).is_some_and(|state| r3_list(this, state).is_some());
-    let want: &[(u32, &'static str)] = if shown { &[(ICON_R3, words().toggle)] } else { &[] };
+    // On the page's list (sub-state 0), Y removes the row's entry.
+    let page = memory::word(this) == Some(base() + SMITHY_VTABLE)
+        && byte(this + 4) == Some(PAGE_STATE)
+        && byte(this + 5) == Some(0);
+    let want: &[(u32, &'static str)] = if shown {
+        &[(ICON_R3, words().toggle)]
+    } else if page {
+        &[(ICON_Y, words().remove)]
+    } else {
+        &[]
+    };
     guide_sync(want);
 }
 /// The smithy's top menu (state 1): its label block at +0x2d14 (byte style 7, u16 +2 = 0, then {u32 flags,

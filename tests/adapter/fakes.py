@@ -272,8 +272,9 @@ def trace(cpu,address,size,_):
     if address==GAME+0x56ea38:
         sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert struct.unpack('<2I',cpu.mem_read(sp,8))==(0,1) and r[2] in (1,2)
         icons[(r[0],r[1])]=struct.unpack('<HH',cpu.mem_read(r[3]+4,4));ret(cpu);return
-    if address==GAME+0x65e5bc and r[0]==0x14 and (r[1],r[2],r[3])==(1,1,14):
-        # A Yes/No with WishFinder's own text: CommonMsg 14 is %s, the text its one argument.
+    if address==GAME+0x65e5bc and r[0]==0x14 and (r[1],r[2],r[3])==(0,1,14):
+        # A Yes/No with WishFinder's own text: group 0 file 1 (CommonMsg) message 14 is %s, the text its one argument.
+        # Group 1 is the smithy's messages, where file 1 message 14 is "HR 3+".
         sp=cpu.reg_read(arm.UC_ARM_REG_SP);choice,count,line=struct.unpack('<3I',cpu.mem_read(sp,12))
         assert count==1;crafting.append(('ask',choice,text(cpu,line)));ret(cpu);return
     if address==GAME+0x65e5bc and r[0]==0x14:

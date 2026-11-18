@@ -12,13 +12,15 @@ pub(super) const Y: u32 = 0x8000;
 static REMOVING: AtomicU32 = AtomicU32::new(0);
 static REMOVING_CHAIN: AtomicBool = AtomicBool::new(false);
 
-/// WishFinder's own question as a Yes/No in the help window: CommonMsg (file 1) message 14 is `%s`, so the text is
-/// its one argument, `0x65e5bc(0x14, 1, 1, 14, choice +0x43, 1, text)`, as the list's priced confirm passes its price.
+/// WishFinder's own question as a Yes/No in the help window: CommonMsg (group 0, file 1) message 14 is `%s`, so the
+/// text is its one argument, `0x65e5bc(0x14, 0, 1, 14, choice +0x43, 1, text)`, as the list's priced confirm passes
+/// its price. The second argument is the message group (`0x55bac0(manager, group, file, message)`): the smithy's
+/// own messages are group 1, where file 1 message 14 reads "HR 3+".
 fn ask(this: u32) {
     let show: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
     let text = words().remove_ask[REMOVING_CHAIN.load(Ordering::Relaxed) as usize];
     let choice = byte(this + 0x43).unwrap_or(0) as u32;
-    unsafe { show(0x14, 1, 1, 14, choice, 1, text.as_ptr() as u32) };
+    unsafe { show(0x14, 0, 1, 14, choice, 1, text.as_ptr() as u32) };
 }
 
 /// Y on a row with an entry opens the Yes/No; an empty row plays the deny tone.

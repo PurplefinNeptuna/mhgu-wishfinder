@@ -4,8 +4,12 @@ press();smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862
 assert b'entry = 44120006 ' in disk,disk
 open_page();crafting.clear();sounds.clear()
 # Y asks in the help window with WishFinder's own question, on Yes; an entry in no chain is asked about alone.
+call(MODULE+names['wl_smithy'],SMITHY)
+assert (0,'Remove') in extras(),'the page\'s guide offers Y Remove'
 page(0x8000)
 assert crafting==[('ask',0,'Remove this from your wishlist?')] and sub()==3 and sounds==[1],(crafting,sub(),sounds)
+call(MODULE+names['wl_smithy'],SMITHY)
+assert (0,'Remove') not in extras(),'Y Remove leaves the guide while the question is up'
 # No (B) closes it and keeps the entry.
 sounds.clear();page(0x4000);tick()
 assert sub()==0 and read(SMITHY+4)&255==0x57 and sounds==[2] and b'entry = 44120006 ' in disk,(sub(),sounds)

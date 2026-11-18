@@ -250,12 +250,14 @@ const ICON_R: u32 = 5;
 const ICON_ZL: u32 = 128;
 const ICON_ZR: u32 = 129;
 const ICON_R3: u32 = 131; // `<ICON ANALOG_RB>`, the right stick's click
+// The Y button, as the guide presets' 0x800 flag draws it.
+const ICON_Y: u32 = 0;
 fn guide() -> Option<u32> {
     let manager = call2(0x55d2b4, cell(GUIDE_CELL)?, 0);
     (manager != 0).then(|| call2(0x65cb3c, manager, GUIDE_OBJECT)).filter(|&g| g != 0)
 }
 fn wishfinder_label(text: u32) -> bool {
-    all_words().any(|w| [w.toggle, w.guide[0], w.guide[1]].iter().any(|l| l.as_ptr() as u32 == text))
+    all_words().any(|w| [w.toggle, w.remove, w.guide[0], w.guide[1]].iter().any(|l| l.as_ptr() as u32 == text))
 }
 /// Leaves exactly `want` ({icon, label}) among the guide's extra entries that carry a WishFinder label, adding
 /// missing ones in order and leaving the game's own entries alone. An unwanted WishFinder entry is freed by hand
