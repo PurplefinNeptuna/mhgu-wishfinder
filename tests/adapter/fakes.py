@@ -381,6 +381,19 @@ def trace(cpu,address,size,_):
         assert r[0]==SMITHY;calls.append('upgrade-original')
         if upgrade_to:cpu.mem_write(UPGRADE_RECORD+4,struct.pack('<HH',*upgrade_to.pop()))
         cpu.reg_write(arm.UC_ARM_REG_PC,MODULE+names['wl_equipment_done']);return
+    # The Upgrade Equipment screen's pieces the page drives: the target rows of the record under the box cursor, the
+    # worn check, the confirm's choice helper, the weapon registration and the re-equip.
+    if address==GAME+0x6ffd40:
+        assert (r[0],r[1],r[2])==(SMITHY,0,1);c=SMITHY+0x20bc;col,row,cols,rows=struct.unpack('<4B',cpu.mem_read(c,4))
+        index=(struct.unpack('<H',cpu.mem_read(c+4,2))[0]*cols*rows+((cols*row+col)&255))&0xffff
+        crafting.append(('upgrade-rows',index,read(SMITHY+0x5c)&0xffff,read(SMITHY+0x5e)&0xffff));cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
+        for i,(number,level,price) in enumerate(UPGRADE_TARGETS):
+            cpu.mem_write(SMITHY+0x28d4+i*0x30,struct.pack('<HH5xB2xB3xI',0,number,level,1,price)+struct.pack('<HBB',862,2,0))
+        half(SMITHY+0x64,len(UPGRADE_TARGETS));ret(cpu);return
+    if address==GAME+0x144590:assert r[0]==EQUIP_BOX;ret(cpu,1 if r[1] in worn else 0);return
+    if address==GAME+0x708cdc:assert r[0]==SMITHY;ret(cpu,0);return
+    if address==GAME+0x162b54:assert r[0]==DATA+0x2fd000;crafting.append(('weapon-log',r[1]));ret(cpu);return
+    if address==GAME+0x26e964:assert r[0]==GEAR+124 and r[1]==UPGRADE_RECORD and r[3]==1;crafting.append(('re-equip',r[2]));ret(cpu);return
     if address==GAME+0x143894:
         assert r[0]==EQUIP_BOX and r[1]==0;box_indexes.append(r[2]);ret(cpu,UPGRADE_RECORD);return
     if address==GAME+0x54f260 and r[0]==1:crafting.append(('sound',r[1]));ret(cpu);return

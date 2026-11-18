@@ -307,16 +307,11 @@ fn total_step(this: u32, pressed: u32) {
         }
         1 => {
             let row = byte(this + 0x44).unwrap_or(0) as u32;
-            let price = memory::word(this + ROWS + row * ROW_BYTES + 0x10).unwrap_or(0);
             // The selection alone puts the page back: a refill runs the game's list fill, which could clear the
             // picks before the pay step spends them.
             windows_off(this);
             page_select(this);
-            let ok = write_byte(this + 0x44, row as u8) && write_word(this + 0x7c, price) && write_byte(this + 0x43, 0)
-                && write_byte(this + 5, PAGE_CONFIRM);
-            if ok {
-                dialog(this, 0x44, true);
-            }
+            let _ = write_byte(this + 0x44, row as u8) && confirm(this, row);
         }
         _ if byte(this + 0x43) != before => {
             let message = memory::word(this + 0x80).unwrap_or(98);

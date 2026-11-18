@@ -152,10 +152,11 @@ pub(super) fn page_craft_ask(this: u32) {
     let picked = ready && value_row(this, row);
     let decoration = page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION);
     let category = memory::half(this + 0x5c).unwrap_or(0) as u32;
-    // The decoration list (`0x6f5064`) asks for no equip warnings.
-    let warnings = if ready && !decoration { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
+    // The decoration list (`0x6f5064`) and the upgrade list (`0x7045dc`) ask for no equip warnings.
+    let unwarned = decoration || upgrade_row(row);
+    let warnings = if ready && !unwarned { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
     // The list's rule (`0x6f31d8`): no bit 2, not 0, and armor warnings (0xc) only stop it from Forge Armor (+0x4c 1).
-    let warned = !decoration && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
+    let warned = !unwarned && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
     if !ready || warned {
         sound(SOUND_DENY);
         return;
@@ -166,13 +167,28 @@ pub(super) fn page_craft_ask(this: u32) {
         }
         return;
     }
-    let price = memory::word(at + 0x10).unwrap_or(0);
-    let ok = write_byte(this + 0x44, row as u8) && write_word(this + 0x78, warnings) && write_word(this + 0x7c, price)
-        && write_byte(this + 0x43, 0) && write_byte(this + 5, PAGE_CONFIRM);
-    if ok {
-        dialog(this, 0x44, true);
+    if write_byte(this + 0x44, row as u8) && write_word(this + 0x78, warnings) && confirm(this, row) {
         sound(SOUND_ACCEPT);
     }
+}
+/// The confirm with the row's price (+0x7c): the list's message 0x44 for a craft, the upgrade list's own for an
+/// upgrade (`upgrade_confirm`, which may start on No), kept in `UPGRADE_MESSAGE` for redraws.
+pub(super) fn confirm(this: u32, row: u32) -> bool {
+    let (message, choice) = if upgrade_row(row) {
+        let Some(found) = upgrade_confirm(this, row) else {
+            return false;
+        };
+        found
+    } else {
+        (0x44, 0)
+    };
+    UPGRADE_MESSAGE.store(message, Ordering::Relaxed);
+    let price = memory::word(this + ROWS + row * 0x30 + 0x10).unwrap_or(0);
+    let ok = write_word(this + 0x7c, price) && write_byte(this + 0x43, choice) && write_byte(this + 5, PAGE_CONFIRM);
+    if ok {
+        dialog(this, message, true);
+    }
+    ok
 }
 /// Show one of the list's Yes/No messages (table 14) in the help window, as `0x6f31d8` does: `0x65e5bc(0x14, 1, 14,
 /// message, choice +0x43, priced, price +0x7c)`.
@@ -204,7 +220,9 @@ pub(super) fn page_dialog(this: u32, pressed: u32) {
             dialog(this, 0x7d, false);
         }
         1 => page_craft(this),
-        _ if byte(this + 0x43) != before => dialog(this, if sub == PAGE_SCRAPS { 0x7d } else { 0x44 }, sub == PAGE_CONFIRM),
+        _ if byte(this + 0x43) != before => {
+            dialog(this, if sub == PAGE_SCRAPS { 0x7d } else { UPGRADE_MESSAGE.load(Ordering::Relaxed) }, sub == PAGE_CONFIRM)
+        }
         _ => {}
     }
 }
@@ -225,7 +243,12 @@ pub(super) fn page_craft(this: u32) {
     let row = byte(this + 0x44).unwrap_or(0) as u32;
     let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
     PAGE_CRAFTING.store(key, Ordering::Relaxed);
-    if (key >> 30) as u8 == KIND_DECORATION {
+    if upgrade_row(row) {
+        // An upgrade keeps the picker's picks on a value row and plays its own sound.
+        if value_row(this, row) || write_word(this + 0x84, 0) {
+            upgrade(this, row);
+        }
+    } else if (key >> 30) as u8 == KIND_DECORATION {
         // The decoration list's Yes: `0x6fdf14` takes the materials and money of row +0x44, adds the decoration and
         // plays its own sound; `finished` reports it from `PAGE_CRAFTING`.
         call1(0x6fdf14, this);
@@ -279,7 +302,9 @@ pub(super) fn page_fill(this: u32) {
     let mut game = 0u32;
     for row in 0..ROWS_ON_PAGE {
         let block = &mut blocks[row as usize];
-        let built = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).and_then(|key| game_craft_row(this, key).or_else(|| game_decoration_row(this, key)));
+        let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+        let built = game_upgrade_row(this, key, row)
+            .or_else(|| (key != 0).then(|| game_craft_row(this, key).or_else(|| game_decoration_row(this, key))).flatten());
         if let Some(found) = built {
             *block = found;
             game |= 1 << row;

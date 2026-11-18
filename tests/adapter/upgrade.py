@@ -1,0 +1,27 @@
+# Upgrades from the smithy's Wishlist page, from the copy the main hunter wears.
+# A part of `test_case` in tests/native_adapter.py: it runs in the case's namespace, after the parts before it.
+# An upgrade of type 18 number 6 to level 4 (from 0), listed from the upgrade screen.
+press();smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick();press(0)
+assert b'entry = 44120006 ' in disk,disk
+# Two copies of its source (number 6, level 3) in the box; the second is worn.
+for i in (1995,1996):half(EQUIP_BOX+0x1c+i*44+4,18|3<<5);half(EQUIP_BOX+0x1c+i*44+6,6)
+worn.add(1996);u.mem_write(UPGRADE_RECORD+4,struct.pack('<HH',18|3<<5,6))
+saved_cursor=bytes(u.mem_read(SMITHY+0x20bc,6))
+# The page's row is the upgrade screen's own target row (number 6, level 4), built from the worn copy, and the box
+# cursor is the screen's again after.
+crafting.clear();open_page()
+assert ('upgrade-rows',1996,18,6) in crafting and bytes(u.mem_read(SMITHY+0x20bc,6))==saved_cursor,(crafting,saved_cursor)
+assert struct.unpack('<HH',u.mem_read(SMITHY+0x28d4,4))==(0,6) and u.mem_read(SMITHY+0x28d4+9,1)==b'\4'
+assert read(SMITHY+0x28d4+0x10)==2000
+# A: the upgrade list's confirm, message 98 for row flag 1 with the price, and no equip warnings asked.
+crafting.clear();calls.clear();page(0x2000)
+assert crafting==[('dialog',98,0,1,2000)] and sub()==1,crafting
+# Yes: the scraps check, then the upgrade on the worn copy (WishFinder's hook sees it under the box cursor), the
+# weapon registered, the worn copy equipped again and the upgrade sound (118 for row flag bit 0); the entry leaves the list.
+word(GAME+0x1857668,DATA+0x2fd000);crafting.clear();box_indexes.clear();upgrade_to.append((18|4<<5,6));page(0x2000);tick()
+assert [c for c in calls if c!='smithy-original'][:2]==['upgrade-original','equipment-original'] and 1996 in box_indexes,(calls,box_indexes)
+assert ('weapon-log',18) in crafting and ('re-equip',1996) in crafting and ('sound',118) in crafting,crafting
+assert b'entry =' not in disk and bytes(u.mem_read(SMITHY+0x20bc,6))==saved_cursor,disk
+# Back to the smithy's own state, the box as it was.
+page(0x4000);word(SMITHY+4,5);worn.clear()
+for i in (1995,1996):half(EQUIP_BOX+0x1c+i*44+4,0);half(EQUIP_BOX+0x1c+i*44+6,0)

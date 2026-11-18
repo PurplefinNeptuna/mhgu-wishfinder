@@ -1,27 +1,29 @@
-# Testing WishFinder r107
+# Testing WishFinder r108
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r107 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r108 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## The smithy's Wishlist page
 
-List a weapon craft, a weapon upgrade, armor (one R piece, such as Rathian Helm R) and a decoration, some makeable now.
+List a weapon craft, upgrades of the weapon you wear and of one in the box, armor (one R piece, such as Rathian Helm
+R) and a decoration, some makeable now.
 
 1. The smithy's fifth row "Wishlist" lists your entries, makeable first (white), under a "Wishlist" header; no Blademaster box.
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
 3. First open a game list and back out. Move through the rows and pages: the stats panel, Req. Materials and the card
    under the rows (helm layout) follow the entry. Prices match the game's own screens; owned counts only copies at the
    entry's level. The help line reads "The equipment and decorations you want to craft."
-4. B goes back to the top menu on "Wishlist"; the other rows work, armor lists keep "Displaying".
-5. With an empty list, the fifth row plays the deny tone and stays on the menu.
-6. L and R turn the panel's pages; a decoration shows its own panel. On a kinsect level-up list R3 lists "[U] Bullshroud
+4. B goes back to the top menu on "Wishlist"; the other rows work, armor lists keep "Displaying". Empty list: deny tone.
+5. L and R turn the panel's pages; a decoration shows its own panel. On a kinsect level-up list R3 lists "[U] Bullshroud
    lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it at 0z. Level up: it goes.
-7. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
-8. **Crafting.** A on a white weapon, armor or decoration craft: the game's "craft for Nz?"; B or No closes it. Yes: craft
+6. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
+7. **Crafting.** A on a white weapon, armor or decoration craft: the game's "craft for Nz?"; B or No closes it. Yes: craft
    sound, money and materials go, the item is in the box, the entry leaves the list (save and reload: still gone). An R
    piece's A opens its value materials (counts, no z or card; no Req. Materials behind): pick to the value (B undoes one),
-   Yes, "craft for Nz?", the picks go too. A grey row, an upgrade or a kinsect: deny tone.
+   Yes, "craft for Nz?", the picks go too. A grey row or a kinsect: deny tone.
+8. **Upgrading.** A white upgrade (a weapon or armor level, or a new weapon from its parent): the game's upgrade Yes/No
+   with the price. Yes: the copy you wear is upgraded (else the first in the box) and stays worn; the entry leaves.
 
 ## Purple-lib: Mod Options and the Help topic
 
@@ -228,10 +230,8 @@ These run anywhere, KatSmithy or not.
    "(right stick) Toggle Wishlist" below the game's own labels and above Help, here and on Forge Armor,
    Decorations and the Upgrade Equipment list; it goes when a confirm box opens or you back out. With KatSmithy
    it shows on Decorations and the Upgrade Equipment list (weapons and armor), never on KatSmithy's own screens. Highlight an item, click the right stick.
-   Expect a confirm sound. Open **Plugin UI > WishFinder**: the entry reads
-   `Craft: <name> lvN`, `N` being the level the row makes (`lv1` for a new weapon), its
-   materials match the screen with the real owned count, and
-   the item's icon gets a pin.
+   Expect a confirm sound. Open **Plugin UI > WishFinder**: the entry reads `Craft: <name> lvN`, `N` being the level the
+   row makes (`lv1` for a new weapon), its materials match the screen with the real owned count, and the icon gets a pin.
 2. **Upgrade and decorations.** Upgrade Equipment, pick a piece, click the right
    stick on the Level Up row: the entry reads `Upgrade: <name> lvN` for a weapon
    (the level the step reaches) and `Upgrade: <name>` for armor. A decoration reads
