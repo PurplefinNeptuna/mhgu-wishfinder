@@ -54,16 +54,17 @@ fn is_kinsect(key: u32) -> bool {
 }
 
 /// The glaives (type 20) a kinsect level-up to `level` (from 0, the kinsect level byte +0x11's base, as
-/// `kinsect_owned` counts) can start from: those whose kinsect is at `level - 1`, worn first, then those with kinsect
-/// `id` (+0x10), at most `KINSECT_TRIES`. A kinsect that changes ID on the way is found among the others.
-fn kinsect_sources(id: u16, level: u8) -> Result<([(u16, bool); KINSECT_TRIES], usize), u32> {
+/// `kinsect_owned` counts) can start from: those whose kinsect is at `level - 1`; first the glaive the entry was
+/// listed from (`kept`, its box slot) while that slot still holds one, then the worn one, then those with kinsect
+/// `id` (+0x10), at most `KINSECT_TRIES`. A sorted box moves the slot; then the others are tried as if none was kept.
+fn kinsect_sources(id: u16, level: u8, kept: Option<u16>) -> Result<([(u16, bool); KINSECT_TRIES], usize), u32> {
     let equip_box = cell(EQUIP_BOX_CELL).ok_or(WHY_BOX)?;
     let mut found = [(0u16, false, 0u8); 32];
     let (mut count, mut index) = (0usize, 0u32);
     let read = each_box_record(|kind, _, _, record| {
         if kind == 20 && record.get(0x11).copied() == Some(level - 1) && count < found.len() {
             let worn = call2(0x144590, equip_box, index) == 1;
-            let rank = (!worn as u8) * 2 + (record.get(0x10).copied() != Some(id as u8)) as u8;
+            let rank = if kept == Some(index as u16) { 0 } else { 1 + (!worn as u8) * 2 + (record.get(0x10).copied() != Some(id as u8)) as u8 };
             found[count] = (index as u16, worn, rank);
             count += 1;
         }
@@ -187,7 +188,8 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
     let kinsect = is_kinsect(key);
     let (sources, count) = if kinsect {
         UPGRADE_TRIED[slot].store((number as u32) << 16 | (level as u32 - 1) << 8, Ordering::Relaxed);
-        match kinsect_sources(number, level) {
+        let kept = page_entry(this, row).map(|i| KEY_GLAIVES[i].load(Ordering::Relaxed)).and_then(|g| (g as u16).checked_sub(1));
+        match kinsect_sources(number, level, kept) {
             Ok(found) => found,
             Err(why) => {
                 UPGRADE_WHY[slot].store(why, Ordering::Relaxed);

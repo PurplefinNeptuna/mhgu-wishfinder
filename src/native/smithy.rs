@@ -205,11 +205,14 @@ pub fn smithy(this: u32) {
     } else {
         equipment_name(row.category, row.number, row.level)
     };
+    // A kinsect level-up remembers its glaive: the box slot the screen's box cursor names.
+    let glaive = if row.kind == KIND_KINSECT { box_cursor_index(this).map_or(0, |slot| slot.saturating_add(1)) } else { 0 };
     let entry = Entry {
         key: row.key,
         owner: OWN,
         materials,
         name: name.unwrap_or_else(|| name_from(b"?")),
+        glaive,
     };
     sound(if !CAPTURED.push(entry) {
         SOUND_DENY
@@ -334,15 +337,19 @@ pub(super) const EQUIP_BOX_CELL: u32 = 0x1856fe8;
 /// the getter `0x143894(box, 0, index)`. Returns the record and its u16 +4 (type bits 0..4, level
 /// from 0 in bits 5..9) and +6 (number).
 pub fn upgrade_record(this: u32) -> Option<(u32, u16, u16)> {
-    let at = |offset: u32| byte(this + offset).map(u32::from);
-    let (bc, bd, be, bf) = (at(0x20bc)?, at(0x20bd)?, at(0x20be)?, at(0x20bf)?);
-    let c0 = memory::half(this + 0x20c0)? as u32;
-    let index = (c0 * be * bf + ((be * bd + bc) & 0xff)) & 0xffff;
+    let index = box_cursor_index(this)? as u32;
     let record = call4(0x143894, cell(EQUIP_BOX_CELL)?, 0, index, 0);
     if record == 0 {
         return None;
     }
     Some((record, memory::half(record + 4)?, memory::half(record + 6)?))
+}
+/// The box index under the upgrade screen's box cursor, as `0x70301c` computes it.
+pub(super) fn box_cursor_index(this: u32) -> Option<u16> {
+    let at = |offset: u32| byte(this + offset).map(u32::from);
+    let (bc, bd, be, bf) = (at(0x20bc)?, at(0x20bd)?, at(0x20be)?, at(0x20bf)?);
+    let c0 = memory::half(this + 0x20c0)? as u32;
+    Some(((c0 * be * bf + ((be * bd + bc) & 0xff)) & 0xffff) as u16)
 }
 /// After the weapon upgrade: when the record it picked changed, the upgrade made that type,
 /// number and level, so its kind 1 key (and a weapon's kind 0 twin at that level, as `finished`

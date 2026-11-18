@@ -160,14 +160,16 @@ fn publish_list(state: &mut State) {
         .own()
         .filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?)))
         .collect();
-    for ((((slot, protected), items), names), entry) in native::KEYS
+    for (((((slot, protected), items), names), glaive), entry) in native::KEYS
         .iter()
         .zip(&native::PROTECTED)
         .zip(&native::KEY_ITEMS)
         .zip(&native::KEY_NAMES)
+        .zip(&native::KEY_GLAIVES)
         .zip(state.store.own())
     {
         slot.store(entry.key, Ordering::Relaxed);
+        glaive.store(entry.glaive as u32, Ordering::Relaxed);
         for (out, bytes) in names.iter().zip(entry.name.chunks(4)) {
             out.store(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]), Ordering::Relaxed);
         }
@@ -254,6 +256,7 @@ fn resolve_name(state: &mut State) {
                     owner: OWN,
                     materials: Default::default(),
                     name: bytes,
+                    glaive: 0,
                 };
                 state.names.push((need.item, String::from(entry.name_str())));
             }

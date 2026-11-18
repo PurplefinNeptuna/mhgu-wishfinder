@@ -50,8 +50,8 @@ const NAMES: [&str; SOURCES] = [
 ];
 
 /// `targets` are the entries marked as chain targets, one `target = KEY` line each after the entries, and `own`
-/// the entries listed on their own, one `own = KEY` line each. An older WishFinder skips those lines as unknown
-/// and keeps the entries.
+/// the entries listed on their own, one `own = KEY` line each; a kinsect level-up's glaive is a `glaive = KEY SLOT`
+/// line (the equipment-box slot). An older WishFinder skips those lines as unknown and keeps the entries.
 pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32], own: &[u32]) -> String {
     let mut out = String::from("[Sources]\n");
     for (i, name) in NAMES.iter().enumerate() {
@@ -80,6 +80,9 @@ pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32], own: &[u3
     for key in own {
         let _ = writeln!(out, "own = {key:08X}");
     }
+    for entry in entries.iter().filter(|e| e.owner == crate::store::OWN && e.glaive != 0) {
+        let _ = writeln!(out, "glaive = {:08X} {}", entry.key, entry.glaive - 1);
+    }
     out
 }
 
@@ -100,6 +103,7 @@ fn parse_entry(value: &str) -> Option<Entry> {
         owner: crate::store::OWN,
         materials,
         name: name_from(name.as_bytes()),
+        glaive: 0,
     })
 }
 
@@ -110,6 +114,7 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
     let mut entries: Vec<Entry> = Vec::new();
     let mut targets: Vec<u32> = Vec::new();
     let mut own: Vec<u32> = Vec::new();
+    let mut glaives: Vec<(u32, u16)> = Vec::new();
     for line in text.lines() {
         let Some((key, value)) = line.split_once(" = ") else {
             continue;
@@ -133,6 +138,14 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
             {
                 own.push(key);
             }
+        } else if key == "glaive" {
+            // Applied after the loop: the entry's line comes first in the file, but a glaive line keeps its own.
+            if let Some((entry, slot)) = value.split_once(' ')
+                && let (Ok(entry), Ok(slot)) = (u32::from_str_radix(entry, 16), slot.parse::<u16>())
+                && slot < u16::MAX
+            {
+                glaives.push((entry, slot + 1));
+            }
         } else if key == "notify" && (value == "on" || value == "off") {
             settings.popup = value == "on";
         } else if key == "show" && (value == "on" || value == "off") {
@@ -149,6 +162,11 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
             } else {
                 settings.enabled &= !(1 << index);
             }
+        }
+    }
+    for (key, glaive) in glaives {
+        if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
+            entry.glaive = glaive;
         }
     }
     targets.retain(|target| entries.iter().any(|e| e.key == *target));
@@ -289,12 +307,17 @@ mod tests {
             entry(0x4207003b, &[(1300, 5), (537, 5)], "Giant's Tower | Lv 1"),
             entry(0x80000b09, &[(341, 1)], ""),
             entry(1, &[], "火竜の剣"),
+            Entry { glaive: 1998, ..entry(0xc7140014, &[(1500, 1)], "Bullshroud") },
         ];
         let text = format(&settings, &entries, &[1], &[0x80000b09]);
         assert_eq!(parse(&text), (settings, entries.to_vec(), alloc::vec![1], alloc::vec![0x80000b09]));
         // A mark whose entry is gone, a repeat and a damaged one are dropped.
         let extra = text.clone() + "target = 00000001\ntarget = 00000009\ntarget = zz\nown = 80000B09\nown = 00000009\n";
         assert_eq!((parse(&extra).2, parse(&extra).3), (alloc::vec![1], alloc::vec![0x80000b09]));
+        // A glaive line keeps the slot (saved less 1); one for an entry not listed, or damaged, changes nothing.
+        assert!(text.contains("glaive = C7140014 1997\n"), "{text}");
+        let stray = text.replace("glaive = C7140014 1997\n", "glaive = 00000009 4\nglaive = C7140014 x\n");
+        assert_eq!(parse(&stray).1.iter().map(|e| e.glaive).collect::<alloc::vec::Vec<_>>(), [0, 0, 0, 0]);
     }
     #[test]
     fn damaged_lines_cost_only_themselves() {

@@ -1,6 +1,6 @@
-# Testing WishFinder r112
+# Testing WishFinder r113
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r112 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r113 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -24,7 +24,7 @@ R) and a decoration, some makeable now.
    Yes, "craft for Nz?", the picks go too. A grey row: deny tone.
 8. **Upgrading.** A white upgrade (a weapon or armor level, or a new weapon from its parent): the game's upgrade Yes/No
    with the price. Yes: the copy you wear is upgraded (else the first in the box) and stays worn; the entry leaves. A
-   kinsect level-up: the game's kinsect Yes/No (no price); Yes levels the kinsect up on a glaive in your box.
+   kinsect level-up: the game's kinsect Yes/No (no price); Yes levels it up on the glaive you listed it from.
 
 ## Purple-lib: Mod Options and the Help topic
 

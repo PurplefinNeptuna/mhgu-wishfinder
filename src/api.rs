@@ -67,7 +67,7 @@ pub unsafe extern "C" fn wishfinder_sync(owner: u32, entries: *const ApiEntry, c
     {
         return false;
     }
-    let blank = Entry { key: 0, owner, materials: [Material::default(); 4], name: [0; 48] };
+    let blank = Entry { key: 0, owner, materials: [Material::default(); 4], name: [0; 48], glaive: 0 };
     let mut batch = Batch { owner, count, entries: [blank; MAX_EXTERNAL] };
     for (i, slot) in batch.entries[..count].iter_mut().enumerate() {
         // SAFETY: the whole range was checked readable and aligned above.

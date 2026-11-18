@@ -126,6 +126,8 @@ pub static KEY_NAMES: [[AtomicU32; 12]; MAX_ENTRIES] = [const { [const { AtomicU
 pub static KEY_BEFORE: [[AtomicU32; 2]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 2] }; MAX_ENTRIES];
 /// Each own entry's four materials, `item << 8 | count`, published beside `KEYS`.
 pub static KEY_ITEMS: [[AtomicU32; 4]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 4] }; MAX_ENTRIES];
+/// Each own entry's glaive (`Entry::glaive`: equipment-box slot plus 1, 0 none), beside `KEYS`.
+pub static KEY_GLAIVES: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
 pub static PROTECTED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
 pub static EXT_KEYS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
 pub static EXT_OWNERS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];

@@ -38,6 +38,9 @@ pub struct Entry {
     pub owner: u32,
     pub materials: [Material; 4],
     pub name: [u8; NAME_BYTES],
+    /// A kinsect level-up's glaive: its equipment-box slot plus 1, 0 for none (any other entry, or one listed
+    /// before the glaive was kept).
+    pub glaive: u16,
 }
 impl Entry {
     pub fn name_str(&self) -> &str {
@@ -257,6 +260,7 @@ pub(crate) fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
         owner: OWN,
         materials: out,
         name: name_from(name.as_bytes()),
+        glaive: 0,
     }
 }
 
@@ -392,12 +396,12 @@ mod tests {
     #[test]
     fn names_cut_at_the_buffer_line_breaks_and_broken_characters() {
         assert_eq!(entry(1, &[], "Giant's Tower").name_str(), "Giant's Tower");
-        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(b"a\nb") }.name_str(), "a");
+        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(b"a\nb"), glaive: 0 }.name_str(), "a");
         let long = [b'x'; 90];
-        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&long) }.name_str().len(), NAME_BYTES - 1);
+        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&long), glaive: 0 }.name_str().len(), NAME_BYTES - 1);
         let mut cut = [b'x'; 60];
         cut[46] = 0xe3;
         cut[47] = 0x81;
-        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&cut) }.name_str().len(), 46);
+        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&cut), glaive: 0 }.name_str().len(), 46);
     }
 }

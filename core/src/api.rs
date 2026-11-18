@@ -81,7 +81,7 @@ pub fn to_entry(owner: u32, api: &ApiEntry, item_max: u16) -> Entry {
             *slot = Material { item, count };
         }
     }
-    Entry { key: api.key, owner, materials, name: name_from(&api.name) }
+    Entry { key: api.key, owner, materials, name: name_from(&api.name), glaive: 0 }
 }
 
 /// Requests one update can carry: the player's whole list, so one caller can add or remove a full

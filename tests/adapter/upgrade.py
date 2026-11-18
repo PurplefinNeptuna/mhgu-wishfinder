@@ -31,16 +31,21 @@ assert ('weapon-log',18) in crafting and ('re-equip',1996) in crafting and ('sou
 assert b'entry =' not in disk and bytes(u.mem_read(SMITHY+0x20bc,6))==saved_cursor,disk
 page(0x4000);word(SMITHY+4,5);worn.clear()
 for i in (1995,1996):half(EQUIP_BOX+0x1c+i*44+4,0);half(EQUIP_BOX+0x1c+i*44+6,0)
-# A kinsect level-up: kinsect 20 to level 7 (from 0), listed on the kinsect level-up list.
+# A kinsect level-up: kinsect 20 to level 7 (from 0), listed on the kinsect level-up list of the glaive in box
+# slot 1997 (the screen's box cursor), which the entry keeps.
 word(KINSECT_DATA+0x34,7);u.mem_write(KINSECT_NAME,b'Bullshroud\0')
-press();smithy_row(0x001907,index=0,number=20,level=7,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
-call(MODULE+names['wl_smithy'],SMITHY);tick();press(0);u.mem_write(SMITHY+0x4a,b'\0')
-assert b'entry = C7140014 ' in disk,disk
-# Two glaives with a level 6 kinsect: the worn one carries kinsect 21, the boxed one kinsect 20. The worn one is
-# tried first; its rows hold no kinsect 20, so the boxed one is the source.
+def list_kinsect(slot):
+    u.mem_write(SMITHY+0x20bc,bytes([0,0,1,1]));half(SMITHY+0x20c0,slot)
+    press();smithy_row(0x001907,index=0,number=20,level=7,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
+    call(MODULE+names['wl_smithy'],SMITHY);tick();press(0);u.mem_write(SMITHY+0x4a,b'\0')
+list_kinsect(1997)
+assert b'entry = C7140014 ' in disk and b'glaive = C7140014 1997\n' in disk,disk
+# Two glaives with a level 6 kinsect: the worn one carries kinsect 21, the boxed one in slot 1997 kinsect 20. The
+# kept glaive comes first, ahead of the worn one, and is the source.
 for i,kin in ((1997,20),(1998,21)):half(EQUIP_BOX+0x1c+i*44+4,20|2<<5);half(EQUIP_BOX+0x1c+i*44+6,3);u.mem_write(EQUIP_BOX+0x1c+i*44+0x10,bytes([kin,6]))
 worn.add(1998);crafting.clear();word(SMITHY+0x2e20,0);open_page()
-assert [c for c in crafting if isinstance(c,tuple) and c[0]=='kinsect-rows'][:2]==[('kinsect-rows',1998),('kinsect-rows',1997)],crafting
+assert [c for c in crafting if isinstance(c,tuple) and c[0]=='kinsect-rows'][:1]==[('kinsect-rows',1997)],crafting
+assert ('kinsect-rows',1998) not in crafting,crafting
 assert struct.unpack('<HH',u.mem_read(SMITHY+0x28d4,4))==(0,20) and u.mem_read(SMITHY+0x28d4+9,1)==b'\7' and u.mem_read(SMITHY+0x4a,1)==b'\0'
 # A: the kinsect confirm, message 178 without the price. Yes: the upgrade in kinsect mode, no weapon registered,
 # nothing re-equipped (the boxed glaive is not worn), and the entry leaves the list.
@@ -49,6 +54,15 @@ assert crafting==['source-analysed',('dialog',178,0,0,0)] and sub()==1,crafting
 crafting.clear();calls.clear();upgrade_to.append((20|2<<5,3));page(0x2000);tick()
 assert ('upgrade-mode',1,20) in crafting and not any(isinstance(c,tuple) and c[0] in ('weapon-log','re-equip') for c in crafting),crafting
 assert b'entry =' not in disk and u.mem_read(SMITHY+0x4a,1)==b'\0',disk
+# Listed again from a slot that no longer holds that glaive (a sorted box): the worn glaive is tried first, then
+# the boxed one with the kinsect, which is the source.
+page(0x4000);word(SMITHY+4,5);list_kinsect(1990)
+assert b'glaive = C7140014 1990\n' in disk,disk
+crafting.clear();word(SMITHY+0x2e20,0);open_page()
+assert [c for c in crafting if isinstance(c,tuple) and c[0]=='kinsect-rows'][:2]==[('kinsect-rows',1998),('kinsect-rows',1997)],crafting
+page(0x4000);word(SMITHY+4,5);press();smithy_row(0x001907,index=0,number=20,level=7,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
+call(MODULE+names['wl_smithy'],SMITHY);tick();press(0);u.mem_write(SMITHY+0x4a,b'\0')
+assert b'entry =' not in disk,disk
 # Back to the smithy's own state, the box as it was.
-page(0x4000);word(SMITHY+4,5);worn.clear()
+worn.clear()
 for i in (1997,1998):u.mem_write(EQUIP_BOX+0x1c+i*44,bytes(44))
