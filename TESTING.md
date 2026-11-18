@@ -7,20 +7,21 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 
 ## The smithy's Wishlist page
 
-List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now, some not. A on an entry does nothing yet.
+List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now, some not.
 
 1. The smithy's fifth row "Wishlist" lists your entries, makeable first (white), under a "Wishlist" header; no Blademaster box.
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
-3. First open a game list and back out. Move through the rows, and to the next page with more than eight entries:
-   the stats panel and Req. Materials follow the selected entry, and the card under the rows (icon, name, rarity, owned)
-   shows for every entry in the helm's layout. Prices match the game's own craft or upgrade screen; owned counts only
-   copies at the entry's level. The help line reads "The equipment and decorations you want to craft."
-4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".
+3. First open a game list and back out. Move through the rows and pages: the stats panel, Req. Materials and the card
+   under the rows (helm layout) follow the entry. Prices match the game's own screens; owned counts only copies at the
+   entry's level. The help line reads "The equipment and decorations you want to craft."
+4. B goes back to the top menu on "Wishlist"; the other rows work, armor lists keep "Displaying".
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.
-6. The panel's arrows show L and R, which turn every page and back; the stick does not. A decoration shows its own panel.
-   On an Insect Glaive's kinsect level-up list R3 lists "[U] Bullshroud lv7" with the kinsect icon in Hunter's Notes, pinned there and in quests
-   by its materials; no pin or R3 on the jelly screen; the page lists it with its icon, 0z and no glaive. Level up: it goes.
+6. L and R turn the panel's pages; a decoration shows its own panel. On a kinsect level-up list R3 lists "[U] Bullshroud
+   lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it at 0z. Level up: it goes.
 7. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
+8. **Crafting.** A on a white weapon or armor craft shows the game's "craft for Nz?" Yes/No; B or No closes it. Yes: the
+   craft sound, money and materials go, the item is in the box and the entry leaves the list (no "Equip now?" prompt).
+   A grey row, a decoration, an upgrade, a kinsect or a craft asking for materials of a value plays the deny tone.
 
 ## Purple-lib: Mod Options and the Help topic
 

@@ -42,6 +42,8 @@ MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,D
 SMITHY_PANELS,GEAR=DATA+0x2fb000,DATA+0x2fa000
 # A kinsect's cInsectData, its name table (cell 0x1856b64) and the name it holds.
 KINSECT_DATA,KINSECT_TEXT,KINSECT_NAME=DATA+0x2f9000,DATA+0x2f9100,DATA+0x2f9200
+# A weapon create record (type 7 number 59, level byte 1) and its vtable, for the page's game-built row.
+CRAFT_RECORD,CRAFT_VFT=DATA+0x2f8000,DATA+0x2f8100
 # The button guide: UI manager behind cell 0x1899458, its object 5, and a label of the game's own extra entry.
 GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
 # Hunter vtables with only slot 0x360, the add-item that tells the village hunter from the quest one.
@@ -208,7 +210,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[]
+    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[];crafting=[]
     # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
     # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
     plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
@@ -529,9 +531,29 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x56ea38:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert struct.unpack('<2I',cpu.mem_read(sp,8))==(0,1) and r[2] in (1,2)
             icons[(r[0],r[1])]=struct.unpack('<HH',cpu.mem_read(r[3]+4,4));ret(cpu);return
+        if address==GAME+0x65e5bc and r[0]==0x14:
+            # The list's Yes/No in the help window: (0x14, 1, 14, message, choice, priced, price).
+            sp=cpu.reg_read(arm.UC_ARM_REG_SP);choice,priced,price=struct.unpack('<3I',cpu.mem_read(sp,12))
+            assert (r[1],r[2])==(1,0xe);crafting.append(('dialog',r[3],choice,priced,price));ret(cpu);return
         if address==GAME+0x65e5bc:
             sp=cpu.reg_read(arm.UC_ARM_REG_SP);e,va,line=struct.unpack('<3I',cpu.mem_read(sp,12))
             assert (r[0],r[1],r[2],r[3],e,va)==(4,0,1,14,0,1);help_lines.append(text(cpu,line));ret(cpu);return
+        # The Forge list's record walk, scoring and row fill, for the page's game-built row: one record.
+        if address==GAME+0x6f9658:assert r[0]==SMITHY;ret(cpu,CRAFT_RECORD if (r[1],r[2])==(7,0) else 0);return
+        if address==GAME+0x10b0:assert r[0]==CRAFT_RECORD;ret(cpu,59 if r[1]==0 else 0);return
+        if address==GAME+0x6f9798:
+            sp=cpu.reg_read(arm.UC_ARM_REG_SP);flag,level=struct.unpack('<2I',cpu.mem_read(sp,8))
+            assert (r[0],r[1],r[2],r[3],flag,level)==(SMITHY,CRAFT_RECORD,0,0,0,1),(r[:4],flag,level);ret(cpu,0);return
+        if address==GAME+0x6f53e4:
+            assert (r[0],r[1],r[2])==(SMITHY,0,0) and struct.unpack('<HBBH',cpu.mem_read(SMITHY+0xcc,6))==(0,0,0,1)
+            cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
+            row=struct.pack('<HHHHB7xI',0,59,0,0,1,1400)+b''.join(struct.pack('<HBB',i,c,0) for i,c in ((1300,5),(1303,2),(537,5),(375,1)))
+            cpu.mem_write(SMITHY+0x28d4,row);crafting.append('fill');ret(cpu);return
+        if address==GAME+0x6fcabc:assert (r[0],r[1],r[2])==(SMITHY,7,59);ret(cpu,1);return
+        # The list's Yes/No input: A answers Yes, B back.
+        if address==GAME+0x54fd94:assert r[0]==SMITHY+0x43;ret(cpu,1 if r[1]&0x2000 else 2 if r[1]&0x4000 else 0);return
+        if address==GAME+0x6fd690:assert r[0]==SMITHY;ret(cpu,1);return
+        if address==GAME+0x6fb224:assert r[0]==SMITHY;crafting.append(('craft',read(SMITHY+0x44)&255,read(SMITHY+0x84)));ret(cpu);return
         if address==GAME+0x5ba1b4:assert r[0]==DESC_WINDOW and r[2]==2;described.append(r[1]);cpu.mem_write(r[0]+0x50,struct.pack('<H',r[1]));cpu.mem_write(r[0]+0x52,b'\1');ret(cpu);return
         if address==GAME+0x1f80:u.mem_write(DESC_WINDOW+0x18,b'\1');described.append('show');ret(cpu);return
         if address==GAME+0x1f84:u.mem_write(DESC_WINDOW+0x18,b'\0');described.append('hide');ret(cpu);return
@@ -577,6 +599,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             cpu.reg_write(arm.UC_ARM_REG_PC,MODULE+names['wl_equipment_done']);return
         if address==GAME+0x143894:
             assert r[0]==EQUIP_BOX and r[1]==0;box_indexes.append(r[2]);ret(cpu,UPGRADE_RECORD);return
+        if address==GAME+0x54f260 and r[0]==1:crafting.append(('sound',r[1]));ret(cpu);return
         if address==GAME+0x54f260:assert r[0]==0;sounds.append(r[1]);ret(cpu);return
         if address==GAME+0x19c21c:assert r[0]==POUCH;ret(cpu,pouch.get(r[1],0));return
         if address==GAME+0x199048:assert r[0]==BOX;ret(cpu,box.get(r[1],0));return
@@ -1414,6 +1437,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # A there opens WishFinder's page on the smithy's list screen, in a state of its own (one entry listed here).
     u.mem_write(GAME+0x165000c,native_image[0x165000c:0x165000c+24])
     word(GAME+0x1885b58,GEAR)
+    word(CRAFT_RECORD,CRAFT_VFT);word(CRAFT_VFT+0x18,GAME+0x10b0);half(CRAFT_RECORD+4,2)
     # The box holds the entry (type 7 number 59, shown level 2) twice, plus level 1 and another number: the card
     # counts the two (record level bits count from 0).
     box_test=[(7,1,59),(7,1,59),(7,0,59),(7,1,58)]
@@ -1447,6 +1471,19 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # With the list still, L and R page the detail panel, and the preview follows, as on the game's lists.
     word(SMITHY+0x70,0x400);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x70,0)
     assert panel_pages==[1] and screen==[('preview',0)] and read(SMITHY+0x1f88+0x18)==5,(panel_pages,screen);screen.clear()
+    # The row is the Forge list's own (record 0 scored and filled by the game). A asks the list's confirm with its
+    # price; Yes checks the scraps and crafts that row with no value picks, and the help line comes back.
+    assert 'fill' in crafting;crafting.clear();sounds.clear()
+    word(SMITHY+0x6c,0x2000);call(MODULE+names['wl_smithy'],SMITHY)
+    assert crafting==[('dialog',0x44,0,1,1400)] and sounds==[1] and read(SMITHY+4)&0xff00==0x100,(crafting,sounds,hex(read(SMITHY+4)))
+    crafting.clear();help_lines.clear();call(MODULE+names['wl_smithy'],SMITHY)
+    assert crafting[:2]==[('craft',0,0),('sound',0x75)] and read(SMITHY+4)&0xff00==0,(crafting,hex(read(SMITHY+4)))
+    assert help_lines and all(h.startswith('The equipment and decorations you want to craft.') for h in help_lines),help_lines
+    # A row the game scored short (8, a material) is refused with the deny tone and no dialog.
+    half(SMITHY+0x28d4,8);sounds.clear();word(SMITHY+0x6c,0x2000);call(MODULE+names['wl_smithy'],SMITHY)
+    assert sounds==[3] and not any(c[0]=='dialog' for c in crafting if isinstance(c,tuple)) and read(SMITHY+4)&0xff00==0,(sounds,crafting)
+    half(SMITHY+0x28d4,0)
+    word(SMITHY+0x6c,0);crafting.clear();screen.clear()
     # The shop list's update (every shop's list object; its +0x50 is the header block, smithy +0x2d50): on the page
     # its header reads the wishlist's name.
     shop_list=DATA+0x2fc000;word(shop_list+0x50,SMITHY+0x2d50);calls.clear();list_panes.clear()
@@ -1499,9 +1536,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Each list screen captures under its own kind, and finishing removes only its own.
     press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick()
     smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),(396,2)));call(MODULE+names['wl_smithy'],SMITHY);tick()
-    # Five name lookups, three more from the KatSmithy upgrade case's three R3 presses, the smithy page's rarity, and its
-    # price in the row block and the display record.
-    assert lookups.count((7,59))==11 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
+    # Five name lookups, three more from the KatSmithy upgrade case's three R3 presses, and the smithy page's rarity on
+    # opening and after its craft (its price is the game's row, not a lookup).
+    assert lookups.count((7,59))==10 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
     smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick()
     press(0)
     assert b'entry = 0107003B ' in disk and b'entry = 80000B09 ' in disk and b'entry = 44120006 ' in disk,disk

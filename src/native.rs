@@ -721,6 +721,14 @@ fn page_close(this: u32) {
 }
 fn page_step(this: u32) {
     let pressed = memory::word(this + 0x6c).unwrap_or(0);
+    if byte(this + 5).is_some_and(|sub| sub != 0) {
+        page_dialog(this, pressed);
+        return;
+    }
+    if pressed & A != 0 {
+        page_craft_ask(this);
+        return;
+    }
     if pressed & B != 0 {
         page_close(this);
         smithy_menu(this);
@@ -749,6 +757,83 @@ fn page_step(this: u32) {
         // As the game's list (`0x6f48f0`): with no list move, L and R page the detail panel, and the preview follows.
         preview(this);
     }
+}
+/// The page's dialogs, in its sub-state (+5): 1 the craft confirm, 2 the scraps warning.
+const PAGE_CONFIRM: u8 = 1;
+const PAGE_SCRAPS: u8 = 2;
+/// The key being crafted from the page, for `finished` (the pay step runs inside `0x6fb224`).
+static PAGE_CRAFTING: AtomicU32 = AtomicU32::new(0);
+/// A on a row, as the Forge list's A (`0x6f31d8` sub-state 0): only a row the game built for a craft without a
+/// value-material category (those go to the game's picker in a later build); refused with the deny tone unless its
+/// status is 0 and `0x6fcabc`'s equip warnings (+0x78) take the list's plain path to its confirm. The confirm is the list's: message 0x44 with the price (+0x7c), Yes/No on +0x43.
+fn page_craft_ask(this: u32) {
+    let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
+    let at = this + ROWS + row * 0x30;
+    let game = PAGE_GAME_ROWS.load(Ordering::Relaxed) & 1 << row != 0;
+    let plain = game && memory::half(at) == Some(0) && memory::half(at + 6) == Some(0);
+    let category = memory::half(this + 0x5c).unwrap_or(0) as u32;
+    let warnings = if plain { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
+    // The list's rule (`0x6f31d8`): no bit 2, not 0, and armor warnings (0xc) only stop it from Forge Armor (+0x4c 1).
+    let warned = warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1));
+    if !plain || warned {
+        sound(SOUND_DENY);
+        return;
+    }
+    let price = memory::word(at + 0x10).unwrap_or(0);
+    let ok = write_byte(this + 0x44, row as u8) && write_word(this + 0x78, warnings) && write_word(this + 0x7c, price)
+        && write_byte(this + 0x43, 0) && write_byte(this + 5, PAGE_CONFIRM);
+    if ok {
+        dialog(this, 0x44, true);
+        sound(SOUND_ACCEPT);
+    }
+}
+/// Show one of the list's Yes/No messages (table 14) in the help window, as `0x6f31d8` does: `0x65e5bc(0x14, 1, 14,
+/// message, choice +0x43, priced, price +0x7c)`.
+fn dialog(this: u32, message: u32, priced: bool) {
+    let show: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
+    let choice = byte(this + 0x43).unwrap_or(0) as u32;
+    unsafe { show(0x14, 1, 0xe, message, choice, priced as u32, memory::word(this + 0x7c).unwrap_or(0)) };
+}
+/// The confirm and scraps dialogs, as the list's sub-states 0xe and 0xf: `0x54fd94(&choice, pad, 0x80, 0x20, 0)`
+/// answers 1 Yes, 2 back; a moved choice redraws. Yes on the confirm checks the scraps (`0x6fd690`, false: they will
+/// not all fit, message 0x7d), then crafts.
+fn page_dialog(this: u32, pressed: u32) {
+    let sub = byte(this + 5).unwrap_or(0);
+    let before = byte(this + 0x43);
+    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x54fd94) as usize) };
+    let answer = unsafe { choose(this + 0x43, pressed, 0x80, 0x20, 0) };
+    match answer {
+        2 => page_dialog_close(this),
+        1 if sub == PAGE_CONFIRM && call1(0x6fd690, this) == 0 => {
+            let _ = write_byte(this + 0x43, 0) && write_byte(this + 5, PAGE_SCRAPS);
+            dialog(this, 0x7d, false);
+        }
+        1 => page_craft(this),
+        _ if byte(this + 0x43) != before => dialog(this, if sub == PAGE_SCRAPS { 0x7d } else { 0x44 }, sub == PAGE_CONFIRM),
+        _ => {}
+    }
+}
+fn page_dialog_close(this: u32) {
+    let _ = write_byte(this + 5, 0);
+    help_line(words().help[0]);
+}
+/// Yes: the list's craft `0x6fb224` (adds the item from +0x5c and row +0x44, then pays through `0x6fbcfc`, which
+/// `finished` reports from `PAGE_CRAFTING`), with no value picks (+0x84 = 0), and the smithy's craft sound
+/// (`0x54f260(1, 0x75)`, as `0x6faff0`). The list's "Equip now?" step is not offered. The page refills when the
+/// list changes.
+fn page_craft(this: u32) {
+    let row = byte(this + 0x44).unwrap_or(0) as u32;
+    let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+    PAGE_CRAFTING.store(key, Ordering::Relaxed);
+    if write_word(this + 0x84, 0) {
+        call1(0x6fb224, this);
+        let play: unsafe extern "C" fn(u32, u32) = unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
+        unsafe { play(1, 0x75) };
+    }
+    PAGE_CRAFTING.store(0, Ordering::Relaxed);
+    page_dialog_close(this);
+    page_fill(this);
 }
 /// The equipment detail panel's page cursor (UI object 5 holds it at its +0x4c, `0x57e938`).
 const PANEL_CURSOR: u32 = 0x1f88;
@@ -783,12 +868,19 @@ fn preview(this: u32) {
 /// (status +0, number +2, level +9, four {u16 item, u8 count} at +0x14), 0x10 on an empty row as the fill
 /// leaves it; then the selection.
 fn page_fill(this: u32) {
+    if !memory::writable(this + ROWS, (ROWS_ON_PAGE * 0x30) as usize) {
+        return;
+    }
+    // Each game fill zeroes all eight rows, so the blocks are gathered first and written together.
+    let mut blocks = [[0u8; 0x30]; ROWS_ON_PAGE as usize];
+    let mut game = 0u32;
     for row in 0..ROWS_ON_PAGE {
-        let at = this + 0x28d4 + row * 0x30;
-        if !memory::writable(at, 0x30) {
-            return;
+        let block = &mut blocks[row as usize];
+        if let Some(found) = page_entry(this, row).and_then(|i| game_craft_row(this, KEYS[i].load(Ordering::Relaxed))) {
+            *block = found;
+            game |= 1 << row;
+            continue;
         }
-        let mut block = [0u8; 0x30];
         match page_entry(this, row) {
             Some(i) => {
                 let key = KEYS[i].load(Ordering::Relaxed);
@@ -805,10 +897,57 @@ fn page_fill(this: u32) {
             }
             None => block[0..2].copy_from_slice(&0x10u16.to_le_bytes()),
         }
-        // SAFETY: checked writable above; the smithy object outlives this update.
-        unsafe { core::ptr::copy_nonoverlapping(block.as_ptr(), at as *mut u8, block.len()) };
     }
+    // SAFETY: checked writable above; the smithy object outlives this update.
+    unsafe { core::ptr::copy_nonoverlapping(blocks.as_ptr() as *const u8, (this + ROWS) as *mut u8, blocks.len() * 0x30) };
+    PAGE_GAME_ROWS.store(game, Ordering::Relaxed);
     page_select(this);
+}
+/// Rows of the page the game built (bit per row), the only ones A crafts from.
+static PAGE_GAME_ROWS: AtomicU32 = AtomicU32::new(0);
+/// A weapon or armor craft's row as the Forge list builds it, for every field the craft and pay steps read (status,
+/// price, value-material category and value, materials, scraps). The create record is found as the list builder
+/// `0x6f9438` walks them: `0x6f9658(window, type, i)`, four pieces a record for armor, one for a weapon, the number
+/// being the record's virtual +0x18(piece) and a weapon's level its +4 less 1. It goes in as the list's only entry
+/// (+0xcc {u16 record, u8 piece, u8 status, u16 level}, count +0x62 = 1), scored as `0x6f9a04` scores it
+/// (`0x6f9798(window, record, index, piece, 0, level)`) and filled by `0x6f53e4(window, 0, 0)` into row 0, which
+/// zeroes the others and leaves the cursors alone. +0x5c is the type meanwhile; `page_select` sets it after.
+fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
+    let (kind, category, number, level) = ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16, (key >> 24 & 0x3f) as u16);
+    if kind != KIND_CRAFT || !(1..=21).contains(&category) || category == 6 || category == 12 {
+        return None;
+    }
+    let weapon = category >= 7;
+    let pieces = if weapon { 1 } else { 4 };
+    write_half(this + 0x5c, category).then_some(())?;
+    let mut found = None;
+    for index in 0..0x400u32 {
+        let record = call4(0x6f9658, this, category as u32, index, 0);
+        if record == 0 {
+            break;
+        }
+        let vft = memory::word(record)?;
+        let number_of = memory::word(vft + 0x18).filter(|&f| memory::executable(f, 4))?;
+        let get: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute(number_of as usize) };
+        let record_level = if weapon { memory::half(record + 4)?.wrapping_sub(1) } else { 0 };
+        if let Some(piece) = (0..pieces).find(|&piece| unsafe { get(record, piece) } as u16 == number && record_level == level) {
+            found = Some((record, index, piece, record_level));
+            break;
+        }
+    }
+    let (record, index, piece, record_level) = found?;
+    let entry = this + 0xcc;
+    let ok = write_half(entry, index as u16) && write_byte(entry + 2, piece as u8) && write_byte(entry + 3, 0xff)
+        && write_half(entry + 4, record_level) && write_half(this + 0x62, 1);
+    if !ok {
+        return None;
+    }
+    let score: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x6f9798) as usize) };
+    let status = unsafe { score(this, record, index, piece, 0, record_level as u32) };
+    write_byte(entry + 3, status as u8).then_some(())?;
+    call4(0x6f53e4, this, 0, 0, 0);
+    let mut row = [0u8; 0x30];
+    memory::copy(this + ROWS, &mut row).then_some(row)
 }
 /// The selected entry drives what follows the cursor: its type and number (+0x5c, +0x5e) for the header
 /// (`0x6f8648` for equipment, the decoration list's `0x6f8a08` for a decoration; each also writes all eight
@@ -888,8 +1027,8 @@ fn page_records(this: u32) {
         let name = names[row as usize].as_ptr() as u32;
         let _ = write_word(at, colour)
             && write_half(at + 4, icon as u16)
-            && write_byte(at + 6, if craftable(i) { 1 } else { 2 })
-            && write_word(at + 8, price(key))
+            && write_byte(at + 6, if memory::half(this + ROWS + row * 0x30) == Some(0) { 1 } else { 2 })
+            && write_word(at + 8, memory::word(this + ROWS + row * 0x30 + 0x10).unwrap_or(0))
             && write_word(at + 0x10, name)
             && write_word(at + 0x14, name);
     }
@@ -1048,6 +1187,14 @@ pub fn finished(this: u32, decoration: bool) {
     let Some(state) = byte(this + 4) else {
         return;
     };
+    // A craft from WishFinder's page reports the key it was started for.
+    if state == PAGE_STATE {
+        let key = PAGE_CRAFTING.load(Ordering::Relaxed);
+        if key != 0 && listed(key) {
+            FINISHED.push(key);
+        }
+        return;
+    }
     let kind = match (decoration, state) {
         (true, 5) => KIND_DECORATION,
         // Inside the weapon upgrade (`0x70301c` calls this pay step at `0x7035d0`) the screen
