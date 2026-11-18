@@ -168,6 +168,16 @@ kor = 찜 목록 전환
 eng = Craft the equipment and decorations on your wishlist.
 kor = 찜 목록의 장비와 장식주를 제작합니다.
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+kor = 찜 목록에서 제거하시겠습니까?
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+kor = 이 강화 계열 전체를 찜 목록에서 제거하시겠습니까?
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

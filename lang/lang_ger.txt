@@ -168,6 +168,16 @@ ger = Wunsch ja/nein
 eng = Craft the equipment and decorations on your wishlist.
 ger = Schmiede Ausrüstung und Dekorationen von deiner Wunschliste.
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+ger = Von deiner Wunschliste entfernen?
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+ger = Diese ganze Verbesserungskette von deiner Wunschliste entfernen?
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

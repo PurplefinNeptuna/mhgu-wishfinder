@@ -160,9 +160,10 @@ fn publish_list(state: &mut State) {
         .own()
         .filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?)))
         .collect();
-    for (((((slot, protected), items), names), glaive), entry) in native::KEYS
+    for ((((((slot, protected), chained), items), names), glaive), entry) in native::KEYS
         .iter()
         .zip(&native::PROTECTED)
+        .zip(&native::CHAINED)
         .zip(&native::KEY_ITEMS)
         .zip(&native::KEY_NAMES)
         .zip(&native::KEY_GLAIVES)
@@ -177,6 +178,9 @@ fn publish_list(state: &mut State) {
             out.store((m.item as u32) << 8 | m.count as u32, Ordering::Relaxed);
         }
         protected.store(state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
+        // In a chain: a step a target needs, or a target with a listed step.
+        let target = state.store.targets.contains(&entry.key) && state.store.own().any(|e| e.key != entry.key && chains.reaches(entry.key, e.key));
+        chained.store(target || state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
     }
     // Each entry's earlier steps: listed entries its chain passes through, which have to be made first.
     let own: Vec<u32> = state.store.own().map(|e| e.key).collect();
@@ -345,6 +349,7 @@ pub fn update() {
                     state.store.target(entry.key) | added
                 }
                 wishfinder_core::api::Request::Remove(key) => state.store.withdraw(&chains, key),
+                wishfinder_core::api::Request::RemoveChain(key) => state.store.withdraw_chain(&chains, key),
             };
         }
         // A chain's steps and its target can arrive over more than one update; marks wait for a quiet one.

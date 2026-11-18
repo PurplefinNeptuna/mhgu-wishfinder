@@ -168,6 +168,16 @@ chS = 切换愿望清单
 eng = Craft the equipment and decorations on your wishlist.
 chS = 制作愿望清单中的装备与装饰品。
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+chS = 要从愿望清单中移除吗？
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+chS = 要从愿望清单中移除整条强化路线吗？
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

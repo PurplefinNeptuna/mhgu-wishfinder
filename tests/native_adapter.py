@@ -86,7 +86,7 @@ FREQUENCY=19200000
 class Finished(BaseException):
     """A part ends its case early, with the case's result."""
 # test_case's body, in order; each part runs in the namespace the parts before it filled.
-PARTS=('setup','fakes','start','flows','pins','smithy_page','picker','smithy_lists','notes','decorations','upgrade','cleanup')
+PARTS=('setup','fakes','start','flows','pins','smithy_page','picker','smithy_lists','notes','decorations','upgrade','remove','cleanup')
 CODE=[compile(p.read_text(),str(p),'exec') for p in (Path(__file__).resolve().parent/'adapter'/f'{n}.py' for n in PARTS)]
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,

@@ -168,6 +168,16 @@ ita = Desiderio sì/no
 eng = Craft the equipment and decorations on your wishlist.
 ita = Crea l'equipaggiamento e le decorazioni della tua lista dei desideri.
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+ita = Rimuovere dalla lista dei desideri?
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+ita = Rimuovere l'intera catena di potenziamenti dalla lista dei desideri?
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

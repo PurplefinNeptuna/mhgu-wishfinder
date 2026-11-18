@@ -96,6 +96,8 @@ pub enum Request {
     Target(Entry),
     /// The player's removal: refused for a step a chain target needs.
     Remove(u32),
+    /// The player's removal of a whole chain: the entry's own when it is a chain target, else the target that needs it.
+    RemoveChain(u32),
 }
 
 /// One sync, carried from the caller to `forge_onUpdate`.

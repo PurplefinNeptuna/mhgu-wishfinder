@@ -6,6 +6,7 @@ mod equipment;
 mod smithy;
 mod smithy_page;
 mod smithy_picker;
+mod smithy_remove;
 mod smithy_upgrade;
 mod quest_pins;
 mod notes;
@@ -16,6 +17,7 @@ pub use equipment::*;
 pub use smithy::*;
 use smithy_page::*;
 use smithy_picker::*;
+use smithy_remove::*;
 pub use smithy_upgrade::*;
 pub use quest_pins::*;
 pub use notes::*;
@@ -126,6 +128,8 @@ pub static KEY_NAMES: [[AtomicU32; 12]; MAX_ENTRIES] = [const { [const { AtomicU
 pub static KEY_BEFORE: [[AtomicU32; 2]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 2] }; MAX_ENTRIES];
 /// Each own entry's four materials, `item << 8 | count`, published beside `KEYS`.
 pub static KEY_ITEMS: [[AtomicU32; 4]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 4] }; MAX_ENTRIES];
+/// Each own entry in a chain: a step a chain target needs, or a target with a listed step (the page's Y).
+pub static CHAINED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
 /// Each own entry's glaive (`Entry::glaive`: equipment-box slot plus 1, 0 none), beside `KEYS`.
 pub static KEY_GLAIVES: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
 pub static PROTECTED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];

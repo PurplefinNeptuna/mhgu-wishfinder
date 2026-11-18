@@ -99,6 +99,7 @@ pub(super) fn page_step(this: u32) {
     let pressed = memory::word(this + 0x6c).unwrap_or(0);
     match byte(this + 5) {
         Some(sub @ PICK_LIST..=PICK_TOTAL) => return picker_step(this, sub, pressed),
+        Some(PAGE_REMOVE) => return remove_step(this, pressed),
         Some(sub) if sub != 0 => return page_dialog(this, pressed),
         _ => {}
     }
@@ -109,6 +110,10 @@ pub(super) fn page_step(this: u32) {
     if pressed & B != 0 {
         page_close(this);
         smithy_menu(this);
+        return;
+    }
+    if pressed & Y != 0 {
+        remove_open(this);
         return;
     }
     let cursor = this + TOP_CURSOR;

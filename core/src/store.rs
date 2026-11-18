@@ -202,6 +202,12 @@ impl Store {
         }
         true
     }
+    /// The player taking a whole chain off from one of its entries: the entry's own chain when it is a target, else
+    /// the target that needs it, withdrawn with its steps as `withdraw` takes them. False when no chain has it.
+    pub fn withdraw_chain(&mut self, chains: &impl Chains, key: u32) -> bool {
+        let target = if self.targets.contains(&key) { Some(key) } else { self.needed_by(chains, key) };
+        target.is_some_and(|target| self.withdraw(chains, target))
+    }
     /// Replaces everything `owner` listed with `list`, in order, dropping repeated keys and
     /// whatever would pass the shared limit. True when the list changed.
     pub fn sync(&mut self, owner: u32, list: &[Entry]) -> bool {
@@ -317,6 +323,20 @@ mod tests {
         assert_eq!(store.targets, [12]);
         // A finished step leaves whatever needed it; a finished target drops its mark.
         assert!(store.remove(11) && store.remove(12) && store.targets.is_empty());
+    }
+    #[test]
+    fn a_chain_goes_whole_from_any_of_its_entries() {
+        let mut store = Store::default();
+        for key in [1, 2, 3, 4, 11, 12] {
+            assert!(store.add(entry(key, &[], "x")));
+        }
+        assert!(store.target(3) && store.target(12));
+        // From a step: its target and every step go; the other chain stays.
+        assert!(store.withdraw_chain(&Lines, 2));
+        assert_eq!(store.own().map(|e| e.key).collect::<Vec<u32>>(), [11, 12]);
+        // From the target itself, and nothing for an entry in no chain.
+        assert!(store.withdraw_chain(&Lines, 12) && store.own().next().is_none());
+        assert!(store.add(entry(5, &[], "x")) && !store.withdraw_chain(&Lines, 5) && store.contains(5));
     }
     #[test]
     fn a_target_inside_another_chain_stays_with_its_own_steps() {

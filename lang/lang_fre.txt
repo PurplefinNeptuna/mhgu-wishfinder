@@ -168,6 +168,16 @@ fre = Souhait oui/non
 eng = Craft the equipment and decorations on your wishlist.
 fre = Fabriquez l'équipement et les joyaux de votre liste de souhaits.
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+fre = Retirer de votre liste de souhaits ?
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+fre = Retirer toute cette chaîne d'améliorations de votre liste de souhaits ?
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

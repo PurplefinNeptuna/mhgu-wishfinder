@@ -168,6 +168,16 @@ spa = Deseo sí/no
 eng = Craft the equipment and decorations on your wishlist.
 spa = Fabrica el equipo y las joyas de tu lista de deseos.
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+spa = ¿Quitar de tu lista de deseos?
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+spa = ¿Quitar toda esta cadena de mejoras de tu lista de deseos?
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

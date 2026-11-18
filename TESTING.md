@@ -1,6 +1,6 @@
-# Testing WishFinder r114
+# Testing WishFinder r115
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r114 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r115 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -14,7 +14,8 @@ R) and a decoration, some makeable now.
 3. First open a game list and back out. Move through the rows and pages: the stats panel, Req. Materials and the card
    under the rows (helm layout) follow the entry. Prices match the game's own screens; owned counts only copies at the
    entry's level. The help line reads "The equipment and decorations you want to craft."
-4. B goes back to the top menu on "Wishlist"; the other rows work, armor lists keep "Displaying". Empty list: deny tone.
+4. B goes back to the top menu on "Wishlist"; the other rows work, armor lists keep "Displaying". Empty list: deny tone. Y on a
+   row asks "Remove this from your wishlist?" (in a chain: "Remove this whole upgrade chain…", on No); Yes removes it.
 5. L and R turn the panel's pages; a decoration shows its own panel. On a kinsect level-up list R3 lists "[U] Bullshroud
    lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it. Level up: it goes.
 6. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
@@ -43,8 +44,7 @@ Install Purple-lib r19 or later beside WishFinder. The log should say `WishFinde
 ## The welcome window's saved pictures
 
 On MHGU Recomp, set `[Welcome] show = on` in `WishFinder/wishfinder.ini` and `level = info` in Forge's `config.ini`.
-1. Load and wait for the welcome window. It opens with the pictures and names as before, and
-   `WishFinder/welcome.bin` (about 150 KB) now exists.
+1. Load and wait for the welcome window. It opens with the pictures and names as before, and `WishFinder/welcome.bin` (about 150 KB) now exists.
 2. Restart with `show = on` again and load: the log says `WishFinder welcome pictures read from the save`, and the
    window opens without the 2-second pause, with the same pictures and names.
 3. Change the game's language and open it again: no `read from the save` line, and the names are in the new language.

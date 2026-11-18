@@ -168,6 +168,16 @@ chT = 切換願望清單
 eng = Craft the equipment and decorations on your wishlist.
 chT = 製作願望清單中的裝備與裝飾品。
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+chT = 要從願望清單中移除嗎？
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+chT = 要從願望清單中移除整條強化路線嗎？
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]

@@ -129,6 +129,14 @@ eng = Toggle Wishlist
 [smithy.row_help]
 eng = Craft the equipment and decorations on your wishlist.
 
+## The smithy Wishlist page's Y: the Yes/No for removing an entry, or its whole upgrade chain.
+
+[smithy.remove]
+eng = Remove this from your wishlist?
+
+[smithy.remove_chain]
+eng = Remove this whole upgrade chain from your wishlist?
+
 ## The ready-to-craft popup. {name} is the item and its level, shown in red.
 
 [popup.line]
