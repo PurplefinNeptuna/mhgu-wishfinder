@@ -64,7 +64,7 @@ at +10, piece slots after them, left out; the u16 at +8 varies and is not a leve
 On 1.4.0 it is 348,220 bytes, 19 classes, 1,592 weapon
 numbers, 10,911 weapon step rows and 5,787 armor pieces, levels to 15, at most four items in a row, and
 its header says version 5 so a wrong table is refused.
-`tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` the craft rows, the process row above level 1, two upgrade steps, the no-double-count rule, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels.
+`tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` the craft rows, the process row above level 1, two upgrade steps, the no-double-count rule, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels. Each case runs the parts in `tests/adapter/` in order (`PARTS`) in one namespace: setup, the fake game functions (`fakes.py`), start, then one file per area; a part that ends its case raises `Finished` with the result. New checks go in their area's part, and a new area gets its own.
 
 ## Files
 
