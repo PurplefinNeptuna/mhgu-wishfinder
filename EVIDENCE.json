@@ -1314,5 +1314,14 @@
       "MHGURecomp exited (0)."
     ],
     "meaning": "The worn glaive with kinsect 1 at level 7 was found, but the kinsect builder offered level 10, not 8: it makes the target +0x60 + 1, and the analysis 0x70a5fc leaves the glaive's own level there; the kinsect screen sets the kinsect's level (0x706a98, 0xdcbbc(record)). r114 does the same."
+  },
+  "runtime_r114_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r114-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 abe8cf8b62d77c5b..., the r114 candidate's",
+    "user": "\"ok, its working well\"",
+    "log": [
+      "[forge] [INFO] WishFinder r114 loaded",
+      "MHGURecomp exited (0)."
+    ],
+    "meaning": "Accepted: kinsect level-ups from the smithy Wishlist page. C8140001 is no longer refused; the refusals left are entries whose source is not in the box (no copy of number 3 level 3 for 44010003, among others)."
   }
 }
