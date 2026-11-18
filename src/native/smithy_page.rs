@@ -158,6 +158,9 @@ pub(super) fn page_craft_ask(this: u32) {
     // The list's rule (`0x6f31d8`): no bit 2, not 0, and armor warnings (0xc) only stop it from Forge Armor (+0x4c 1).
     let warned = !unwarned && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
     if !ready || warned {
+        let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+        let status = memory::half(at).unwrap_or(0) as u32 | (game as u32) << 16;
+        PAGE_REFUSED.push([key, status, warnings, row]);
         sound(SOUND_DENY);
         return;
     }

@@ -16,6 +16,20 @@ const PLAYER_CELL: u32 = 0x1885b58;
 const WEAPON_LOG_CELL: u32 = 0x1857668;
 /// Each page row's source box index plus 1 (0 none), set when the row is built.
 static UPGRADE_SOURCE: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+/// Why each page row has its upgrade row or not, for the refusal log: the reason (`WHY_*`) in bits 0..7, the
+/// targets the game built in 8..15, and the first target's level (from 0) and number in 16..23 and 24..31 masked.
+static UPGRADE_WHY: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+/// The source each row looked for: number << 16 | 0-based level << 8 | 1 when the copy found is worn; and the
+/// first target's number, which `UPGRADE_WHY` has no room for.
+static UPGRADE_TRIED: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+static UPGRADE_FIRST: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+const WHY_NO_SOURCE: u32 = 2;
+const WHY_NO_COPY: u32 = 3;
+const WHY_NO_TARGET: u32 = 4;
+const WHY_BUILT: u32 = 5;
+const WHY_BOX: u32 = 6;
+/// A refused A on the page for the update to log: key, game row (bit 16) and the row's status, warnings, row.
+pub static PAGE_REFUSED: Mailbox<[u32; 4], 4> = Mailbox::new();
 /// The message of the upgrade confirm the page shows, for its redraws.
 pub(super) static UPGRADE_MESSAGE: AtomicU32 = AtomicU32::new(0);
 
@@ -44,8 +58,8 @@ fn source_of(category: u16, number: u16, level: u8) -> Option<(u16, u8)> {
 
 /// The box index of the source copy: the worn one (`0x144590(box, index)` 1, which compares the main hunter's seven
 /// worn indices) or else the first, both of type `category`, `number` and record level `level`.
-fn source_index(category: u16, number: u16, level: u8) -> Option<u16> {
-    let equip_box = cell(EQUIP_BOX_CELL)?;
+fn source_index(category: u16, number: u16, level: u8) -> Result<(u16, bool), u32> {
+    let equip_box = cell(EQUIP_BOX_CELL).ok_or(WHY_BOX)?;
     let (mut first, mut worn, mut index) = (None, None, 0u32);
     let read = each_box_record(|kind, shown, found, _| {
         if worn.is_none() && kind == category as u32 && found == number as u32 && shown == level + 1 {
@@ -56,7 +70,12 @@ fn source_index(category: u16, number: u16, level: u8) -> Option<u16> {
         }
         index += 1;
     });
-    if read { worn.or(first) } else { None }
+    match (read, worn, first) {
+        (false, ..) => Err(WHY_BOX),
+        (true, Some(index), _) => Ok((index, true)),
+        (true, None, Some(index)) => Ok((index, false)),
+        _ => Err(WHY_NO_COPY),
+    }
 }
 
 /// Run `f` with the box cursor naming `index` (one column, one row, page `index`), then put the cursor back.
@@ -80,27 +99,44 @@ fn at_box(this: u32, index: u16, f: impl FnOnce()) -> bool {
 /// argument 1 (entering the game's list) also resets the list cursor +0x1f64 to its own targets and page 0, and the
 /// cursors +0x1f88, +0x1fac and +0x1fd0 (`0x7013bc`); 0, as the list's own refill at `0x706464` passes, leaves them.
 pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x30]> {
-    UPGRADE_SOURCE.get(row as usize)?.store(0, Ordering::Relaxed);
+    let slot = row as usize;
+    UPGRADE_SOURCE.get(slot)?.store(0, Ordering::Relaxed);
+    UPGRADE_WHY[slot].store(0, Ordering::Relaxed);
     if !is_upgrade(key) {
         return None;
     }
     let (_, category, number, level) = parts(key);
-    let (source_number, source_level) = source_of(category, number, level)?;
-    let index = source_index(category, source_number, source_level)?;
+    let Some((source_number, source_level)) = source_of(category, number, level) else {
+        UPGRADE_WHY[slot].store(WHY_NO_SOURCE, Ordering::Relaxed);
+        return None;
+    };
+    let tried = (source_number as u32) << 16 | (source_level as u32) << 8;
+    UPGRADE_TRIED[slot].store(tried, Ordering::Relaxed);
+    let (index, worn) = match source_index(category, source_number, source_level) {
+        Ok(found) => found,
+        Err(why) => {
+            UPGRADE_WHY[slot].store(why, Ordering::Relaxed);
+            return None;
+        }
+    };
+    UPGRADE_TRIED[slot].store(tried | worn as u32, Ordering::Relaxed);
     (write_half(this + 0x5c, category) && write_half(this + 0x5e, source_number)).then_some(())?;
-    let mut found = None;
+    let (mut found, mut count) = (None, 0);
     let built = at_box(this, index, || {
         call4(0x6ffd40, this, 0, 0, 0);
-        let count = memory::half(this + 0x64).unwrap_or(0).min(ROWS_ON_PAGE as u16) as u32;
+        count = memory::half(this + 0x64).unwrap_or(0).min(ROWS_ON_PAGE as u16) as u32;
         found = (0..count).find(|&r| {
             let at = this + ROWS + r * ROW_BYTES;
             memory::half(at + 2) == Some(number) && byte(at + 9) == Some(level)
         });
+        UPGRADE_FIRST[slot].store(memory::half(this + ROWS + 2).unwrap_or(0) as u32, Ordering::Relaxed);
     });
+    let first_level = byte(this + ROWS + 9).unwrap_or(0) as u32;
     let mut block = [0u8; 0x30];
-    let at = this + ROWS + found.filter(|_| built)? * ROW_BYTES;
-    memory::copy(at, &mut block).then_some(())?;
-    UPGRADE_SOURCE[row as usize].store(index as u32 + 1, Ordering::Relaxed);
+    let found = found.filter(|_| built).and_then(|r| memory::copy(this + ROWS + r * ROW_BYTES, &mut block).then_some(r));
+    UPGRADE_WHY[slot].store(if found.is_some() { WHY_BUILT } else { WHY_NO_TARGET } | count << 8 | first_level << 16, Ordering::Relaxed);
+    found?;
+    UPGRADE_SOURCE[slot].store(index as u32 + 1, Ordering::Relaxed);
     Some(block)
 }
 
@@ -171,4 +207,48 @@ pub(super) fn upgrade(this: u32, row: u32) -> bool {
         let play: unsafe extern "C" fn(u32, u32) = unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
         unsafe { play(1, if flags & 1 != 0 { 118 } else { 117 }) };
     })
+}
+
+/// One line per refused A on the page, from the update (the hook only queues it): the key, whether the game built
+/// the row, its status and warnings, and for an upgrade where its source lookup ended.
+pub fn log_page_refusals() {
+    while let Some([key, status, warnings, row]) = PAGE_REFUSED.pop() {
+        let slot = (row as usize).min(7);
+        let detail = Detail {
+            why: UPGRADE_WHY[slot].load(Ordering::Relaxed),
+            tried: UPGRADE_TRIED[slot].load(Ordering::Relaxed),
+            first: UPGRADE_FIRST[slot].load(Ordering::Relaxed),
+        };
+        let game = if status & 0x10000 != 0 { "yes" } else { "no" };
+        log::info!(
+            "WishFinder page: A refused on {key:08X}: game row {game}, status 0x{:04x}, warnings 0x{warnings:x}{detail}",
+            status & 0xffff
+        );
+    }
+}
+/// The upgrade part of a refusal line.
+struct Detail {
+    why: u32,
+    tried: u32,
+    first: u32,
+}
+impl core::fmt::Display for Detail {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let (number, level) = (self.tried >> 16, self.tried >> 8 & 0xff);
+        let worn = if self.tried & 1 != 0 { "worn" } else { "in the box" };
+        match self.why & 0xff {
+            WHY_NO_SOURCE => write!(f, "; upgrade: no earlier level in the weapon table"),
+            WHY_NO_COPY => write!(f, "; upgrade: no copy of number {number} level {level} (from 0) in the box"),
+            WHY_BOX => write!(f, "; upgrade: the equipment box could not be read"),
+            WHY_NO_TARGET => write!(
+                f,
+                "; upgrade: the game built {} rows from number {number} level {level} ({worn}), none the entry; first number {} level {}",
+                self.why >> 8 & 0xff,
+                self.first,
+                self.why >> 16 & 0xff
+            ),
+            WHY_BUILT => write!(f, "; upgrade row from number {number} level {level} ({worn})"),
+            _ => Ok(()),
+        }
+    }
 }

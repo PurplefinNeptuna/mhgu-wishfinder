@@ -1,6 +1,6 @@
-# Testing WishFinder r109
+# Testing WishFinder r110
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r109 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r110 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -153,15 +153,14 @@ The quest table is built from the game's files the first time, then read from th
    Disable it again and the next start builds the vanilla table.
 4. **MHGU Recomp.** Do step 1 there. Report any `import ... is not provided` line in `recomplog.txt`
    that names `nn::fs` or `nn::util`, and any `quest files could not be listed` line.
-5. **Captures and part breaks.** Start with an empty list. Put on it a weapon or armor piece whose only
-   Rathian material is Rath Wingtalon, while you hold fewer than it needs. No carve gives Rath Wingtalon;
-   capturing Rathian or breaking her parts does. At the Village quest counter, the low rank Rathian quest
-   "Wrath of the Rathian" shows the red monster icon. r54 showed none there for that list.
+5. **Captures and part breaks.** Start with an empty list. Put on it a weapon or armor piece whose only Rathian
+   material is Rath Wingtalon, while you hold fewer than it needs. No carve gives Rath Wingtalon; capturing Rathian or
+   breaking her parts does. At the Village quest counter, the low rank Rathian quest "Wrath of the Rathian" shows the red monster icon.
 6. **Secret area gathering.** Put on the list an item that needs Novacrystal, while you hold fewer than
    it needs. Only the Dunes' secret area gives Novacrystal there.
    - High rank "Bag a Barroth!" (Village, Dunes) shows a gold pickaxe.
    - High rank "Harvest Tour: Dunes" starts at camp and shows no pickaxe for it.
-   - No low rank Dunes quest shows one. r54 showed a teal pickaxe on all of these.
+   - No low rank Dunes quest shows one.
    Turn "Gathering: secret area" off and Save & apply: the gold pickaxe goes from "Bag a Barroth!".
 
 ## Items and gear a mod adds
@@ -345,5 +344,6 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `WishFinder: a game text table ...; the welcome window's pictures go without names` | A text table the pictures name things from could not be read; the rows show no names. Logged once. |
 | `WishFinder: lang_<code>.txt: ...` | The game language's text file is missing (English is used), cannot be read, or lacks a welcome window line (the window stays closed). Logged once. |
 | `WishFinder: Could not write wishfinder.ini` | A save failed. It retries once a second. |
+| `WishFinder page: A refused on KEY: game row yes/no, status 0x..., warnings 0x...; ...` | A on a smithy Wishlist row played the deny tone. "game row no": the game built no row for it; for an upgrade the end says why (no copy of the source in the box, or the game's rows from it hold no such target). "yes": the game's status (4 money, 8 materials, 0x400 scraps won't fit) or warnings refused it. |
 
 No other WishFinder line should appear in normal play: the per-visit and per-press lines of the test builds are gone.

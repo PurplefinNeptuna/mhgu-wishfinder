@@ -128,6 +128,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     settings::update();
     // Arrival in the village or hub: one popup line per entry that can be made now.
     native::notices_update();
+    native::log_page_refusals();
     // The plugin API's node clock.
     native::node_update();
     native::cache_descriptions();

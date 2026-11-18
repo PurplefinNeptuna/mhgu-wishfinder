@@ -16,7 +16,7 @@ pub use equipment::*;
 pub use smithy::*;
 use smithy_page::*;
 use smithy_picker::*;
-use smithy_upgrade::*;
+pub use smithy_upgrade::*;
 pub use quest_pins::*;
 pub use notes::*;
 pub use words::*;

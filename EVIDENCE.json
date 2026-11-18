@@ -1274,5 +1274,14 @@
       "[forge] [INFO] WishFinder r108 loaded"
     ],
     "meaning": "Left and right no longer turned the Wishlist page (screenshot: page 1 / 3 with an upgrade row on top). The upgrade row builder 0x6ffd40 was called with 1, which resets the list cursor +0x1f64 to its own targets and page 0 at 0x7013bc, so every refill after a turn put page 1 back. No upgrade made from the page was reported."
+  },
+  "runtime_r109_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log recomplog.txt of 2026-11-18 17:28); installed wishfinder.nro sha256 44b44fc2a17a9be6..., the r109 candidate's",
+    "user": "\"kinda working, but sometimes it mysteriously doesnt work, can you investigate from log?\"; asked what happens: A plays the deny tone, with weapon upgrades",
+    "log": [
+      "[forge] [INFO] WishFinder r109 loaded",
+      "MHGURecomp exited (0)."
+    ],
+    "meaning": "Some weapon upgrades on the smithy Wishlist page play the deny tone on A. r109 logs nothing on the page, so the log cannot say why; the one smithy warning in it (KatSmithy's ARMUI A) is KatSmithy's own and appears in runs long before the page. r110 logs each refusal."
   }
 }
