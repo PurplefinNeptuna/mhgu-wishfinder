@@ -12,7 +12,7 @@ List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now
 1. The smithy's fifth row "Wishlist" lists your entries, makeable first (white), under a "Wishlist" header; no Blademaster box.
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
 3. First open a game list and back out. Move through the rows, and to the next page with more than eight entries:
-   the 3D preview and Req. Materials follow the selected entry, and the card under the rows (icon, name, rarity, owned)
+   the stats panel and Req. Materials follow the selected entry, and the card under the rows (icon, name, rarity, owned)
    shows for every entry in the helm's layout. Prices match the game's own craft or upgrade screen; owned counts only
    copies at the entry's level. The help line reads "The equipment and decorations you want to craft."
 4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".

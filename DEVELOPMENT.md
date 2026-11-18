@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r102 DEVELOPMENT candidate at `build/wishfinder/candidates/r102/`: kinsect entries on the smithy Wishlist page and named in Hunter's Notes (Phase 3 of `work/wishfinder/KINSECT_PLAN.md`); built and host-tested, not run in game. r101 ran on MHGU Recomp with KatSmithy (`EVIDENCE.json` runtime_r101_2026_11_18): the kinsect icon is right. r92, the last gameplay-accepted build, is the smithy Wishlist page with the equipment panel paged by L and R (runtime_r92_2026_11_17); later builds add prices, per-level owned counts and kinsects. r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r102 at `build/wishfinder/candidates/r102/` is the last gameplay-accepted build (MHGU Recomp with KatSmithy, `EVIDENCE.json` runtime_r102_2026_11_18): the smithy's Wishlist page with prices, per-level owned counts, the helm's card for every entry and the panel paged by L and R, and kinsect level-ups listed as kinsects (`work/wishfinder/KINSECT_PLAN.md`, done). Nothing is crafted from the page yet (Phase 4 of `work/wishfinder/SMITHY_MENU_PLAN.md`). r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 

@@ -1223,5 +1223,13 @@
       "[forge] [INFO] WishFinder kinsect list: row icon 47 colour fff5f5f5, window +0x3094 47, kinsect 20 mType 2"
     ],
     "meaning": "The kinsect level-up list's row icon is 49 - mType (Bullshroud, mType 2: 47), the value at window +0x3094, and Hunter's Notes now draws it. The description window showed no name. r102 shows the kinsect's name there, puts kinsect entries on the smithy Wishlist page and drops the probe."
+  },
+  "runtime_r102_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r102-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 1e1c6c773cd5c876..., the r102 candidate's",
+    "user": "\"all good. btw, why you thinking about 3d preview? all wishlist smithy has no 3d preview, and its okay (i prefer this if this is a bug) what's next?\"",
+    "log": [
+      "[forge] [INFO] WishFinder r102 loaded"
+    ],
+    "meaning": "Accepted: kinsect entries on the smithy Wishlist page and in Hunter's Notes (icon, name, price 0, owned), with the rest of the page (prices, per-level owned, the helm's card, L/R panel paging). The page shows no 3D model, which the tester prefers."
   }
 }
