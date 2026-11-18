@@ -1,6 +1,6 @@
-# Testing WishFinder r117
+# Testing WishFinder r118
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r117 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r118 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -209,9 +209,9 @@ These run anywhere, KatSmithy or not.
 3. **Materials.** Press R. The title becomes "Wishlist Materials" and the rows are every material your list
    needs, its count as owned/needed (owned is pouch plus box, `22/1` is 22 owned of 1 needed), right-aligned as the game aligns counts: red when that is below what the list needs, white otherwise. The box
    below describes the selected material, and the button guide shows only "(L) Wishlist". R again does nothing; L goes back to the entries, and L there does nothing.
-4. **Remove.** On the entries list, press A on an entry: a small menu like the pouch's Discard menu opens with
-   one line, Remove. While it is open the L or R label leaves the button guide, and come back when it closes. A removes the entry (the list below moves up); B closes the menu and keeps it. On an
-   entry in a chain (a step or the chain's top level) the line reads Remove chain, and A takes the whole chain off.
+4. **Remove.** On the entries list, A on an entry opens a small menu like the pouch's Discard menu, one line: Remove.
+   While it is open the L or R label leaves the guide, back when it closes. A removes the entry (the list moves up); B
+   keeps it. In a chain the line reads Remove chain; A takes the chain off. Send the `WishFinder probe:` log lines.
 5. **Back.** B closes it with the cancel sound, back on the Wishlist row. Open it again and press (+), also with the Remove menu open: the whole menu closes and the Wishlist screen goes with it, in the village, the hub and a quest. Then open Item Pouch from the main menu:
    it must look exactly as before, its own title and your real pouch, with no Wishlist name left on an empty row.
 6. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,

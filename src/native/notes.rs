@@ -372,6 +372,7 @@ pub(super) fn side_menu(menu: u32, pouch: u32, open: bool) {
         return;
     };
     call2(0x5c5500, list, 1);
+    menu_probe(pouch, list);
     let label = if NOTES_MENU_CHAIN.load(Ordering::Relaxed) { words().remove_chain } else { words().remove };
     call4(0x5c55b0, list, 0, label.as_ptr() as u32, 0);
     if let Some(entry) = memory::word(menu + MENU_ENABLED).filter(|&e| e != 0) {
