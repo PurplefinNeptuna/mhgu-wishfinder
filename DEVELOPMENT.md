@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r103 DEVELOPMENT candidate at `build/wishfinder/candidates/r103/`: weapon and armor crafts from the smithy's Wishlist page (Phase 4 of `work/wishfinder/SMITHY_MENU_PLAN.md`, first part), on rows the game builds; built and host-tested, not run in game. r102, the last gameplay-accepted build (MHGU Recomp with KatSmithy, `EVIDENCE.json` runtime_r102_2026_11_18), is the page with prices, per-level owned counts, one card layout, L/R panel paging and kinsect entries. r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r103 at `build/wishfinder/candidates/r103/` is the last gameplay-accepted build (MHGU Recomp with KatSmithy, `EVIDENCE.json` runtime_r103_2026_11_18): weapon and armor crafts from the smithy's Wishlist page on rows the game builds, beside r102's page (prices, per-level owned counts, one card layout, L/R panel paging, kinsect entries). Decorations, value-material crafts and upgrades are not made from the page yet (Phases 4 and 5 of `work/wishfinder/SMITHY_MENU_PLAN.md`). r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
