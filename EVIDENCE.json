@@ -1257,5 +1257,14 @@
       "MHGURecomp exited (0)."
     ],
     "meaning": "The value-material craft works from the page. The picker list showed the plain list's columns (z prices, the card, the page's \"Wishlist\" header): 0x6f8e48 writes the picker's header kind 3 only in state 3. Window 11 (materials with value types) stayed on behind the picker: the entry hides it after 0x6fa3d8, which r106 left out. Screenshot from the tester."
+  },
+  "runtime_r107_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r107-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 439660f2006c0e2e..., the r107 candidate's",
+    "user": "\"working and looks well\"",
+    "log": [
+      "[forge] [INFO] WishFinder r107 loaded",
+      "MHGURecomp exited (0)."
+    ],
+    "meaning": "Accepted: value-material armor crafted from the smithy Wishlist page through the game's picker, which shows its own columns (\"Select a Material\", Value, Qty.) and no materials window behind it (the tester's screenshot)."
   }
 }
