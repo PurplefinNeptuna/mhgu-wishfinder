@@ -143,8 +143,9 @@ pub fn shop_list(list: u32) {
     let Some(window) = memory::word(list + 0x50).and_then(|block| block.checked_sub(LIST_BLOCK)) else {
         return;
     };
-    // Other shops' lists share the update, so only the smithy's is touched.
-    if memory::word(window) == Some(base() + SMITHY_VTABLE) && byte(window + 4) == Some(PAGE_STATE) {
+    // Other shops' lists share the update, so only the smithy's is touched; the picker keeps the game's header.
+    let picking = byte(window + 5).is_some_and(|sub| (PICK_LIST..=PICK_TOTAL).contains(&sub));
+    if memory::word(window) == Some(base() + SMITHY_VTABLE) && byte(window + 4) == Some(PAGE_STATE) && !picking {
         call4(0x56ea08, list, 5, 1, words().guide[0].as_ptr() as u32);
     }
 }

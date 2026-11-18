@@ -54,8 +54,8 @@ assert b'entry =' not in disk,disk;press(0)
 press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick()
 smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),(396,2)));call(MODULE+names['wl_smithy'],SMITHY);tick()
 # Five name lookups, three more from the KatSmithy upgrade case's three R3 presses, and the smithy page's rarity on
-# opening, after its craft and at the picker case's three fills (its price is the game's row, not a lookup).
-assert lookups.count((7,59))==13 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
+# opening, after its craft and at the picker case's three fills and one selection (its price is the game's row).
+assert lookups.count((7,59))==14 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
 smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick()
 press(0)
 assert b'entry = 0107003B ' in disk and b'entry = 80000B09 ' in disk and b'entry = 44120006 ' in disk,disk

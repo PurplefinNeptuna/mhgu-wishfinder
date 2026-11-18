@@ -322,7 +322,7 @@ def trace(cpu,address,size,_):
         for i,(item,count) in enumerate(PICKER_CANDIDATES):cpu.mem_write(SMITHY+0x2ad4+i*4,struct.pack('<Hh',item,count))
         crafting.append('pick-fill');ret(cpu);return
     if address in (GAME+0x6fb8e4,GAME+0x6fcea8):assert r[0]==SMITHY;screen.append(('pick-draw' if address==GAME+0x6fb8e4 else 'pick-page',r[1]));ret(cpu);return
-    if address==GAME+0x6f8e48:assert r[0]==SMITHY;screen.append('pick-detail');ret(cpu);return
+    if address==GAME+0x6f8e48:assert r[0]==SMITHY;screen.append(('pick-detail',read(SMITHY+4)&0xffff));ret(cpu);return
     if address==GAME+0x6fcfe4:assert r[0]==SMITHY;screen.append('pick-side');ret(cpu);return
     if address==GAME+0x6fd448:
         picks=read(SMITHY+0x84);amount=read(SMITHY+0x3202)&0xffff;item=read(SMITHY+0x2ad4+(read(SMITHY+0x1ff4+0xd)&255)*4)&0xffff

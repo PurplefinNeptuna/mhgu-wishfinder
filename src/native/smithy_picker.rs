@@ -55,6 +55,15 @@ fn candidate(this: u32) -> u32 {
         + byte(cursor + 0xe).unwrap_or(0) as u32 * memory::half(cursor + 0x10).unwrap_or(0) as u32;
     this + CANDIDATE_ITEMS + (index & 0xffff) * 4
 }
+/// The list's header block (+0x2d50) for the picker, as `0x6f8e48` writes it: it reads only the state byte +4,
+/// once, and gives kind 3 (the picker's columns, no card), header message 30 and +0x2d5e 1 only in state 3 with
+/// sub-state 0xb..0xd; in any other state it writes the plain list's (prices, the card). So it runs with +4 at 3.
+fn header(this: u32) {
+    if write_byte(this + 4, 3) {
+        call1(0x6f8e48, this);
+        let _ = write_byte(this + 4, PAGE_STATE);
+    }
+}
 /// The game's own help line from message table 14, `0x65e5bc(4, 1, 14, message, 0, 0)`.
 fn game_line(message: u32) {
     let line: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
@@ -78,7 +87,9 @@ pub(super) fn picker_open(this: u32) {
     for slot in [10, 11] {
         call2(HIDE, this, slot);
     }
+    // On a value row the materials fill shows window 11 (the materials with their value types); the picker hides it.
     call1(0x6fa3d8, this);
+    call2(HIDE, this, 11);
     let _ = write_byte(this + 0x39, 0);
     call2(HIDE, this, 6);
     call2(0x6f9b18, this, 0);
@@ -98,7 +109,7 @@ pub(super) fn picker_open(this: u32) {
     call4(0x54ee34, this + ROW_CURSOR, memory::word(this + CANDIDATES).unwrap_or(0).max(1), 3, 0);
     call2(0x6fb8e4, this, 0);
     call2(0x6fcea8, this, memory::half(this + PAGE_CURSOR + 0x10).unwrap_or(0) as u32);
-    call1(0x6f8e48, this);
+    header(this);
     keep_total(this);
     list_line(this);
     // `0x6f4d94`: the detail view off again and the window beside the lists filled.
@@ -108,14 +119,13 @@ pub(super) fn picker_open(this: u32) {
     sound(SOUND_ACCEPT);
 }
 
-/// Back to the page: the picker's windows off, the list, its header and the panels on as the page shows them
-/// (`page_open`, then `page_fill`), the cursors as `0x6f4068` leaves them.
+/// Back to the page: the picker's windows off and the page filled again, whose selection puts back the list's
+/// header and records, the panels and the materials window (`page_select`).
 pub(super) fn picker_close(this: u32) {
     windows_off(this);
     page_fill(this);
 }
-/// The picker's windows off and the page's on, the rows and the picks left as they are: the craft confirm after
-/// the total's Yes must not refill the rows, which runs the game's list fill, before the pay step spends the picks.
+/// The picker's windows off and the list on, the cursors as `0x6f4068` leaves them.
 fn windows_off(this: u32) {
     let _ = write_byte(this + 5, 0);
     for cursor in [TOP_CURSOR, PANEL_CURSOR] {
@@ -127,9 +137,7 @@ fn windows_off(this: u32) {
     for slot in [14, 15, 16, 17] {
         call2(HIDE, this, slot);
     }
-    for slot in [2, 5, 10] {
-        call2(SHOW, this, slot);
-    }
+    call2(SHOW, this, 2);
 }
 
 pub(super) fn picker_step(this: u32, sub: u8, pressed: u32) {
@@ -172,7 +180,7 @@ fn list_step(this: u32, pressed: u32) {
             call2(0x6fb8e4, this, memory::half(this + ROW_CURSOR + 0x10).unwrap_or(0) as u32);
             lists_dirty(this);
         }
-        call1(0x6f8e48, this);
+        header(this);
         list_line(this);
     }
 }
@@ -210,7 +218,7 @@ fn take(this: u32) {
     if !ok {
         return;
     }
-    call1(0x6f8e48, this);
+    header(this);
     call2(0x54ecc0, this + PAGE_CURSOR, 2);
     call2(HIDE, this, 15);
     call2(SHOW, this, 17);
@@ -229,7 +237,7 @@ fn amount_step(this: u32, pressed: u32) {
     let repeat = memory::word(this + 0x70).unwrap_or(0);
     match unsafe { choose(this + AMOUNT, most, pressed, repeat, this + AMOUNT_MOVE) } {
         0 if byte(this + AMOUNT_MOVE).is_some_and(|moved| moved & 0xf0 != 0) => {
-            call1(0x6f8e48, this);
+            header(this);
         }
         1 => {
             call1(0x6fd448, this);
@@ -300,7 +308,10 @@ fn total_step(this: u32, pressed: u32) {
         1 => {
             let row = byte(this + 0x44).unwrap_or(0) as u32;
             let price = memory::word(this + ROWS + row * ROW_BYTES + 0x10).unwrap_or(0);
+            // The selection alone puts the page back: a refill runs the game's list fill, which could clear the
+            // picks before the pay step spends them.
             windows_off(this);
+            page_select(this);
             let ok = write_byte(this + 0x44, row as u8) && write_word(this + 0x7c, price) && write_byte(this + 0x43, 0)
                 && write_byte(this + 5, PAGE_CONFIRM);
             if ok {
