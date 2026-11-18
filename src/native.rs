@@ -236,7 +236,7 @@ pub fn weapon_owned(category: u32, number: u16) -> u8 {
             best = level;
         }
     }
-    each_box_record(|kind, level, found| {
+    each_box_record(|kind, level, found, _| {
         if kind == category && found == number as u32 && level > best {
             best = level;
         }
@@ -248,7 +248,7 @@ pub fn weapon_owned(category: u32, number: u16) -> u8 {
 /// (`0x142de4`) ignores the level.
 fn owned_at(category: u32, number: u16, level: u8) -> u32 {
     let mut count = 0;
-    each_box_record(|kind, found_level, found| {
+    each_box_record(|kind, found_level, found, _| {
         if kind == category && found == number as u32 && found_level == level {
             count += 1;
         }
@@ -256,9 +256,20 @@ fn owned_at(category: u32, number: u16, level: u8) -> u32 {
     count
 }
 
+/// How many Insect Glaives carry kinsect `id` at `level` (from 0): type-20 box records whose +0x10 is the ID and
+/// +0x11 the level (`0xdcb8c`, `0xdcbbc`).
+fn kinsect_owned(id: u16, level: u8) -> u32 {
+    let mut count = 0;
+    each_box_record(|kind, _, _, record| {
+        if kind == 20 && record.get(0x10).copied() == Some(id as u8) && id < 256 && record.get(0x11).copied() == Some(level) {
+            count += 1;
+        }
+    });
+    count
+}
 /// Every one of the 2000 equipment-box records as (type, shown level, number). Stops at a chunk it cannot read
 /// (false), so a count is never a guess beyond what was read.
-fn each_box_record(mut visit: impl FnMut(u32, u8, u32)) -> bool {
+fn each_box_record(mut visit: impl FnMut(u32, u8, u32, &[u8])) -> bool {
     let Some(equip_box) = (unsafe { singleton(c"sEquipBox") }) else {
         return false;
     };
@@ -273,7 +284,7 @@ fn each_box_record(mut visit: impl FnMut(u32, u8, u32)) -> bool {
         }
         for record in records[..size].chunks_exact(BOX_RECORD_BYTES as usize) {
             if let Some((kind, level, found)) = record_entry(record) {
-                visit(kind, level, found);
+                visit(kind, level, found, record);
             }
         }
         chunk += count;
@@ -412,6 +423,10 @@ fn price(key: u32) -> u32 {
     if kind == KIND_DECORATION {
         let record = cell(ITEM_CELL).map(|items| call2(0x194228, items, number as u32)).unwrap_or(0);
         return if record != 0 { memory::word(record + 0x20).unwrap_or(0) } else { 200 };
+    }
+    // A kinsect level-up costs nothing (`0x7019fc` writes price 0).
+    if kind == KIND_KINSECT {
+        return 0;
     }
     let value = |slot, arguments| equipment_virtual3(category, number, slot, arguments);
     if kind == KIND_UPGRADE {
@@ -628,9 +643,7 @@ fn page_order() -> u32 {
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
     let mut n = 0;
     for first in [true, false] {
-        // shortcut: kinsect entries stay off the page until it can show a kinsect (its rows, preview and panel read
-        // the key as equipment, which would name a glaive).
-        for i in (0..count).filter(|&i| craftable(i) == first && (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 != KIND_KINSECT) {
+        for i in (0..count).filter(|&i| craftable(i) == first) {
             PAGE_ORDER[n].store(i as u32, Ordering::Relaxed);
             n += 1;
         }
@@ -651,6 +664,10 @@ fn page_type(key: u32) -> u16 {
         0
     } else if (key >> 30) as u8 == KIND_DECORATION {
         6
+    } else if (key >> 30) as u8 == KIND_KINSECT {
+        // A kinsect has no equipment type: with 0 the header fill skips its row and the preview draws nothing (`0x6f9b30`),
+        // so no glaive with the kinsect's number shows.
+        0
     } else {
         (key >> 16 & 0xff) as u16
     }
@@ -805,6 +822,7 @@ fn page_select(this: u32) {
     // selected row +0x30bd and the per-row records `0x6f8a08` writes) in place of the equipment panel (5), as
     // the decoration list's entry `0x6f4ef4` does.
     let decoration = key != 0 && (key >> 30) as u8 == KIND_DECORATION;
+    let kinsect = key != 0 && (key >> 30) as u8 == KIND_KINSECT;
     // Header block flags +0xc (+0x2d5c): while bit 3 is set the list update skips the selected entry's card
     // (`0x58c754`, from `0x58c04c`). The game's lists set it in their other states and clear it on each selection
     // (`0x6f4318`), so the page does too.
@@ -815,6 +833,11 @@ fn page_select(this: u32) {
         call1(0x6f8a08, this);
         call2(HIDE, this, 5);
         call2(SHOW, this, 20);
+    } else if kinsect {
+        // No equipment panel for a kinsect: the header still writes the card's flags, its rows are skipped (type 0).
+        call1(0x6f8648, this);
+        call2(HIDE, this, 20);
+        call2(HIDE, this, 5);
     } else {
         call1(0x6f8648, this);
         call2(HIDE, this, 20);
@@ -827,7 +850,9 @@ fn page_select(this: u32) {
     let _ = write_byte(this + LIST_BLOCK + 2, 1);
     // The card's owned count (header +6), which `0x6f8648` counts over every level: only the entry's level.
     if key != 0 && !decoration {
-        let count = owned_at(key >> 16 & 0xff, key as u16, (key >> 24 & 0x3f) as u8 + 1).min(999);
+        let level = (key >> 24 & 0x3f) as u8;
+        let count = if kinsect { kinsect_owned(key as u16, level) } else { owned_at(key >> 16 & 0xff, key as u16, level + 1) };
+        let count = count.min(999);
         let _ = write_half(this + LIST_BLOCK + 6, count as u16);
     }
     page_records(this);
@@ -851,7 +876,9 @@ fn page_records(this: u32) {
         label(&mut names[row as usize], &name, key, true);
         // A decoration is an item, as the decoration list draws it (`0x6f8a08`): the item's own icon (+0x18) and
         // colour (+0x19); equipment takes its type's icon from the table at 0x165000c and its rarity's colour.
-        let (colour, icon) = if kind == KIND_DECORATION {
+        let (colour, icon) = if kind == KIND_KINSECT {
+            (call4(0x560d3c, 0, 0, 1, 0), kinsect_icon_id(number) as u8)
+        } else if kind == KIND_DECORATION {
             let record = cell(ITEM_CELL).map(|items| call2(0x194228, items, number as u32)).unwrap_or(0);
             (byte(record + 0x19).map(|c| call4(0x560d3c, 0, c as u32, 1, 0)).unwrap_or(0), byte(record + 0x18).unwrap_or(0))
         } else {
@@ -969,10 +996,7 @@ pub fn smithy_pins(this: u32) {
         5 => Some(KIND_DECORATION),
         // A kinsect's rows only on its level-up list (sub-states 0x19, 0): its other screens (jelly feeding) keep
         // rows the list wrote, which are not what they show.
-        7 if kinsect_screen(this) => memory::word(this + 4).filter(|s| s >> 8 & 0xffff == 0x19).map(|_| {
-            kinsect_probe(this);
-            KIND_KINSECT
-        }),
+        7 if kinsect_screen(this) => memory::word(this + 4).filter(|s| s >> 8 & 0xffff == 0x19).map(|_| KIND_KINSECT),
         7 => Some(KIND_UPGRADE),
         _ => None,
     }
@@ -2172,6 +2196,8 @@ fn place_description(pouch: u32, window: u32) {
 /// item redraw (+0x52) is cleared so it cannot paint over these. The window's draw (`0x5ba0e0`, mode +0x4c
 /// 0) shows instance 0 only while its item (u16 +0x50) is not 0, and the pouch's fill on the page's open
 /// can leave 0 there (an empty first pouch slot), so an item is set first through the setter.
+/// The kinsect name the description window points at while it shows a kinsect entry.
+static mut KINSECT_TEXT: [u8; wishfinder_core::store::NAME_BYTES] = [0; wishfinder_core::store::NAME_BYTES];
 fn equipment_description(window: u32, row: usize, key: u32) {
     if memory::half(window + 0x50) == Some(0) {
         call4(0x5ba1b4, window, 1, DESCRIPTION_MODE, 0);
@@ -2179,12 +2205,16 @@ fn equipment_description(window: u32, row: usize, key: u32) {
     let _ = write_byte(window + 0x52, 0);
     static EMPTY: [u8; 1] = [0];
     if (key >> 30) as u8 == KIND_KINSECT {
-        // The kinsect's icon and rarity 0 (shown 1), which the smithy also gives a kinsect (`0x6f9278`); no glaive text.
+        // The kinsect's icon, rarity 0 (shown 1), which the smithy also gives a kinsect (`0x6f9278`), and its name as the
+        // text, as the smithy's kinsect card shows it; no glaive text.
         kinsect_icon(window, 0, 2, key as u16);
         call4(0x56e530, window, 0, 3, 0);
         call4(0x56e530, window, 0, 4, 0);
         call4(0x56e704, window, 0, 6, 0);
-        call4(0x56e808, window, 0, 5, EMPTY.as_ptr() as u32);
+        let text = unsafe { &mut *core::ptr::addr_of_mut!(KINSECT_TEXT) };
+        *text = kinsect_name(key as u16).unwrap_or([0; wishfinder_core::store::NAME_BYTES]);
+        text[text.len() - 1] = 0;
+        call4(0x56e808, window, 0, 5, text.as_ptr() as u32);
         return;
     }
     let gear = unsafe { &*core::ptr::addr_of!(ROW_GEAR[row]) };
@@ -2200,49 +2230,18 @@ fn equipment_description(window: u32, row: usize, key: u32) {
     call4(0x56e808, window, 0, 5, description(key).unwrap_or(EMPTY.as_ptr() as u32));
 }
 /// A kinsect's icon on icon sheet 1 (`0x56e6a8(object, instance, part, sheet, id)`): 49 - its `cInsectData` mType, 47
-/// for mType 0, the value the kinsect screen keeps beside the kinsect's name (`0x702b7c`, window +0x3094). Inference:
-/// that this is the icon its rows draw is unread; `kinsect_probe_log` logs what the level-up list really holds.
-/// The colour is `0x560d3c` of 0, which the jelly screen gives its rows (`0x7070b0`).
-fn kinsect_icon(object: u32, instance: u32, part: u32, id: u16) {
+/// for mType 0, the value the kinsect screen keeps beside the kinsect's name (`0x702b7c`, window +0x3094) and the icon
+/// its level-up row draws (Bullshroud, mType 2: 47). The colour is `0x560d3c` of 0.
+fn kinsect_icon_id(id: u16) -> u32 {
     let data = cell(EQUIP_CELL).map_or(0, |equip| call2(0x13f518, equip, id as u32));
     let kind = if data != 0 { memory::word(data + 4).unwrap_or(0) } else { 0 };
-    let icon = if kind == 0 { 0x2f } else { 49u32.wrapping_sub(kind) };
+    if kind == 0 { 0x2f } else { 49u32.wrapping_sub(kind) }
+}
+fn kinsect_icon(object: u32, instance: u32, part: u32, id: u16) {
+    let icon = kinsect_icon_id(id);
     let set: unsafe extern "C" fn(u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x56e6a8) as usize) };
     unsafe { set(object, instance, part, 1, icon) };
     call4(0x56e6fc, object, instance, part, call4(0x560d3c, 0, 0, 1, 0));
-}
-/// What the kinsect level-up list holds for its first row, captured by the smithy hook (no I/O there) and logged
-/// from the update when it changes: display record icon (+0x2d64) and colour (+0x2d60), window +0x3094, and the
-/// kinsect's ID and mType. Diagnostic for the kinsect icon.
-static KINSECT_PROBE: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
-static KINSECT_PROBE_LOGGED: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
-fn kinsect_probe(this: u32) {
-    let id = memory::half(this + ROWS + 2).unwrap_or(0) as u32;
-    let data = cell(EQUIP_CELL).map_or(0, |equip| call2(0x13f518, equip, id));
-    let kind = if data != 0 { memory::word(data + 4).unwrap_or(0) } else { 0 };
-    let values = [
-        memory::half(this + 0x2d64).unwrap_or(0) as u32,
-        memory::word(this + 0x2d60).unwrap_or(0),
-        memory::half(this + 0x3094).unwrap_or(0) as u32,
-        id | kind << 16,
-    ];
-    for (slot, value) in KINSECT_PROBE.iter().zip(values) {
-        slot.store(value, Ordering::Relaxed);
-    }
-}
-pub fn kinsect_probe_log() {
-    let now = KINSECT_PROBE.each_ref().map(|v| v.load(Ordering::Relaxed));
-    let was = KINSECT_PROBE_LOGGED.each_ref().map(|v| v.load(Ordering::Relaxed));
-    if now == was || now[3] == 0 {
-        return;
-    }
-    for (slot, value) in KINSECT_PROBE_LOGGED.iter().zip(now) {
-        slot.store(value, Ordering::Relaxed);
-    }
-    log::info!(
-        "WishFinder kinsect list: row icon {} colour {:08x}, window +0x3094 {}, kinsect {} mType {}",
-        now[0], now[1], now[2], now[3] & 0xffff, now[3] >> 16
-    );
 }
 /// Size the cursor for the list: 8 rows a page, its own page count, page and row 0.
 fn show_list(pouch: u32, cursor: u32, list: u32) {

@@ -1214,5 +1214,14 @@
     "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r100-katsmithy-recomp-2026-11-18.txt)",
     "user": "With screenshots of Hunter's Notes on Bullshroud and the game's kinsect level-up list: \"uhh... still wrong\"",
     "meaning": "Icon 82 on sheet 1 is the jelly icon (a kinsect in a flask), not the kinsect icon the level-up list draws: 0x707094 fills the jelly screen. r101 draws 49 - mType (47 for mType 0), the value the kinsect screen keeps at +0x3094, and logs what the level-up list holds."
+  },
+  "runtime_r101_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r101-katsmithy-recomp-2026-11-18.txt)",
+    "user": "With a screenshot of Hunter's Notes on Bullshroud: \"icon is right, but no \\\"bullshroud\\\" text like in upgrade page\", then \"dont forget on smithy wishlist page too\"",
+    "log": [
+      "[forge] [INFO] WishFinder r101 loaded",
+      "[forge] [INFO] WishFinder kinsect list: row icon 47 colour fff5f5f5, window +0x3094 47, kinsect 20 mType 2"
+    ],
+    "meaning": "The kinsect level-up list's row icon is 49 - mType (Bullshroud, mType 2: 47), the value at window +0x3094, and Hunter's Notes now draws it. The description window showed no name. r102 shows the kinsect's name there, puts kinsect entries on the smithy Wishlist page and drops the probe."
   }
 }
