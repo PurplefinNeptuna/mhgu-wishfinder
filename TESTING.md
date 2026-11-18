@@ -1,6 +1,6 @@
-# Testing WishFinder r118
+# Testing WishFinder r119
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r118 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r119 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -211,9 +211,9 @@ These run anywhere, KatSmithy or not.
    below describes the selected material, and the button guide shows only "(L) Wishlist". R again does nothing; L goes back to the entries, and L there does nothing.
 4. **Remove.** On the entries list, A on an entry opens a small menu like the pouch's Discard menu, one line: Remove.
    While it is open the L or R label leaves the guide, back when it closes. A removes the entry (the list moves up); B
-   keeps it. In a chain the line reads Remove chain; A takes the chain off. Send the `WishFinder probe:` log lines.
+   keeps it. In a chain the line reads Remove chain; A takes the chain off. The menu is wider than the pouch's, growing left, so Remove chain fits inside its frame, and its separators and cursor span the width.
 5. **Back.** B closes it with the cancel sound, back on the Wishlist row. Open it again and press (+), also with the Remove menu open: the whole menu closes and the Wishlist screen goes with it, in the village, the hub and a quest. Then open Item Pouch from the main menu:
-   it must look exactly as before, its own title and your real pouch, with no Wishlist name left on an empty row.
+   it must look exactly as before, its own title and your real pouch, with no Wishlist name left on an empty row, and A on an item opens its usual narrow Discard menu.
 6. **Nothing else moved.** Open each of the other six rows once (Control Type, Request Log, Hunter Info, Monster List,
    Weapon Controls, Manual). Each opens its own page as before.
 7. **In a quest.** Repeat 1 to 5 from the menu during a quest. Weapon and armor names show, and no delivery window

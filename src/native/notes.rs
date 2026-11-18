@@ -338,6 +338,10 @@ pub(super) fn release(pouch: u32) {
             call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
         }
     }
+    // The menu stays wide while the page owns the screen (the game re-places it on each open).
+    if let Some(gui) = memory::word(pouch + 0x24).filter(|&g| g != 0) {
+        narrow_menu(gui);
+    }
     NOTES_POUCH.store(0, Ordering::Relaxed);
     NOTES_MENU_OPEN.store(false, Ordering::Relaxed);
     materials_close();
@@ -372,7 +376,9 @@ pub(super) fn side_menu(menu: u32, pouch: u32, open: bool) {
         return;
     };
     call2(0x5c5500, list, 1);
-    menu_probe(pouch, list);
+    if let Some(gui) = memory::word(pouch + 0x24).filter(|&g| g != 0) {
+        widen_menu(gui);
+    }
     let label = if NOTES_MENU_CHAIN.load(Ordering::Relaxed) { words().remove_chain } else { words().remove };
     call4(0x5c55b0, list, 0, label.as_ptr() as u32, 0);
     if let Some(entry) = memory::word(menu + MENU_ENABLED).filter(|&e| e != 0) {

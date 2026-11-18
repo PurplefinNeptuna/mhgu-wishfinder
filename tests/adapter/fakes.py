@@ -257,6 +257,8 @@ def trace(cpu,address,size,_):
         popups.append((r[0],r[1],text(cpu,r[2]),r[3]));ret(cpu,len(popups));return
     if address==GAME+0x545a04:
         # The pouch screen's GUI node positions: node 0 and node 39, four floats each.
+        # Nodes 6, 7, 25 and 49 are the side menu's (pane_at): the answer is the pane's +0x90.
+        if r[1] in MENU_PANES:assert r[0]==POUCH_GUI;ret(cpu,pane_at(r[1])+0x90);return
         assert r[0]==POUCH_GUI and r[1] in (0,39);ret(cpu,POUCH_GUI+0x100+(16 if r[1] else 0));return
     if address==GAME+0x5ba2b8:assert r[0]==DESC_WINDOW;placed.append(struct.unpack('<4f',cpu.mem_read(r[1],16)));ret(cpu);return
     if address==GAME+0x56e808:pouch_texts[(r[0],r[1],r[2])]=text(cpu,r[3]);ret(cpu);return

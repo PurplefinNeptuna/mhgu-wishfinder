@@ -13,7 +13,7 @@ mod notes;
 mod words;
 mod notes_materials;
 mod notices;
-mod menu_probe;
+mod menu_width;
 pub use equipment::*;
 pub use smithy::*;
 use smithy_page::*;
@@ -24,8 +24,8 @@ pub use quest_pins::*;
 pub use notes::*;
 pub use words::*;
 use notes_materials::*;
+use menu_width::*;
 pub use notices::*;
-pub use menu_probe::*;
 
 use crate::{
     gui,

@@ -7,12 +7,21 @@ rows=[read(GAME+0x1770bb0+i*4) for i in range(8)]
 # The equipment text table is loaded (the village): the next update copies the descriptions.
 word(GAME+0x1856b1c,DATA+0x2fd000);tick()
 def menu_call(symbol,*args):call(MODULE+names[symbol],MENU,*args);return u.reg_read(arm.UC_ARM_REG_R0)
+# The side menu's panes as the pouch leaves them: node 6's x, then the x scales of the frame (7), separators (25)
+# and cursor (49); WIDE is the twin's scales, 62 further left.
+MENU_PANES=(6,7,25,49);NARROW=(732.0,5.9,1.0,57.0);WIDE=(670.0,9.0,round(176/114,4),88.0)
+def pane_at(node):return POUCH_GUI+0x800+MENU_PANES.index(node)*0x100
+def menu_geometry():
+    f=lambda node,at:round(struct.unpack('<f',u.mem_read(pane_at(node)+at,4))[0],4)
+    return (f(6,0x90),f(7,0xa0),f(25,0xa0),f(49,0xa0))
 def row_text(i):return pouch_texts.get((POUCH_OBJECT,rows[i],2))
 def row_item(i):return struct.unpack('<Hh',u.mem_read(POUCH_OBJECT+0x62+i*6,4))
 for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
     u.mem_write(MENU,bytes(0x1000));word(MENU,GAME+vtable);word(MENU+0x4c,5);u.mem_write(POUCH_OBJECT,bytes(0x100))
     # The description window, shown as the pouch page's open leaves it, with show/hide at slots 0x18/0x1c.
     word(POUCH_OBJECT+0x9c,DESC_WINDOW);word(DESC_WINDOW,DESC_VTABLE);u.mem_write(DESC_WINDOW+0x18,b'\1')
+    for node,(at,value) in zip(MENU_PANES,[(0x90,732),(0xa0,5.9),(0xa0,1),(0xa0,57)]):
+        u.mem_write(pane_at(node),bytes(0x100));u.mem_write(pane_at(node)+at,struct.pack('<f',value))
     word(POUCH_OBJECT+0x24,POUCH_GUI);u.mem_write(POUCH_GUI+0x100,struct.pack('<8f',100,200,0,1,25,-50,0,0))
     word(DESC_VTABLE+0x18,GAME+0x1f80);word(DESC_VTABLE+0x1c,GAME+0x1f84)
     # The side menu list and its entries' enabled bytes, as the pouch open links them.
@@ -176,6 +185,7 @@ for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
         sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
         assert side==[('shown',0),('count',1)] and side_texts=={0:'Remove'} and sounds==[1] and read(SIDE_ENABLED+5)&255==1,(side,side_texts)
         assert read(MENU+0x220+0x30+4)==0,'the menu cursor is active'
+        assert menu_geometry()==WIDE,'the menu takes the wide twin\'s scales, 62 further left'
         assert extras()==[(15,'Help'),None,None,None],'L and R do nothing in the side menu, so their labels go'
         sounds.clear();press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0)
         assert sounds==[1] and side[-1]==('hidden',0) and read(MENU+0x220+0x30+4)==2
@@ -185,7 +195,9 @@ for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
         # B closes the side menu without removing anything, and the page stays.
         press(A_BUTTON);menu_call('wl_notes_page_'+where);press(0x4000);sounds.clear();assert menu_call('wl_notes_page_'+where)==0
         press(0);assert sounds==[2] and side[-1]==('hidden',0) and disk.count(b'entry =')==2
+        assert menu_geometry()==WIDE,'it stays wide while the page owns the screen'
         press(0x4000);menu_call('wl_notes_page_'+where);press(0)
+        assert menu_geometry()==NARROW,'the page gives the pouch its narrow menu back'
         # Put the entry back for the tests that follow.
         press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick();press(0)
         assert b'entry = 0107003B ' in disk and disk.count(b'entry =')==3,disk
