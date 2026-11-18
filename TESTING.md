@@ -1,7 +1,7 @@
-# Testing WishFinder r102
+# Testing WishFinder r104
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r102 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r104 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -19,9 +19,9 @@ List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now
 6. L and R turn the panel's pages; a decoration shows its own panel. On a kinsect level-up list R3 lists "[U] Bullshroud
    lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it at 0z. Level up: it goes.
 7. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
-8. **Crafting.** A on a white weapon or armor craft shows the game's "craft for Nz?" Yes/No; B or No closes it. Yes: the
-   craft sound, money and materials go, the item is in the box and the entry leaves the list (no "Equip now?" prompt).
-   A grey row, a decoration, an upgrade, a kinsect or a craft asking for materials of a value plays the deny tone.
+8. **Crafting.** A on a white weapon, armor or decoration craft: the game's "craft for Nz?"; B or No closes it. Yes: craft
+   sound, money and materials go, the item is in the box, the entry leaves the list (save and reload: still gone). A grey
+   row, an upgrade, a kinsect or a craft needing materials of a value (Rathian Helm R) plays the deny tone.
 
 ## Purple-lib: Mod Options and the Help topic
 

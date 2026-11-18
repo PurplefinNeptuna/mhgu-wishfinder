@@ -763,18 +763,21 @@ const PAGE_CONFIRM: u8 = 1;
 const PAGE_SCRAPS: u8 = 2;
 /// The key being crafted from the page, for `finished` (the pay step runs inside `0x6fb224`).
 static PAGE_CRAFTING: AtomicU32 = AtomicU32::new(0);
-/// A on a row, as the Forge list's A (`0x6f31d8` sub-state 0): only a row the game built for a craft without a
-/// value-material category (those go to the game's picker in a later build); refused with the deny tone unless its
-/// status is 0 and `0x6fcabc`'s equip warnings (+0x78) take the list's plain path to its confirm. The confirm is the list's: message 0x44 with the price (+0x7c), Yes/No on +0x43.
+/// A on a row, as the Forge list's A (`0x6f31d8` sub-state 0) or the decoration list's (`0x6f5064`): only a row the
+/// game built for a craft without a value-material category (those go to the game's picker in a later build) or a
+/// decoration; refused with the deny tone unless its status is 0 and, for equipment, `0x6fcabc`'s equip warnings
+/// (+0x78) take the list's plain path to its confirm. The confirm is the list's: message 0x44 with the price (+0x7c), Yes/No on +0x43.
 fn page_craft_ask(this: u32) {
     let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
     let at = this + ROWS + row * 0x30;
     let game = PAGE_GAME_ROWS.load(Ordering::Relaxed) & 1 << row != 0;
     let plain = game && memory::half(at) == Some(0) && memory::half(at + 6) == Some(0);
+    let decoration = page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION);
     let category = memory::half(this + 0x5c).unwrap_or(0) as u32;
-    let warnings = if plain { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
+    // The decoration list (`0x6f5064`) asks for no equip warnings.
+    let warnings = if plain && !decoration { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
     // The list's rule (`0x6f31d8`): no bit 2, not 0, and armor warnings (0xc) only stop it from Forge Armor (+0x4c 1).
-    let warned = warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1));
+    let warned = !decoration && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
     if !plain || warned {
         sound(SOUND_DENY);
         return;
@@ -805,7 +808,8 @@ fn page_dialog(this: u32, pressed: u32) {
     let answer = unsafe { choose(this + 0x43, pressed, 0x80, 0x20, 0) };
     match answer {
         2 => page_dialog_close(this),
-        1 if sub == PAGE_CONFIRM && call1(0x6fd690, this) == 0 => {
+        // The decoration list's Yes crafts at once: a decoration row has no scraps.
+        1 if sub == PAGE_CONFIRM && !crafting_decoration(this) && call1(0x6fd690, this) == 0 => {
             let _ = write_byte(this + 0x43, 0) && write_byte(this + 5, PAGE_SCRAPS);
             dialog(this, 0x7d, false);
         }
@@ -813,6 +817,10 @@ fn page_dialog(this: u32, pressed: u32) {
         _ if byte(this + 0x43) != before => dialog(this, if sub == PAGE_SCRAPS { 0x7d } else { 0x44 }, sub == PAGE_CONFIRM),
         _ => {}
     }
+}
+fn crafting_decoration(this: u32) -> bool {
+    let row = byte(this + 0x44).unwrap_or(0) as u32;
+    page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION)
 }
 fn page_dialog_close(this: u32) {
     let _ = write_byte(this + 5, 0);
@@ -826,7 +834,11 @@ fn page_craft(this: u32) {
     let row = byte(this + 0x44).unwrap_or(0) as u32;
     let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
     PAGE_CRAFTING.store(key, Ordering::Relaxed);
-    if write_word(this + 0x84, 0) {
+    if (key >> 30) as u8 == KIND_DECORATION {
+        // The decoration list's Yes: `0x6fdf14` takes the materials and money of row +0x44, adds the decoration and
+        // plays its own sound; `finished` reports it from `PAGE_CRAFTING`.
+        call1(0x6fdf14, this);
+    } else if write_word(this + 0x84, 0) {
         call1(0x6fb224, this);
         let play: unsafe extern "C" fn(u32, u32) = unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
         unsafe { play(1, 0x75) };
@@ -876,7 +888,8 @@ fn page_fill(this: u32) {
     let mut game = 0u32;
     for row in 0..ROWS_ON_PAGE {
         let block = &mut blocks[row as usize];
-        if let Some(found) = page_entry(this, row).and_then(|i| game_craft_row(this, KEYS[i].load(Ordering::Relaxed))) {
+        let built = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).and_then(|key| game_craft_row(this, key).or_else(|| game_decoration_row(this, key)));
+        if let Some(found) = built {
             *block = found;
             game |= 1 << row;
             continue;
@@ -946,6 +959,59 @@ fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
     let status = unsafe { score(this, record, index, piece, 0, record_level as u32) };
     write_byte(entry + 3, status as u8).then_some(())?;
     call4(0x6f53e4, this, 0, 0, 0);
+    let mut row = [0u8; 0x30];
+    memory::copy(this + ROWS, &mut row).then_some(row)
+}
+/// A decoration's row as the decoration list builds it. The recipe is found as the list builder `0x6f2db0` walks the
+/// table at +0x1f18 (`0x4c0e60(table, id)`, filled when the smithy loads its tables, `0x6f0870`): the item is the
+/// recipe's virtual +0x18(0), and the key's level 1 picks the item's second recipe (`second_recipe`). A recipe the
+/// list would not show, one with a material never obtained (virtual +0x24(k) count, +0x20(k) item, `0x19443c(item
+/// data, item)` 1), gets no game row. The recipe goes in as the only entry (+0xcc {u16 id, u8 0, u8 255}, count +0x62
+/// 1), is scored by `0x6fad14` (from +0x68, done count +0x6a, gate +0x3c: 2 box full, 4 money, 8 materials) and
+/// filled by `0x6fdb84(window, 0, 0)` into row 0 (number +2, recipe +4, price +0x10, materials +0x14).
+fn game_decoration_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
+    if (key >> 30) as u8 != KIND_DECORATION {
+        return None;
+    }
+    let (item, second) = (key as u16, key >> 24 & 0x3f == 1);
+    let table = memory::word(this + 0x1f18).filter(|&t| t != 0)?;
+    let items = cell(ITEM_CELL)?;
+    let virtual_of = |record: u32, slot: u32| -> Option<unsafe extern "C" fn(u32, u32) -> u32> {
+        let f = memory::word(memory::word(record)?.checked_add(slot)?).filter(|&f| memory::executable(f, 4))?;
+        Some(unsafe { core::mem::transmute::<usize, unsafe extern "C" fn(u32, u32) -> u32>(f as usize) })
+    };
+    let mut seen = 0;
+    let mut found = None;
+    for id in 0..0x400u32 {
+        let record = call2(0x4c0e60, table, id);
+        if record == 0 {
+            break;
+        }
+        if unsafe { virtual_of(record, 0x18)?(record, 0) } as u16 == item {
+            seen += 1;
+            if seen == 1 + second as u32 {
+                found = Some((record, id));
+                break;
+            }
+        }
+    }
+    let (record, id) = found?;
+    let materials = unsafe { virtual_of(record, 0x1c)?(record, 0) };
+    for k in 0..materials.min(4) {
+        let count = unsafe { virtual_of(record, 0x24)?(record, k) };
+        let material = unsafe { virtual_of(record, 0x20)?(record, k) };
+        if count != 0 && material != 0 && call2(0x19443c, items, material) != 1 {
+            return None;
+        }
+    }
+    let entry = this + 0xcc;
+    let ok = write_half(entry, id as u16) && write_byte(entry + 2, 0) && write_byte(entry + 3, 0xff)
+        && write_half(this + 0x62, 1) && write_half(this + 0x68, 0) && write_half(this + 0x6a, 0) && write_byte(this + 0x3c, 1);
+    if !ok {
+        return None;
+    }
+    call1(0x6fad14, this);
+    call4(0x6fdb84, this, 0, 0, 0);
     let mut row = [0u8; 0x30];
     memory::copy(this + ROWS, &mut row).then_some(row)
 }

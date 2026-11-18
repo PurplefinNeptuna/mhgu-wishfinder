@@ -210,7 +210,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[];crafting=[]
+    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[];crafting=[];unseen=set();deco_status=[0]
     # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
     # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
     plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
@@ -550,6 +550,23 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
             row=struct.pack('<HHHHB7xI',0,59,0,0,1,1400)+b''.join(struct.pack('<HBB',i,c,0) for i,c in ((1300,5),(1303,2),(537,5),(375,1)))
             cpu.mem_write(SMITHY+0x28d4,row);crafting.append('fill');ret(cpu);return
         if address==GAME+0x6fcabc:assert (r[0],r[1],r[2])==(SMITHY,7,59);ret(cpu,1);return
+        # The decoration list's recipe walk, unlock check, scoring and row fill, over the recipes the two-recipe case
+        # lays out (recipe virtual +0x1c count, +0x20 item, +0x24 count of material k).
+        if address==GAME+0x4c0e60:
+            table=r[0];ret(cpu,read(table+0x6c)+r[1]*20 if r[1]<read(table+0x64) else 0);return
+        if address==GAME+0x10c0:ret(cpu,2);return
+        if address==GAME+0x10c4:ret(cpu,(341,396)[r[1]]);return
+        if address==GAME+0x10c8:ret(cpu,(1,2)[r[1]]);return
+        if address==GAME+0x19443c:assert r[0]==ITEMS;ret(cpu,0 if r[1] in unseen else 1);return
+        if address==GAME+0x6fad14:
+            assert struct.unpack('<HBB',cpu.mem_read(SMITHY+0xcc,4))[1:]==(0,255) and read(SMITHY+0x62)&0xffff==1 and read(SMITHY+0x3c)&255==1
+            cpu.mem_write(SMITHY+0xcf,bytes([deco_status[0]]));ret(cpu,1);return
+        if address==GAME+0x6fdb84:
+            assert (r[0],r[1],r[2])==(SMITHY,0,0);recipe=struct.unpack('<H',cpu.mem_read(SMITHY+0xcc,2))[0]
+            cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
+            row=struct.pack('<HHH10xI',read(SMITHY+0xcf)&255,2825,recipe,400)+struct.pack('<HBBHBB',341,1,0,396,2,0)
+            cpu.mem_write(SMITHY+0x28d4,row);crafting.append(('decoration-fill',recipe));ret(cpu);return
+        if address==GAME+0x6f8a08:assert r[0]==SMITHY;screen.append('decoration-records');ret(cpu);return
         # The list's Yes/No input: A answers Yes, B back.
         if address==GAME+0x54fd94:assert r[0]==SMITHY+0x43;ret(cpu,1 if r[1]&0x2000 else 2 if r[1]&0x4000 else 0);return
         if address==GAME+0x6fd690:assert r[0]==SMITHY;ret(cpu,1);return
@@ -1761,6 +1778,31 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert b'entry = 81060B09 ' in disk,disk
     recipe_row(2,2);call(MODULE+names['wl_decoration_done'],SMITHY);tick()
     assert b'entry =' not in disk,disk
+    # The second recipe crafted from the smithy's Wishlist page. Its row is the decoration list's: the recipe walk
+    # finds recipe 2 (the item's second), scored and filled by the game. A recipe with a material never obtained gets
+    # no game row, and A refuses it.
+    press();recipe_row(2,2);call(MODULE+names['wl_smithy'],SMITHY);tick();press(0)
+    for slot,fake in ((0x1c,0x10c0),(0x20,0x10c4),(0x24,0x10c8)):word(VFT+0xc00+slot,GAME+fake)
+    def open_page():
+        word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));call(GAME+0x54edec,cursor,4,1,0)
+        word(SMITHY+0x6c,0);call(MODULE+names['wl_smithy'],SMITHY);u.mem_write(cursor+0xd,b'\4');u.mem_write(SMITHY+0x4c,b'\4')
+        word(SMITHY+0x6c,0x2000);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x6c,0)
+        assert read(SMITHY+4)==0x57,hex(read(SMITHY+4))
+    unseen.add(396);crafting.clear();screen.clear();open_page()
+    assert not crafting and 'decoration-records' in screen,(crafting,screen)
+    sounds.clear();word(SMITHY+0x6c,0x2000);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x6c,0)
+    assert sounds==[3] and read(SMITHY+4)&0xff00==0,(sounds,hex(read(SMITHY+4)))
+    word(SMITHY+0x6c,0x4000);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x6c,0);assert read(SMITHY+4)==1
+    unseen.clear();open_page()
+    assert crafting==[('decoration-fill',2)] and struct.unpack('<HHH',u.mem_read(SMITHY+0x28d4,6))==(0,2825,2),(crafting,u.mem_read(SMITHY+0x28d4,8).hex())
+    # A asks the list's confirm with the decoration's price; Yes runs the decoration craft at once (no scraps check,
+    # no equip warnings) through WishFinder's own hook on it, which finishes the entry.
+    crafting.clear();calls.clear();word(SMITHY+0x6c,0x2000);call(MODULE+names['wl_smithy'],SMITHY)
+    assert crafting==[('dialog',0x44,0,1,400)],crafting
+    crafting.clear();call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x6c,0);tick()
+    assert calls.count('decoration-original')==1 and not any(isinstance(c,tuple) and c[0]=='craft' for c in crafting),(calls,crafting)
+    assert b'entry =' not in disk and read(SMITHY+4)&0xff00==0,disk
+    word(SMITHY+0x6c,0x4000);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x6c,0);word(SMITHY+4,5)
     word(SMITHY+0x1f18,0)
     # Failed saves keep the session, report once, and write when storage returns.
     press();smithy_row(0x03);fs_fail='write';call(MODULE+names['wl_smithy'],SMITHY);press(0);tick(2)
