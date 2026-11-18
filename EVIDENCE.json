@@ -1239,5 +1239,14 @@
       "[forge] [INFO] WishFinder r103 loaded"
     ],
     "meaning": "Accepted: weapon and armor crafts from the smithy Wishlist page. The tester quit without saving, so the crafts are not in the save. Decorations are not crafted from the page in r103 (planned for r104). The log has no line per craft."
+  },
+  "runtime_r105_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r105-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 1e1047af3c52301c..., the r105 candidate's",
+    "user": "\"okay, crafting deco works, what next?\"",
+    "log": [
+      "[forge] [INFO] WishFinder r105 loaded",
+      "MHGURecomp exited (0)."
+    ],
+    "meaning": "Accepted: decorations crafted from the smithy Wishlist page, on the source split by screen. The log has no line per craft."
   }
 }
