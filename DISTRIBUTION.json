@@ -3,16 +3,16 @@
   "mod": "wishfinder",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r104 crafts decorations from the smithy's Wishlist page as well: a decoration entry's row is built by the game's decoration list code (recipe, status, price), A shows the game's craft confirm and Yes runs the game's decoration craft. r103 crafts weapons and armor there on the Forge list's own rows; value-material crafts, upgrades and kinsects play the deny tone on A. r102 is the page with prices, per-level owned counts, one card layout, L/R panel paging and kinsect entries; r93 reads fish from the game's fishing index table; r88 opened WishFinder's page from the smithy's fifth row.",
+  "reason": "r105 splits the hook code into one source file per screen, with no change in behaviour. r104 crafts decorations from the smithy's Wishlist page as well: a decoration entry's row is built by the game's decoration list code (recipe, status, price), A shows the game's craft confirm and Yes runs the game's decoration craft. r103 crafts weapons and armor there on the Forge list's own rows; value-material crafts, upgrades and kinsects play the deny tone on A. r102 is the page with prices, per-level owned counts, one card layout, L/R panel paging and kinsect entries; r93 reads fish from the game's fishing index table; r88 opened WishFinder's page from the smithy's fifth row.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r104",
+  "version": "r105",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r104-candidate.zip",
-  "runtime_test": "r104 has not run in game. r103 is accepted on MHGU Recomp with KatSmithy: weapon and armor crafts from the smithy Wishlist page; the tester: \"working well\" (EVIDENCE.json runtime_r103_2026_11_18). r102 is accepted on MHGU Recomp with KatSmithy: kinsects on the smithy Wishlist page and in Hunter's Notes, with prices, per-level owned counts and L/R panel paging; the tester: \"all good\" (EVIDENCE.json runtime_r102_2026_11_18). r101 ran on MHGU Recomp with KatSmithy: the kinsect icon is right (the level-up list logged icon 47 for Bullshroud); no name in the description (EVIDENCE.json runtime_r101_2026_11_18). r100 ran on MHGU Recomp with KatSmithy: the kinsect row showed the jelly icon (EVIDENCE.json runtime_r100_2026_11_18). r99 ran on MHGU Recomp with KatSmithy: the kinsect was listed by name, the jelly screen had no pin, the level-up cleared it (the tester), Hunter's Notes showed the glaive's icon (EVIDENCE.json runtime_r99_2026_11_18). r98 ran on MHGU Recomp with KatSmithy: L and R turn every page of the equipment panel; the tester chose kinsect support (EVIDENCE.json runtime_r98_2026_11_18). r97 ran on MHGU Recomp with KatSmithy (prices showed; the panel turned one page per selection; a kinsect level-up was captured as a glaive upgrade) (EVIDENCE.json runtime_r97_2026_11_18). r96 ran on MHGU Recomp with KatSmithy (the card looked right; prices read 0z and owned counted every level) (EVIDENCE.json runtime_r96_2026_11_18). r95 ran on MHGU Recomp with KatSmithy (the card showed for every entry, other armor and decorations with a gap above it) (EVIDENCE.json runtime_r95_2026_11_18). r94 ran on MHGU Recomp with KatSmithy (the card still showed only for a helm) (EVIDENCE.json runtime_r94_2026_11_18). r93 ran on MHGU Recomp with KatSmithy (quest table rebuilt; the card under the rows showed only for a helm) (EVIDENCE.json runtime_r93_2026_11_18). r92 is accepted on MHGU Recomp with KatSmithy (panel paged by L and R); the user: \"okay, its working\"; it showed Ancient Fish at spots Kiranico does not list (EVIDENCE.json runtime_r92_2026_11_17). r91 ran on MHGU Recomp with KatSmithy (header and hidden boxes right; the panel's arrows showed the left stick, which turned its pages) (EVIDENCE.json runtime_r91_2026_11_17). r90 ran on MHGU Recomp with KatSmithy (the header read the entry's type, L and R did nothing, the Blademaster box and Displaying bar showed) (EVIDENCE.json runtime_r90_2026_11_17). r89 ran on MHGU Recomp with KatSmithy (decoration icon right, no decoration panel) and on Eden with My Weapon Tree (no fifth row) (EVIDENCE.json runtime_r89_2026_11_17). r88 ran on MHGU Recomp with KatSmithy (the page showed; a decoration had the talisman icon) and on Eden with My Weapon Tree (its tree drew over the page) (EVIDENCE.json runtime_r88_2026_11_17). r86 is accepted on Eden with My Weapon Tree and on MHGU Recomp with KatSmithy: the smithy's fifth row; the user: \"okay, its working on both\" (EVIDENCE.json runtime_r86_2026_11_17). r85 is accepted on MHGU Recomp with KatSmithy: five direct upgrades of a queued Petrified Saber chain left the list, and the description box showed on opening Hunter's Notes > WishFinder; the user: \"ok, its working, and yes, description box shows\" (EVIDENCE.json runtime_r85_2026_11_17). On Eden with My Weapon Tree, an armor upgrade on the game's own Upgrade Equipment screen still cleared its step (EVIDENCE.json runtime_r85_eden_2026_11_17). Not run on Ryubing or with a weapon upgrade on the game's own screen.",
+  "archive": "wishfinder-r105-candidate.zip",
+  "runtime_test": "r105 and r104 have not run in game. r103 is accepted on MHGU Recomp with KatSmithy: weapon and armor crafts from the smithy Wishlist page; the tester: \"working well\" (EVIDENCE.json runtime_r103_2026_11_18). r102 is accepted on MHGU Recomp with KatSmithy: kinsects on the smithy Wishlist page and in Hunter's Notes, with prices, per-level owned counts and L/R panel paging; the tester: \"all good\" (EVIDENCE.json runtime_r102_2026_11_18). r101 ran on MHGU Recomp with KatSmithy: the kinsect icon is right (the level-up list logged icon 47 for Bullshroud); no name in the description (EVIDENCE.json runtime_r101_2026_11_18). r100 ran on MHGU Recomp with KatSmithy: the kinsect row showed the jelly icon (EVIDENCE.json runtime_r100_2026_11_18). r99 ran on MHGU Recomp with KatSmithy: the kinsect was listed by name, the jelly screen had no pin, the level-up cleared it (the tester), Hunter's Notes showed the glaive's icon (EVIDENCE.json runtime_r99_2026_11_18). r98 ran on MHGU Recomp with KatSmithy: L and R turn every page of the equipment panel; the tester chose kinsect support (EVIDENCE.json runtime_r98_2026_11_18). r97 ran on MHGU Recomp with KatSmithy (prices showed; the panel turned one page per selection; a kinsect level-up was captured as a glaive upgrade) (EVIDENCE.json runtime_r97_2026_11_18). r96 ran on MHGU Recomp with KatSmithy (the card looked right; prices read 0z and owned counted every level) (EVIDENCE.json runtime_r96_2026_11_18). r95 ran on MHGU Recomp with KatSmithy (the card showed for every entry, other armor and decorations with a gap above it) (EVIDENCE.json runtime_r95_2026_11_18). r94 ran on MHGU Recomp with KatSmithy (the card still showed only for a helm) (EVIDENCE.json runtime_r94_2026_11_18). r93 ran on MHGU Recomp with KatSmithy (quest table rebuilt; the card under the rows showed only for a helm) (EVIDENCE.json runtime_r93_2026_11_18). r92 is accepted on MHGU Recomp with KatSmithy (panel paged by L and R); the user: \"okay, its working\"; it showed Ancient Fish at spots Kiranico does not list (EVIDENCE.json runtime_r92_2026_11_17). r91 ran on MHGU Recomp with KatSmithy (header and hidden boxes right; the panel's arrows showed the left stick, which turned its pages) (EVIDENCE.json runtime_r91_2026_11_17). r90 ran on MHGU Recomp with KatSmithy (the header read the entry's type, L and R did nothing, the Blademaster box and Displaying bar showed) (EVIDENCE.json runtime_r90_2026_11_17). r89 ran on MHGU Recomp with KatSmithy (decoration icon right, no decoration panel) and on Eden with My Weapon Tree (no fifth row) (EVIDENCE.json runtime_r89_2026_11_17). r88 ran on MHGU Recomp with KatSmithy (the page showed; a decoration had the talisman icon) and on Eden with My Weapon Tree (its tree drew over the page) (EVIDENCE.json runtime_r88_2026_11_17). r86 is accepted on Eden with My Weapon Tree and on MHGU Recomp with KatSmithy: the smithy's fifth row; the user: \"okay, its working on both\" (EVIDENCE.json runtime_r86_2026_11_17). r85 is accepted on MHGU Recomp with KatSmithy: five direct upgrades of a queued Petrified Saber chain left the list, and the description box showed on opening Hunter's Notes > WishFinder; the user: \"ok, its working, and yes, description box shows\" (EVIDENCE.json runtime_r85_2026_11_17). On Eden with My Weapon Tree, an armor upgrade on the game's own Upgrade Equipment screen still cleared its step (EVIDENCE.json runtime_r85_eden_2026_11_17). Not run on Ryubing or with a weapon upgrade on the game's own screen.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -131,7 +131,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r104.zip": {
+    "wishfinder-api-r105.zip": {
       "API.md": "mods/wishfinder/API.md",
       "examples/cpp/example.cpp": "mods/wishfinder/examples/cpp/example.cpp",
       "examples/cpp/wishfinder.h": "mods/wishfinder/examples/cpp/wishfinder.h",
@@ -140,58 +140,58 @@
   },
   "payloads": {
     "manifest.txt": {
-      "source": "build/wishfinder/candidates/r104/package/manifest.txt",
-      "sha256": "0bf2b3532f5b2fc2c4e903ff524322cdecda56184cd55fc9a3e55c9cda2845d3"
+      "source": "build/wishfinder/candidates/r105/package/manifest.txt",
+      "sha256": "3e901ca18549acbd248e64e3078588c89893002c8ef2da7c41f43281769a35fd"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": "a2a7e245ae101e7b4b2348629e5162cec7ca3453ff5e7797d645ed921164fddc"
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "sha256": "1e1047af3c52301c15fb69089bfb3891ffaabd903d21c24cb0b5bf0dccf6196a"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
       "sha256": "7074b9fa3c9fdbe54bc1ac3b7c3e524e09be908cf602baafc0305f13ddc9eb5c"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
       "sha256": "a0888523fa5b30f6a2832924825de7661f42e9a9acd11a928c391cda0a57656c"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
       "sha256": "2b33933d6c7af5e20e4948c5745bb35b959b7e8bb1612c5645356d30b22a3cd5"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
       "sha256": "c242e9b8a395978d2db395fdaad74eff591c5c9f6dae9623d061a7de8cf611c0"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
       "sha256": "4a831f94e7a1d4ea31b0a21bb7e99121ce3f8e4aeb61052926309d00ce87da6b"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
       "sha256": "123317c7e1313fbcb5bf83e6960ffe59e93c9fe1eca1172905ea3de176e11f1b"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
       "sha256": "b116571818d821f5af171b1285249efbce8ad8a898632a45507fdb57fbb0d3da"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
       "sha256": "f20fe7198ad141a3c45bf7b1aa6b08da15f6fd51741eaafb411af4536b8ed505"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
       "sha256": "ed9c5b3cffa79a6a9beab611b1e45a678f1665051a6108daecf811b352d11302"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
       "sha256": "9cce539f56fac7ba4de87119bbec5081880cbbc8aac1ed60bc2d4d3acc0cd721"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r104/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "source": "build/wishfinder/candidates/r105/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
       "sha256": "25225f201f40283560a7eda730fb97dcd4bea32f902ff7b8f40decbb6645b8a7"
     }
   },
-  "candidate": "build/wishfinder/candidates/r104/delivery",
+  "candidate": "build/wishfinder/candidates/r105/delivery",
   "candidate_builder": "scripts/build.py"
 }

@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r104 DEVELOPMENT candidate at `build/wishfinder/candidates/r104/`: decorations crafted from the smithy's Wishlist page, on rows the game's decoration list builds; built and host-tested, not run in game. r103, the last gameplay-accepted build (MHGU Recomp with KatSmithy, `EVIDENCE.json` runtime_r103_2026_11_18), crafts weapons and armor there. Value-material crafts and upgrades are not made from the page yet (Phases 4 and 5 of `work/wishfinder/SMITHY_MENU_PLAN.md`). r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r105 DEVELOPMENT candidate at `build/wishfinder/candidates/r105/`: decorations crafted from the smithy's Wishlist page, on rows the game's decoration list builds, with `src/native/` split into one file per screen; built and host-tested, not run in game. r103, the last gameplay-accepted build (MHGU Recomp with KatSmithy, `EVIDENCE.json` runtime_r103_2026_11_18), crafts weapons and armor there. Value-material crafts and upgrades are not made from the page yet (Phases 4 and 5 of `work/wishfinder/SMITHY_MENU_PLAN.md`). r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -82,7 +82,14 @@ its header says version 5 so a wrong table is refused.
 | `tests/weapon_path.py` | `weaponPath.bin` craft rows, two upgrade steps, no double count, one step per row and no Scrap |
 | `core/src/text.rs` | `wishfinder.ini` format, load and save order |
 | `core/src/mailbox.rs` | Lock-free hook to update hand-off |
-| `src/native.rs` | Everything the hooks do |
+| `src/native/mod.rs` | What the hooks do: shared atomics and mailboxes, memory and call helpers, sound, help line, button guide |
+| `src/native/equipment.rs` | Names, owned counts, box records, prices, descriptions, the smithy node for the API |
+| `src/native/smithy.rs` | Smithy R3 toggles, pins, the top menu row, the craft and upgrade reports |
+| `src/native/smithy_page.rs` | The smithy's Wishlist page: rows, game-built craft rows, craft dialogs |
+| `src/native/quest_pins.rs` | Quest counter pins and the rank and star pages |
+| `src/native/notes.rs`, `src/native/notes_materials.rs` | The Hunter's Notes page; its materials and description windows |
+| `src/native/notices.rs` | The arrival popup, the welcome trigger, pad clearing |
+| `src/native/words.rs` | The native screens' words per game language |
 | `src/gui.rs` | Pin creation on a row |
 | `src/settings.rs` | List ownership, file I/O and the panel, under a mutex |
 | `src/hooks.rs` | Install, rollback and detours |

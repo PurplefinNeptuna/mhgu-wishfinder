@@ -15,7 +15,7 @@ native ownership/rollback.
 Use Forge facilities before private substitutes; document any verified gap.
 
 Hooks take no locks and do no file I/O. They use the atomics and mailboxes in
-`src/native.rs`; `forge_onUpdate` owns the list and the file.
+`src/native/`; `forge_onUpdate` owns the list and the file.
 
 Settings use closed compact unframed Plugin UI tree rows, stable IDs and paired
 TreePop. Primary-only INI on the counted mount; never create/read/recover/delete
