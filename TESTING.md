@@ -1,22 +1,22 @@
-# Testing WishFinder r96
+# Testing WishFinder r97
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r96 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r97 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## The smithy's Wishlist page
 
 Have a few entries on the list: a weapon craft, a weapon upgrade, an armor piece and a decoration, some you can make
-now and some you cannot. This build shows the page; A on an entry does nothing yet, and prices read 0.
+now and some you cannot. This build shows the page; A on an entry does nothing yet.
 
 1. At the smithy, pick the fifth row, "Wishlist": the smithy's own list screen opens with your entries, the ones
    you can make now first (white), the rest grey. The header reads "Wishlist"; no Blademaster/Gunner box, no "Displaying".
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
-3. Move through the rows, and to the next page with more than eight entries: the 3D preview and the Req.
-   Materials window follow the selected entry, with owned/needed counts, and the card under the rows (icon, name,
-   rarity, owned) shows for every entry in the helm's layout, decorations too; first open a game list and back out. The help line reads
-   "The equipment and decorations you want to craft."
+3. First open a game list and back out. Move through the rows, and to the next page with more than eight entries:
+   the 3D preview and Req. Materials follow the selected entry, and the card under the rows (icon, name, rarity, owned)
+   shows for every entry in the helm's layout. Prices match the game's own craft or upgrade screen; owned counts only
+   copies at the entry's level. The help line reads "The equipment and decorations you want to craft."
 4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.
 6. The equipment panel's arrows show L and R, which turn its pages (1/2, 1/4 ...); the stick does not. A decoration shows its own panel.

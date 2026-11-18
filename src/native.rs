@@ -234,8 +234,31 @@ pub fn weapon_owned(category: u32, number: u16) -> u8 {
             best = level;
         }
     }
+    each_box_record(|kind, level, found| {
+        if kind == category && found == number as u32 && level > best {
+            best = level;
+        }
+    });
+    best
+}
+
+/// How many equipment-box records hold `category`/`number` at `level` (as shown, from 1). The card's own count
+/// (`0x142de4`) ignores the level.
+fn owned_at(category: u32, number: u16, level: u8) -> u32 {
+    let mut count = 0;
+    each_box_record(|kind, found_level, found| {
+        if kind == category && found == number as u32 && found_level == level {
+            count += 1;
+        }
+    });
+    count
+}
+
+/// Every one of the 2000 equipment-box records as (type, shown level, number). Stops at a chunk it cannot read
+/// (false), so a count is never a guess beyond what was read.
+fn each_box_record(mut visit: impl FnMut(u32, u8, u32)) -> bool {
     let Some(equip_box) = (unsafe { singleton(c"sEquipBox") }) else {
-        return best;
+        return false;
     };
     let base = equip_box + BOX_KIND_LEVEL;
     let mut records = [0u8; BOX_RECORD_BYTES as usize * BOX_RECORDS_PER_READ as usize];
@@ -244,20 +267,16 @@ pub fn weapon_owned(category: u32, number: u16) -> u8 {
         let count = BOX_RECORDS_PER_READ.min(BOX_RECORDS - chunk);
         let size = (count * BOX_RECORD_BYTES) as usize;
         if !memory::copy(base + chunk * BOX_RECORD_BYTES, &mut records[..size]) {
-            return best; // A box that cannot be read keeps the hand's level, never a guess.
+            return false;
         }
         for record in records[..size].chunks_exact(BOX_RECORD_BYTES as usize) {
-            if let Some((kind, level, found)) = record_entry(record)
-                && kind == category
-                && found == number as u32
-                && level > best
-            {
-                best = level;
+            if let Some((kind, level, found)) = record_entry(record) {
+                visit(kind, level, found);
             }
         }
         chunk += count;
     }
-    best
+    true
 }
 
 /// One 44-byte gear entry at `entry`, read the same way as a box record.
@@ -352,6 +371,10 @@ pub fn equipment_name(
 /// one), +0xbc(level) name, +0xc0(level) description. Names and descriptions read the message table at
 /// cell `0x1856b1c`, which is 0 in a quest.
 fn equipment_virtual(category: u16, number: u16, slot: u32, argument: u32) -> Option<u32> {
+    equipment_virtual3(category, number, slot, [argument, 0, 0])
+}
+/// The same with three arguments after the object (slot 0x158 takes level, flag, extra).
+fn equipment_virtual3(category: u16, number: u16, slot: u32, arguments: [u32; 3]) -> Option<u32> {
     let equip = cell(EQUIP_CELL)?;
     let find: unsafe extern "C" fn(u32, u32, u32) -> u32 =
         unsafe { core::mem::transmute((base() + 0x13c208) as usize) };
@@ -364,8 +387,37 @@ fn equipment_virtual(category: u16, number: u16, slot: u32, argument: u32) -> Op
     if !memory::executable(f, 4) {
         return None;
     }
-    let call: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute(f as usize) };
-    Some(unsafe { call(object, argument) })
+    let call: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute(f as usize) };
+    let [a, b, c] = arguments;
+    Some(unsafe { call(object, a, b, c) })
+}
+/// What the smithy charges for an entry, as its lists write a row's price (+0x10): a decoration its item's
+/// +0x20 (200 without one, `0x6fdd54`); a craft at level 0 (from 0) the table object's +0x20 value v, doubled
+/// for armor (types up to 5) and v + v/2 for a weapon, and above level 0 1000 for armor or twice +0x158(level)
+/// for a weapon, whose flag and extra are 1 and 0x2134 for type 16 number 47 and type 21 number 26 (`0x6f56c4`);
+/// an upgrade +0x158 of the target level for a weapon or the level before it for armor (types up to 6,
+/// `0x700180`). 1000 when the table has no object, as both lists.
+fn price(key: u32) -> u32 {
+    let (kind, category, number, level) = ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16, key >> 24 & 0x3f);
+    if kind == KIND_DECORATION {
+        let record = cell(ITEM_CELL).map(|items| call2(0x194228, items, number as u32)).unwrap_or(0);
+        return if record != 0 { memory::word(record + 0x20).unwrap_or(0) } else { 200 };
+    }
+    let value = |slot, arguments| equipment_virtual3(category, number, slot, arguments);
+    if kind == KIND_UPGRADE {
+        let level = if category > 6 { level } else { level.saturating_sub(1) };
+        return value(0x158, [level, 0, 0]).unwrap_or(1000);
+    }
+    if level == 0 {
+        let Some(v) = equipment_virtual(category, number, 0x20, 0) else { return 1000 };
+        return if category <= 5 { v * 2 } else { v + v / 2 };
+    }
+    if category < 6 {
+        return 1000;
+    }
+    let special = (category, number) == (16, 47) || (category, number) == (21, 26);
+    let (flag, extra) = if special { (1, 0x2134) } else { (0, 0) };
+    value(0x158, [level, flag, extra]).map_or(1000, |v| v.wrapping_mul(2))
 }
 const DESCRIPTION_BYTES: usize = 384;
 /// Each own entry's equipment description, copied while the game's equipment text is loaded (not in a
@@ -700,6 +752,7 @@ fn page_fill(this: u32) {
                 block[0..2].copy_from_slice(&status.to_le_bytes());
                 block[2..4].copy_from_slice(&(key as u16).to_le_bytes());
                 block[9] = (key >> 24 & 0x3f) as u8;
+                block[0x10..0x14].copy_from_slice(&price(key).to_le_bytes());
                 for (slot, material) in KEY_ITEMS[i].iter().enumerate() {
                     let material = material.load(Ordering::Relaxed);
                     block[0x14 + slot * 4..0x16 + slot * 4].copy_from_slice(&((material >> 8) as u16).to_le_bytes());
@@ -745,6 +798,11 @@ fn page_select(this: u32) {
     // the armor filter line (`0x58cb8c`); the page shows every entry on the helm's card. Only the list update
     // reads the byte.
     let _ = write_byte(this + LIST_BLOCK + 2, 1);
+    // The card's owned count (header +6), which `0x6f8648` counts over every level: only the entry's level.
+    if key != 0 && !decoration {
+        let count = owned_at(key >> 16 & 0xff, key as u16, (key >> 24 & 0x3f) as u8 + 1).min(999);
+        let _ = write_half(this + LIST_BLOCK + 6, count as u16);
+    }
     page_records(this);
     call1(0x6fa3d8, this);
     call2(0x6f9b18, this, 0);
@@ -753,7 +811,7 @@ fn page_select(this: u32) {
     help_line(words().help[0]);
 }
 /// Each row's display record (0x18 bytes at +0x2d60 + row*0x18, as `0x6f8648` writes them): +0 rarity colour,
-/// +4 icon id, +6 flags (1 craftable, 2 grey), +8 price, +0x10 and +0x14 the name.
+/// +4 icon id, +6 flags (1 craftable, 2 grey), +8 price (`price`), +0x10 and +0x14 the name.
 fn page_records(this: u32) {
     let names = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_NAMES) };
     for row in 0..ROWS_ON_PAGE {
@@ -778,7 +836,7 @@ fn page_records(this: u32) {
         let _ = write_word(at, colour)
             && write_half(at + 4, icon as u16)
             && write_byte(at + 6, if craftable(i) { 1 } else { 2 })
-            && write_word(at + 8, 0)
+            && write_word(at + 8, price(key))
             && write_word(at + 0x10, name)
             && write_word(at + 0x14, name);
     }

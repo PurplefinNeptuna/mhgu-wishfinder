@@ -206,7 +206,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
     clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
     constructing=None;factory_index=0
-    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[]
+    continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[]
     # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
     # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
     plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]
@@ -589,6 +589,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address==GAME+0x5c55b0:assert r[0]==SIDE_LIST;side_texts[r[1]]=text(cpu,r[2]);ret(cpu);return
         if address==GAME+0x56e704:rarities[(r[0],r[1],r[2])]=r[3];ret(cpu);return
         if address==GAME+0x1090:assert r[0]==EQUIP_OBJECT and 0<=r[1]<15,(hex(r[0]),r[1],lookups[-3:]);ret(cpu,NAME);return
+        # The table object's +0x20 value, which a craft's price is made from.
+        if address==GAME+0x1098:assert r[0]==EQUIP_OBJECT;ret(cpu,300);return
+        # +0x158(level, flag, extra): a weapon's price at a level.
+        if address==GAME+0x109c:assert r[0]==EQUIP_OBJECT and (r[2],r[3])==(0,0),r[:4];prices.append(r[1]);ret(cpu,700);return
         if address==GAME+0x152960:
             # The game's find by file ID: a loaded resource with one reference taken, or 0.
             if smithy_loaded[0] and r[1] in SMITHY_RESOURCES:held[0]+=1;ret(cpu,SMITHY_RESOURCES[r[1]]);return
@@ -737,7 +741,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     word(GAME+0x18583a8,ITEMS);word(GAME+0x18583ac,ITEM_TEXT)
     # The loaded rItemData behind sItem +0x1c, its record count at +0x64 (none: 1.4.0's bound applies).
     if item_count:word(ITEMS+0x1c,ITEM_TABLE);word(ITEM_TABLE+0x64,item_count)
-    word(EQUIP_OBJECT,VFT+0xb00);word(VFT+0xb00+0xbc,GAME+0x1090)
+    word(EQUIP_OBJECT,VFT+0xb00);word(VFT+0xb00+0xbc,GAME+0x1090);word(VFT+0xb00+0x20,GAME+0x1098);word(VFT+0xb00+0x158,GAME+0x109c)
     # Rarity and description virtuals, and the equipment text table the game unloads in a quest.
     word(VFT+0xb00+0x1c,GAME+0x1f90);word(VFT+0xb00+0xc0,GAME+0x1f94);word(GAME+0x1856b1c,0)
     u.mem_write(DATA+0x2fd100,b'A giant blade.\0')
@@ -1384,6 +1388,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # A there opens WishFinder's page on the smithy's list screen, in a state of its own (one entry listed here).
     u.mem_write(GAME+0x165000c,native_image[0x165000c:0x165000c+24])
     word(GAME+0x1885b58,GEAR)
+    # The box holds the entry (type 7 number 59, shown level 2) twice, plus level 1 and another number: the card
+    # counts the two (record level bits count from 0).
+    box_test=[(7,1,59),(7,1,59),(7,0,59),(7,1,58)]
+    for i,(kind,level,number) in enumerate(box_test,1990):half(EQUIP_BOX+0x1c+i*44+4,kind|(level<<5));half(EQUIP_BOX+0x1c+i*44+6,number)
     # A game list left the card off (header flags bit 3, other bits kept).
     u.mem_write(SMITHY+0x2d5c,b'\x0d')
     word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');screen.clear();call(MODULE+names['wl_smithy'],SMITHY)
@@ -1392,6 +1400,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     assert screen[9:]==['records',('hide',20),('show',5),'materials',('preview',0),('cursor-reset',0x1f88,0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
     assert u.mem_read(SMITHY+0x2d5c,1)==b'\x05','the selection turns the card back on'
     assert u.mem_read(SMITHY+0x2d52,1)==b'\x01','every entry on the helm and weapon card'
+    assert struct.unpack('<H',u.mem_read(SMITHY+0x2d56,2))[0]==2,u.mem_read(SMITHY+0x2d50,8).hex()
+    for i in range(1990,1994):half(EQUIP_BOX+0x1c+i*44+4,0);half(EQUIP_BOX+0x1c+i*44+6,0)
+    # A weapon craft above level 0 costs twice +0x158 at its level (700 here), in the row block and the display record.
+    assert read(SMITHY+0x28d4+0x10)==1400 and read(SMITHY+0x2d60+8)==1400,(read(SMITHY+0x28d4+0x10),read(SMITHY+0x2d60+8),prices)
     # The detail panels' arrows show L and R (mode 1), and their page cursor reads L and R (mode 5) with the
     # page count of the weapon's gear entry.
     panel=SMITHY+0x1f88
@@ -1461,8 +1473,9 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     # Each list screen captures under its own kind, and finishing removes only its own.
     press();smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);tick()
     smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),(396,2)));call(MODULE+names['wl_smithy'],SMITHY);tick()
-    # Five name lookups, three more from the KatSmithy upgrade case's three R3 presses, and the smithy page's rarity.
-    assert lookups.count((7,59))==9 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
+    # Five name lookups, three more from the KatSmithy upgrade case's three R3 presses, the smithy page's rarity, and its
+    # price in the row block and the display record.
+    assert lookups.count((7,59))==11 and sounds[-1]==1,(lookups.count((7,59)),sounds[-3:])
     smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick()
     press(0)
     assert b'entry = 0107003B ' in disk and b'entry = 80000B09 ' in disk and b'entry = 44120006 ' in disk,disk

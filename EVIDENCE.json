@@ -1182,5 +1182,10 @@
     "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r95-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro, the r95 candidate's",
     "user": "With screenshots of Chain Helm X, Chain Mail X and Capture Jwl 1: \"but it has weird spaces now, can you make it use the same as head armor one?\"",
     "meaning": "The card showed for every entry with no Displaying text: chest armor and the decoration on pane 16, the kind 2 card, with a blank strip above it; the helm on pane 28, the kind 1 card. r96 writes kind 1 on each selection so every entry uses pane 28."
+  },
+  "runtime_r96_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r96-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro, the r96 candidate's",
+    "user": "\"okay, they look right, now for the fields, first: all of them show 0z, it should be showing the craft/upgrade price second: the owned counter doesn't care the level, so even if the chain is all upgrade, if i own the base, all of them said i have one.\"",
+    "meaning": "Every entry on the helm's card is accepted. The page wrote no price (row block +0x10 and display record +8 stayed 0), and the card's owned count came from 0x142de4, which counts a type and number over every level. r97 prices rows by the lists' rule and counts box records at the entry's level."
   }
 }
