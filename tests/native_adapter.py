@@ -618,7 +618,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         if address in (GAME+0x65cba0,GAME+0x65cbc4):assert r[0]==SMITHY;screen.append(('show' if address==GAME+0x65cba0 else 'hide',r[1]));ret(cpu);return
         if address==GAME+0x6f8648:assert r[0]==SMITHY;screen.append('records');ret(cpu);return
         if address==GAME+0x6fa3d8:assert r[0]==SMITHY;screen.append('materials');ret(cpu);return
-        if address==GAME+0x6f9b18:assert r[0]==SMITHY;screen.append(('preview',r[1]));ret(cpu);return
+        # The preview re-sizes the panel's page cursor with mode 7 while the smithy's +0x3a is set (0x552988).
+        if address==GAME+0x6f9b18:assert r[0]==SMITHY;screen.append(('preview',r[1]));word(SMITHY+0x1f88+0x18,7);ret(cpu);return
         if address==GAME+0x6f4dc4:assert r[0]==SMITHY;screen.append('menu-screen');ret(cpu);return
         if address==GAME+0x560ef0:assert r[2]==1;ret(cpu,0xff000000|r[1]);return
         if address==GAME+0x58a880:assert r[0]==WINDOW;calls.append('materials-destroyed');ret(cpu);return
@@ -1245,12 +1246,16 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     press();
     for state in [0x01,0x0103,0x0105,0x07,0x011907,0x1907&0xff00]:
         word(SMITHY+4,state);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,hex(state)
+    # An Insect Glaive's kinsect level-up list (state 7, type 0x14, +0x4a 1) lists the kinsect, not a glaive: no capture.
+    smithy_row(0x001907,index=0,number=6,level=6,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
+    call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,sounds
+    u.mem_write(SMITHY+0x4a,b'\0');word(SMITHY+4,0x07)
     # Off the list (a dialog, the menu) the label goes, the game's Help stays, and the guide is laid out again once.
     assert extras()==[(15,'Help'),None,None,None] and len(relaid)==2,(extras(),relaid)
     word(SMITHY,VFT);smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds;word(SMITHY,GAME+0x177d988)
     smithy_row(0x03,number=0);call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[3];sounds.clear()
     smithy_row(0x03,materials=());call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[3];sounds.clear()
-    assert calls.count('smithy-original')==12 and read(MODULE+names['wl_smithy_original'])==ENGINE+0x810
+    assert calls.count('smithy-original')==13 and read(MODULE+names['wl_smithy_original'])==ENGINE+0x810
     tick();assert disk==saved,'refused captures changed the file'
     if item_count is not None:
         # A material past 1.4.0's last item (2990) is kept only while the loaded table holds it.
@@ -1397,7 +1402,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     word(SMITHY+0x6c,0x2000);u.mem_write(SMITHY+0x4c,b'\4');screen.clear();call(MODULE+names['wl_smithy'],SMITHY)
     assert read(SMITHY+4)==0x57 and sounds==[1],(hex(read(SMITHY+4)),sounds)
     assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',7),('hide',11),('show',3),('show',2),('show',5),('show',10)],screen
-    assert screen[9:]==['records',('hide',20),('show',5),'materials',('preview',0),('cursor-reset',0x1f88,0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
+    assert screen[9:]==['records',('hide',20),('show',5),'materials',('cursor-reset',0x1f88,0),('preview',0)] and guides[-1]==(2,0x21),(screen,guides[-1:])
     assert u.mem_read(SMITHY+0x2d5c,1)==b'\x05','the selection turns the card back on'
     assert u.mem_read(SMITHY+0x2d52,1)==b'\x01','every entry on the helm and weapon card'
     assert struct.unpack('<H',u.mem_read(SMITHY+0x2d56,2))[0]==2,u.mem_read(SMITHY+0x2d50,8).hex()
@@ -1420,7 +1425,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     word(SMITHY+0x6c,0);screen.clear();call(MODULE+names['wl_smithy'],SMITHY);assert read(SMITHY+4)==0x57 and not screen
     # With the list still, L and R page the detail panel, and the preview follows, as on the game's lists.
     word(SMITHY+0x70,0x400);call(MODULE+names['wl_smithy'],SMITHY);word(SMITHY+0x70,0)
-    assert panel_pages==[1] and screen==[('preview',0)],(panel_pages,screen);screen.clear()
+    assert panel_pages==[1] and screen==[('preview',0)] and read(SMITHY+0x1f88+0x18)==5,(panel_pages,screen);screen.clear()
     # The shop list's update (every shop's list object; its +0x50 is the header block, smithy +0x2d50): on the page
     # its header reads the wishlist's name.
     shop_list=DATA+0x2fc000;word(shop_list+0x50,SMITHY+0x2d50);calls.clear();list_panes.clear()

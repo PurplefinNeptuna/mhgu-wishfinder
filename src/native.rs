@@ -520,6 +520,11 @@ fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
 /// index. KatSmithy replaces weapon and armor crafting only, and the tester found it
 /// leaving the upgrade screen to the game, so it keeps all of state 7 as well.
 fn our_screen(this: u32, state: u8) -> bool {
+    // An Insect Glaive's kinsect screens (level up, jelly feeding) are state 7 too, with +0x5c 0x14 and +0x4a 1
+    // (the kinsect list `0x70181c`); their rows are the kinsect's, not the glaive's.
+    if state == 7 && memory::half(this + 0x5c) == Some(0x14) && byte(this + 0x4a) == Some(1) {
+        return false;
+    }
     match SMITHY_OWNER.load(Ordering::Relaxed) {
         OWNER_MWT => state == 5 || (state == 7 && memory::half(this + 0x5c).is_some_and(|c| c < 7)),
         OWNER_KATSMITHY => state == 5 || state == 7,
@@ -711,7 +716,7 @@ fn page_step(this: u32) {
         page_select(this);
     } else if moved & 0xf0 == 0 && call2(0x54ee98, this + PANEL_CURSOR, repeat) != 0 {
         // As the game's list (`0x6f48f0`): with no list move, L and R page the detail panel, and the preview follows.
-        call2(0x6f9b18, this, 0);
+        preview(this);
     }
 }
 /// The equipment detail panel's page cursor (UI object 5 holds it at its +0x4c, `0x57e938`).
@@ -720,7 +725,8 @@ const GEAR_CELL: u32 = 0x1885b58;
 /// The panel's page cursor for the selected type, as the list fill `0x6f53e4` sizes it (`0x6f57f4`): the page count
 /// `0x57edac` gives for the player's gear entry of that type (`0xdae68` slot, 255 none; `0x277454`, `0xdf814`), 1
 /// without one, then `0x54edec(cursor, pages, 5, 0)` (mode 5: L and R) and back to page 0. The game sizes it per
-/// list; the page's entries differ in type, so it is sized per selection.
+/// list; the page's entries differ in type, so it is sized per selection, before the preview re-sizes it from the
+/// shown item (`preview`).
 fn panel_cursor(this: u32) {
     let kind = memory::half(this + 0x5c).unwrap_or(0) as u32;
     let mut pages = 1;
@@ -734,6 +740,13 @@ fn panel_cursor(this: u32) {
     let cursor = this + PANEL_CURSOR;
     call4(0x54edec, cursor, pages, 5, 0);
     call2(0x54ecc0, cursor, 0);
+}
+/// The preview (`0x6f9b18(window, 0)`). It re-sizes the panel's page cursor from the shown item (`0x552988`, keeping
+/// the page) with mode 5, or 7 (the right stick, 0x80000/0x20000) while the smithy's +0x3a is set; the page's arrows
+/// show L and R, so mode 5 goes back after it.
+fn preview(this: u32) {
+    call2(0x6f9b18, this, 0);
+    let _ = write_word(this + PANEL_CURSOR + 0x18, 5);
 }
 /// The eight rows of the cursor's page: the row block the game's fill would write for what the page uses
 /// (status +0, number +2, level +9, four {u16 item, u8 count} at +0x14), 0x10 on an empty row as the fill
@@ -805,9 +818,8 @@ fn page_select(this: u32) {
     }
     page_records(this);
     call1(0x6fa3d8, this);
-    call2(0x6f9b18, this, 0);
-    // After the preview, which may put the selection in the gear entry the page count reads.
     panel_cursor(this);
+    preview(this);
     help_line(words().help[0]);
 }
 /// Each row's display record (0x18 bytes at +0x2d60 + row*0x18, as `0x6f8648` writes them): +0 rarity colour,

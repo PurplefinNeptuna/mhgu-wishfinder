@@ -2,7 +2,7 @@
   "schema_version": 1,
   "mod": "wishfinder",
   "kind": "plugin",
-  "version": "r97",
+  "version": "r98",
   "runtime_platform": "forge-switch",
   "package_name": "wishfinder"
 }

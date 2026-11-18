@@ -1187,5 +1187,10 @@
     "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r96-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro, the r96 candidate's",
     "user": "\"okay, they look right, now for the fields, first: all of them show 0z, it should be showing the craft/upgrade price second: the owned counter doesn't care the level, so even if the chain is all upgrade, if i own the base, all of them said i have one.\"",
     "meaning": "Every entry on the helm's card is accepted. The page wrote no price (row block +0x10 and display record +8 stayed 0), and the card's owned count came from 0x142de4, which counts a type and number over every level. r97 prices rows by the lists' rule and counts box records at the entry's level."
+  },
+  "runtime_r97_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r97-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro, the r97 candidate's",
+    "user": "With screenshots of the kinsect level-up and jelly screens and the page: \"there are many compound bugs now: 1. when wishlist kinsect upgrade, the pin somehow also shown on jelly feeding list, also the entry of the bug become weapon. 2. the description window (the one on top middle) can only change page once, then it stuck until I change the items, and then stuck again if i change page once, etc\"",
+    "meaning": "Prices showed on the page rows (37800z, 36000z, 79000z, 800z). R3 on the kinsect level-up list (state 7, +0x5c 0x14, +0x4a 1) captured the kinsect's row as an Insect Glaive upgrade ([U] Mind Stick \"Rock\" lv7), and its pin matched a jelly row. The preview re-sizes the panel's page cursor with mode 7 while +0x3a is set, so after one L/R step the cursor read the right stick until a selection re-sized it with mode 5. r98 keeps kinsect screens out of capture and pins and writes mode 5 back after each preview."
   }
 }
