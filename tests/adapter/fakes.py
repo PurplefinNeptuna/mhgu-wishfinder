@@ -395,22 +395,25 @@ def trace(cpu,address,size,_):
     # The selection's analysis of a source copy: the flags at +0x2e20 (bit 0 a next level) and its number at +0x5e.
     if address==GAME+0x70a5fc:
         assert r[0]==SMITHY and r[1]==UPGRADE_RECORD;word(SMITHY+0x2e20,1);half(SMITHY+0x5e,read(UPGRADE_RECORD+6)&0xffff)
+        half(SMITHY+0x60,read(UPGRADE_RECORD+4)>>5&31)
         crafting.append('source-analysed');ret(cpu);return
     # The kinsect level-up rows: one, the glaive's own kinsect one level up, in kinsect mode after the analysis.
     if address==GAME+0x70181c:
         assert (r[0],r[1],r[2])==(SMITHY,0,0) and read(SMITHY+0x4a)&255==1 and read(SMITHY+0x5c)&0xffff==20;c=SMITHY+0x20bc;col,row,cols,rows=struct.unpack('<4B',cpu.mem_read(c,4))
         index=(struct.unpack('<H',cpu.mem_read(c+4,2))[0]*cols*rows+((cols*row+col)&255))&0xffff
-        kin_id,kin_level=struct.unpack('<BB',cpu.mem_read(EQUIP_BOX+0x1c+index*44+0x10,2))
+        kin_id,_=struct.unpack('<BB',cpu.mem_read(EQUIP_BOX+0x1c+index*44+0x10,2));kin_level=read(SMITHY+0x60)&0xffff
         crafting.append(('kinsect-rows',index));cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
         built=read(SMITHY+0x2e20)&1
         if built:cpu.mem_write(SMITHY+0x28d4,struct.pack('<HH5xB2xB3xI',0,kin_id,kin_level+1,1,0)+struct.pack('<HBB',1500,1,0))
         half(SMITHY+0x64,built);ret(cpu);return
+    # The kinsect level of a glaive record (+0x11) and the analysis's +0x60, the glaive's own level bits.
+    if address==GAME+0xdcbbc:ret(cpu,read(UPGRADE_RECORD_OF[0]+0x11)&255);return
     if address==GAME+0x144590:assert r[0]==EQUIP_BOX;ret(cpu,1 if r[1] in worn else 0);return
     if address==GAME+0x708cdc:assert r[0]==SMITHY;ret(cpu,0);return
     if address==GAME+0x162b54:assert r[0]==DATA+0x2fd000;crafting.append(('weapon-log',r[1]));ret(cpu);return
     if address==GAME+0x26e964:assert r[0]==GEAR+124 and r[1]==UPGRADE_RECORD and r[3]==1;crafting.append(('re-equip',r[2]));ret(cpu);return
     if address==GAME+0x143894:
-        assert r[0]==EQUIP_BOX and r[1]==0;box_indexes.append(r[2]);ret(cpu,UPGRADE_RECORD);return
+        assert r[0]==EQUIP_BOX and r[1]==0;box_indexes.append(r[2]);UPGRADE_RECORD_OF[0]=EQUIP_BOX+0x1c+r[2]*44;ret(cpu,UPGRADE_RECORD);return
     if address==GAME+0x54f260 and r[0]==1:crafting.append(('sound',r[1]));ret(cpu);return
     if address==GAME+0x54f260:assert r[0]==0;sounds.append(r[1]);ret(cpu);return
     if address==GAME+0x19c21c:assert r[0]==POUCH;ret(cpu,pouch.get(r[1],0));return

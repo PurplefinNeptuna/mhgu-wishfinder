@@ -143,7 +143,11 @@ fn at_box(this: u32, index: u16, kinsect: bool, f: impl FnOnce()) -> bool {
     let ok = ok && record != 0;
     if ok {
         call2(0x70a5fc, this, record);
-        f();
+        // The analysis leaves the glaive's own level in +0x60; the kinsect screen puts the kinsect's there
+        // (`0x706a98`: `0xdcbbc(record)` for a type-20 record), and its builder makes the target that level + 1.
+        if !kinsect || write_half(this + 0x60, call1(0xdcbbc, record) as u16) {
+            f();
+        }
     }
     // SAFETY: the six bytes were read from here above; the smithy object outlives this update.
     if memory::writable(this + BOX_CURSOR, BOX_CURSOR_BYTES) {
