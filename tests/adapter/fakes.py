@@ -384,7 +384,7 @@ def trace(cpu,address,size,_):
     # The Upgrade Equipment screen's pieces the page drives: the target rows of the record under the box cursor, the
     # worn check, the confirm's choice helper, the weapon registration and the re-equip.
     if address==GAME+0x6ffd40:
-        assert (r[0],r[1],r[2])==(SMITHY,0,1);c=SMITHY+0x20bc;col,row,cols,rows=struct.unpack('<4B',cpu.mem_read(c,4))
+        assert (r[0],r[1],r[2])==(SMITHY,0,0);c=SMITHY+0x20bc;col,row,cols,rows=struct.unpack('<4B',cpu.mem_read(c,4))
         index=(struct.unpack('<H',cpu.mem_read(c+4,2))[0]*cols*rows+((cols*row+col)&255))&0xffff
         crafting.append(('upgrade-rows',index,read(SMITHY+0x5c)&0xffff,read(SMITHY+0x5e)&0xffff));cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
         for i,(number,level,price) in enumerate(UPGRADE_TARGETS):

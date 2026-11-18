@@ -1,7 +1,7 @@
 //! Upgrades from the smithy's Wishlist page. An upgrade entry names what a box record becomes (type, number and the
 //! 0-based record level). Its source is a record of the same number one level down or, for a weapon's first level,
 //! its parent's record at the level the Smithy derives it from; a copy the main hunter wears comes first, as the
-//! tester chose, then the first in the box. The row is the Upgrade Equipment screen's own: `0x6ffd40(window, 0, 1)`
+//! tester chose, then the first in the box. The row is the Upgrade Equipment screen's own: `0x6ffd40(window, 0, 0)`
 //! builds every target of the record under the box cursor, and the page keeps the one whose number (+2) and level
 //! (+9) are the entry's. A source the game's rows do not lead to the entry gets no row, so A refuses it.
 use super::*;
@@ -76,7 +76,9 @@ fn at_box(this: u32, index: u16, f: impl FnOnce()) -> bool {
 
 /// An upgrade entry's row as the Upgrade Equipment screen builds it from its source copy, for row `row` of the page.
 /// The builder reads the type (+0x5c), the source's number (+0x5e) and the record under the box cursor, zeroes the
-/// eight rows and writes one per target (+0x64 counts them); `page_select` sets +0x5c and +0x5e after.
+/// eight rows and writes one per target (+0x64 counts them); `page_select` sets +0x5c and +0x5e after. Its third
+/// argument 1 (entering the game's list) also resets the list cursor +0x1f64 to its own targets and page 0, and the
+/// cursors +0x1f88, +0x1fac and +0x1fd0 (`0x7013bc`); 0, as the list's own refill at `0x706464` passes, leaves them.
 pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x30]> {
     UPGRADE_SOURCE.get(row as usize)?.store(0, Ordering::Relaxed);
     if !is_upgrade(key) {
@@ -88,7 +90,7 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
     (write_half(this + 0x5c, category) && write_half(this + 0x5e, source_number)).then_some(())?;
     let mut found = None;
     let built = at_box(this, index, || {
-        call4(0x6ffd40, this, 0, 1, 0);
+        call4(0x6ffd40, this, 0, 0, 0);
         let count = memory::half(this + 0x64).unwrap_or(0).min(ROWS_ON_PAGE as u16) as u32;
         found = (0..count).find(|&r| {
             let at = this + ROWS + r * ROW_BYTES;

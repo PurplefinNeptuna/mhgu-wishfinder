@@ -1266,5 +1266,13 @@
       "MHGURecomp exited (0)."
     ],
     "meaning": "Accepted: value-material armor crafted from the smithy Wishlist page through the game's picker, which shows its own columns (\"Select a Material\", Value, Qty.) and no materials window behind it (the tester's screenshot)."
+  },
+  "runtime_r108_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r108-katsmithy-recomp-2026-11-18.txt, copied while the game was still running); installed wishfinder.nro sha256 f80ccf940cc7a66c..., the r108 candidate's",
+    "user": "\"left and right now broken\"",
+    "log": [
+      "[forge] [INFO] WishFinder r108 loaded"
+    ],
+    "meaning": "Left and right no longer turned the Wishlist page (screenshot: page 1 / 3 with an upgrade row on top). The upgrade row builder 0x6ffd40 was called with 1, which resets the list cursor +0x1f64 to its own targets and page 0 at 0x7013bc, so every refill after a turn put page 1 back. No upgrade made from the page was reported."
   }
 }
