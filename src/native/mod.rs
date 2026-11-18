@@ -5,6 +5,7 @@
 mod equipment;
 mod smithy;
 mod smithy_page;
+mod smithy_picker;
 mod quest_pins;
 mod notes;
 mod words;
@@ -13,6 +14,7 @@ mod notices;
 pub use equipment::*;
 pub use smithy::*;
 use smithy_page::*;
+use smithy_picker::*;
 pub use quest_pins::*;
 pub use notes::*;
 pub use words::*;

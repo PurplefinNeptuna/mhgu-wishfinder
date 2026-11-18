@@ -97,9 +97,10 @@ pub(super) fn page_close(this: u32) {
 }
 pub(super) fn page_step(this: u32) {
     let pressed = memory::word(this + 0x6c).unwrap_or(0);
-    if byte(this + 5).is_some_and(|sub| sub != 0) {
-        page_dialog(this, pressed);
-        return;
+    match byte(this + 5) {
+        Some(sub @ PICK_LIST..=PICK_TOTAL) => return picker_step(this, sub, pressed),
+        Some(sub) if sub != 0 => return page_dialog(this, pressed),
+        _ => {}
     }
     if pressed & A != 0 {
         page_craft_ask(this);
@@ -140,22 +141,29 @@ pub(super) const PAGE_SCRAPS: u8 = 2;
 /// The key being crafted from the page, for `finished` (the pay step runs inside `0x6fb224`).
 pub(super) static PAGE_CRAFTING: AtomicU32 = AtomicU32::new(0);
 /// A on a row, as the Forge list's A (`0x6f31d8` sub-state 0) or the decoration list's (`0x6f5064`): only a row the
-/// game built for a craft without a value-material category (those go to the game's picker in a later build) or a
-/// decoration; refused with the deny tone unless its status is 0 and, for equipment, `0x6fcabc`'s equip warnings
-/// (+0x78) take the list's plain path to its confirm. The confirm is the list's: message 0x44 with the price (+0x7c), Yes/No on +0x43.
+/// game built for a craft or a decoration; refused with the deny tone unless its status is 0 and, for equipment,
+/// `0x6fcabc`'s equip warnings (+0x78) take the list's plain path to its confirm. A row with a value category opens
+/// the picker first (`smithy_picker`). The confirm is the list's: message 0x44 with the price (+0x7c), Yes/No on +0x43.
 pub(super) fn page_craft_ask(this: u32) {
     let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
     let at = this + ROWS + row * 0x30;
     let game = PAGE_GAME_ROWS.load(Ordering::Relaxed) & 1 << row != 0;
-    let plain = game && memory::half(at) == Some(0) && memory::half(at + 6) == Some(0);
+    let ready = game && memory::half(at) == Some(0);
+    let picked = ready && value_row(this, row);
     let decoration = page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION);
     let category = memory::half(this + 0x5c).unwrap_or(0) as u32;
     // The decoration list (`0x6f5064`) asks for no equip warnings.
-    let warnings = if plain && !decoration { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
+    let warnings = if ready && !decoration { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
     // The list's rule (`0x6f31d8`): no bit 2, not 0, and armor warnings (0xc) only stop it from Forge Armor (+0x4c 1).
     let warned = !decoration && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
-    if !plain || warned {
+    if !ready || warned {
         sound(SOUND_DENY);
+        return;
+    }
+    if picked {
+        if write_byte(this + 0x44, row as u8) && write_word(this + 0x78, warnings) {
+            picker_open(this);
+        }
         return;
     }
     let price = memory::word(at + 0x10).unwrap_or(0);
@@ -183,7 +191,13 @@ pub(super) fn page_dialog(this: u32, pressed: u32) {
     let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x54fd94) as usize) };
     let answer = unsafe { choose(this + 0x43, pressed, 0x80, 0x20, 0) };
     match answer {
-        2 => page_dialog_close(this),
+        2 => {
+            page_dialog_close(this);
+            // After the picker the panels and preview stay off until the page fills again.
+            if value_row(this, byte(this + 0x44).unwrap_or(0) as u32) {
+                page_fill(this);
+            }
+        }
         // The decoration list's Yes crafts at once: a decoration row has no scraps.
         1 if sub == PAGE_CONFIRM && !crafting_decoration(this) && call1(0x6fd690, this) == 0 => {
             let _ = write_byte(this + 0x43, 0) && write_byte(this + 5, PAGE_SCRAPS);
@@ -203,7 +217,8 @@ pub(super) fn page_dialog_close(this: u32) {
     help_line(words().help[0]);
 }
 /// Yes: the list's craft `0x6fb224` (adds the item from +0x5c and row +0x44, then pays through `0x6fbcfc`, which
-/// `finished` reports from `PAGE_CRAFTING`), with no value picks (+0x84 = 0), and the smithy's craft sound
+/// `finished` reports from `PAGE_CRAFTING`), with the picker's picks on a value row and none (+0x84 = 0) on
+/// another, and the smithy's craft sound
 /// (`0x54f260(1, 0x75)`, as `0x6faff0`). The list's "Equip now?" step is not offered. The page refills when the
 /// list changes.
 pub(super) fn page_craft(this: u32) {
@@ -214,7 +229,7 @@ pub(super) fn page_craft(this: u32) {
         // The decoration list's Yes: `0x6fdf14` takes the materials and money of row +0x44, adds the decoration and
         // plays its own sound; `finished` reports it from `PAGE_CRAFTING`.
         call1(0x6fdf14, this);
-    } else if write_word(this + 0x84, 0) {
+    } else if value_row(this, row) || write_word(this + 0x84, 0) {
         call1(0x6fb224, this);
         let play: unsafe extern "C" fn(u32, u32) = unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
         unsafe { play(1, 0x75) };

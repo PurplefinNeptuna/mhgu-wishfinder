@@ -1,13 +1,12 @@
-# Testing WishFinder r105
+# Testing WishFinder r106
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r105 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
-(`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r106 installed (the bridges' own `TESTING.md` files
+have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## The smithy's Wishlist page
 
-List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now, some not.
+List a weapon craft, a weapon upgrade, armor (one R piece, such as Rathian Helm R) and a decoration, some makeable now.
 
 1. The smithy's fifth row "Wishlist" lists your entries, makeable first (white), under a "Wishlist" header; no Blademaster box.
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
@@ -20,8 +19,9 @@ List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now
    lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it at 0z. Level up: it goes.
 7. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
 8. **Crafting.** A on a white weapon, armor or decoration craft: the game's "craft for Nz?"; B or No closes it. Yes: craft
-   sound, money and materials go, the item is in the box, the entry leaves the list (save and reload: still gone). A grey
-   row, an upgrade, a kinsect or a craft needing materials of a value (Rathian Helm R) plays the deny tone.
+   sound, money and materials go, the item is in the box, the entry leaves the list (save and reload: still gone). An R
+   piece's A opens its value materials: pick to the value (B undoes one), Yes, "craft for Nz?", the picks go too. A grey
+   row, an upgrade or a kinsect: deny tone.
 
 ## Purple-lib: Mod Options and the Help topic
 

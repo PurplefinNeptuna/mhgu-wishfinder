@@ -122,7 +122,7 @@ word(ATLAS,21);word(ATLAS+12,ATLAS_SIZE[21]);word(ATLAS+0x28,DATA+0x64000)
 u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
 clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
 constructing=None;factory_index=0
-continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[];crafting=[];unseen=set();deco_status=[0]
+continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[];crafting=[];unseen=set();box_room=[1];deco_status=[0]
 # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
 # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
 plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]

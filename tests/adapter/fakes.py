@@ -276,6 +276,9 @@ def trace(cpu,address,size,_):
         # The list's Yes/No in the help window: (0x14, 1, 14, message, choice, priced, price).
         sp=cpu.reg_read(arm.UC_ARM_REG_SP);choice,priced,price=struct.unpack('<3I',cpu.mem_read(sp,12))
         assert (r[1],r[2])==(1,0xe);crafting.append(('dialog',r[3],choice,priced,price));ret(cpu);return
+    if address==GAME+0x65e5bc and (r[0],r[1],r[2])==(4,1,14):
+        # The game's own help line from table 14.
+        sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert struct.unpack('<2I',cpu.mem_read(sp,8))==(0,0);help_lines.append(('game',r[3]));ret(cpu);return
     if address==GAME+0x65e5bc:
         sp=cpu.reg_read(arm.UC_ARM_REG_SP);e,va,line=struct.unpack('<3I',cpu.mem_read(sp,12))
         assert (r[0],r[1],r[2],r[3],e,va)==(4,0,1,14,0,1);help_lines.append(text(cpu,line));ret(cpu);return
@@ -312,6 +315,29 @@ def trace(cpu,address,size,_):
     if address==GAME+0x54fd94:assert r[0]==SMITHY+0x43;ret(cpu,1 if r[1]&0x2000 else 2 if r[1]&0x4000 else 0);return
     if address==GAME+0x6fd690:assert r[0]==SMITHY;ret(cpu,1);return
     if address==GAME+0x6fb224:assert r[0]==SMITHY;crafting.append(('craft',read(SMITHY+0x44)&255,read(SMITHY+0x84)));ret(cpu);return
+    # The value-material picker: its candidate fill (two candidates, {item, count}), the list draws, a pick of the
+    # amount at +0x3202 of the candidate under the row cursor (value of one at +0x3208), and taking the last back.
+    if address==GAME+0x6fcbcc:
+        assert r[0]==SMITHY and read(SMITHY+0x84)==read(SMITHY+0x8c)==0;word(SMITHY+0x88,len(PICKER_CANDIDATES))
+        for i,(item,count) in enumerate(PICKER_CANDIDATES):cpu.mem_write(SMITHY+0x2ad4+i*4,struct.pack('<Hh',item,count))
+        crafting.append('pick-fill');ret(cpu);return
+    if address in (GAME+0x6fb8e4,GAME+0x6fcea8):assert r[0]==SMITHY;screen.append(('pick-draw' if address==GAME+0x6fb8e4 else 'pick-page',r[1]));ret(cpu);return
+    if address==GAME+0x6f8e48:assert r[0]==SMITHY;screen.append('pick-detail');ret(cpu);return
+    if address==GAME+0x6fcfe4:assert r[0]==SMITHY;screen.append('pick-side');ret(cpu);return
+    if address==GAME+0x6fd448:
+        picks=read(SMITHY+0x84);amount=read(SMITHY+0x3202)&0xffff;item=read(SMITHY+0x2ad4+(read(SMITHY+0x1ff4+0xd)&255)*4)&0xffff
+        cpu.mem_write(SMITHY+0x2a54+picks*4,struct.pack('<Hh',item,amount));word(SMITHY+0x84,picks+1)
+        word(SMITHY+0x8c,read(SMITHY+0x8c)+amount*read(SMITHY+0x3208));crafting.append(('pick',item,amount));ret(cpu);return
+    if address==GAME+0x6fb720:
+        picks=read(SMITHY+0x84);assert picks;item,amount=struct.unpack('<Hh',cpu.mem_read(SMITHY+0x2a54+(picks-1)*4,4))
+        word(SMITHY+0x84,picks-1);word(SMITHY+0x8c,read(SMITHY+0x8c)-amount*read(SMITHY+0x3208));crafting.append('unpick');ret(cpu);return
+    # The amount input: A takes the most it offers (r1), B goes back.
+    if address==GAME+0x54fa74:
+        sp=cpu.reg_read(arm.UC_ARM_REG_SP);assert r[0]==SMITHY+0x3202 and struct.unpack('<I',cpu.mem_read(sp,4))[0]==SMITHY+0x320c
+        if r[2]&0x2000:cpu.mem_write(r[0],struct.pack('<H',r[1]))
+        ret(cpu,1 if r[2]&0x2000 else 2 if r[2]&0x4000 else 0);return
+    if address==GAME+0x54fbb0:assert (r[0],r[2],r[3])==(SMITHY+0x43,0x80,0x20);ret(cpu,1 if r[1]&0x2000 else 2 if r[1]&0x4000 else 0);return
+    if address==GAME+0x142a38:assert r[1]==0;ret(cpu,box_room[0]);return
     if address==GAME+0x5ba1b4:assert r[0]==DESC_WINDOW and r[2]==2;described.append(r[1]);cpu.mem_write(r[0]+0x50,struct.pack('<H',r[1]));cpu.mem_write(r[0]+0x52,b'\1');ret(cpu);return
     if address==GAME+0x1f80:u.mem_write(DESC_WINDOW+0x18,b'\1');described.append('show');ret(cpu);return
     if address==GAME+0x1f84:u.mem_write(DESC_WINDOW+0x18,b'\0');described.append('hide');ret(cpu);return

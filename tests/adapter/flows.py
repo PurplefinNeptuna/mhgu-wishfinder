@@ -230,7 +230,8 @@ if kat:
     CASES+=1;raise Finished({'case':label,'kat':True})
 if flow=='welcome':
     # The first arrival after start-up opens the welcome window, once per launch; the ready lines wait for it.
-    native=lambda n:MODULE+next(v for k,v in names.items() if k.endswith(n) and '6native' in k)
+    # LLVM may give a static it rewrote a `.N` suffix (`13WELCOME_ASKED.0`).
+    native=lambda n:MODULE+next(v for k,v in names.items() if re.sub(r'\.\d+$','',k).endswith(n) and '6native' in k)
     flag=lambda n:u.mem_read(native(n),1)[0]
     word(TOWN_VT+0x360,GAME+0x28806c);word(QUEST_VT+0x360,GAME+0x3015e0)
     box.update({341:1,396:2,318:5,413:3,414:3});tick()

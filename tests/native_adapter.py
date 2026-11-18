@@ -86,7 +86,7 @@ FREQUENCY=19200000
 class Finished(BaseException):
     """A part ends its case early, with the case's result."""
 # test_case's body, in order; each part runs in the namespace the parts before it filled.
-PARTS=('setup','fakes','start','flows','pins','smithy_page','notes','decorations','cleanup')
+PARTS=('setup','fakes','start','flows','pins','smithy_page','picker','smithy_lists','notes','decorations','cleanup')
 CODE=[compile(p.read_text(),str(p),'exec') for p in (Path(__file__).resolve().parent/'adapter'/f'{n}.py' for n in PARTS)]
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
@@ -99,6 +99,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     except Finished as end:result=end.args[0]
     CASES,WELCOME_FILE=case['CASES'],case['WELCOME_FILE']
     return result
+# The picker's two candidates for a value row: an item held three times and one not held.
+PICKER_CANDIDATES=[(1500,3),(1501,0)]
 IDS=[207,105,303,206,213,202,0,402]
 def lists(g=(),r=(),l=(),s=(),c=(),a=(),f=(),x=()):return [set(g),set(r),set(l),set(s),set(c),set(a),set(f),set(x)]
 TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,lists(a=[1303])),
