@@ -13,6 +13,8 @@ pub const NAME_BYTES: usize = 48;
 pub const KIND_CRAFT: u8 = 0;
 pub const KIND_UPGRADE: u8 = 1;
 pub const KIND_DECORATION: u8 = 2;
+/// An Insect Glaive's kinsect level-up: category 0x14 (type 20), the kinsect's ID, its target level from 0.
+pub const KIND_KINSECT: u8 = 3;
 
 /// kind:2, level:6, category:8, equipment or item number:16. One word, so hooks
 /// can compare it against the published list without touching the list itself.

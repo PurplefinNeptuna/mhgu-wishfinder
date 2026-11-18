@@ -261,6 +261,7 @@ The category is the game's equipment type, the same number the equipment box sto
 | Forge Armor | 0 | armor type | armor (series) number | the row's level, counted from 0 |
 | Decorations | 2 | 6 | decoration's item ID | 0, or 1 for the second recipe of a decoration that has two |
 | Upgrade Equipment | 1 | the piece's type | weapon or armor number | level after the upgrade, counted from 0 |
+| Kinsect level up (r99) | 3 | 20 | the kinsect's ID (`insectData` index, 20 Bullshroud) | the kinsect's level after it, counted from 0 |
 
 Where these come from in the game (MHGU 1.4.0, main-relative):
 

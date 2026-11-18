@@ -13,7 +13,7 @@ use wishfinder_core::{
     quest_build::{self, Builder, Fingerprint},
     quests::{SOURCES, Table},
     weapon_build, weapon_path,
-    store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
+    store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
     text::{self, Settings},
 };
 
@@ -552,6 +552,7 @@ fn kind_label(key: u32) -> &'static str {
     match (key >> 30) as u8 {
         KIND_UPGRADE => "Upgrade",
         KIND_DECORATION => "Decoration",
+        KIND_KINSECT => "Kinsect",
         _ => "Craft",
     }
 }
@@ -560,7 +561,7 @@ fn kind_label(key: u32) -> &'static str {
 /// weapon-category keys get a level in the panel line.
 fn level_label(key: u32) -> String {
     let (kind, level, category) = ((key >> 30) as u8, (key >> 24) & 0x3f, (key >> 16) & 0xff);
-    if matches!(kind, KIND_UPGRADE | KIND_CRAFT) && weapon_category(category) {
+    if matches!(kind, KIND_UPGRADE | KIND_CRAFT) && weapon_category(category) || kind == KIND_KINSECT {
         format!(" lv{}", level + 1)
     } else {
         String::new()

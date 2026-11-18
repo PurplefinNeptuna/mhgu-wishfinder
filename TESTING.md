@@ -1,7 +1,7 @@
-# Testing WishFinder r98
+# Testing WishFinder r99
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r98 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r99 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -9,8 +9,7 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 
 List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now, some not. A on an entry does nothing yet.
 
-1. At the smithy, pick the fifth row, "Wishlist": the smithy's own list screen opens with your entries, the ones
-   you can make now first (white), the rest grey. The header reads "Wishlist"; no Blademaster/Gunner box, no "Displaying".
+1. The smithy's fifth row "Wishlist" lists your entries, makeable first (white), under a "Wishlist" header; no Blademaster box.
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
 3. First open a game list and back out. Move through the rows, and to the next page with more than eight entries:
    the 3D preview and Req. Materials follow the selected entry, and the card under the rows (icon, name, rarity, owned)
@@ -18,9 +17,10 @@ List a weapon craft, a weapon upgrade, armor and a decoration, some makeable now
    copies at the entry's level. The help line reads "The equipment and decorations you want to craft."
 4. B goes back to the top menu with the cursor on "Wishlist". The other rows still work; armor lists keep "Displaying".
 5. With an empty list, the fifth row plays the deny tone and stays on the menu.
-6. The equipment panel's arrows show L and R, which turn every page and back (1/2, 1/7 ...); the stick does not. A decoration
-   shows its own panel. On an Insect Glaive's kinsect level-up and jelly screens R3 does nothing and no pin shows.
-7. With My Weapon Tree on Eden the top menu has only the game's four rows.
+6. The panel's arrows show L and R, which turn every page and back; the stick does not. A decoration shows its own panel.
+   On an Insect Glaive's kinsect level-up list R3 lists "[U] Bullshroud lv7" (not a glaive), pinned there and in quests
+   by its materials; the jelly screen gets no pin or R3, and the Wishlist page leaves kinsects out. Level up: it goes.
+7. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
 
 ## Purple-lib: Mod Options and the Help topic
 

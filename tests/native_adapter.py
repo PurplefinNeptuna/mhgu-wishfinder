@@ -40,6 +40,8 @@ INSTANCE_ARRAY=DATA+0x27000
 A_BUTTON=0x2000
 MENU,POUCH_OBJECT,DESC_WINDOW,DESC_VTABLE,SIDE_LIST,SIDE_ENABLED=DATA+0x300000,DATA+0x302000,DATA+0x302200,DATA+0x302300,DATA+0x302400,DATA+0x302500
 SMITHY_PANELS,GEAR=DATA+0x2fb000,DATA+0x2fa000
+# A kinsect's cInsectData, its name table (cell 0x1856b64) and the name it holds.
+KINSECT_DATA,KINSECT_TEXT,KINSECT_NAME=DATA+0x2f9000,DATA+0x2f9100,DATA+0x2f9200
 # The button guide: UI manager behind cell 0x1899458, its object 5, and a label of the game's own extra entry.
 GUIDE_MANAGER,GUIDE,GAME_HELP=DATA+0x303000,DATA+0x303100,DATA+0x303400
 # Hunter vtables with only slot 0x360, the add-item that tells the village hunter from the quest one.
@@ -82,7 +84,7 @@ FREQUENCY=19200000
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
-              quest_build=False,free_space=32<<20,item_count=None,smithy=False,overlay=False,korean=False,old_root=False,stale_root=False,welcome_saved=None):
+              quest_build=False,free_space=32<<20,item_count=None,kinsect=False,smithy=False,overlay=False,korean=False,old_root=False,stale_root=False,welcome_saved=None):
     global CASES,WELCOME_FILE
     u=unicorn.Uc(unicorn.UC_ARCH_ARM,unicorn.UC_MODE_ARM);u.ctl_set_cpu_model(arm.UC_CPU_ARM_MAX)
     u.mem_map(MODULE,((len(data)+4095)//4096+64)*4096);u.mem_write(MODULE,data)
@@ -626,7 +628,10 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         # Its draw (vtable slot 0x4c) consumes the dirty bit; the title setter takes instance 1, parts 1 and 2.
         if address==GAME+0x58a900:assert r[0]==WINDOW;word(WINDOW+0x50,read(WINDOW+0x50)&~1);calls.append('materials-drawn');ret(cpu);return
         if address==GAME+0x56ea08:assert (r[0],r[1])==(WINDOW,1) and r[2] in (1,2);titles_set[r[2]]=text(cpu,r[3]);ret(cpu);return
+        if address==GAME+0xb84114 and r[0]==KINSECT_TEXT:assert r[1]==7,r[1];ret(cpu,KINSECT_NAME);return
         if address==GAME+0xb84114:assert r[0]==ITEM_TEXT;ret(cpu,ITEM_NAME);return
+        # The kinsect table: Bullshroud (20), message index 7.
+        if address==GAME+0x13f518:assert r[0]==EQUIP and r[1]==20,r[:2];ret(cpu,KINSECT_DATA);return
         if address==GAME+0x546f28:assert r[0]==HOLDER;ret(cpu,gui_identity);return
         if address==GAME+0x7aef68:ret(cpu,MAP_DTI if r[0]==0x57fd7fb5 else DTI if r[0]==0x1b6313a3 else MESSAGE_DTI if r[0]==TITLE_CRC else UNUSED_TEXT_DTI if r[0]==0x313f6cc4 else ROOT_DTI);return
         if address==GAME+0x1000:ret(cpu,DTI);return
@@ -726,7 +731,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     disk,old_disk=(None,saved) if old_root else (saved,saved if stale_root else None)
     picker_value=None;toggle_off=None;remove_clicked=False;panel_text=[];sounds=[];lookups=[]
     pouch={};box={}
-    word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP);word(GAME+0x1856fe8,EQUIP_BOX)
+    word(GAME+0x188c670,PAD);word(GAME+0x18584b8,POUCH);word(GAME+0x1858438,BOX);word(GAME+0x1856b18,EQUIP);word(GAME+0x1856fe8,EQUIP_BOX);word(GAME+0x1856b64,KINSECT_TEXT)
     word(GAME+0x1838bb4,SESSION);word(GAME+0x1838d80,STATUS)
     word(SESSION,MEMBER);word(MEMBER+0x30,0);word(PLAYER+0x1c,PLAYER_BASE)
     if gear:
@@ -1035,6 +1040,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         assert sounds==[1,2,3] and not ret_of('wishfinder_smithy_sound',3),sounds
         CASES+=1;return {'case':label,'bridge_api':True,'node_frames':frame+2,'owned':want,
                          'steps':3 if steps_ok else 0,'table':weapon,'gear':gear,'singletons':singletons}
+    if mwt and kinsect:
+        # My Weapon Tree leaves armor upgrades to WishFinder (an armor row captures) and keeps kinsect screens off.
+        press();sounds.clear();smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),));call(MODULE+names['wl_smithy'],SMITHY)
+        assert sounds in ([1],[2]),sounds;sounds.clear()
+        word(KINSECT_DATA+0x34,7);u.mem_write(KINSECT_NAME,b'Bullshroud\0')
+        smithy_row(0x001907,index=0,number=20,level=6,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
+        call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,sounds
+        CASES+=1;return {'case':label,'mwt':True,'kinsect':'off'}
     if mwt:
         # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
         ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
@@ -1246,8 +1259,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
     press();
     for state in [0x01,0x0103,0x0105,0x07,0x011907,0x1907&0xff00]:
         word(SMITHY+4,state);call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,hex(state)
-    # An Insect Glaive's kinsect level-up list (state 7, type 0x14, +0x4a 1) lists the kinsect, not a glaive: no capture.
-    smithy_row(0x001907,index=0,number=6,level=6,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
+    # An Insect Glaive's kinsect screens (state 7, type 0x14, +0x4a 1) list nothing off the level-up list (jelly feeding).
+    smithy_row(0x011907,index=0,number=20,level=6,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
     call(MODULE+names['wl_smithy'],SMITHY);assert not sounds,sounds
     u.mem_write(SMITHY+0x4a,b'\0');word(SMITHY+4,0x07)
     # Off the list (a dialog, the menu) the label goes, the game's Help stays, and the guide is laid out again once.
@@ -1263,6 +1276,14 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
         kept=b" 1300:5 3000:2 537:5 375:1 | " if item_count>3000 else b" 1300:5 0:0 537:5 375:1 | "
         assert disk is not None and kept in disk,disk
         CASES+=1;return {'case':label,'item_max':(item_count or 2991)-1}
+    if kinsect:
+        # On the kinsect level-up list (sub-states 0x19, 0) R3 lists the kinsect: kind 3, type 0x14, its ID and
+        # target level, under the kinsect's own name.
+        word(KINSECT_DATA+0x34,7);u.mem_write(KINSECT_NAME,b'Bullshroud\0')
+        smithy_row(0x001907,index=0,number=20,level=6,category=0x14);u.mem_write(SMITHY+0x4a,b'\1')
+        call(MODULE+names['wl_smithy'],SMITHY);assert sounds==[1],sounds;tick()
+        assert disk is not None and b'entry = C6140014 1300:5 1303:2 537:5 375:1 | Bullshroud\n' in disk,disk
+        CASES+=1;return {'case':label,'kinsect_key':'C6140014'}
     # A real capture: sound, then saved on the next update, from the row's own fields.
     smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY)
     assert sounds==[1] and lookups==[(7,59)];sounds.clear();assert disk==saved
@@ -1923,6 +1944,8 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('the loaded smithy tables replace the shipped weapon table once two reads agree',smithy=True,log_level=1),
          test_case('a first-start build shows its progress at the bottom left, then nothing',quest_build=True,overlay=True,log_level=1),
          test_case('no item table loaded: 1.4.0 bound, a material past 2990 is dropped',item_count=0),
+         test_case('a kinsect level-up is listed as the kinsect',kinsect=True),
+         test_case('My Weapon Tree: kinsect screens are left alone',kinsect=True,mwt=True),
          test_case('startup log line at INFO',log_level=1),
          test_case('MHGU Definitive Edition jump over the atlas lookup: starts and pins',definitive=True,log_level=1),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),

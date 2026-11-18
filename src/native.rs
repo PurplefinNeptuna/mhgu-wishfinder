@@ -12,7 +12,7 @@ use wishfinder_core::{
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, event_on, shape, source_mask},
     weapon_path,
     store::{
-        Entry, KIND_CRAFT, KIND_DECORATION, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material, OWN, key,
+        Entry, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material, OWN, key,
         name_from,
     },
 };
@@ -26,6 +26,8 @@ const BOX_CELL: u32 = 0x1858438;
 const EQUIP_CELL: u32 = 0x1856b18;
 const ITEM_CELL: u32 = 0x18583a8;
 const ITEM_TEXT_CELL: u32 = 0x18583ac;
+/// The kinsect name message table (`cInsectData` +0x34 indexes it).
+const KINSECT_TEXT_CELL: u32 = 0x1856b64;
 /// sItem `+0x1c` holds `rItemData`. The game's record lookup `0x192530` (from `0x194228`) refuses an ID
 /// at or past `[table + 0x64]` and reads 56-byte records at `[table + 0x6c]`: 2991 records in 1.4.0,
 /// more when a mod appends items (MHGU Definitive Edition 2.0.0: 3055).
@@ -359,6 +361,14 @@ pub fn item_name(item: u16) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> 
     (pointer != 0).then(|| name_at(pointer))
 }
 /// Equipment name as the list row shows it: table object, then its virtual +0xbc.
+/// A kinsect's name, as the level-up screen gets it (`0x702b50`): its `cInsectData` (`0x13f518` on the equipment
+/// cell), whose +0x34 indexes the kinsect message table at cell `0x1856b64`.
+pub fn kinsect_name(id: u16) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> {
+    let data = call2(0x13f518, cell(EQUIP_CELL)?, id as u32);
+    let index = memory::word(data.checked_add(0x34).filter(|_| data != 0)?)?;
+    let pointer = call2(0xb84114, cell(KINSECT_TEXT_CELL)?, index);
+    (pointer != 0).then(|| name_at(pointer))
+}
 pub fn equipment_name(
     category: u16,
     number: u16,
@@ -520,22 +530,24 @@ fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
 /// index. KatSmithy replaces weapon and armor crafting only, and the tester found it
 /// leaving the upgrade screen to the game, so it keeps all of state 7 as well.
 fn our_screen(this: u32, state: u8) -> bool {
-    // An Insect Glaive's kinsect screens (level up, jelly feeding) are state 7 too, with +0x5c 0x14 and +0x4a 1
-    // (the kinsect list `0x70181c`); their rows are the kinsect's, not the glaive's.
-    if state == 7 && memory::half(this + 0x5c) == Some(0x14) && byte(this + 0x4a) == Some(1) {
-        return false;
-    }
     match SMITHY_OWNER.load(Ordering::Relaxed) {
         OWNER_MWT => state == 5 || (state == 7 && memory::half(this + 0x5c).is_some_and(|c| c < 7)),
         OWNER_KATSMITHY => state == 5 || state == 7,
         _ => true,
     }
 }
+/// An Insect Glaive's kinsect screens (level up, jelly feeding): state 7 with +0x5c 0x14 and +0x4a 1. Their rows
+/// (`0x70181c`) are the kinsect's: its ID and target level, never a glaive. Under My Weapon Tree `our_screen` keeps
+/// them off (its state 7 is armor only), as the tester asked.
+fn kinsect_screen(this: u32) -> bool {
+    memory::half(this + 0x5c) == Some(0x14) && byte(this + 0x4a) == Some(1)
+}
 /// The kind of row R3 lists on this screen: a list screen WishFinder owns, with the cursor on the rows.
 fn r3_list(this: u32, state: u32) -> Option<u8> {
     let kind = match (state & 0xff, (state >> 8) & 0xff, (state >> 16) & 0xff) {
         (3, 0, _) => KIND_CRAFT,
         (5, 0, _) => KIND_DECORATION,
+        (7, 0x19, 0) if kinsect_screen(this) => KIND_KINSECT,
         (7, 0x19, 0) => KIND_UPGRADE,
         _ => return None,
     };
@@ -616,7 +628,9 @@ fn page_order() -> u32 {
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
     let mut n = 0;
     for first in [true, false] {
-        for i in (0..count).filter(|&i| craftable(i) == first) {
+        // shortcut: kinsect entries stay off the page until it can show a kinsect (its rows, preview and panel read
+        // the key as equipment, which would name a glaive).
+        for i in (0..count).filter(|&i| craftable(i) == first && (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 != KIND_KINSECT) {
             PAGE_ORDER[n].store(i as u32, Ordering::Relaxed);
             n += 1;
         }
@@ -918,6 +932,8 @@ pub fn smithy(this: u32) {
     }
     let name = if row.kind == KIND_DECORATION {
         item_name(row.number)
+    } else if row.kind == KIND_KINSECT {
+        kinsect_name(row.number)
     } else {
         equipment_name(row.category, row.number, row.level)
     };
@@ -951,6 +967,9 @@ pub fn smithy_pins(this: u32) {
     let kind = match state {
         3 => Some(KIND_CRAFT),
         5 => Some(KIND_DECORATION),
+        // A kinsect's rows only on its level-up list (sub-states 0x19, 0): its other screens (jelly feeding) keep
+        // rows the list wrote, which are not what they show.
+        7 if kinsect_screen(this) => memory::word(this + 4).filter(|s| s >> 8 & 0xffff == 0x19).map(|_| KIND_KINSECT),
         7 => Some(KIND_UPGRADE),
         _ => None,
     }
@@ -1008,6 +1027,8 @@ pub fn finished(this: u32, decoration: bool) {
         // describes the upgrade only on Upgrade Equipment; KatSmithy upgrades with the Forge list up,
         // so its row would name a craft. `upgraded` reports those from the box record.
         (false, 3) if !UPGRADING.load(Ordering::Relaxed) => KIND_CRAFT,
+        // The kinsect level-up pays here too (`0x70301c` with +0x4a 1); its row is the kinsect's.
+        (false, 7) if kinsect_screen(this) => KIND_KINSECT,
         (false, 7) => KIND_UPGRADE,
         _ => return,
     };
@@ -1828,10 +1849,10 @@ fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32, tagged: bool) {
     };
     let (kind, level, category) = ((key >> 30) as u8, key >> 24 & 0x3f, key >> 16 & 0xff);
     if key != 0 && tagged {
-        push(if kind == KIND_UPGRADE { b"[U] " } else { b"[C] " }, out);
+        push(if kind == KIND_UPGRADE || kind == KIND_KINSECT { b"[U] " } else { b"[C] " }, out);
     }
     push(&name[..name.iter().position(|&b| b == 0).unwrap_or(name.len())], out);
-    if key != 0 && (kind == KIND_UPGRADE || weapon_category(category)) {
+    if key != 0 && (kind == KIND_UPGRADE || kind == KIND_KINSECT || weapon_category(category)) {
         let n = level + 1;
         let digits = [b' ', b'l', b'v', b'0' + (n / 10) as u8, b'0' + (n % 10) as u8];
         if n >= 10 {
