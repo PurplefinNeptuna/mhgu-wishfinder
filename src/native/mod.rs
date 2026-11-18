@@ -202,6 +202,11 @@ pub fn protected(entry: u32) -> bool {
         .zip(&PROTECTED)
         .any(|(k, p)| k.load(Ordering::Relaxed) == entry && p.load(Ordering::Relaxed))
 }
+/// Whether a listed entry is in a chain (`CHAINED`): its removal is the whole chain's.
+pub(super) fn chained(entry: u32) -> bool {
+    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
+    KEYS[..count].iter().zip(&CHAINED).any(|(k, c)| k.load(Ordering::Relaxed) == entry && c.load(Ordering::Relaxed))
+}
 fn write_byte(address: u32, value: u8) -> bool {
     memory::writable(address, 1) && {
         unsafe { core::ptr::write_volatile(address as *mut u8, value) };

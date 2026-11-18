@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r115.zip`.
+2. Extract `wishfinder-r116.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -85,7 +85,8 @@ quests. It opens a screen like the Item Pouch with your list's entries, white wh
 can craft one now and grey when you can't yet. Press R
 to see every material the list needs as owned/needed (`22/1`: you own 22, the list needs 1): red means you
 have fewer than the list needs, and L takes you back to the entries. The button guide at the bottom right
-shows the button for the other list. Press A on an entry and choose Remove to take it off the list.
+shows the button for the other list. Press A on an entry and choose Remove to take it off the list. For an
+entry in an upgrade chain the choice reads Remove chain and takes the whole chain off.
 B closes it.
 
 ### Settings

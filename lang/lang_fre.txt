@@ -142,6 +142,10 @@ fre = Les matériaux nécessaires et ceux que vous possédez.\nUn nombre rouge s
 eng = Remove
 fre = Retirer
 
+[notes.remove_chain]
+eng = Remove chain
+fre = Retirer la chaîne
+
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 fre = Consultez votre liste de souhaits et les matériaux nécessaires.

@@ -142,6 +142,10 @@ ita = I materiali necessari e quanti ne possiedi.\nUn numero rosso indica che ne
 eng = Remove
 ita = Rimuovi
 
+[notes.remove_chain]
+eng = Remove chain
+ita = Rimuovi catena
+
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 ita = Consulta la lista dei desideri e i materiali necessari.

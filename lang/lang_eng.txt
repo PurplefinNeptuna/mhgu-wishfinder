@@ -108,6 +108,9 @@ eng = The materials your wishlist needs and how many you own.\nA red number mean
 [notes.remove]
 eng = Remove
 
+[notes.remove_chain]
+eng = Remove chain
+
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 

@@ -142,6 +142,10 @@ chS = 愿望清单所需的素材与持有数量。\n红色数字表示数量不
 eng = Remove
 chS = 移除
 
+[notes.remove_chain]
+eng = Remove chain
+chS = 移除强化路线
+
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 chS = 可由此查看愿望清单与所需素材。

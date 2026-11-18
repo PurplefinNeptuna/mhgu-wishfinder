@@ -352,9 +352,11 @@ pub(super) const MENU_ENABLED: u32 = 0x588;
 pub(super) const A: u32 = 0x2000;
 /// Whether the side menu is open, and the list generation the page last filled from.
 pub(super) static NOTES_MENU_OPEN: AtomicBool = AtomicBool::new(false);
+/// Whether the open menu's entry is in a chain: the menu then reads "Remove chain" and removes the whole chain.
+pub(super) static NOTES_MENU_CHAIN: AtomicBool = AtomicBool::new(false);
 pub(super) static NOTES_GENERATION: AtomicU32 = AtomicU32::new(0);
 /// Open or close the side menu as the pouch does (0x5bc188(screen, show, 0) and the menu cursor's state),
-/// as a one-entry "Remove" menu.
+/// as a one-entry "Remove" menu, or "Remove chain" for an entry in a chain (`NOTES_MENU_CHAIN`).
 pub(super) fn side_menu(menu: u32, pouch: u32, open: bool) {
     let cursor = menu + CONTROLLER + MENU_CURSOR;
     NOTES_MENU_OPEN.store(open, Ordering::Relaxed);
@@ -370,7 +372,8 @@ pub(super) fn side_menu(menu: u32, pouch: u32, open: bool) {
         return;
     };
     call2(0x5c5500, list, 1);
-    call4(0x5c55b0, list, 0, words().remove.as_ptr() as u32, 0);
+    let label = if NOTES_MENU_CHAIN.load(Ordering::Relaxed) { words().remove_chain } else { words().remove };
+    call4(0x5c55b0, list, 0, label.as_ptr() as u32, 0);
     if let Some(entry) = memory::word(menu + MENU_ENABLED).filter(|&e| e != 0) {
         let _ = write_byte(entry + 4, 0) && write_byte(entry + 5, 1);
     }
@@ -446,12 +449,14 @@ pub(super) fn notes_step(this: u32) -> Option<u32> {
         refill(pouch, cursor);
     }
     if NOTES_MENU_OPEN.load(Ordering::Relaxed) {
-        // The side menu: A removes the row's entry (refused, with the deny tone, for a step a chain target
-        // needs), B closes it.
+        // The side menu: A removes the row's entry, or for an entry in a chain the whole chain
+        // (`Request::RemoveChain`); a lone step a chain target needs is refused with the deny tone. B closes it.
         if pressed & A != 0 {
             let row = byte(cursor + 0xd).unwrap_or(0) as usize;
             let key = ROW_KEYS.get(row).map(|k| k.load(Ordering::Relaxed)).unwrap_or(0);
-            if key == 0 || protected(key) || !REQUESTS.push(wishfinder_core::api::Request::Remove(key)) {
+            let chain = NOTES_MENU_CHAIN.load(Ordering::Relaxed);
+            let request = if chain { wishfinder_core::api::Request::RemoveChain(key) } else { wishfinder_core::api::Request::Remove(key) };
+            if key == 0 || (!chain && protected(key)) || !REQUESTS.push(request) {
                 sound(SOUND_DENY);
             } else {
                 sound(SOUND_ACCEPT);
@@ -472,7 +477,9 @@ pub(super) fn notes_step(this: u32) -> Option<u32> {
     // A on an entry opens the side menu.
     if pressed & A != 0 {
         let row = byte(cursor + 0xd).unwrap_or(0) as usize;
-        if NOTES_LIST.load(Ordering::Relaxed) == 0 && ROW_KEYS.get(row).is_some_and(|k| k.load(Ordering::Relaxed) != 0) {
+        let key = ROW_KEYS.get(row).map(|k| k.load(Ordering::Relaxed)).unwrap_or(0);
+        if NOTES_LIST.load(Ordering::Relaxed) == 0 && key != 0 {
+            NOTES_MENU_CHAIN.store(chained(key), Ordering::Relaxed);
             sound(SOUND_ACCEPT);
             side_menu(this, pouch, true);
         }

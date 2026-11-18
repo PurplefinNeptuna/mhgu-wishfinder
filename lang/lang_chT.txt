@@ -142,6 +142,10 @@ chT = 願望清單所需的素材與持有數量。\n紅色數字表示數量不
 eng = Remove
 chT = 移除
 
+[notes.remove_chain]
+eng = Remove chain
+chT = 移除強化路線
+
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 chT = 可由此檢視願望清單與所需素材。

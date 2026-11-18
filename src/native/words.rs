@@ -10,6 +10,8 @@ pub(super) struct Words {
     pub(super) titles: [&'static str; 2],
     pub(super) help: [&'static str; 2],
     pub(super) remove: &'static str,
+    /// Hunter's Notes' menu entry for an entry in a chain: it removes the whole chain.
+    pub(super) remove_chain: &'static str,
     /// The start menu's help line for the WishFinder row.
     pub(super) row_help: &'static str,
     /// The page's button guide labels for L (the entries) and R (the materials), kept short for the guide.
@@ -33,6 +35,7 @@ pub(super) const ENGLISH: Words = Words {
         "The materials your wishlist needs and how many you own.\r\nA red number means you need more.\0",
     ],
     remove: "Remove\0",
+    remove_chain: "Remove chain\0",
     row_help: "View your wishlist and the materials it needs.\0",
     toggle: "Toggle Wishlist\0",
     guide: ["Wishlist\0", "Material\0"],
@@ -80,6 +83,7 @@ pub fn publish_words(text: &wishfinder_core::lang::Text) {
         titles: [get("notes.title", ENGLISH.titles[0]), get("notes.title_materials", ENGLISH.titles[1])],
         help: [get("notes.help", ENGLISH.help[0]), get("notes.help_materials", ENGLISH.help[1])],
         remove: get("notes.remove", ENGLISH.remove),
+        remove_chain: get("notes.remove_chain", ENGLISH.remove_chain),
         row_help: get("notes.row_help", ENGLISH.row_help),
         guide: [get("guide.entries", ENGLISH.guide[0]), get("guide.materials", ENGLISH.guide[1])],
         notice,

@@ -142,6 +142,10 @@ ger = Die benötigten Materialien und wie viele du hast.\nEine rote Zahl heißt,
 eng = Remove
 ger = Entfernen
 
+[notes.remove_chain]
+eng = Remove chain
+ger = Kette entfernen
+
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 ger = Zeigt deine Wunschliste und die benötigten Materialien.

@@ -142,6 +142,10 @@ kor = 찜 목록에 필요한 소재와 보유한 수량입니다.\n빨간 숫�
 eng = Remove
 kor = 제거
 
+[notes.remove_chain]
+eng = Remove chain
+kor = 강화 계열 제거
+
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 kor = 찜 목록과 필요한 소재를 확인합니다.
