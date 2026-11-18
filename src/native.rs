@@ -1918,7 +1918,8 @@ fn fill(pouch: u32, cursor: u32) {
         // Equipment rows keep a record for their icon: type and level at +4, number at +6.
         let gear = unsafe { &mut *core::ptr::addr_of_mut!(ROW_GEAR[row as usize]) };
         gear.0 = [0; 44];
-        if list == 0 && entry.is_some() && item == 0 {
+        // A kinsect has no equipment record of its own (it lives on a glaive's): its icon is set by ID after the draw.
+        if list == 0 && entry.is_some() && item == 0 && (KEYS[index].load(Ordering::Relaxed) >> 30) as u8 != KIND_KINSECT {
             let key = KEYS[index].load(Ordering::Relaxed);
             let (level, category, number) = (key >> 24 & 0x3f, key >> 16 & 0x1f, key & 0xffff);
             gear.0[4..6].copy_from_slice(&((category | level << 5) as u16).to_le_bytes());
@@ -2173,6 +2174,16 @@ fn equipment_description(window: u32, row: usize, key: u32) {
         call4(0x5ba1b4, window, 1, DESCRIPTION_MODE, 0);
     }
     let _ = write_byte(window + 0x52, 0);
+    static EMPTY: [u8; 1] = [0];
+    if (key >> 30) as u8 == KIND_KINSECT {
+        // The kinsect's icon and rarity 0 (shown 1), which the smithy also gives a kinsect (`0x6f9278`); no glaive text.
+        kinsect_icon(window, 0, 2);
+        call4(0x56e530, window, 0, 3, 0);
+        call4(0x56e530, window, 0, 4, 0);
+        call4(0x56e704, window, 0, 6, 0);
+        call4(0x56e808, window, 0, 5, EMPTY.as_ptr() as u32);
+        return;
+    }
     let gear = unsafe { &*core::ptr::addr_of!(ROW_GEAR[row]) };
     let icon: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) =
         unsafe { core::mem::transmute((base() + 0x56ea38) as usize) };
@@ -2183,8 +2194,15 @@ fn equipment_description(window: u32, row: usize, key: u32) {
     if let Some(rarity) = equipment_virtual(category, number, 0x1c, 0) {
         call4(0x56e704, window, 0, 6, rarity & 0xff);
     }
-    static EMPTY: [u8; 1] = [0];
     call4(0x56e808, window, 0, 5, description(key).unwrap_or(EMPTY.as_ptr() as u32));
+}
+/// The kinsect icon: ID 82 on icon sheet 1 (`0x56e6a8(object, instance, part, sheet, id)`), the one the smithy's
+/// kinsect level-up row shows (`0x707094`), in the colour it gives that row (`0x560d3c` of 0, `0x7070b0`).
+const KINSECT_ICON: u32 = 82;
+fn kinsect_icon(object: u32, instance: u32, part: u32) {
+    let set: unsafe extern "C" fn(u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x56e6a8) as usize) };
+    unsafe { set(object, instance, part, 1, KINSECT_ICON) };
+    call4(0x56e6fc, object, instance, part, call4(0x560d3c, 0, 0, 1, 0));
 }
 /// Size the cursor for the list: 8 rows a page, its own page count, page and row 0.
 fn show_list(pouch: u32, cursor: u32, list: u32) {
@@ -2404,6 +2422,15 @@ pub fn notes_pouch_drawn(pouch: u32) {
             let icon: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) =
                 unsafe { core::mem::transmute((base() + 0x56ea38) as usize) };
             unsafe { icon(pouch, instance, 1, gear.0.as_ptr() as u32, 0, 1) };
+        }
+        // A kinsect row: the kinsect icon by ID, and its name part, which the draw hid for having no item.
+        if NOTES_LIST.load(Ordering::Relaxed) == 0
+            && (ROW_KEYS[row as usize].load(Ordering::Relaxed) >> 30) as u8 == KIND_KINSECT
+            && let Some(instance) = row_instance(row)
+        {
+            call4(0x56e530, pouch, instance, 1, 1);
+            call4(0x56e530, pouch, instance, ROW_NAME_PART, 1);
+            kinsect_icon(pouch, instance, 1);
         }
         let packed = ROW_ITEMS[row as usize].load(Ordering::Relaxed);
         let (item, need) = (packed >> 16, packed & 0xffff);
