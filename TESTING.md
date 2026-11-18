@@ -1,6 +1,6 @@
-# Testing WishFinder r111
+# Testing WishFinder r112
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r111 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r112 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -16,14 +16,15 @@ R) and a decoration, some makeable now.
    entry's level. The help line reads "The equipment and decorations you want to craft."
 4. B goes back to the top menu on "Wishlist"; the other rows work, armor lists keep "Displaying". Empty list: deny tone.
 5. L and R turn the panel's pages; a decoration shows its own panel. On a kinsect level-up list R3 lists "[U] Bullshroud
-   lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it at 0z. Level up: it goes.
+   lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it. Level up: it goes.
 6. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
 7. **Crafting.** A on a white weapon, armor or decoration craft: the game's "craft for Nz?"; B or No closes it. Yes: craft
    sound, money and materials go, the item is in the box, the entry leaves the list (save and reload: still gone). An R
    piece's A opens its value materials (counts, no z or card; no Req. Materials behind): pick to the value (B undoes one),
-   Yes, "craft for Nz?", the picks go too. A grey row or a kinsect: deny tone.
+   Yes, "craft for Nz?", the picks go too. A grey row: deny tone.
 8. **Upgrading.** A white upgrade (a weapon or armor level, or a new weapon from its parent): the game's upgrade Yes/No
-   with the price. Yes: the copy you wear is upgraded (else the first in the box) and stays worn; the entry leaves.
+   with the price. Yes: the copy you wear is upgraded (else the first in the box) and stays worn; the entry leaves. A
+   kinsect level-up: the game's kinsect Yes/No (no price); Yes levels the kinsect up on a glaive in your box.
 
 ## Purple-lib: Mod Options and the Help topic
 
@@ -55,8 +56,7 @@ there would not reach Eden. Afterwards, change a setting on MHGU Recomp and chec
 
 WishFinder now hands its API to the plugins that export `wishfinder_on_register`. Run once with no bridge, then once with the My Weapon Tree bridge beside My Weapon Tree, or with
 KatSmithy 8f93b or later, which registers itself. The log should say
-`WishFinder: wishfinder_on_register called in 0 plugins`, then `... in 1 plugins`, and the
-bridge or KatSmithy should work as before (the bridge's own `TESTING.md` has its steps).
+`WishFinder: wishfinder_on_register called in 0 plugins`, then `... in 1 plugins`, and the bridge or KatSmithy should work as before (the bridge's own `TESTING.md` has its steps).
 
 ## Closing the welcome window on MHGU Recomp
 

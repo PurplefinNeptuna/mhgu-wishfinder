@@ -3,7 +3,9 @@
 //! its parent's record at the level the Smithy derives it from; a copy the main hunter wears comes first, as the
 //! tester chose, then the first in the box. The row is the Upgrade Equipment screen's own: `0x6ffd40(window, 0, 0)`
 //! builds every target of the record under the box cursor, and the page keeps the one whose number (+2) and level
-//! (+9) are the entry's. A source the game's rows do not lead to the entry gets no row, so A refuses it.
+//! (+9) are the entry's. A source the game's rows do not lead to the entry gets no row, so A refuses it. A kinsect
+//! level-up is the same on an Insect Glaive whose kinsect is one level down (`kinsect_sources`), with the screen's
+//! kinsect mode (+0x4a 1) and its builder `0x70181c`.
 use super::*;
 
 /// The upgrade screen's box cursor: column +0x20bc, row +0x20bd, columns +0x20be, rows +0x20bf, u16 page +0x20c0. The
@@ -14,8 +16,13 @@ const BOX_CURSOR_BYTES: usize = 6;
 const PLAYER_CELL: u32 = 0x1885b58;
 /// The weapon records' cell `0x162b54` registers an upgraded weapon in, as `0x702e48` does.
 const WEAPON_LOG_CELL: u32 = 0x1857668;
-/// Each page row's source box index plus 1 (0 none), set when the row is built.
+/// Each page row's source box index plus 1 (0 none), set when the row is built; bit 31 for a kinsect level-up.
 static UPGRADE_SOURCE: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+const SOURCE_KINSECT: u32 = 1 << 31;
+/// The kinsect mode byte of the upgrade screen: 1 on a glaive's kinsect lists, read by `0x70301c` and `0x702d9c`.
+const KINSECT_MODE: u32 = 0x4a;
+/// Glaives a kinsect level-up tries as its source, each a row build.
+const KINSECT_TRIES: usize = 8;
 /// Why each page row has its upgrade row or not, for the refusal log: the reason (`WHY_*`) in bits 0..7, the
 /// targets the game built in 8..15, and the first target's level (from 0) and number in 16..23 and 24..31 masked.
 static UPGRADE_WHY: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
@@ -30,8 +37,9 @@ const WHY_BUILT: u32 = 5;
 const WHY_BOX: u32 = 6;
 /// A refused A on the page for the update to log: key, game row (bit 16) and the row's status, warnings, row.
 pub static PAGE_REFUSED: Mailbox<[u32; 4], 4> = Mailbox::new();
-/// The message of the upgrade confirm the page shows, for its redraws.
+/// The message of the upgrade confirm the page shows and whether it shows the price, for its redraws.
 pub(super) static UPGRADE_MESSAGE: AtomicU32 = AtomicU32::new(0);
+pub(super) static UPGRADE_PRICED: AtomicBool = AtomicBool::new(true);
 
 fn parts(key: u32) -> (u8, u16, u16, u8) {
     ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16, (key >> 24 & 0x3f) as u8)
@@ -39,6 +47,38 @@ fn parts(key: u32) -> (u8, u16, u16, u8) {
 pub(super) fn is_upgrade(key: u32) -> bool {
     let (kind, category, ..) = parts(key);
     kind == KIND_UPGRADE && ((1..=5).contains(&category) || ((7..=21).contains(&category) && category != 12))
+}
+fn is_kinsect(key: u32) -> bool {
+    let (kind, category, _, level) = parts(key);
+    kind == KIND_KINSECT && category == 20 && level > 0
+}
+
+/// The glaives (type 20) a kinsect level-up to `level` (from 0, the kinsect level byte +0x11's base, as
+/// `kinsect_owned` counts) can start from: those whose kinsect is at `level - 1`, worn first, then those with kinsect
+/// `id` (+0x10), at most `KINSECT_TRIES`. A kinsect that changes ID on the way is found among the others.
+fn kinsect_sources(id: u16, level: u8) -> Result<([(u16, bool); KINSECT_TRIES], usize), u32> {
+    let equip_box = cell(EQUIP_BOX_CELL).ok_or(WHY_BOX)?;
+    let mut found = [(0u16, false, 0u8); 32];
+    let (mut count, mut index) = (0usize, 0u32);
+    let read = each_box_record(|kind, _, _, record| {
+        if kind == 20 && record.get(0x11).copied() == Some(level - 1) && count < found.len() {
+            let worn = call2(0x144590, equip_box, index) == 1;
+            let rank = (!worn as u8) * 2 + (record.get(0x10).copied() != Some(id as u8)) as u8;
+            found[count] = (index as u16, worn, rank);
+            count += 1;
+        }
+        index += 1;
+    });
+    if !read {
+        return Err(WHY_BOX);
+    }
+    found[..count].sort_unstable_by_key(|&(index, _, rank)| (rank, index));
+    let mut out = [(0u16, false); KINSECT_TRIES];
+    let taken = count.min(KINSECT_TRIES);
+    for (slot, &(index, worn, _)) in out.iter_mut().zip(&found[..taken]) {
+        *slot = (index, worn);
+    }
+    if taken == 0 { Err(WHY_NO_COPY) } else { Ok((out, taken)) }
 }
 
 /// The (number, 0-based record level) an upgrade starts from: one level down, or a weapon's parent for its first
@@ -84,7 +124,17 @@ fn source_index(category: u16, number: u16, level: u8) -> Result<(u16, bool), u3
 /// level to build, which the row builder needs at `0x700024`; bit 0x10 for the confirm) and the table after them,
 /// and sets +0x5e and +0x60 to the copy's number and level. Without it the builder reads the last copy that screen
 /// showed, and built no rows for a source it had not.
-fn at_box(this: u32, index: u16, f: impl FnOnce()) -> bool {
+fn at_box(this: u32, index: u16, kinsect: bool, f: impl FnOnce()) -> bool {
+    let mode = byte(this + KINSECT_MODE).unwrap_or(0);
+    if kinsect && !write_byte(this + KINSECT_MODE, 1) {
+        return false;
+    }
+    // The page shows a kinsect entry with type 0 (+0x5c); the game's kinsect code reads the glaive's, 20.
+    let shown = memory::half(this + 0x5c).unwrap_or(0);
+    if kinsect && !write_half(this + 0x5c, 20) {
+        let _ = write_byte(this + KINSECT_MODE, mode);
+        return false;
+    }
     let mut saved = [0u8; BOX_CURSOR_BYTES];
     let ok = memory::copy(this + BOX_CURSOR, &mut saved) && write_half(this + BOX_CURSOR, 0) && write_half(this + BOX_CURSOR + 2, 0x0101)
         && write_half(this + BOX_CURSOR + 4, index);
@@ -98,7 +148,30 @@ fn at_box(this: u32, index: u16, f: impl FnOnce()) -> bool {
     if memory::writable(this + BOX_CURSOR, BOX_CURSOR_BYTES) {
         unsafe { core::ptr::copy_nonoverlapping(saved.as_ptr(), (this + BOX_CURSOR) as *mut u8, BOX_CURSOR_BYTES) };
     }
+    if kinsect {
+        let _ = write_byte(this + KINSECT_MODE, mode) && write_half(this + 0x5c, shown);
+    }
     ok
+}
+
+/// Build the targets of the copy at `index` and copy out the one of `number` and `level`, with the targets built and
+/// the first one's number and level. The kinsect builder `0x70181c` takes the same (window, page, mode) and writes
+/// the kinsect ID (+2) and its target level (+9); mode 0 for both, as the refills pass it.
+fn build_from(this: u32, index: u16, kinsect: bool, number: u16, level: u8) -> (Option<[u8; 0x30]>, u32, u32, u32) {
+    let (mut found, mut count, mut first) = (None, 0, 0);
+    let built = at_box(this, index, kinsect, || {
+        call4(if kinsect { 0x70181c } else { 0x6ffd40 }, this, 0, 0, 0);
+        count = memory::half(this + 0x64).unwrap_or(0).min(ROWS_ON_PAGE as u16) as u32;
+        found = (0..count).find(|&r| {
+            let at = this + ROWS + r * ROW_BYTES;
+            memory::half(at + 2) == Some(number) && byte(at + 9) == Some(level)
+        });
+        first = memory::half(this + ROWS + 2).unwrap_or(0) as u32;
+    });
+    let first_level = byte(this + ROWS + 9).unwrap_or(0) as u32;
+    let mut block = [0u8; 0x30];
+    let found = found.filter(|_| built).and_then(|r| memory::copy(this + ROWS + r * ROW_BYTES, &mut block).then_some(block));
+    (found, count, first, first_level)
 }
 
 /// An upgrade entry's row as the Upgrade Equipment screen builds it from its source copy, for row `row` of the page.
@@ -110,69 +183,85 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
     let slot = row as usize;
     UPGRADE_SOURCE.get(slot)?.store(0, Ordering::Relaxed);
     UPGRADE_WHY[slot].store(0, Ordering::Relaxed);
-    if !is_upgrade(key) {
-        return None;
-    }
     let (_, category, number, level) = parts(key);
-    let Some((source_number, source_level)) = source_of(category, number, level) else {
-        UPGRADE_WHY[slot].store(WHY_NO_SOURCE, Ordering::Relaxed);
+    let kinsect = is_kinsect(key);
+    let (sources, count) = if kinsect {
+        UPGRADE_TRIED[slot].store((number as u32) << 16 | (level as u32 - 1) << 8, Ordering::Relaxed);
+        match kinsect_sources(number, level) {
+            Ok(found) => found,
+            Err(why) => {
+                UPGRADE_WHY[slot].store(why, Ordering::Relaxed);
+                return None;
+            }
+        }
+    } else if is_upgrade(key) {
+        let Some((source_number, source_level)) = source_of(category, number, level) else {
+            UPGRADE_WHY[slot].store(WHY_NO_SOURCE, Ordering::Relaxed);
+            return None;
+        };
+        UPGRADE_TRIED[slot].store((source_number as u32) << 16 | (source_level as u32) << 8, Ordering::Relaxed);
+        match source_index(category, source_number, source_level) {
+            Ok(found) => ([found; KINSECT_TRIES], 1),
+            Err(why) => {
+                UPGRADE_WHY[slot].store(why, Ordering::Relaxed);
+                return None;
+            }
+        }
+    } else {
         return None;
     };
-    let tried = (source_number as u32) << 16 | (source_level as u32) << 8;
-    UPGRADE_TRIED[slot].store(tried, Ordering::Relaxed);
-    let (index, worn) = match source_index(category, source_number, source_level) {
-        Ok(found) => found,
-        Err(why) => {
-            UPGRADE_WHY[slot].store(why, Ordering::Relaxed);
-            return None;
+    write_half(this + 0x5c, category).then_some(())?;
+    let mut why = WHY_NO_TARGET;
+    for &(index, worn) in &sources[..count] {
+        let tried = UPGRADE_TRIED[slot].load(Ordering::Relaxed) & !1;
+        UPGRADE_TRIED[slot].store(tried | worn as u32, Ordering::Relaxed);
+        let (found, built, first, first_level) = build_from(this, index, kinsect, number, level);
+        UPGRADE_FIRST[slot].store(first, Ordering::Relaxed);
+        if let Some(block) = found {
+            UPGRADE_WHY[slot].store(WHY_BUILT | built << 8 | first_level << 16, Ordering::Relaxed);
+            UPGRADE_SOURCE[slot].store(index as u32 + 1 | if kinsect { SOURCE_KINSECT } else { 0 }, Ordering::Relaxed);
+            return Some(block);
         }
-    };
-    UPGRADE_TRIED[slot].store(tried | worn as u32, Ordering::Relaxed);
-    (write_half(this + 0x5c, category) && write_half(this + 0x5e, source_number)).then_some(())?;
-    let (mut found, mut count) = (None, 0);
-    let built = at_box(this, index, || {
-        call4(0x6ffd40, this, 0, 0, 0);
-        count = memory::half(this + 0x64).unwrap_or(0).min(ROWS_ON_PAGE as u16) as u32;
-        found = (0..count).find(|&r| {
-            let at = this + ROWS + r * ROW_BYTES;
-            memory::half(at + 2) == Some(number) && byte(at + 9) == Some(level)
-        });
-        UPGRADE_FIRST[slot].store(memory::half(this + ROWS + 2).unwrap_or(0) as u32, Ordering::Relaxed);
-    });
-    let first_level = byte(this + ROWS + 9).unwrap_or(0) as u32;
-    let mut block = [0u8; 0x30];
-    let found = found.filter(|_| built).and_then(|r| memory::copy(this + ROWS + r * ROW_BYTES, &mut block).then_some(r));
-    UPGRADE_WHY[slot].store(if found.is_some() { WHY_BUILT } else { WHY_NO_TARGET } | count << 8 | first_level << 16, Ordering::Relaxed);
-    found?;
-    UPGRADE_SOURCE[slot].store(index as u32 + 1, Ordering::Relaxed);
-    Some(block)
+        why = WHY_NO_TARGET | built << 8 | first_level << 16;
+    }
+    UPGRADE_WHY[slot].store(why, Ordering::Relaxed);
+    None
 }
 
 /// Whether the page's row `row` is an upgrade the game built.
 pub(super) fn upgrade_row(row: u32) -> bool {
     UPGRADE_SOURCE.get(row as usize).is_some_and(|source| source.load(Ordering::Relaxed) != 0)
 }
+/// Row `row`'s source: its box index and whether it is a kinsect level-up.
+fn source(row: u32) -> Option<(u16, bool)> {
+    let found = UPGRADE_SOURCE.get(row as usize)?.load(Ordering::Relaxed);
+    let index = (found & !SOURCE_KINSECT).checked_sub(1)?;
+    Some((index as u16, found & SOURCE_KINSECT != 0))
+}
 
 /// The upgrade confirm's message, as the target list's A picks it (`0x706758`..`0x706844`, then the table at
 /// `0x16500cc`), with +0x44 the row and the source under the box cursor: index 92 (message 185) for a target of the
 /// source's own number with the screen's +0x2e20 bit 0x10 and row flag bit 0, else 85 (98) for row flags +0x28e0 & 3,
 /// or 86 (205, the cursor on No) when `0x708cdc` answers 1 (it reads that record and the row's flags), else 87 (99).
-/// Each is a Yes/No with the price. None when the source cannot be read.
-pub(super) fn upgrade_confirm(this: u32, row: u32) -> Option<(u32, u8)> {
-    let index = UPGRADE_SOURCE.get(row as usize)?.load(Ordering::Relaxed).checked_sub(1)? as u16;
+/// Each is a Yes/No with the price. A kinsect level-up (+0x4a 1) is index 91 (message 178) after the first test, a
+/// Yes/No without the price (table kind 2). None when the source cannot be read.
+pub(super) fn upgrade_confirm(this: u32, row: u32) -> Option<(u32, u8, bool)> {
+    let (index, kinsect) = source(row)?;
     let record = call4(0x143894, cell(EQUIP_BOX_CELL)?, 0, index as u32, 0);
     let source_number = (record != 0).then(|| memory::half(record + 6)).flatten()?;
     let at = this + ROWS + row * ROW_BYTES;
     let flags = byte(at + 0xc)?;
     let own = memory::half(at + 2) == Some(source_number);
     let mut answer = None;
-    at_box(this, index, || {
+    at_box(this, index, kinsect, || {
         answer = Some(if own && byte(this + 0x2e20).is_some_and(|b| b & 0x10 != 0) && flags & 1 != 0 {
-            (185, 0)
+            (185, 0, true)
+        } else if kinsect {
+            (178, 0, false)
         } else if flags & 3 != 0 {
-            if call1(0x708cdc, this) == 1 { (205, 1) } else { (98, 0) }
+            if call1(0x708cdc, this) == 1 { (205, 1, true) } else { (98, 0, true) }
         } else {
-            (99, 0)
+            (99, 0, true)
         });
     });
     answer
@@ -182,25 +271,25 @@ pub(super) fn upgrade_confirm(this: u32, row: u32) -> Option<(u32, u8)> {
 /// upgrade `0x70301c` (WishFinder's hook on it reports the step; its pay step `0x6fbcfc` takes the money, the
 /// materials and any picks), a weapon registered with `0x162b54`, and, as `0x70361c` does for a copy the main hunter
 /// wears (`0x144590`), the copy equipped again (`0x26e964(status, record, index, 1)`) so the worn piece is the upgraded
-/// one; then the craft sound `0x54f260(1, 117)`, or 118 for row flag bit 0. The "Equip now?" step is not offered.
+/// one; then the craft sound `0x54f260(1, 117)`, or 118 for row flag bit 0. The "Equip now?" step is not offered. A
+/// kinsect level-up runs in kinsect mode (+0x4a 1), where `0x702d9c` leaves +0x5e and registers no weapon.
 pub(super) fn upgrade(this: u32, row: u32) -> bool {
-    let Some(index) = UPGRADE_SOURCE.get(row as usize).map(|s| s.load(Ordering::Relaxed)).filter(|&s| s != 0) else {
+    let Some((index, kinsect)) = source(row) else {
         return false;
     };
-    let index = (index - 1) as u16;
     let at = this + ROWS + row * ROW_BYTES;
     let (Some(target), Some(flags), Some(category), Some(equip_box)) =
         (memory::half(at + 2), byte(at + 0xc), memory::half(this + 0x5c), cell(EQUIP_BOX_CELL))
     else {
         return false;
     };
-    at_box(this, index, || {
-        if !write_half(this + 0x5e, target) {
+    at_box(this, index, kinsect, || {
+        if !kinsect && !write_half(this + 0x5e, target) {
             return;
         }
         let worn = call2(0x144590, equip_box, index as u32) == 1;
         call1(0x70301c, this);
-        if (7..=21).contains(&category) {
+        if (7..=21).contains(&category) && !kinsect {
             if let Some(log) = cell(WEAPON_LOG_CELL) {
                 call2(0x162b54, log, category as u32);
             }

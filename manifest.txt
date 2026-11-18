@@ -1,3 +1,3 @@
 mod_name="WishFinder"
-version="r111"
+version="r112"
 author(s)="PurplefinNeptuna"

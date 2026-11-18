@@ -177,19 +177,20 @@ pub(super) fn page_craft_ask(this: u32) {
 /// The confirm with the row's price (+0x7c): the list's message 0x44 for a craft, the upgrade list's own for an
 /// upgrade (`upgrade_confirm`, which may start on No), kept in `UPGRADE_MESSAGE` for redraws.
 pub(super) fn confirm(this: u32, row: u32) -> bool {
-    let (message, choice) = if upgrade_row(row) {
+    let (message, choice, priced) = if upgrade_row(row) {
         let Some(found) = upgrade_confirm(this, row) else {
             return false;
         };
         found
     } else {
-        (0x44, 0)
+        (0x44, 0, true)
     };
     UPGRADE_MESSAGE.store(message, Ordering::Relaxed);
+    UPGRADE_PRICED.store(priced, Ordering::Relaxed);
     let price = memory::word(this + ROWS + row * 0x30 + 0x10).unwrap_or(0);
     let ok = write_word(this + 0x7c, price) && write_byte(this + 0x43, choice) && write_byte(this + 5, PAGE_CONFIRM);
     if ok {
-        dialog(this, message, true);
+        dialog(this, message, priced);
     }
     ok
 }
@@ -224,7 +225,8 @@ pub(super) fn page_dialog(this: u32, pressed: u32) {
         }
         1 => page_craft(this),
         _ if byte(this + 0x43) != before => {
-            dialog(this, if sub == PAGE_SCRAPS { 0x7d } else { UPGRADE_MESSAGE.load(Ordering::Relaxed) }, sub == PAGE_CONFIRM)
+            let priced = sub == PAGE_CONFIRM && UPGRADE_PRICED.load(Ordering::Relaxed);
+            dialog(this, if sub == PAGE_SCRAPS { 0x7d } else { UPGRADE_MESSAGE.load(Ordering::Relaxed) }, priced)
         }
         _ => {}
     }

@@ -378,7 +378,7 @@ def trace(cpu,address,size,_):
     if site==0x58b908:calls.append('list-original');ret(cpu);return
     if site==0x70301c:
         # The game's upgrade writes the new record, then calls the pay step (0x7035d0) on the smithy.
-        assert r[0]==SMITHY;calls.append('upgrade-original')
+        assert r[0]==SMITHY;calls.append('upgrade-original');crafting.append(('upgrade-mode',read(SMITHY+0x4a)&255,read(SMITHY+0x5c)&0xffff))
         if upgrade_to:cpu.mem_write(UPGRADE_RECORD+4,struct.pack('<HH',*upgrade_to.pop()))
         cpu.reg_write(arm.UC_ARM_REG_PC,MODULE+names['wl_equipment_done']);return
     # The Upgrade Equipment screen's pieces the page drives: the target rows of the record under the box cursor, the
@@ -396,6 +396,15 @@ def trace(cpu,address,size,_):
     if address==GAME+0x70a5fc:
         assert r[0]==SMITHY and r[1]==UPGRADE_RECORD;word(SMITHY+0x2e20,1);half(SMITHY+0x5e,read(UPGRADE_RECORD+6)&0xffff)
         crafting.append('source-analysed');ret(cpu);return
+    # The kinsect level-up rows: one, the glaive's own kinsect one level up, in kinsect mode after the analysis.
+    if address==GAME+0x70181c:
+        assert (r[0],r[1],r[2])==(SMITHY,0,0) and read(SMITHY+0x4a)&255==1 and read(SMITHY+0x5c)&0xffff==20;c=SMITHY+0x20bc;col,row,cols,rows=struct.unpack('<4B',cpu.mem_read(c,4))
+        index=(struct.unpack('<H',cpu.mem_read(c+4,2))[0]*cols*rows+((cols*row+col)&255))&0xffff
+        kin_id,kin_level=struct.unpack('<BB',cpu.mem_read(EQUIP_BOX+0x1c+index*44+0x10,2))
+        crafting.append(('kinsect-rows',index));cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
+        built=read(SMITHY+0x2e20)&1
+        if built:cpu.mem_write(SMITHY+0x28d4,struct.pack('<HH5xB2xB3xI',0,kin_id,kin_level+1,1,0)+struct.pack('<HBB',1500,1,0))
+        half(SMITHY+0x64,built);ret(cpu);return
     if address==GAME+0x144590:assert r[0]==EQUIP_BOX;ret(cpu,1 if r[1] in worn else 0);return
     if address==GAME+0x708cdc:assert r[0]==SMITHY;ret(cpu,0);return
     if address==GAME+0x162b54:assert r[0]==DATA+0x2fd000;crafting.append(('weapon-log',r[1]));ret(cpu);return
