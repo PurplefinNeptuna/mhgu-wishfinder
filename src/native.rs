@@ -969,7 +969,10 @@ pub fn smithy_pins(this: u32) {
         5 => Some(KIND_DECORATION),
         // A kinsect's rows only on its level-up list (sub-states 0x19, 0): its other screens (jelly feeding) keep
         // rows the list wrote, which are not what they show.
-        7 if kinsect_screen(this) => memory::word(this + 4).filter(|s| s >> 8 & 0xffff == 0x19).map(|_| KIND_KINSECT),
+        7 if kinsect_screen(this) => memory::word(this + 4).filter(|s| s >> 8 & 0xffff == 0x19).map(|_| {
+            kinsect_probe(this);
+            KIND_KINSECT
+        }),
         7 => Some(KIND_UPGRADE),
         _ => None,
     }
@@ -2177,7 +2180,7 @@ fn equipment_description(window: u32, row: usize, key: u32) {
     static EMPTY: [u8; 1] = [0];
     if (key >> 30) as u8 == KIND_KINSECT {
         // The kinsect's icon and rarity 0 (shown 1), which the smithy also gives a kinsect (`0x6f9278`); no glaive text.
-        kinsect_icon(window, 0, 2);
+        kinsect_icon(window, 0, 2, key as u16);
         call4(0x56e530, window, 0, 3, 0);
         call4(0x56e530, window, 0, 4, 0);
         call4(0x56e704, window, 0, 6, 0);
@@ -2196,13 +2199,50 @@ fn equipment_description(window: u32, row: usize, key: u32) {
     }
     call4(0x56e808, window, 0, 5, description(key).unwrap_or(EMPTY.as_ptr() as u32));
 }
-/// The kinsect icon: ID 82 on icon sheet 1 (`0x56e6a8(object, instance, part, sheet, id)`), the one the smithy's
-/// kinsect level-up row shows (`0x707094`), in the colour it gives that row (`0x560d3c` of 0, `0x7070b0`).
-const KINSECT_ICON: u32 = 82;
-fn kinsect_icon(object: u32, instance: u32, part: u32) {
+/// A kinsect's icon on icon sheet 1 (`0x56e6a8(object, instance, part, sheet, id)`): 49 - its `cInsectData` mType, 47
+/// for mType 0, the value the kinsect screen keeps beside the kinsect's name (`0x702b7c`, window +0x3094). Inference:
+/// that this is the icon its rows draw is unread; `kinsect_probe_log` logs what the level-up list really holds.
+/// The colour is `0x560d3c` of 0, which the jelly screen gives its rows (`0x7070b0`).
+fn kinsect_icon(object: u32, instance: u32, part: u32, id: u16) {
+    let data = cell(EQUIP_CELL).map_or(0, |equip| call2(0x13f518, equip, id as u32));
+    let kind = if data != 0 { memory::word(data + 4).unwrap_or(0) } else { 0 };
+    let icon = if kind == 0 { 0x2f } else { 49u32.wrapping_sub(kind) };
     let set: unsafe extern "C" fn(u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x56e6a8) as usize) };
-    unsafe { set(object, instance, part, 1, KINSECT_ICON) };
+    unsafe { set(object, instance, part, 1, icon) };
     call4(0x56e6fc, object, instance, part, call4(0x560d3c, 0, 0, 1, 0));
+}
+/// What the kinsect level-up list holds for its first row, captured by the smithy hook (no I/O there) and logged
+/// from the update when it changes: display record icon (+0x2d64) and colour (+0x2d60), window +0x3094, and the
+/// kinsect's ID and mType. Diagnostic for the kinsect icon.
+static KINSECT_PROBE: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
+static KINSECT_PROBE_LOGGED: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
+fn kinsect_probe(this: u32) {
+    let id = memory::half(this + ROWS + 2).unwrap_or(0) as u32;
+    let data = cell(EQUIP_CELL).map_or(0, |equip| call2(0x13f518, equip, id));
+    let kind = if data != 0 { memory::word(data + 4).unwrap_or(0) } else { 0 };
+    let values = [
+        memory::half(this + 0x2d64).unwrap_or(0) as u32,
+        memory::word(this + 0x2d60).unwrap_or(0),
+        memory::half(this + 0x3094).unwrap_or(0) as u32,
+        id | kind << 16,
+    ];
+    for (slot, value) in KINSECT_PROBE.iter().zip(values) {
+        slot.store(value, Ordering::Relaxed);
+    }
+}
+pub fn kinsect_probe_log() {
+    let now = KINSECT_PROBE.each_ref().map(|v| v.load(Ordering::Relaxed));
+    let was = KINSECT_PROBE_LOGGED.each_ref().map(|v| v.load(Ordering::Relaxed));
+    if now == was || now[3] == 0 {
+        return;
+    }
+    for (slot, value) in KINSECT_PROBE_LOGGED.iter().zip(now) {
+        slot.store(value, Ordering::Relaxed);
+    }
+    log::info!(
+        "WishFinder kinsect list: row icon {} colour {:08x}, window +0x3094 {}, kinsect {} mType {}",
+        now[0], now[1], now[2], now[3] & 0xffff, now[3] >> 16
+    );
 }
 /// Size the cursor for the list: 8 rows a page, its own page count, page and row 0.
 fn show_list(pouch: u32, cursor: u32, list: u32) {
@@ -2430,7 +2470,7 @@ pub fn notes_pouch_drawn(pouch: u32) {
         {
             call4(0x56e530, pouch, instance, 1, 1);
             call4(0x56e530, pouch, instance, ROW_NAME_PART, 1);
-            kinsect_icon(pouch, instance, 1);
+            kinsect_icon(pouch, instance, 1, ROW_KEYS[row as usize].load(Ordering::Relaxed) as u16);
         }
         let packed = ROW_ITEMS[row as usize].load(Ordering::Relaxed);
         let (item, need) = (packed >> 16, packed & 0xffff);

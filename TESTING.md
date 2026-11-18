@@ -1,7 +1,7 @@
-# Testing WishFinder r100
+# Testing WishFinder r101
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and
-`wishfinder` r100 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
+`wishfinder` r101 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards
 (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words on what you saw.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -219,8 +219,7 @@ These run anywhere, KatSmithy or not.
    screen, not in the middle of the screen.
 8. **Another language.** With the Switch (emulator) system language set to French, Spanish, German, Italian or
    Chinese, the row, titles, help lines and Remove are in that language.
-9. **Gunner armor.** In KatSmithy's armor page, a gunner set's cell (and its pieces) can be added like a blademaster
-   one.
+9. **Gunner armor.** In KatSmithy's armor page, a gunner set's cell (and its pieces) adds like a blademaster one.
 
 ## Steps
 
@@ -317,6 +316,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |
 | `WishFinder quest table read from the save` | The saved table matched the game's files. Hidden by the default filter. |
 | `WishFinder: the game's quest files could not be listed; quest pins are off` | Listing `loc/arc/quest`, `arc/enemy` or `loc/arc/stage/map_com` failed 30 times, a second apart. |
+| `WishFinder kinsect list: row icon N colour C, window +0x3094 M, kinsect K mType T` | On a kinsect level-up list: the icon the game draws on its row, for the kinsect icon in Hunter's Notes. |
 | `WishFinder: the game's quest list file has no readable fishing table` | `loc/arc/quest.arc` is missing or not the known layout. The build stopped; no quest pins. |
 | `WishFinder: a game file did not unpack` | The game's `DecompressZlib` refused an entry. The build stopped; no quest pins. |
 | `WishFinder: the quest table built from the game's files is empty; quest pins are off` | No quest file gave a record. |

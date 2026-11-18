@@ -1209,5 +1209,10 @@
     ],
     "saved": "wishfinder.ini at 08:40:25 holds entry = C6140014 415:2 373:2 0:0 0:0 | Bullshroud and no other kind 3 entry",
     "meaning": "R3 on the kinsect level-up list saved kind 3 keys under the kinsect's name (Bullshroud, C6140014, stays listed); the jelly screen showed no pin; the kinsect the tester levelled up, another one, left the list and the saved file. Hunter's Notes drew kinsect entries with the glaive's icon and description (its stand-in record named type 20 with the kinsect's number, for 20 Mind Stick \"Rock\"). r100 draws the kinsect icon."
+  },
+  "runtime_r100_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r100-katsmithy-recomp-2026-11-18.txt)",
+    "user": "With screenshots of Hunter's Notes on Bullshroud and the game's kinsect level-up list: \"uhh... still wrong\"",
+    "meaning": "Icon 82 on sheet 1 is the jelly icon (a kinsect in a flask), not the kinsect icon the level-up list draws: 0x707094 fills the jelly screen. r101 draws 49 - mType (47 for mType 0), the value the kinsect screen keeps at +0x3094, and logs what the level-up list holds."
   }
 }

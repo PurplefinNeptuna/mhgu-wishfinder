@@ -507,6 +507,7 @@ pub fn update() {
             publish_list(state);
         }
         native::ADDS_QUEUED.store(0, Ordering::Relaxed);
+        native::kinsect_probe_log();
         // A change always refreshes, so an emptied list clears its short items too.
         if changed || (tick && !state.needs.is_empty()) {
             native::refresh_owned();
