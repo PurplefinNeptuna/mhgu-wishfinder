@@ -387,9 +387,15 @@ def trace(cpu,address,size,_):
         assert (r[0],r[1],r[2])==(SMITHY,0,0);c=SMITHY+0x20bc;col,row,cols,rows=struct.unpack('<4B',cpu.mem_read(c,4))
         index=(struct.unpack('<H',cpu.mem_read(c+4,2))[0]*cols*rows+((cols*row+col)&255))&0xffff
         crafting.append(('upgrade-rows',index,read(SMITHY+0x5c)&0xffff,read(SMITHY+0x5e)&0xffff));cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
-        for i,(number,level,price) in enumerate(UPGRADE_TARGETS):
+        # As 0x700024: without the source's analysis (+0x2e20 bit 0) no target is built.
+        targets=UPGRADE_TARGETS if read(SMITHY+0x2e20)&1 else []
+        for i,(number,level,price) in enumerate(targets):
             cpu.mem_write(SMITHY+0x28d4+i*0x30,struct.pack('<HH5xB2xB3xI',0,number,level,1,price)+struct.pack('<HBB',862,2,0))
-        half(SMITHY+0x64,len(UPGRADE_TARGETS));ret(cpu);return
+        half(SMITHY+0x64,len(targets));ret(cpu);return
+    # The selection's analysis of a source copy: the flags at +0x2e20 (bit 0 a next level) and its number at +0x5e.
+    if address==GAME+0x70a5fc:
+        assert r[0]==SMITHY and r[1]==UPGRADE_RECORD;word(SMITHY+0x2e20,1);half(SMITHY+0x5e,read(UPGRADE_RECORD+6)&0xffff)
+        crafting.append('source-analysed');ret(cpu);return
     if address==GAME+0x144590:assert r[0]==EQUIP_BOX;ret(cpu,1 if r[1] in worn else 0);return
     if address==GAME+0x708cdc:assert r[0]==SMITHY;ret(cpu,0);return
     if address==GAME+0x162b54:assert r[0]==DATA+0x2fd000;crafting.append(('weapon-log',r[1]));ret(cpu);return

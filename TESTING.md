@@ -1,6 +1,6 @@
-# Testing WishFinder r110
+# Testing WishFinder r111
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r110 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r111 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 

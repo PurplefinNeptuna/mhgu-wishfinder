@@ -78,12 +78,20 @@ fn source_index(category: u16, number: u16, level: u8) -> Result<(u16, bool), u3
     }
 }
 
-/// Run `f` with the box cursor naming `index` (one column, one row, page `index`), then put the cursor back.
+/// Run `f` with the box cursor naming `index` (one column, one row, page `index`) and the window's analysis of that
+/// copy in place, then put the cursor back. The analysis is what the Upgrade Equipment screen runs on a selection
+/// (`0x6ff3a0`: `0x70a5fc(window, record)`, state 7 only): it clears and rebuilds the flags at +0x2e20 (bit 0: a next
+/// level to build, which the row builder needs at `0x700024`; bit 0x10 for the confirm) and the table after them,
+/// and sets +0x5e and +0x60 to the copy's number and level. Without it the builder reads the last copy that screen
+/// showed, and built no rows for a source it had not.
 fn at_box(this: u32, index: u16, f: impl FnOnce()) -> bool {
     let mut saved = [0u8; BOX_CURSOR_BYTES];
     let ok = memory::copy(this + BOX_CURSOR, &mut saved) && write_half(this + BOX_CURSOR, 0) && write_half(this + BOX_CURSOR + 2, 0x0101)
         && write_half(this + BOX_CURSOR + 4, index);
+    let record = cell(EQUIP_BOX_CELL).map(|equip_box| call4(0x143894, equip_box, 0, index as u32, 0)).unwrap_or(0);
+    let ok = ok && record != 0;
     if ok {
+        call2(0x70a5fc, this, record);
         f();
     }
     // SAFETY: the six bytes were read from here above; the smithy object outlives this update.

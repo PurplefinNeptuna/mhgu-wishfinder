@@ -1283,5 +1283,16 @@
       "MHGURecomp exited (0)."
     ],
     "meaning": "Some weapon upgrades on the smithy Wishlist page play the deny tone on A. r109 logs nothing on the page, so the log cannot say why; the one smithy warning in it (KatSmithy's ARMUI A) is KatSmithy's own and appears in runs long before the page. r110 logs each refusal."
+  },
+  "runtime_r110_2026_11_18": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r110-katsmithy-recomp-2026-11-18.txt); installed wishfinder.nro sha256 cfe6913c1d3e9a12..., the r110 candidate's",
+    "user": "\"there, i managed to make wishfinder refuses the upgrade i think its because: 1. i wishlist a chain 2. 1st craft is from katsmithy 3. the upgrade then got rejected 4. i need to re-wishlist, and then only upgrade from wishlist smithy screen\"",
+    "log": [
+      "[forge] [INFO] WishFinder r110 loaded",
+      "[forge] [INFO] WishFinder page: A refused on 400E0021: game row no, status 0x0000, warnings 0x0; upgrade: the game built 0 rows from number 32 level 2 (worn), none the entry; first number 82 level 1",
+      "[forge] [INFO] WishFinder page: A refused on 410E0021: game row no, status 0x0000, warnings 0x0; upgrade: no copy of number 33 level 0 (from 0) in the box",
+      "MHGURecomp exited (0)."
+    ],
+    "meaning": "The chain's first step (Wyvern Blade \"Flame\" from the worn \"Holly\" at level 2) got no row: the builder 0x6ffd40 needs the window's analysis of its source (0x70a5fc, +0x2e20 bit 0 at 0x700024), which only the Upgrade Equipment screen's selection runs, so it read the last copy that screen showed and built 0 rows. Later steps were refused rightly: their source was not in the box yet."
   }
 }
