@@ -81,7 +81,7 @@ if fail_hook:
     assert any('restored originals' in message for message in startup_logs),startup_logs
     for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c,0x58b908]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
     CASES+=1;raise Finished({'case':label,'startup_rollback':True})
-assert hook_count==(19 if mwt or kat else 20) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+assert hook_count==(20 if mwt or kat else 21) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
 found=[]
 if mwt:found.append('WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
 if kat:found.append('WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')

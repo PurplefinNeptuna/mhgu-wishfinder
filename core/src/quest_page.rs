@@ -1,18 +1,25 @@
-//! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel):
+//! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the
+//! start menu's Quest Info):
 //! one line per material, `name owned/needed - source`, a page at a time, joined by the game's `\r\n`
 //! and NUL-terminated for its text setter. No allocation: the hooks build it into a fixed buffer.
 
-/// Lines on one page, in page 2's Main Monsters label (instance 0x19) with the rows below it hidden.
-/// Eleven fit above the panel's edge at that label's line spacing (seen in play on Eden and MHGU Recomp).
-pub const LINES_PER_PAGE: usize = 11;
-/// WishFinder's pages for a list of `lines` materials: at least one, for the empty or still-reading line.
-pub fn pages(lines: usize) -> usize {
-    lines.div_ceil(LINES_PER_PAGE).max(1)
+/// Lines on one detail panel page, in page 2's Main Monsters label (instance 0x19) with the rows below it
+/// hidden. Eleven fit above the panel's edge at that label's line spacing (seen in play on Eden and MHGU
+/// Recomp).
+pub const COUNTER_LINES: usize = 11;
+/// Lines on one Quest Info page, in the client name text (`Anm_page03` part 6) with the summary hidden.
+/// shortcut: estimated from a 1080p screenshot of the game's own page (about 33 px a line from y 320 to
+/// the frame near y 715); set it from the first run of WishFinder's page.
+pub const INFO_LINES: usize = 11;
+/// WishFinder's pages for a list of `lines` materials at `per` a page: at least one, for the empty or
+/// still-reading line.
+pub fn pages(lines: usize, per: usize) -> usize {
+    lines.div_ceil(per).max(1)
 }
-/// The materials page `page` shows, as a range of the list.
-pub fn page_range(lines: usize, page: usize) -> core::ops::Range<usize> {
-    let start = (page * LINES_PER_PAGE).min(lines);
-    start..(start + LINES_PER_PAGE).min(lines)
+/// The materials page `page` shows at `per` a page, as a range of the list.
+pub fn page_range(lines: usize, page: usize, per: usize) -> core::ops::Range<usize> {
+    let start = (page * per).min(lines);
+    start..(start + per).min(lines)
 }
 
 /// A NUL-terminated byte string being filled. Text past the end is dropped at a whole UTF-8 character,
@@ -113,10 +120,11 @@ mod tests {
     }
     #[test]
     fn pages_split_the_list_and_never_drop_below_one() {
-        assert_eq!([0, 1, 11, 12, 22, 23].map(pages), [1, 1, 1, 2, 2, 3]);
-        assert_eq!(page_range(12, 0), 0..11);
-        assert_eq!(page_range(12, 1), 11..12);
-        assert_eq!(page_range(12, 2), 12..12, "a page past the list is empty");
-        assert_eq!(page_range(0, 0), 0..0);
+        assert_eq!([0, 1, 11, 12, 22, 23].map(|n| pages(n, 11)), [1, 1, 1, 2, 2, 3]);
+        assert_eq!(page_range(12, 0, 11), 0..11);
+        assert_eq!(page_range(12, 1, 11), 11..12);
+        assert_eq!(page_range(12, 2, 11), 12..12, "a page past the list is empty");
+        assert_eq!(page_range(0, 0, 11), 0..0);
+        assert_eq!(page_range(9, 1, 4), 4..8);
     }
 }

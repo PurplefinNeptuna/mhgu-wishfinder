@@ -232,6 +232,10 @@ def trace(cpu,address,size,_):
     if site in (0x790414,0x677ee0):calls.append('notes-game-page');ret(cpu,0);return
     if site==0x5bb5ac:calls.append('pouch-drawn');ret(cpu);return
     if site in (0x54d674,0x780bc4):calls.append(('detail-original',site,tuple(r[:3] if site==0x54d674 else r[:2])));ret(cpu);return
+    if site==0x614b14:calls.append(('info-original',r[0]));ret(cpu);return
+    # Quest Info: the accepted quest in town, and the page cursor's page getter (vtable +0x24).
+    if address==GAME+0x3bd96c:ret(cpu,info_quest[0]);return
+    if address==GAME+0x10e8:ret(cpu,info_page[0]);return
     # Quest pages: rQuestData::getData (its data 0x100 on), the page 2 fill, the detail's text setter, two
     # vtable stubs (show, hide) and the board's posted-quest lookups.
     if address==GAME+0x39b848:assert r[1]==0;ret(cpu,r[0]+0x100);return

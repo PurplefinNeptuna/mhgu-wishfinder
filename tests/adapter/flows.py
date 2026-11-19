@@ -23,14 +23,14 @@ pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in crea
 if mwt or kat:
     if probe:
         # WishFinder installs last, and its trampoline runs their hook before ours.
-        assert hook_count==20 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-        assert bytes(u.mem_read(ENGINE+0x800+19*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+        assert hook_count==21 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert bytes(u.mem_read(ENGINE+0x800+20*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
     else:
         # With that mod's probe off the site stays the game's, so WishFinder takes it once
         # the wait ends: three updates in it is still untouched, and the 91st installs.
-        assert hook_count==19 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-        tick(87);assert hook_count==19,'the site is not ours before the wait ends'
-        tick(1);assert hook_count==20 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert hook_count==20 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+        tick(87);assert hook_count==20,'the site is not ours before the wait ends'
+        tick(1);assert hook_count==21 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
     # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
     cursor=SMITHY+0x1f64;word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));word(SMITHY+0x6c,0)
     call(GAME+0x54edec,cursor,4,1,0);call(MODULE+names['wl_smithy'],SMITHY)

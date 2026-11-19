@@ -1,4 +1,4 @@
-//! Twenty Forge-owned ordinary trampolines. Each detour runs code before or after the
+//! Twenty-one Forge-owned ordinary trampolines. Each detour runs code before or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! WishFinder's page instead of the original for the row WishFinder added, and only that row.
@@ -18,7 +18,7 @@ use core::{
 use forge::patch::Patch;
 // Internal detour/state symbols are inspectable in the ELF, not loader callbacks.
 core::arch::global_asm!(
-    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original\n.hidden wl_pad\n.hidden wl_pad_original\n.hidden wl_upgrade\n.hidden wl_upgrade_original\n.hidden wl_shop_list\n.hidden wl_shop_list_original\n.hidden wl_counter_detail\n.hidden wl_counter_detail_original\n.hidden wl_board_detail\n.hidden wl_board_detail_original"
+    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original\n.hidden wl_pad\n.hidden wl_pad_original\n.hidden wl_upgrade\n.hidden wl_upgrade_original\n.hidden wl_shop_list\n.hidden wl_shop_list_original\n.hidden wl_counter_detail\n.hidden wl_counter_detail_original\n.hidden wl_board_detail\n.hidden wl_board_detail_original\n.hidden wl_quest_info\n.hidden wl_quest_info_original"
 );
 #[unsafe(no_mangle)]
 pub static wl_row_original: AtomicU32 = AtomicU32::new(0);
@@ -40,6 +40,8 @@ pub static wl_shop_list_original: AtomicU32 = AtomicU32::new(0);
 pub static wl_counter_detail_original: AtomicU32 = AtomicU32::new(0);
 #[unsafe(no_mangle)]
 pub static wl_board_detail_original: AtomicU32 = AtomicU32::new(0);
+#[unsafe(no_mangle)]
+pub static wl_quest_info_original: AtomicU32 = AtomicU32::new(0);
 /// Continuations of the Hunter's Notes sites, in `NOTES_SITES` order.
 #[unsafe(no_mangle)]
 pub static wl_notes_originals: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
@@ -178,6 +180,15 @@ pub unsafe extern "C" fn wl_board_detail(board: u32, show: u32) {
     unsafe { f(board, show) };
     if show != 0 && wl_active.load(Ordering::Acquire) {
         native::board_detail(board);
+    }
+}
+/// main+0x614b14, the start menu Quest Info's draw (`cUIOQuestInfo`, one object argument, every frame the page is
+/// open in the village, the hub or a quest). WishFinder's quest pages follow it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wl_quest_info(window: u32) {
+    forward(&wl_quest_info_original, window);
+    if wl_active.load(Ordering::Acquire) {
+        native::quest_info(window);
     }
 }
 /// Start menu vtable slot 0x9c fills the submenu rows: lobby 0x7918d8, quest 0x6793d0.
@@ -359,6 +370,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         base + 0x58b908,
         base + 0x54d674,
         base + 0x780bc4,
+        base + 0x614b14,
     ];
     let detours = [
         wl_row as *const () as u32,
@@ -381,6 +393,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         wl_shop_list as *const () as u32,
         wl_counter_detail as *const () as u32,
         wl_board_detail as *const () as u32,
+        wl_quest_info as *const () as u32,
     ];
     let originals = [
         &wl_row_original,
@@ -403,6 +416,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_shop_list_original,
         &wl_counter_detail_original,
         &wl_board_detail_original,
+        &wl_quest_info_original,
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

@@ -1,30 +1,25 @@
-# Testing WishFinder r127
+# Testing WishFinder r128
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r127 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r128 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
-## The quest pages
+## The quest pages in Quest Info
 
-Set `level = info` in Forge's `config.ini`. Keep a wishlist with materials you are short of, some from rewards, some
-from monsters and some from gathering.
+Set `level = info` in Forge's `config.ini`. The counter's pages are accepted (r127); these steps are for Quest Info.
 
-1. At the village or hub quest counter, pick a quest whose row has a WishFinder icon. The details on the left now read
-   1/4 (or more); L and R (Q and E on MHGU Recomp) reach page 4 and wrap from the last page back to 1 and the other way.
-2. Page 4 keeps the quest's name and kind at the top, reads "Wishlist" on the quest level's row with one rule line
-   under it, then up to eleven lines such as `Name 0/2 - Reward (12%)`, all in the same brown and evenly spaced. No other
-   rule line shows. Say if any line shows `<COL` or another colour, and if the eleventh runs past the panel's bottom edge.
-   Turn back to page 2: its Requirements and Failure lines are there again.
-   A material the quest gives in several ways has one line per way, together (for example Monster (Large) then
-   Monster (Intruder)); a reward you always get shows once, as Reward (100%).
-3. The log has `WishFinder quest page on the quest counter: quest N, M materials on P pages` once per quest you open
-   it on. Send a photo of one page and say whether its materials, counts and sources look right for that quest.
-4. A quest with nothing you need still has page 4, reading "No wishlist materials from this quest."
-5. While on page 4, move to another quest: the details stay on WishFinder's page for the new quest (r126 on Eden).
-6. Pages 1 to 3 look as before (page 2 with its four rule lines); with more than eleven lines the list goes on to page 5.
-7. If you can play online: on the quest board where you join another hunter's quest, the joined players' page and the
+1. Accept a quest that gives materials you are short of, then open Quest Info: from the start menu in the village or
+   hub, and from the counter's "Quest Info". It reads 1/4 (or more) where the game reads 1/3; L and R reach page 4
+   and wrap both ways.
+2. Page 4 keeps the quest's name at the top, reads "Wishlist" where "Client" was, with no maroon bands, then up to
+   eleven lines such as `Name 0/2 - Reward (12%)` in the window's light grey, evenly spaced. Say if the eleventh runs
+   past the window's bottom edge, and whether more lines would fit.
+3. Turn back to page 3: "Client", "Summary", their bands and the summary are there again.
+4. During that quest, open Quest Info from the start menu: the status page comes first (1/5 or more), WishFinder's page
+   after the game's fourth.
+5. The log has `WishFinder quest page on the Quest Info: quest N, M materials on P pages`.
+6. If you can play online: on the quest board where you join another hunter's quest, the joined players' page and the
    two detail pages come first, then WishFinder's (the log says `on the quest board`). Say if you cannot test this.
-8. In another language the title, the empty line and the source words are in that language.
 
 ## Purple-lib: Mod Options and the Help topic
 

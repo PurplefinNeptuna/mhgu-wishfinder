@@ -1,5 +1,5 @@
 //! WishFinder's pages on the quest detail panel (`cUIOQuestCounterDetail`, vtable `0x1774a24`) of the quest counter
-//! and of the quest board: after the game's three pages, one page per `quest_page::LINES_PER_PAGE` wishlist
+//! and of the quest board: after the game's three pages, one page per `quest_page::COUNTER_LINES` wishlist
 //! materials the quest gives. Static research: `work/wishfinder/QUEST_PAGE_PLAN.md`, Known facts.
 //!
 //! Both screens keep the panel's page as the row of a 36-byte cursor (`0x54edec`): `+0xd` the row, `+0x14` the row
@@ -17,7 +17,7 @@ use wishfinder_core::{
 /// The game's pages on both screens; WishFinder's start at this row.
 const GAME_PAGES: u32 = 3;
 /// Materials listed at most: twelve pages.
-const MAX_LINES: usize = 96;
+pub(super) const MAX_LINES: usize = 96;
 const CURSOR_ROW: u32 = 0xd;
 const CURSOR_ROWS: u32 = 0x14;
 const CURSOR_ROW_MODE: u32 = 0x18;
@@ -55,7 +55,7 @@ const BOARD_PLAYER_BIT: u32 = 0x13cc;
 const POSTED_STRIDE: u32 = 0x2858;
 
 /// What the last drawn WishFinder page showed, for `log_quest_page`: the quest ID, then its material count, page
-/// count and screen (0 the counter, 1 the board) as `count | pages << 8 | screen << 16`; and what was last logged.
+/// count and screen (`SCREENS`) as `count | pages << 8 | screen << 16`; and what was last logged.
 static DRAWN: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
 static LOGGED: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
 /// From `forge_onUpdate`: one line each time a WishFinder page shows another quest, list length or page count.
@@ -66,13 +66,42 @@ pub fn log_quest_page() {
     }
     LOGGED[0].store(drawn[0], Ordering::Relaxed);
     LOGGED[1].store(drawn[1], Ordering::Relaxed);
-    let screen = if drawn[1] >> 16 == 1 { "quest board" } else { "quest counter" };
+    let screen = SCREENS.get((drawn[1] >> 16) as usize).copied().unwrap_or("quest counter");
     log::info!("WishFinder quest page on the {screen}: quest {}, {} materials on {} pages", drawn[0], drawn[1] & 0xff, drawn[1] >> 8 & 0xff);
+}
+
+const SCREENS: [&str; 3] = ["quest counter", "quest board", "Quest Info"];
+pub(super) const SCREEN_INFO: u32 = 2;
+pub(super) fn record_drawn(quest: u32, count: usize, pages: u32, screen: u32) {
+    DRAWN[1].store(count as u32 | pages << 8 | screen << 16, Ordering::Relaxed);
+    DRAWN[0].store(memory::word(quest.wrapping_add(8)).unwrap_or(0), Ordering::Relaxed);
+}
+/// The quest's material lines into `found` (`quests::Table::materials` over the short items and enabled sources);
+/// None while the quest table is not published.
+pub(super) fn quest_materials(quest: u32, found: &mut [QuestMaterial]) -> Option<usize> {
+    // SAFETY: the table is leaked at publication and never changes.
+    let table = unsafe { TABLE.load(Ordering::Acquire).as_ref() }?;
+    Some(memory::word(quest.wrapping_add(8)).map_or(0, |id| table.materials(id, ENABLED.load(Ordering::Relaxed), wanted, found)))
+}
+/// Page `page` of the list at `per` lines a page into `out`, or the still-reading or empty line.
+pub(super) fn page_text(out: &mut Writer, found: &[QuestMaterial], count: Option<usize>, page: usize, per: usize) {
+    let words = words();
+    match count {
+        None => out.push(words.quest_reading.as_bytes()),
+        Some(0) => out.push(words.quest_empty.as_bytes()),
+        Some(_) => {}
+    }
+    let count = count.unwrap_or(0);
+    for m in &found[quest_page::page_range(count, page, per)] {
+        let name = item_name(m.item).unwrap_or([0; NAME_BYTES]);
+        let (owned, needed) = need(m.item);
+        quest_page::line(out, &name, owned, needed, words.sources[m.source as usize % SOURCES], m.percent);
+    }
 }
 
 /// The page's lines handed to the text setter, rebuilt each frame the page shows; the two screens never draw in the
 /// same frame. Room for the colour tags beside the lines.
-const PAGE_BYTES: usize = quest_page::LINES_PER_PAGE * 2 * NAME_BYTES + 32;
+const PAGE_BYTES: usize = quest_page::COUNTER_LINES * 2 * NAME_BYTES + 32;
 static mut PAGE_TEXT: [u8; PAGE_BYTES] = [0; PAGE_BYTES];
 
 /// After the counter's detail dispatcher `0x54d674(list, info, mode)` (village and hub, every frame): the quest
@@ -127,13 +156,8 @@ pub fn board_detail(board: u32) {
 /// on the counter `tail` is the argument of the dispatcher's closing `0x613d8c`.
 fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, tail: Option<u32>) {
     let mut found = [QuestMaterial::default(); MAX_LINES];
-    // SAFETY: the table is leaked at publication and never changes.
-    let table = unsafe { TABLE.load(Ordering::Acquire).as_ref() };
-    let count = match (table, memory::word(quest.wrapping_add(8))) {
-        (Some(table), Some(id)) => table.materials(id, ENABLED.load(Ordering::Relaxed), wanted, &mut found),
-        _ => 0,
-    };
-    let rows = GAME_PAGES + quest_page::pages(count) as u32;
+    let count = quest_materials(quest, &mut found);
+    let rows = GAME_PAGES + quest_page::pages(count.unwrap_or(0), quest_page::COUNTER_LINES) as u32;
     if memory::half(cursor.wrapping_add(CURSOR_ROWS)) != Some(rows as u16) {
         let mode = memory::word(cursor.wrapping_add(CURSOR_ROW_MODE)).unwrap_or(0);
         call4(SIZE_CURSOR, cursor, rows, mode, 1);
@@ -147,8 +171,7 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
         }
         return;
     };
-    DRAWN[1].store(count as u32 | (rows - GAME_PAGES) << 8 | (players.is_some() as u32) << 16, Ordering::Relaxed);
-    DRAWN[0].store(memory::word(quest.wrapping_add(8)).unwrap_or(0), Ordering::Relaxed);
+    record_drawn(quest, count.unwrap_or(0), rows - GAME_PAGES, players.is_some() as u32);
     if let Some(players) = players {
         virtual_call(detail, 0x20);
         virtual_call(players, 0x24);
@@ -163,16 +186,7 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
     let text = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_TEXT) };
     // The lines without the opening tag, which `line` would take for an earlier line and break before.
     let mut out = Writer::new(&mut text[VALUE_COLOR.len()..PAGE_BYTES - COLOR_END.len()]);
-    if table.is_none() {
-        out.push(words.quest_reading.as_bytes());
-    } else if count == 0 {
-        out.push(words.quest_empty.as_bytes());
-    }
-    for m in &found[quest_page::page_range(count, (row - GAME_PAGES) as usize)] {
-        let name = item_name(m.item).unwrap_or([0; NAME_BYTES]);
-        let (owned, needed) = need(m.item);
-        quest_page::line(&mut out, &name, owned, needed, words.sources[m.source as usize % SOURCES], m.percent);
-    }
+    page_text(&mut out, &found, count, (row - GAME_PAGES) as usize, quest_page::COUNTER_LINES);
     let end = VALUE_COLOR.len() + out.len();
     text[..VALUE_COLOR.len()].copy_from_slice(VALUE_COLOR);
     text[end..end + COLOR_END.len()].copy_from_slice(COLOR_END);
@@ -198,7 +212,7 @@ fn need(item: u16) -> (u32, u32) {
 }
 
 /// `object`'s virtual at `slot`, with the object as its only argument; nothing when the slot holds no code.
-fn virtual_call(object: u32, slot: u32) {
+pub(super) fn virtual_call(object: u32, slot: u32) {
     let Some(f) = memory::word(object).and_then(|v| memory::word(v.wrapping_add(slot))).filter(|&f| memory::executable(f, 4)) else {
         return;
     };
