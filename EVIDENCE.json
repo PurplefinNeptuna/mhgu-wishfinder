@@ -1323,5 +1323,23 @@
       "MHGURecomp exited (0)."
     ],
     "meaning": "Accepted: kinsect level-ups from the smithy Wishlist page. C8140001 is no longer refused; the refusals left are entries whose source is not in the box (no copy of number 3 level 3 for 44010003, among others)."
+  },
+  "runtime_r119_2026_11_19": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r119-katsmithy-recomp-2026-11-19.txt); installed wishfinder.nro sha256 672a9ee1c9f0fa6d..., the r119 candidate's, in Eden's load folder and Recomp's mods",
+    "user": "\"works well, good job adding this features, looks complete\"",
+    "log": [
+      "[forge] [INFO] WishFinder r119 loaded"
+    ],
+    "meaning": "Accepted: Y Remove on the smithy Wishlist page (question text and guide entry), Remove chain on the smithy page and in Hunter's Notes, and Hunter's Notes' side menu widened to the left so Remove chain fits."
+  },
+  "runtime_r118_2026_11_19": {
+    "emulator": "MHGU Recomp with KatSmithy, r118 candidate",
+    "log": [
+      "[forge] [INFO] WishFinder probe: list +60: 00000003 00000001 00000006 00000007 13b23420 00000004 00000001",
+      "[forge] [INFO] WishFinder probe: rows 9 a b c, parts 1 2 3 0",
+      "[forge] [INFO] WishFinder probe: pane 7: x 0 y 0 w 5.9 h 2.3 flags 0105001b",
+      "[forge] [INFO] WishFinder probe: pane 49: x 0 y 0 w 57 h 17 flags 0104001b"
+    ],
+    "meaning": "The side menu is the pouch layout's narrow copy: position node 6, frame 7, rows 9-12, cursor 49; pane +0xa0/+0xa4 hold the x/y scales."
   }
 }

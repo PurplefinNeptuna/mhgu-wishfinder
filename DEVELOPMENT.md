@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r119 DEVELOPMENT candidate at `build/wishfinder/candidates/r119/`, built and host-tested, not run in game: Y on the smithy's Wishlist page (in the button guide) asks in the help window to remove the row's entry or its whole upgrade chain; Hunter's Notes' menu reads Remove chain for an entry in a chain, and that menu is widened to the left so the line fits. r114 is the last gameplay-accepted build (MHGU Recomp with KatSmithy, `EVIDENCE.json` runtime_r114_2026_11_18): the page crafts, upgrades and levels kinsects up. r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r119 DEVELOPMENT candidate at `build/wishfinder/candidates/r119/`, gameplay-accepted on MHGU Recomp with KatSmithy (`EVIDENCE.json` runtime_r119_2026_11_19): Y on the smithy's Wishlist page (in the button guide) asks in the help window to remove the row's entry or its whole upgrade chain; Hunter's Notes' menu reads Remove chain for an entry in a chain, and that menu is widened to the left so the line fits. The page also crafts, upgrades and levels kinsects up. r72 is the last release, archived in `backups/accepted/wishfinder/r72-distribution-approved/`. Beside the NRO ship `manifest.txt`, three CJK font subsets and eight text files. Eighteen hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
