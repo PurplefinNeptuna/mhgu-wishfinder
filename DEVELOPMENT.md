@@ -366,7 +366,7 @@ The game rules and files the builders follow (intruder slots, captures and part 
 
 ## Open items
 
-- The quest pages have not run. `quest_page::LINES_PER_PAGE` (11) rests on r126's screenshot; unknown: whether a long line clips or wraps and whether the pager shows two digits past page 9. On Eden (r126) moving to another quest kept the panel on WishFinder's page, so the game's re-sizes to 3 are not per quest change.
+- The quest pages have not run. `quest_page::LINES_PER_PAGE` (11) rests on r126's screenshot; unknown: whether a long line clips or wraps. The last page is at most 12 (`MAX_LINES` 96 at 11 a page after the game's 3; quest 11484 holds 222 item and way pairs, the most of any quest), so the pager never needs more than two digits. On Eden (r126) moving to another quest kept the panel on WishFinder's page, so the game's re-sizes to 3 are not per quest change.
 
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
 - Runs on Ryujinx and Switch hardware, and game languages other than English.
