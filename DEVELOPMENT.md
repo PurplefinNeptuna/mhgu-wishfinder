@@ -74,6 +74,7 @@ its header says version 5 so a wrong table is refused.
 | `core/src/quests.rs` | Quest table reader and source order |
 | `core/src/definitive_edition.rs` | MHGU Definitive Edition 2.0.0's stand-in quests and areas, read by both quest builders |
 | `core/src/quest_build.rs` | The quest table from the game's files, as `generate_quests.py` builds it; fingerprint and saved-file format |
+| `core/src/quest_record.rs` | One quest's record: its reward rules over the reward files, its facts and its bytes |
 | `core/examples/build_quests.rs` | Host run of that builder over a dump, compared with `quests.bin` |
 | `core/src/weapon_build.rs` | The weapon step table from Smithy records, as `generate_weapon_path.py` builds it; `FromFiles` reads them from the game's archives |
 | `src/smithy_tables.rs` | The game's loaded Smithy and BaseData tables, taken and released through its own lookup |

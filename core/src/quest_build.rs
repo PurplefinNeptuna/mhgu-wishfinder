@@ -8,7 +8,8 @@
 //! u16 count) and `count` 80-byte entries {64-byte name, u32 type, u32 packed size, u32 flags,
 //! u32 offset}; every entry read here is one zlib stream whose unpacked size is
 //! `flags & 0x1fff_ffff` (all 14,154 of them in 1.4.0 plus MHGU Definitive Edition 2.0.0).
-use crate::quests::{MAGIC, SECRET_GATHERING, SOURCES, VERSION};
+use crate::quest_record::{self, Facts, Lists};
+use crate::quests::{MAGIC, SECRET_GATHERING, VERSION};
 use alloc::{
     collections::{BTreeMap, BTreeSet},
     format,
@@ -123,7 +124,7 @@ enum Read {
     Entries(Vec<Entry>),
 }
 
-fn u16_at(d: &[u8], at: usize) -> Option<u16> {
+pub(crate) fn u16_at(d: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_le_bytes(d.get(at..at + 2)?.try_into().ok()?))
 }
 fn u32_at(d: &[u8], at: usize) -> Option<u32> {
@@ -243,48 +244,8 @@ fn mib(d: &[u8]) -> Option<Mib> {
     Some(Mib { quest, map, hagi, pick, fish, start, monsters, intruder })
 }
 
-/// (flag, rows of (item, weight)). A frame ends at weight 255; a flag-0 frame takes no rows.
-fn frames(d: &[u8]) -> Option<Vec<(u8, Vec<(u16, u8)>)>> {
-    let mut out = Vec::new();
-    let mut position = 0usize;
-    for j in 0..8 {
-        let (flag, count) = (*d.get(8 + j * 2)?, *d.get(9 + j * 2)? as usize);
-        if flag == 0 {
-            continue;
-        }
-        let mut rows = Vec::new();
-        for e in 0..count {
-            let at = 24 + (position + e) * 4;
-            let (item, weight) = (u16_at(d, at)?, *d.get(at + 3)?);
-            if weight == 255 {
-                break;
-            }
-            rows.push((item, weight));
-        }
-        out.push((flag, rows));
-        position += count + 1;
-    }
-    Some(out)
-}
-
-type Lists = [BTreeSet<u16>; SOURCES];
 /// Item -> area mask, or item -> origin bits.
 type Masks = BTreeMap<u16, u16>;
-
-/// The quest's facts, written after its lists.
-#[derive(Clone, Default)]
-struct Facts {
-    map: u8,
-    gather_map: u8,
-    hagi: u8,
-    pick: u8,
-    fish: u8,
-    start: u8,
-    monsters: [u16; 5],
-    intruder: [bool; 5],
-    /// Small monster IDs (0x10NN) in first-seen order.
-    small: Vec<u16>,
-}
 
 /// The quest's own monster carve tables by rank digit, from `em*.arc` / `ems*.arc`: item -> origin bits.
 type Carves = BTreeMap<u8, Masks>;
@@ -389,21 +350,7 @@ impl Builder {
         for (quest, (lists, f)) in &self.records {
             index.extend_from_slice(&quest.to_le_bytes());
             index.extend_from_slice(&((base + body.len()) as u32).to_le_bytes());
-            for items in lists {
-                body.extend_from_slice(&(items.len() as u16).to_le_bytes());
-                for item in items {
-                    body.extend_from_slice(&item.to_le_bytes());
-                }
-            }
-            body.extend_from_slice(&[f.map, f.gather_map, f.hagi, f.pick, f.fish, f.start]);
-            for monster in f.monsters {
-                body.extend_from_slice(&monster.to_le_bytes());
-            }
-            let intruders = f.intruder.iter().enumerate().filter(|(_, x)| **x).fold(0u8, |m, (i, _)| m | 1 << i);
-            body.extend_from_slice(&[intruders, f.small.len() as u8]);
-            for small in &f.small {
-                body.extend_from_slice(&small.to_le_bytes());
-            }
+            quest_record::write(&mut body, lists, f);
             monsters.extend(f.monsters.iter().copied().filter(|&m| m != 0));
             monsters.extend(f.small.iter().copied());
             gather_maps.insert(f.gather_map);
@@ -540,24 +487,8 @@ impl Builder {
             let base = e.name.rsplit(|&b| b == b'\\').next().unwrap_or(&e.name);
             rems.insert(base, &e.data);
         }
+        let Some(rewards) = quest_record::rewards(&rems, &names) else { return Ok(None) };
         let mut lists: Lists = Default::default();
-        for slot in ["rem1", "rem2", "add1", "add2", "sub"] {
-            let Some(d) = rems.get(names[slot]).filter(|d| !d.is_empty()) else { continue };
-            let Some(frames) = frames(d) else { return Ok(None) };
-            for (flag, rows) in frames {
-                let live: Vec<(u16, u8)> = rows.into_iter().filter(|r| r.1 > 0).collect();
-                lists[1].extend(live.iter().map(|r| r.0).filter(|&i| i != 0));
-                // getMainRewards forces the first entry of a flag-1 frame into slot 0, and flag 3
-                // always rolls once. Item 0 with weight can roll nothing.
-                if matches!(slot, "rem1" | "rem2") && flag == 1 && live.first().is_some_and(|r| r.0 != 0) {
-                    lists[0].insert(live[0].0);
-                }
-                let kinds: BTreeSet<u16> = live.iter().map(|r| r.0).collect();
-                if matches!(slot, "add1" | "add2") && flag == 3 && kinds.len() == 1 && !kinds.contains(&0) {
-                    lists[0].extend(kinds);
-                }
-            }
-        }
         for (&monster, &intruder) in m.monsters.iter().zip(&m.intruder) {
             if monster == 0 {
                 continue;
@@ -620,6 +551,7 @@ impl Builder {
             monsters: m.monsters,
             intruder: m.intruder,
             small,
+            rewards,
         };
         Ok(Some(Some((m.quest, lists, facts))))
     }
@@ -1057,7 +989,7 @@ pub fn cache_table(bytes: &[u8], fingerprint: u64) -> Option<&[u8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::quests::{GATHERING, Table};
+    use crate::quests::{GATHERING, SOURCES, Table};
 
     /// The built bytes back as quest -> eight item lists, by the format `finish` writes.
     fn decode(bytes: &[u8]) -> BTreeMap<u32, Vec<Vec<u16>>> {
