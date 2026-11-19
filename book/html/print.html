@@ -1,0 +1,1952 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>WishFinder</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/compact.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">WishFinder</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="wishfinder"><a class="header" href="#wishfinder">WishFinder</a></h1>
+<p>WishFinder is a Forge plugin for Monster Hunter Generations Ultimate (Switch, game version 1.4.0). The
+player marks equipment in the Smithy, and WishFinder keeps a list of what it costs, marks the quests
+that reward those materials and shows the list in Hunter’s Notes.</p>
+<p>This book is for authors of other Forge plugins. WishFinder hands your plugin a table of functions
+that can:</p>
+<ul>
+<li>put items on the player’s list, or take them off, as if the player had pressed the button in the
+Smithy;</li>
+<li>keep a list of your mod’s own beside the player’s, shown with your mod’s tag;</li>
+<li>ask whether something is listed;</li>
+<li>read the Smithy row the player is on, even when another mod draws that screen;</li>
+<li>look up what a weapon level or an armor piece costs, which weapon a weapon is derived from, and
+how far the player has upgraded a weapon.</li>
+</ul>
+<p>Quest icons and material totals then count your items like any other.</p>
+<p>Start with <a href="#getting-started">Getting started</a>. The functions have a page each, and the
+<a href="#c-plugin">C++ plugin</a> and <a href="#rust-plugin">Rust plugin</a> examples use every one
+of them.</p>
+<p>This book describes API version 8, which WishFinder r70 and later provide.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
+<p>Signatures and examples here are in C. They also compile as C++. The
+<a href="#rust-plugin">Rust plugin</a> has the same records for forge-rs.</p>
+<h2 id="how-your-plugin-talks-to-wishfinder"><a class="header" href="#how-your-plugin-talks-to-wishfinder">How your plugin talks to WishFinder</a></h2>
+<p>Your plugin does not link against WishFinder. Instead:</p>
+<ol>
+<li>Your plugin defines and exports one function, <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>.</li>
+<li>On its first <code>forge_onUpdate</code>, WishFinder finds that function by name and calls it once, passing
+a table of its own functions (<a href="#wishfinderapi"><code>WishFinderApi</code></a>).</li>
+<li>You keep the table and call its functions whenever you need them, from then on.</li>
+</ol>
+<p>If WishFinder is not installed, nothing calls <code>wishfinder_on_register</code>, and your plugin loads and
+runs as usual. So check for the table before each use, and let your mod do its own job without it.</p>
+<h2 id="setup"><a class="header" href="#setup">Setup</a></h2>
+<ol>
+<li>Copy <a href="#c-header"><code>wishfinder.h</code></a> into your plugin. It works from C and C++.</li>
+<li>Add <code>wishfinder_on_register</code> to the symbols your linker script exports, the list that already
+holds <code>forge_onInit</code>. WishFinder reads the name from your plugin’s symbol table, so a function
+that is not exported is never called. In Rust, <code>#[unsafe(no_mangle)] pub extern "C"</code> exports it.</li>
+<li>Write the function and keep the table it receives.</li>
+</ol>
+<h2 id="the-smallest-client"><a class="header" href="#the-smallest-client">The smallest client</a></h2>
+<p>This plugin puts level 1 of one long sword on the player’s list, the first time it can. WishFinder
+fills the entry from its own tables, so the key is the one the Smithy reports and the item leaves
+the list when the player makes it:</p>
+<pre><code class="language-c">#include &lt;stddef.h&gt;
+#include "wishfinder.h"
+
+static const WishFinderApi *g_api = NULL;
+static bool g_done = false;
+
+void wishfinder_on_register(const WishFinderApi *api) {
+    if (api != NULL &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) g_api = api;
+}
+
+void forge_onUpdate(float delta) {
+    if (g_api == NULL || g_done) return;
+    WishFinderEntry entry;
+    /* Equipment type 14 is the long sword table; weapon number 1, level 1. */
+    if (!g_api-&gt;weapon_step(14, 1, 1, &amp;entry)) {
+        g_done = true;   /* the tables have no such step */
+        return;
+    }
+    /* false means the request queue is full this frame; the next frame tries again. */
+    g_done = g_api-&gt;add(&amp;entry);
+}
+</code></pre>
+<h2 id="names-in-this-book"><a class="header" href="#names-in-this-book">Names in this book</a></h2>
+<p>Each table entry is also a function WishFinder exports, named <code>wishfinder_</code> followed by the entry’s
+name: <code>api-&gt;add</code> is <code>wishfinder_add</code>. The one exception is <code>protected_</code>, exported as
+<code>wishfinder_protected</code>, because <code>protected</code> is a C++ keyword. Call them through the table, which
+works without linking against WishFinder. This book uses the entry names.</p>
+<h2 id="versions"><a class="header" href="#versions">Versions</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
+</thead>
+<tbody>
+<tr><td>r70 and later</td><td>8</td><td>Everything in this book, handed over as a table</td></tr>
+<tr><td>r18 to r69</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
+<tr><td>r7 to r17</td><td>1 to 6</td><td>Fewer functions, exported by name only</td></tr>
+</tbody>
+</table>
+</div>
+<p>A later version only adds entries at the end of the table, so a plugin built for version 8 keeps
+working with later WishFinder releases. The layout of <a href="#wishfinderentry"><code>WishFinderEntry</code></a> has
+not changed since version 1.</p>
+<p>If your second <code>forge_onUpdate</code> arrives and <code>wishfinder_on_register</code> has not been called,
+WishFinder is not installed, is switched off or is older than r70.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-players-list-and-yours"><a class="header" href="#the-players-list-and-yours">The player’s list and yours</a></h1>
+<p>WishFinder keeps two kinds of entries, and you choose between them by what the item is to the
+player.</p>
+<h2 id="the-players-own-list"><a class="header" href="#the-players-own-list">The player’s own list</a></h2>
+<p>Use <a href="#add"><code>add</code></a> and <a href="#remove"><code>remove</code></a> when the player asks your
+mod to list or unlist something, for example with a button on a crafting screen of yours. They do
+what the right stick does in the Smithy:</p>
+<ul>
+<li>the item joins the player’s own list and is saved in <code>wishfinder.ini</code>;</li>
+<li>the player can remove it again from WishFinder’s panel and from Hunter’s Notes;</li>
+<li>it leaves the list by itself when the player makes it, as long as its key is the one the Smithy
+reports (see <a href="#keys">Keys</a>).</li>
+</ul>
+<p>Adding a key that is already listed changes nothing, and so does removing one that isn’t. The
+player’s list holds 64 entries.</p>
+<h2 id="a-list-of-your-mods-own"><a class="header" href="#a-list-of-your-mods-own">A list of your mod’s own</a></h2>
+<p>Use <a href="#sync"><code>sync</code></a> when your mod keeps a list and WishFinder should mirror it. Each
+call replaces everything your mod listed before. Your entries:</p>
+<ul>
+<li>show in the panel as <code>[TAG] Craft: name</code>, where <code>TAG</code> is your owner tag, with no Remove button;</li>
+<li>are not saved, so send your list again after every start;</li>
+<li>change only when your mod sends a new list.</li>
+</ul>
+<p>Every mod that syncs shares one limit of 64 entries, apart from the player’s 64.</p>
+<h2 id="asking"><a class="header" href="#asking">Asking</a></h2>
+<p><a href="#search"><code>search</code></a> tells you whether a key is listed: owner 0 asks about the
+player’s list, your tag about your synced entries. <a href="#protected_"><code>protected_</code></a> tells
+you whether the player’s list keeps a key for a chain target (see
+<a href="#weapon-lines-and-chain-targets">Weapon lines and chain targets</a>).</p>
+<h2 id="owner-tags"><a class="header" href="#owner-tags">Owner tags</a></h2>
+<p>An owner tag is four ASCII bytes read as a little-endian <code>uint32_t</code>, so <code>'M' | 'W' &lt;&lt; 8 | 'T' &lt;&lt; 16</code>
+is <code>MWT</code>. WishFinder shows its printable bytes up to the first zero. Tag 0 is the player’s own list,
+so <code>sync</code> refuses it.</p>
+<pre><code class="language-c">static const uint32_t OWNER = 'E' | 'X' &lt;&lt; 8 | 'A' &lt;&lt; 16;   /* shown as [EXA] */
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="weapon-lines-and-chain-targets"><a class="header" href="#weapon-lines-and-chain-targets">Weapon lines and chain targets</a></h1>
+<p>A weapon the player wants is often several steps away: the levels above the one they own, and,
+when they own none of it, the weapon it is derived from. WishFinder lists such a line as separate
+entries and ties them to the last one, the chain target.</p>
+<h2 id="listing-a-line"><a class="header" href="#listing-a-line">Listing a line</a></h2>
+<ol>
+<li>Find the steps with <a href="#weapon_step"><code>weapon_step</code></a>, starting above the level
+<a href="#weapon_owned"><code>weapon_owned</code></a> reports.</li>
+<li>When the player owns none of the weapon and its level 1 is derived from another weapon,
+<a href="#weapon_parent"><code>weapon_parent</code></a> names that weapon and level. Repeat for it.</li>
+<li>Add every step but the last with <a href="#add"><code>add</code></a>, oldest first, so the list reads
+in the order the player makes them.</li>
+<li>Add the last step with <a href="#target"><code>target</code></a>.</li>
+</ol>
+<p>The <a href="#c-plugin">C++ plugin</a> does this in <code>toggle_weapon_line</code>.</p>
+<h2 id="what-a-chain-target-does"><a class="header" href="#what-a-chain-target-does">What a chain target does</a></h2>
+<p>The chain is every step on the way to the target, worked out from WishFinder’s weapon table: the
+same weapon number at lower levels and, where its level 1 is a derive, the parent weapon up to the
+level the derive starts from, as far back as the derives go (six parents at most). Only weapon
+steps (key kinds 0 and 1 with a weapon type) have a chain. The kinds are not compared, so a step
+saved with an older key still counts.</p>
+<p>While the target is listed, the player cannot remove a step of its chain. WishFinder’s panel shows
+no Remove button for it, the right stick in the Smithy plays the deny tone, and <code>remove</code> leaves it.
+Removing the target, by any of those means, also removes every step of its chain that no other
+target still needs. A target inside another target’s chain is protected like any other step.</p>
+<p>Making an item in the Smithy still clears it from the list, step or target.</p>
+<p>The marks are saved in <code>wishfinder.ini</code> as <code>target = KEY</code> lines. An older WishFinder skips them.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="reading-the-smithy"><a class="header" href="#reading-the-smithy">Reading the Smithy</a></h1>
+<p>The Smithy’s weapon and armor lists are often drawn by other mods (KatSmithy, for one), so the rows
+on screen are not always the game’s. WishFinder reads the game’s own Smithy object instead, from
+the same hook that takes the right stick, and answers through three functions:</p>
+<ul>
+<li><a href="#smithy_node"><code>smithy_node</code></a>: which row the player is on, as an equipment type
+and number;</li>
+<li><a href="#smithy_entry"><code>smithy_entry</code></a>: the armor piece on that row, ready for <code>add</code>;</li>
+<li><a href="#smithy_sound"><code>smithy_sound</code></a>: the Smithy’s own accept, cancel and deny tones,
+so your button sounds like the right stick.</li>
+</ul>
+<h2 id="waiting-for-the-row-to-settle"><a class="header" href="#waiting-for-the-row-to-settle">Waiting for the row to settle</a></h2>
+<p>A mod that redraws the list can change the row for a frame. Read <code>smithy_node</code> once per update and
+act only when two reads in a row agree, <code>frame</code> included:</p>
+<pre><code class="language-c">static WishFinderSmithyNode g_last;
+static bool g_settled;
+
+/* All zero: what g_last holds when there is no answer. */
+static WishFinderSmithyNode NONE;
+
+void read_node(const WishFinderApi *api) {
+    WishFinderSmithyNode now;
+    bool ok = api-&gt;smithy_node(&amp;now);
+    g_settled = ok &amp;&amp; now.state == g_last.state &amp;&amp; now.category == g_last.category
+        &amp;&amp; now.number == g_last.number &amp;&amp; now.frame == g_last.frame;
+    g_last = ok ? now : NONE;
+}
+</code></pre>
+<h2 id="no-level-on-the-weapon-list"><a class="header" href="#no-level-on-the-weapon-list">No level on the weapon list</a></h2>
+<p>The game carries no selected level on the Smithy’s weapon list. It holds the equipment type and the
+weapon number, and the rows are display slots another mod can rewrite, so their level byte may
+belong to a row built for something else. That is why <code>smithy_node</code> has no level. Take levels from
+the tables with <a href="#weapon_step"><code>weapon_step</code></a>, or ask the player.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="wishfinder_on_register"><a class="header" href="#wishfinder_on_register">wishfinder_on_register</a></h1>
+<pre><code class="language-c">void wishfinder_on_register(const WishFinderApi *api);
+</code></pre>
+<p>You write and export this function. WishFinder calls it once and hands it the table of its
+functions.</p>
+<h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>api</code></td><td><code>const WishFinderApi *</code></td><td>WishFinder’s table. See <a href="#wishfinderapi">WishFinderApi</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="when-it-is-called"><a class="header" href="#when-it-is-called">When it is called</a></h2>
+<p>Once, from WishFinder’s first <code>forge_onUpdate</code>. Forge runs every plugin’s <code>forge_onInit</code> before any
+<code>forge_onUpdate</code>, so whatever your <code>forge_onInit</code> set up is ready, whatever order the plugins load
+in.</p>
+<p>WishFinder looks the name up in your plugin’s symbol table, so the function must be exported: add
+it to your linker script’s export list beside <code>forge_onInit</code>. In Rust, <code>#[unsafe(no_mangle)] pub extern "C"</code> exports it.</p>
+<h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
+<p>Keep the pointer, or the entries you use. The table stays valid for as long as the game runs, and
+you can call its functions at any later time.</p>
+<p>Check <code>api-&gt;version</code> before you use the table. Version 8 is the first that WishFinder hands over,
+and it has every function in this book; a later version only adds entries at the end.</p>
+<p>If your second <code>forge_onUpdate</code> arrives and this function has not been called, WishFinder is not
+installed, is switched off or is older than r70. Your mod should then do its job without it.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-c">#include &lt;stddef.h&gt;
+#include "wishfinder.h"
+
+static const WishFinderApi *g_api = NULL;
+
+void wishfinder_on_register(const WishFinderApi *api) {
+    if (api != NULL &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) g_api = api;
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="add"><a class="header" href="#add">add</a></h1>
+<pre><code class="language-c">bool (*add)(const WishFinderEntry *entry);   /* api-&gt;add, wishfinder_add */
+</code></pre>
+<p>Puts one item on the player’s own list, as the right stick does in the Smithy. The item is saved in
+<code>wishfinder.ini</code>, the player can remove it, and it leaves the list when the player makes it, if its
+key is the Smithy’s.</p>
+<h2 id="parameters-1"><a class="header" href="#parameters-1">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>entry</code></td><td><code>const WishFinderEntry *</code></td><td>The item: its key, up to four materials and its name. See <a href="#wishfinderentry">WishFinderEntry</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
+<p><code>true</code> when WishFinder queued the request for its next update. That does not mean the list has
+changed yet; call <a href="#search"><code>search</code></a> on a later frame to see it. <code>false</code> when the request was not
+taken:</p>
+<ul>
+<li><code>entry</code> is not aligned to 4 bytes or cannot be read;</li>
+<li>the player’s list is full, counting the adds already queued this update (64 entries);</li>
+<li>the request queue is full (64 requests of <code>add</code>, <code>target</code> and <code>remove</code> together).</li>
+</ul>
+<p>Each answer is the only report you get, so check it. One update carries a whole list of requests.</p>
+<h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
+<p>At any time after <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread, including inside a
+hook.</p>
+<h2 id="notes-1"><a class="header" href="#notes-1">Notes</a></h2>
+<p>WishFinder copies the entry when you call, so you can reuse your record at once.</p>
+<p>Adding a key that is already on the player’s list changes nothing.</p>
+<p>Materials with item ID 0, an ID above the game’s last item or a count of 0 become empty slots. A
+name is cut at 47 bytes.</p>
+<p>To list an item the way the Smithy would, take the entry from
+<a href="#weapon_step"><code>weapon_step</code></a>, <a href="#armor_piece"><code>armor_piece</code></a> or
+<a href="#smithy_entry"><code>smithy_entry</code></a> instead of building the key yourself.</p>
+<h2 id="example-1"><a class="header" href="#example-1">Example</a></h2>
+<!-- check: uses g_api PLAYER -->
+<pre><code class="language-c">/* Adds the armor piece under the Smithy's cursor, unless it is listed already. */
+bool list_piece_under_cursor(void) {
+    WishFinderEntry piece;
+    if (g_api == NULL || !g_api-&gt;smithy_entry(&amp;piece)) return false;
+    if (g_api-&gt;search(PLAYER, piece.key)) return true;
+    return g_api-&gt;add(&amp;piece);
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="remove"><a class="header" href="#remove">remove</a></h1>
+<pre><code class="language-c">bool (*remove)(uint32_t key);   /* api-&gt;remove, wishfinder_remove */
+</code></pre>
+<p>Takes one item off the player’s own list, as the player’s own removal does.</p>
+<h2 id="parameters-2"><a class="header" href="#parameters-2">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>key</code></td><td><code>uint32_t</code></td><td>The item’s key. See <a href="#keys">Keys</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-1"><a class="header" href="#returns-1">Returns</a></h2>
+<p><code>true</code> when WishFinder queued the request for its next update, <code>false</code> when the request queue is
+full (64 requests of <code>add</code>, <code>target</code> and <code>remove</code> together). Try again on a later frame.</p>
+<p><code>true</code> does not mean the item will go. WishFinder decides when it applies the request:</p>
+<ul>
+<li>a key that is not listed changes nothing;</li>
+<li>a step that a chain target still needs stays (see <a href="#protected_"><code>protected_</code></a>);</li>
+<li>a chain target goes with every step of its chain that no other target needs.</li>
+</ul>
+<h2 id="when-to-call-1"><a class="header" href="#when-to-call-1">When to call</a></h2>
+<p>At any time after <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread.</p>
+<h2 id="notes-2"><a class="header" href="#notes-2">Notes</a></h2>
+<p><code>remove</code> only touches the player’s list. To take your own synced entries off, send a new list with
+<a href="#sync"><code>sync</code></a>.</p>
+<h2 id="example-2"><a class="header" href="#example-2">Example</a></h2>
+<!-- check: uses g_api PLAYER -->
+<pre><code class="language-c">/* Removes a key when the player's list has it and no chain target needs it. */
+bool unlist(uint32_t key) {
+    if (g_api == NULL || !g_api-&gt;search(PLAYER, key)) return false;
+    if (g_api-&gt;protected_(key)) {
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
+        return false;
+    }
+    return g_api-&gt;remove(key);
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="target"><a class="header" href="#target">target</a></h1>
+<pre><code class="language-c">bool (*target)(const WishFinderEntry *entry);   /* api-&gt;target, wishfinder_target */
+</code></pre>
+<p>Puts one weapon step on the player’s list, as <a href="#add"><code>add</code></a> does, and marks it as a chain target.
+While it is listed, the player cannot remove the steps on the way to it, and removing it takes those
+steps with it. <a href="#weapon-lines-and-chain-targets">Weapon lines and chain targets</a> explains the chain.</p>
+<h2 id="parameters-3"><a class="header" href="#parameters-3">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>entry</code></td><td><code>const WishFinderEntry *</code></td><td>The last step of the line, usually from <a href="#weapon_step"><code>weapon_step</code></a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-2"><a class="header" href="#returns-2">Returns</a></h2>
+<p><code>true</code> when WishFinder queued the request, <code>false</code> when it was not taken:</p>
+<ul>
+<li><code>entry</code> is not aligned to 4 bytes or cannot be read;</li>
+<li>the key is not listed yet and the player’s list is full, counting the adds already queued;</li>
+<li>the request queue is full (64 requests of <code>add</code>, <code>target</code> and <code>remove</code> together).</li>
+</ul>
+<h2 id="when-to-call-2"><a class="header" href="#when-to-call-2">When to call</a></h2>
+<p>After you have added the steps below it with <code>add</code>. At any time after
+<a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread.</p>
+<h2 id="notes-3"><a class="header" href="#notes-3">Notes</a></h2>
+<p>When the key is already listed, <code>target</code> only adds the mark.</p>
+<p>Only weapon steps (key kinds 0 and 1 with a weapon type) have a chain. A target with any other key
+is listed and marked, but protects nothing.</p>
+<p>The mark is saved in <code>wishfinder.ini</code> as a <code>target = KEY</code> line.</p>
+<h2 id="example-3"><a class="header" href="#example-3">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-c">/* Lists levels 1 to `top` of one weapon, the last one as the chain target. */
+bool list_line(uint32_t category, uint16_t number, uint8_t top) {
+    WishFinderEntry step;
+    bool all = true;
+    for (uint8_t level = 1; level &lt;= top; ++level) {
+        if (!g_api-&gt;weapon_step(category, number, level, &amp;step)) return false;
+        all = (level == top ? g_api-&gt;target(&amp;step) : g_api-&gt;add(&amp;step)) &amp;&amp; all;
+    }
+    return all;
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="sync"><a class="header" href="#sync">sync</a></h1>
+<pre><code class="language-c">bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);   /* api-&gt;sync, wishfinder_sync */
+</code></pre>
+<p>Replaces everything your mod has listed with <code>entries</code>. Your entries show in WishFinder’s panel with
+your tag and no Remove button, and count toward quests and material totals like the player’s.</p>
+<h2 id="parameters-4"><a class="header" href="#parameters-4">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>owner</code></td><td><code>uint32_t</code></td><td>Your tag: four ASCII bytes read as a little-endian word, never 0. See <a href="#owner-tags">Owner tags</a>.</td></tr>
+<tr><td><code>entries</code></td><td><code>const WishFinderEntry *</code></td><td>Your whole list, <code>count</code> records in a row. Ignored when <code>count</code> is 0.</td></tr>
+<tr><td><code>count</code></td><td><code>uint32_t</code></td><td>How many entries, 0 to 64. 0 clears your list.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-3"><a class="header" href="#returns-3">Returns</a></h2>
+<p><code>true</code> when WishFinder queued the list for its next update, <code>false</code> when it was not taken:</p>
+<ul>
+<li><code>owner</code> is 0;</li>
+<li><code>count</code> is above 64;</li>
+<li><code>count</code> is not 0 and <code>entries</code> is not aligned to 4 bytes or cannot be read in full;</li>
+<li>two syncs are already waiting for the next update.</li>
+</ul>
+<h2 id="when-to-call-3"><a class="header" href="#when-to-call-3">When to call</a></h2>
+<p>When your list changes, or once a second with the full list. At any time after
+<a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread.</p>
+<h2 id="notes-4"><a class="header" href="#notes-4">Notes</a></h2>
+<p>WishFinder copies the entries when you call.</p>
+<p>Your entries are not saved. Send your list again after every start.</p>
+<p>Keys only need to be unique within your own entries. A repeated key is listed once.</p>
+<p>Every mod that syncs shares one limit of 64 entries, kept apart from the player’s 64.</p>
+<h2 id="example-4"><a class="header" href="#example-4">Example</a></h2>
+<!-- check: uses g_api OWNER -->
+<pre><code class="language-c">static WishFinderEntry g_list[2];
+static bool g_list_changed = true;
+
+/* From forge_onUpdate: sends the list until WishFinder takes it. */
+void send_list(void) {
+    if (g_api != NULL &amp;&amp; g_list_changed &amp;&amp; g_api-&gt;sync(OWNER, g_list, 2)) g_list_changed = false;
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="search"><a class="header" href="#search">search</a></h1>
+<pre><code class="language-c">bool (*search)(uint32_t owner, uint32_t key);   /* api-&gt;search, wishfinder_search */
+</code></pre>
+<p>Tells you whether a key is listed.</p>
+<h2 id="parameters-5"><a class="header" href="#parameters-5">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>owner</code></td><td><code>uint32_t</code></td><td>0 for the player’s own list, or a tag to ask about that mod’s synced entries.</td></tr>
+<tr><td><code>key</code></td><td><code>uint32_t</code></td><td>The key to look for. See <a href="#keys">Keys</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-4"><a class="header" href="#returns-4">Returns</a></h2>
+<p><code>true</code> when the list has <code>key</code>: the player’s list for owner 0, otherwise the entries synced under
+<code>owner</code>.</p>
+<h2 id="when-to-call-4"><a class="header" href="#when-to-call-4">When to call</a></h2>
+<p>At any time, from any thread. It answers on the spot.</p>
+<h2 id="notes-5"><a class="header" href="#notes-5">Notes</a></h2>
+<p><code>search</code> reads the list as WishFinder’s last update published it. A request you queued this frame
+with <code>add</code>, <code>remove</code>, <code>target</code> or <code>sync</code> shows from the next update on.</p>
+<h2 id="example-5"><a class="header" href="#example-5">Example</a></h2>
+<!-- check: uses g_api PLAYER -->
+<pre><code class="language-c">/* Adds the entry, or removes it when it is listed: a toggle button. */
+bool toggle(const WishFinderEntry *entry) {
+    return g_api-&gt;search(PLAYER, entry-&gt;key) ? g_api-&gt;remove(entry-&gt;key) : g_api-&gt;add(entry);
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="protected_"><a class="header" href="#protected_">protected_</a></h1>
+<pre><code class="language-c">bool (*protected_)(uint32_t key);   /* api-&gt;protected_, wishfinder_protected */
+</code></pre>
+<p>Tells you whether the player’s list keeps a key because a chain target needs it. The player cannot
+remove such a key, and <a href="#remove"><code>remove</code></a> leaves it.</p>
+<p>The entry is named <code>protected_</code> because <code>protected</code> is a C++ keyword; the exported function is
+<code>wishfinder_protected</code>.</p>
+<h2 id="parameters-6"><a class="header" href="#parameters-6">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>key</code></td><td><code>uint32_t</code></td><td>The key to ask about.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-5"><a class="header" href="#returns-5">Returns</a></h2>
+<p><code>true</code> when <code>key</code> is on the player’s list and a listed chain target still needs it.</p>
+<h2 id="when-to-call-5"><a class="header" href="#when-to-call-5">When to call</a></h2>
+<p>Before you offer to remove an entry, so you can play the deny tone instead. At any time, from any
+thread; it answers on the spot.</p>
+<h2 id="notes-6"><a class="header" href="#notes-6">Notes</a></h2>
+<p>Like <a href="#search"><code>search</code></a>, it reads the list as WishFinder’s last update published it, so a target
+queued this frame protects its steps from the next update on.</p>
+<h2 id="example-6"><a class="header" href="#example-6">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-c">/* The Smithy's tone for a removal the player asked for. */
+void remove_with_sound(uint32_t key) {
+    bool ok = !g_api-&gt;protected_(key) &amp;&amp; g_api-&gt;remove(key);
+    g_api-&gt;smithy_sound(ok ? WISHFINDER_SOUND_CANCEL : WISHFINDER_SOUND_DENY);
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smithy_node"><a class="header" href="#smithy_node">smithy_node</a></h1>
+<pre><code class="language-c">bool (*smithy_node)(WishFinderSmithyNode *out);   /* api-&gt;smithy_node, wishfinder_smithy_node */
+</code></pre>
+<p>Fills <code>out</code> with the Smithy row the player is on: the screen’s state, the equipment type and the
+row’s number. It reads the game’s own Smithy object, so it answers even when another mod draws the
+list. <a href="#reading-the-smithy">Reading the Smithy</a> shows how to use it.</p>
+<h2 id="parameters-7"><a class="header" href="#parameters-7">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>out</code></td><td><code>WishFinderSmithyNode *</code></td><td>The record to fill. See <a href="#wishfindersmithynode">WishFinderSmithyNode</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-6"><a class="header" href="#returns-6">Returns</a></h2>
+<p><code>true</code> after filling <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<ul>
+<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
+<li>the Smithy is closed, or its weapon list stopped changing more than two WishFinder updates ago.</li>
+</ul>
+<h2 id="when-to-call-6"><a class="header" href="#when-to-call-6">When to call</a></h2>
+<p>Once per update while the player is in the Smithy, from any thread. It answers on the spot.</p>
+<h2 id="notes-7"><a class="header" href="#notes-7">Notes</a></h2>
+<p>Only the weapon and armor list of the game’s own Smithy fills the node: <code>state</code> low bytes <code>03 00</code>
+and a <code>category</code> that is a weapon type (7 to 21, never 12) or an armor type (1 to 5, head to legs).
+The Decorations list (<code>05 00</code>) and the upgrade list (<code>07 19</code>) do not fill it.</p>
+<p>On an empty row <code>number</code> is 0 but <code>state</code> is still filled, so you can tell an empty row from no
+answer.</p>
+<p>There is no level: the game holds none on this list (see
+<a href="#no-level-on-the-weapon-list">No level on the weapon list</a>).</p>
+<h2 id="example-7"><a class="header" href="#example-7">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-c">/* The weapon on the cursor's row, or false when the row is not a weapon. */
+bool weapon_under_cursor(uint32_t *category, uint16_t *number) {
+    WishFinderSmithyNode node;
+    if (!g_api-&gt;smithy_node(&amp;node) || node.number == 0) return false;
+    if (node.category &lt; 7 || node.category &gt; 21 || node.category == 12) return false;
+    *category = node.category;
+    *number = node.number;
+    return true;
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smithy_entry"><a class="header" href="#smithy_entry">smithy_entry</a></h1>
+<pre><code class="language-c">bool (*smithy_entry)(WishFinderEntry *out);   /* api-&gt;smithy_entry, wishfinder_smithy_entry */
+</code></pre>
+<p>Fills <code>out</code> with the armor piece on the Smithy row the player is on, from the game’s own row: the
+key the forge reports when the player makes it, the four materials and the piece’s name. Pass the
+result to <a href="#add"><code>add</code></a> to list the piece.</p>
+<h2 id="parameters-8"><a class="header" href="#parameters-8">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>The record to fill. See <a href="#wishfinderentry">WishFinderEntry</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-7"><a class="header" href="#returns-7">Returns</a></h2>
+<p><code>true</code> after filling <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<ul>
+<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
+<li>the row is a weapon row (another mod may have drawn it, so its bytes need not be the weapon’s);</li>
+<li>the row’s number is not the Smithy window’s own;</li>
+<li><a href="#smithy_node"><code>smithy_node</code></a> would answer <code>false</code>.</li>
+</ul>
+<h2 id="when-to-call-7"><a class="header" href="#when-to-call-7">When to call</a></h2>
+<p>When the player presses your button on an armor row, from any thread. It answers on the spot.</p>
+<h2 id="notes-8"><a class="header" href="#notes-8">Notes</a></h2>
+<p>The key is kind 0, the armor type, the armor number and the row’s level byte, as the forge reports
+it. A mod that steers the game’s armor list onto a piece, as KatSmithy’s armor page does, can list
+that piece this way.</p>
+<p>For a piece the cursor is not on, use <a href="#armor_piece"><code>armor_piece</code></a>.</p>
+<h2 id="example-8"><a class="header" href="#example-8">Example</a></h2>
+<!-- check: uses g_api PLAYER -->
+<pre><code class="language-c">/* Adds or removes the armor piece under the cursor, with the Smithy's tones. */
+void toggle_armor_piece(void) {
+    WishFinderEntry piece;
+    if (!g_api-&gt;smithy_entry(&amp;piece)) return;
+    bool listed = g_api-&gt;search(PLAYER, piece.key);
+    if (listed &amp;&amp; g_api-&gt;protected_(piece.key)) {
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
+        return;
+    }
+    bool ok = listed ? g_api-&gt;remove(piece.key) : g_api-&gt;add(&amp;piece);
+    g_api-&gt;smithy_sound(!ok ? WISHFINDER_SOUND_DENY : listed ? WISHFINDER_SOUND_CANCEL : WISHFINDER_SOUND_ACCEPT);
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smithy_sound"><a class="header" href="#smithy_sound">smithy_sound</a></h1>
+<pre><code class="language-c">bool (*smithy_sound)(uint8_t kind);   /* api-&gt;smithy_sound, wishfinder_smithy_sound */
+</code></pre>
+<p>Plays one of the Smithy’s own tones, the same three a right-stick press makes there.</p>
+<h2 id="parameters-9"><a class="header" href="#parameters-9">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>kind</code></td><td><code>uint8_t</code></td><td><code>WISHFINDER_SOUND_ACCEPT</code> (0), <code>WISHFINDER_SOUND_CANCEL</code> (1) or <code>WISHFINDER_SOUND_DENY</code> (2).</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-8"><a class="header" href="#returns-8">Returns</a></h2>
+<p><code>true</code> after playing the tone, <code>false</code> for any other <code>kind</code>.</p>
+<h2 id="when-to-call-8"><a class="header" href="#when-to-call-8">When to call</a></h2>
+<p>When your mod answers a press the player made in the Smithy, from any thread.</p>
+<h2 id="notes-9"><a class="header" href="#notes-9">Notes</a></h2>
+<p>WishFinder plays accept when it adds an entry, cancel when it removes one and deny when it refuses.
+Using the same tones keeps your button consistent with the right stick.</p>
+<h2 id="example-9"><a class="header" href="#example-9">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-c">void answer(bool ok) {
+    g_api-&gt;smithy_sound(ok ? WISHFINDER_SOUND_ACCEPT : WISHFINDER_SOUND_DENY);
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="weapon_step"><a class="header" href="#weapon_step">weapon_step</a></h1>
+<pre><code class="language-c">bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinderEntry *out);
+/* api-&gt;weapon_step, wishfinder_weapon_step */
+</code></pre>
+<p>Fills <code>out</code> with what the Smithy charges to reach one level of one weapon: the step’s key, its
+materials and the weapon’s name at that level. Pass the result to <a href="#add"><code>add</code></a> or
+<a href="#target"><code>target</code></a>.</p>
+<h2 id="parameters-10"><a class="header" href="#parameters-10">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td>The weapon’s equipment type, 7 to 21 but not 12. See <a href="#equipment-types">Equipment types</a>.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td>The weapon number, as the game’s tables and equipment box have it. Not 0.</td></tr>
+<tr><td><code>level</code></td><td><code>uint8_t</code></td><td>The level to reach, counted from 1 as the tables and the player count. Not 0.</td></tr>
+<tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>The record to fill. See <a href="#wishfinderentry">WishFinderEntry</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-9"><a class="header" href="#returns-9">Returns</a></h2>
+<p><code>true</code> after filling <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<ul>
+<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
+<li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
+<li>the game’s tables have no row for that level, or WishFinder’s table is not loaded yet.</li>
+</ul>
+<p>A level with no row is a refusal, never a free step. Walking up from level 1 until the answer is
+<code>false</code> gives a weapon’s top level.</p>
+<h2 id="when-to-call-9"><a class="header" href="#when-to-call-9">When to call</a></h2>
+<p>At any time, from any thread. It answers on the spot from WishFinder’s copy of the game’s tables.</p>
+<h2 id="the-key"><a class="header" href="#the-key">The key</a></h2>
+<p>The key holds the step’s own kind and the game’s row level, which is <code>level - 1</code>:</p>
+<ul>
+<li>kind 0 when the weapon’s create table prices that level. The Forge Weapons screen makes it, and
+its finish reports exactly that key.</li>
+<li>kind 1 for a process step: the upgrade from the level below, or the derive from another weapon.
+The Upgrade Equipment screen makes it and reports kind 1 with the same row level.</li>
+</ul>
+<p>A step made on either screen also clears the other kind’s twin at the same level, so a list saved by
+an older WishFinder still empties. <a href="#keys">Keys</a> has the bit layout.</p>
+<h2 id="the-materials"><a class="header" href="#the-materials">The materials</a></h2>
+<p>The four slots hold exactly what the game’s tables list for that level, sorted by item ID: the
+create row at a level 1 the create table prices, the process row at every other level. Unused slots
+are zero and counts never go above 255. A step the game charges nothing for comes back with four
+empty slots.</p>
+<p>The game’s rows also have three piece slots, which WishFinder leaves out on purpose: they hold Ore
+Scrap (2158), Bone Scrap (2164) and Velociprey Scrap+ (2187), which the Smithy screen does not list
+either.</p>
+<h2 id="example-10"><a class="header" href="#example-10">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-c">/* The highest level the tables have for a weapon, 0 when they have none. */
+uint8_t top_level(uint32_t category, uint16_t number) {
+    WishFinderEntry step;
+    uint8_t level = 0;
+    while (level &lt; 15 &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
+    return level;
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="weapon_parent"><a class="header" href="#weapon_parent">weapon_parent</a></h1>
+<pre><code class="language-c">bool (*weapon_parent)(uint32_t category, uint16_t number, uint8_t level, uint32_t *out);
+/* api-&gt;weapon_parent, wishfinder_weapon_parent */
+</code></pre>
+<p>Names the weapon a step is derived from. A level-1 step that the create table does not price is a
+derive: the player makes it out of another weapon at some level.</p>
+<h2 id="parameters-11"><a class="header" href="#parameters-11">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td>The weapon number. Not 0.</td></tr>
+<tr><td><code>level</code></td><td><code>uint8_t</code></td><td>The step’s level, counted from 1. Derives start at level 1.</td></tr>
+<tr><td><code>out</code></td><td><code>uint32_t *</code></td><td>Receives the parent as <code>(category &lt;&lt; 16) | (number &lt;&lt; 8) | level</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-10"><a class="header" href="#returns-10">Returns</a></h2>
+<p><code>true</code> after writing <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<ul>
+<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
+<li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
+<li>the step is a craft the create table prices on its own;</li>
+<li>the tables name no parent level, or WishFinder’s table is not loaded yet.</li>
+</ul>
+<h2 id="when-to-call-10"><a class="header" href="#when-to-call-10">When to call</a></h2>
+<p>At any time, from any thread. It answers on the spot.</p>
+<h2 id="notes-10"><a class="header" href="#notes-10">Notes</a></h2>
+<p>The parent’s three parts hand straight back to <a href="#weapon_step"><code>weapon_step</code></a> and
+<a href="#weapon_owned"><code>weapon_owned</code></a>. Its level counts from 1, like theirs.</p>
+<p>When the game lists more than one derive for a weapon number, WishFinder names the shortest.</p>
+<h2 id="example-11"><a class="header" href="#example-11">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-c">/* Follows derives back from level 1 of a weapon to the weapon its line starts with. */
+void line_start(uint32_t *category, uint16_t *number) {
+    uint32_t parent;
+    for (int depth = 0; depth &lt; 6 &amp;&amp; g_api-&gt;weapon_parent(*category, *number, 1, &amp;parent); ++depth) {
+        *category = parent &gt;&gt; 16;
+        *number = (uint16_t)((parent &gt;&gt; 8) &amp; 0xff);
+    }
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="weapon_owned"><a class="header" href="#weapon_owned">weapon_owned</a></h1>
+<pre><code class="language-c">uint8_t (*weapon_owned)(uint32_t category, uint16_t number);   /* api-&gt;weapon_owned, wishfinder_weapon_owned */
+</code></pre>
+<p>Tells you how far the player has upgraded a weapon.</p>
+<h2 id="parameters-12"><a class="header" href="#parameters-12">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td>The weapon number.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-11"><a class="header" href="#returns-11">Returns</a></h2>
+<p>The highest level of that weapon the player owns, as the player sees it (1 for a new weapon), or 0
+when they own none. It is also 0 when <code>category</code> is not a weapon type or the equipment box cannot
+be read, so treat 0 as “nothing owned”.</p>
+<h2 id="when-to-call-11"><a class="header" href="#when-to-call-11">When to call</a></h2>
+<p>At any time, from any thread. It answers on the spot.</p>
+<h2 id="notes-11"><a class="header" href="#notes-11">Notes</a></h2>
+<p>It reads the equipment box and the weapon in hand. It never reads WishFinder’s list.</p>
+<p>The next step the player needs is <code>weapon_owned(...) + 1</code>, which you can pass to
+<a href="#weapon_step"><code>weapon_step</code></a>.</p>
+<h2 id="example-12"><a class="header" href="#example-12">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-c">/* Whether the player already has a weapon at `level` or above. */
+bool has_level(uint32_t category, uint16_t number, uint8_t level) {
+    return g_api-&gt;weapon_owned(category, number) &gt;= level;
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="armor_piece"><a class="header" href="#armor_piece">armor_piece</a></h1>
+<pre><code class="language-c">bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
+/* api-&gt;armor_piece, wishfinder_armor_piece */
+</code></pre>
+<p>Fills <code>out</code> with the craft of any armor piece, from WishFinder’s copy of the game’s armor tables:
+its key, its four materials and its name. Pass the result to <a href="#add"><code>add</code></a>.</p>
+<h2 id="parameters-13"><a class="header" href="#parameters-13">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td>The armor type, 1 to 5: head, chest, arms, waist, legs.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td>The armor number. Not 0.</td></tr>
+<tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>The record to fill. See <a href="#wishfinderentry">WishFinderEntry</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-12"><a class="header" href="#returns-12">Returns</a></h2>
+<p><code>true</code> after filling <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<ul>
+<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
+<li><code>category</code> is not 1 to 5, or <code>number</code> is 0;</li>
+<li>the tables have no such piece, or WishFinder’s table is not loaded yet.</li>
+</ul>
+<h2 id="when-to-call-12"><a class="header" href="#when-to-call-12">When to call</a></h2>
+<p>At any time, from any thread. It answers on the spot.</p>
+<h2 id="notes-12"><a class="header" href="#notes-12">Notes</a></h2>
+<p>The key is kind 0 at row level 0, the key the forge reports when the player makes the piece. For
+Leather Headgear that is <code>00010001</code>.</p>
+<p>The pieces of one set share a number across the five armor types, so asking each type with the
+set’s number gives the set. A set without a piece of some type answers <code>false</code> for that type.</p>
+<h2 id="example-13"><a class="header" href="#example-13">Example</a></h2>
+<!-- check: uses g_api PLAYER -->
+<pre><code class="language-c">/* Adds every piece of a set that is not listed yet; returns how many were queued. */
+uint32_t add_armor_set(uint16_t set) {
+    uint32_t added = 0;
+    for (uint32_t type = 1; type &lt;= 5; ++type) {
+        WishFinderEntry piece;
+        if (!g_api-&gt;armor_piece(type, set, &amp;piece) || g_api-&gt;search(PLAYER, piece.key)) continue;
+        if (g_api-&gt;add(&amp;piece)) ++added;
+    }
+    return added;
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="wishfinderapi"><a class="header" href="#wishfinderapi">WishFinderApi</a></h1>
+<pre><code class="language-c">typedef struct {
+    uint32_t version;
+    bool (*add)(const WishFinderEntry *entry);
+    bool (*remove)(uint32_t key);
+    bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
+    bool (*search)(uint32_t owner, uint32_t key);
+    bool (*smithy_node)(WishFinderSmithyNode *out);
+    uint8_t (*weapon_owned)(uint32_t category, uint16_t number);
+    bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinderEntry *out);
+    bool (*weapon_parent)(uint32_t category, uint16_t number, uint8_t level, uint32_t *out);
+    bool (*smithy_sound)(uint8_t kind);
+    bool (*target)(const WishFinderEntry *entry);
+    bool (*protected_)(uint32_t key);
+    bool (*smithy_entry)(WishFinderEntry *out);
+    bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
+} WishFinderApi;
+</code></pre>
+<p>The table of WishFinder’s functions that <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>
+receives. It stays valid for as long as the game runs, so you can keep the pointer and call its
+functions later. Its size is 56 bytes on the Switch.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>version</code></td><td>The installed WishFinder’s API version: 8 from r70.</td></tr>
+<tr><td><code>add</code></td><td><a href="#add">add</a>: put an item on the player’s list.</td></tr>
+<tr><td><code>remove</code></td><td><a href="#remove">remove</a>: take an item off the player’s list.</td></tr>
+<tr><td><code>sync</code></td><td><a href="#sync">sync</a>: replace your mod’s own entries.</td></tr>
+<tr><td><code>search</code></td><td><a href="#search">search</a>: is a key listed?</td></tr>
+<tr><td><code>smithy_node</code></td><td><a href="#smithy_node">smithy_node</a>: the Smithy row the player is on.</td></tr>
+<tr><td><code>weapon_owned</code></td><td><a href="#weapon_owned">weapon_owned</a>: the highest level of a weapon the player owns.</td></tr>
+<tr><td><code>weapon_step</code></td><td><a href="#weapon_step">weapon_step</a>: what one weapon level costs.</td></tr>
+<tr><td><code>weapon_parent</code></td><td><a href="#weapon_parent">weapon_parent</a>: the weapon a step is derived from.</td></tr>
+<tr><td><code>smithy_sound</code></td><td><a href="#smithy_sound">smithy_sound</a>: the Smithy’s accept, cancel and deny tones.</td></tr>
+<tr><td><code>target</code></td><td><a href="#target">target</a>: list a weapon step as a chain target.</td></tr>
+<tr><td><code>protected_</code></td><td><a href="#protected_">protected_</a>: does a chain target keep this key?</td></tr>
+<tr><td><code>smithy_entry</code></td><td><a href="#smithy_entry">smithy_entry</a>: the armor piece on the Smithy row.</td></tr>
+<tr><td><code>armor_piece</code></td><td><a href="#armor_piece">armor_piece</a>: what any armor piece costs.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Each entry is also a function exported by WishFinder, named <code>wishfinder_</code> followed by the entry’s
+name: <code>api-&gt;add</code> is <code>wishfinder_add</code>. <code>protected_</code> is <code>wishfinder_protected</code>, and <code>version</code> is what
+<code>wishfinder_api_version</code> returns. Call them through the table, which works without linking against
+WishFinder.</p>
+<p>A later API version only adds entries at the end of the table, so the entries above keep their
+places.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="wishfinderentry"><a class="header" href="#wishfinderentry">WishFinderEntry</a></h1>
+<pre><code class="language-c">typedef struct {
+    uint32_t key;
+    uint16_t items[4];
+    uint8_t counts[4];
+    char name[48];
+} WishFinderEntry;
+</code></pre>
+<p>One item on the list: its key, up to four materials and the name shown for it. It is 64 bytes,
+aligned to 4.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>key</code></td><td>What the item is. A key the Smithy would report makes the item leave the player’s list when it is made. See <a href="#keys">Keys</a>.</td></tr>
+<tr><td><code>items</code></td><td>Game item IDs of up to four materials, 0 for an empty slot.</td></tr>
+<tr><td><code>counts</code></td><td>How many of each material.</td></tr>
+<tr><td><code>name</code></td><td>The name shown in the list, UTF-8, NUL-terminated or cut at 47 bytes.</td></tr>
+</tbody>
+</table>
+</div>
+<p>When WishFinder takes an entry, a material with item ID 0, an ID above the game’s last item or a
+count of 0 becomes an empty slot.</p>
+<p>The functions that fill an entry (<a href="#weapon_step"><code>weapon_step</code></a>,
+<a href="#armor_piece"><code>armor_piece</code></a>, <a href="#smithy_entry"><code>smithy_entry</code></a>) write
+all 64 bytes, so you need not clear the record first.</p>
+<p>The layout has not changed since API version 1.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="wishfindersmithynode"><a class="header" href="#wishfindersmithynode">WishFinderSmithyNode</a></h1>
+<pre><code class="language-c">typedef struct {
+    uint32_t state;
+    uint16_t category;
+    uint16_t number;
+    uint8_t reserved[2];
+    uint16_t frame;
+    uint8_t reserved_tail[4];
+} WishFinderSmithyNode;
+</code></pre>
+<p>The Smithy row the player is on, filled by <a href="#smithy_node"><code>smithy_node</code></a>. It is 16
+bytes, aligned to 4.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>state</code></td><td>The Smithy screen’s whole state word (<code>uUIBlackSmith</code> +4). Its low bytes are <code>03 00</code> on the weapon and armor list.</td></tr>
+<tr><td><code>category</code></td><td>The equipment type of the list (<code>uUIBlackSmith</code> +0x5c): a weapon type 7 to 21, or an armor type 1 to 5. See <a href="#equipment-types">Equipment types</a>.</td></tr>
+<tr><td><code>number</code></td><td>The number on the cursor’s row, 0 for an empty row.</td></tr>
+<tr><td><code>reserved</code></td><td>Always 0. The game holds no selected level on this list.</td></tr>
+<tr><td><code>frame</code></td><td>Counts every fill of the list since WishFinder loaded. Two reads with the same <code>frame</code> saw the same fill.</td></tr>
+<tr><td><code>reserved_tail</code></td><td>Always 0.</td></tr>
+</tbody>
+</table>
+</div>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="keys"><a class="header" href="#keys">Keys</a></h1>
+<p>A key names one item on the list. For the player’s list it should be the key the Smithy reports
+when the player makes the item, so the item leaves the list by itself. Build one with
+<code>wishfinder_key</code> from the header:</p>
+<!-- check: copy -->
+<pre><code class="language-c">static inline uint32_t wishfinder_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t level) {
+    return (uint32_t)(kind &amp; 3) &lt;&lt; 30 | (uint32_t)(level &amp; 0x3f) &lt;&lt; 24 | (uint32_t)category &lt;&lt; 16 | number;
+}
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Bits</th><th>Part</th></tr>
+</thead>
+<tbody>
+<tr><td>30 to 31</td><td>kind</td></tr>
+<tr><td>24 to 29</td><td>level, counted from 0</td></tr>
+<tr><td>16 to 23</td><td>category, the equipment type</td></tr>
+<tr><td>0 to 15</td><td>number</td></tr>
+</tbody>
+</table>
+</div>
+<p>Usually you don’t build keys yourself: <a href="#weapon_step"><code>weapon_step</code></a>,
+<a href="#armor_piece"><code>armor_piece</code></a> and <a href="#smithy_entry"><code>smithy_entry</code></a> fill
+entries with the Smithy’s own keys.</p>
+<h2 id="what-the-smithy-reports"><a class="header" href="#what-the-smithy-reports">What the Smithy reports</a></h2>
+<p>WishFinder builds a key from the Smithy’s own fields when a craft finishes: the screen’s category at
+<code>uUIBlackSmith</code> +0x5c and the row’s number and level.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Screen</th><th>kind</th><th>category</th><th>number</th><th>level</th></tr>
+</thead>
+<tbody>
+<tr><td>Forge Weapons</td><td>0</td><td>weapon type</td><td>weapon number</td><td>the row’s level, counted from 0</td></tr>
+<tr><td>Forge Armor</td><td>0</td><td>armor type</td><td>armor number</td><td>the row’s level, counted from 0</td></tr>
+<tr><td>Decorations</td><td>2</td><td>6</td><td>the decoration’s item ID</td><td>0, or 1 for the second recipe of a decoration that has two</td></tr>
+<tr><td>Upgrade Equipment</td><td>1</td><td>the piece’s type</td><td>weapon or armor number</td><td>the level after the upgrade, counted from 0</td></tr>
+<tr><td>Kinsect level up</td><td>3</td><td>20</td><td>the kinsect’s ID (its <code>insectData</code> index; 20 is Bullshroud)</td><td>the kinsect’s level after it, counted from 0</td></tr>
+</tbody>
+</table>
+</div>
+<p>A weapon step from <code>weapon_step</code> uses the Forge Weapons row for a step the create table prices and
+the Upgrade Equipment row for a process step, always with its own <code>level - 1</code>.</p>
+<p>Weapon and armor numbers are the game’s own, as in <code>arc/facility/blacksmith.arc</code>
+(<code>weaponProcessW*</code>, <code>armorCreateA*</code>) and the equipment box. WishFinder does not
+check the row level of an armor craft yet.</p>
+<p>A key that matches nothing the Smithy reports still lists and still counts toward quests. It just
+won’t leave the list when the item is made.</p>
+<h2 id="keys-for-your-own-entries"><a class="header" href="#keys-for-your-own-entries">Keys for your own entries</a></h2>
+<p>With <a href="#sync"><code>sync</code></a>, any key that is unique within your own entries works.</p>
+<h2 id="where-the-game-takes-these-numbers"><a class="header" href="#where-the-game-takes-these-numbers">Where the game takes these numbers</a></h2>
+<p>For MHGU 1.4.0, addresses relative to the game’s main module:</p>
+<ul>
+<li>The Forge list sets the category at <code>0x6f2c90</code>. For weapons it comes from the byte table at
+<code>0x1650022</code>, by submenu entry (7, 14, 8, 18, 9, 19, 10, 16, 15, 21, 20, 13, 11, 17); for the other
+entries it is the submenu index + 1. <code>0x6fcabc</code> then looks the row up by type and number.</li>
+<li>Upgrade Equipment copies the selected box item’s type at <code>0x6f7e2c</code>.</li>
+<li>The five armor classes’ type getters return 1 to 5, and their name methods read text
+<code>10 * number + 0..4</code>, head first (<code>armorSeriesData</code>).</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="equipment-types"><a class="header" href="#equipment-types">Equipment types</a></h1>
+<p>The category in a key, and in every function that takes one, is the game’s equipment type: the same
+number the equipment box stores.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>Equipment</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Head armor</td></tr>
+<tr><td>2</td><td>Chest armor</td></tr>
+<tr><td>3</td><td>Arm armor</td></tr>
+<tr><td>4</td><td>Waist armor</td></tr>
+<tr><td>5</td><td>Leg armor</td></tr>
+<tr><td>6</td><td>Talisman; the Decorations list uses it too</td></tr>
+<tr><td>7 to 21</td><td>Weapons: the weapon table number + 7 (W00 is 7, W14 is 21)</td></tr>
+<tr><td>12</td><td>Unused</td></tr>
+<tr><td>20</td><td>Also the kinsect level-up key’s category</td></tr>
+</tbody>
+</table>
+</div>
+<p>In play, long sword crafts have reported 14, an Insect Glaive upgrade 20 and a decoration 6.</p>
+<p>The functions that take a weapon type (<a href="#weapon_step"><code>weapon_step</code></a>,
+<a href="#weapon_parent"><code>weapon_parent</code></a>, <a href="#weapon_owned"><code>weapon_owned</code></a>)
+refuse anything outside 7 to 21 and refuse 12.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="queued-and-immediate-calls"><a class="header" href="#queued-and-immediate-calls">Queued and immediate calls</a></h1>
+<p><a href="#add"><code>add</code></a>, <a href="#target"><code>target</code></a>, <a href="#remove"><code>remove</code></a>
+and <a href="#sync"><code>sync</code></a> hand their request to WishFinder’s next update and return at
+once. <code>true</code> means the request was queued, not that the list has changed. Look with
+<a href="#search"><code>search</code></a> on a later frame to see the result. <code>false</code> means the request was
+not taken; try again on a later frame.</p>
+<p>Every other function answers on the spot. Nothing is queued, and you don’t need a later frame to see
+the result.</p>
+<p><a href="#search"><code>search</code></a> and <a href="#protected_"><code>protected_</code></a> read the list as
+WishFinder’s last update published it, so they show your queued requests from the next update on.</p>
+<h2 id="threads-and-hooks"><a class="header" href="#threads-and-hooks">Threads and hooks</a></h2>
+<p>No function locks, reads files or waits. You may call any of them from any thread, including from
+inside a hook.</p>
+<h2 id="pointers"><a class="header" href="#pointers">Pointers</a></h2>
+<p>Every pointer you pass must be aligned to 4 bytes. WishFinder checks that the memory can be read
+(for an entry you pass in) or written (for a record it fills) before it touches it, and answers
+<code>false</code> when it can’t. A function that answers <code>false</code> leaves your record untouched.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="limits"><a class="header" href="#limits">Limits</a></h1>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>What</th><th>Limit</th></tr>
+</thead>
+<tbody>
+<tr><td>Entries on the player’s own list</td><td>64</td></tr>
+<tr><td>Entries synced by all mods together</td><td>64, apart from the player’s</td></tr>
+<tr><td>Entries in one <code>sync</code> call</td><td>64</td></tr>
+<tr><td><code>add</code>, <code>target</code> and <code>remove</code> requests waiting for the next update</td><td>64 together</td></tr>
+<tr><td><code>sync</code> calls waiting for the next update</td><td>2</td></tr>
+<tr><td>Materials per entry</td><td>4, each count up to 255</td></tr>
+<tr><td>Name length</td><td>47 bytes and a NUL</td></tr>
+<tr><td>Owner tag</td><td>4 ASCII bytes, never 0</td></tr>
+<tr><td>Derives a chain follows back</td><td>6 parents</td></tr>
+<tr><td>Item IDs kept</td><td>1 up to the game’s last item (2990 in 1.4.0)</td></tr>
+</tbody>
+</table>
+</div>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="c-header"><a class="header" href="#c-header">C header</a></h1>
+<p>Copy <code>wishfinder.h</code> into your plugin. It works from C and C++.</p>
+<pre><code class="language-c">/* WishFinder API version 8, for C++ (and C) Forge plugins.
+ * Copyright (c) 2026 PurplefinNeptuna, MIT license.
+ *
+ * WishFinder lists the materials the player wants and marks the quests that give them. Your
+ * plugin does not link against it: it exports wishfinder_on_register, which WishFinder calls with
+ * a table of its functions (example.cpp shows how), so it still loads and works when WishFinder is
+ * not installed.
+ *
+ * The rules, in short (the WishFinder book has them in full):
+ *
+ * - wishfinder_on_register is called once, from WishFinder's first forge_onUpdate, after every
+ *   plugin's forge_onInit, so the plugins' load order does not matter. Keep the table: it stays
+ *   valid for as long as the game runs. When it has not been called by your second
+ *   forge_onUpdate, WishFinder is not installed, is switched off or is older than r70.
+ * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later WishFinder only
+ *   adds entries at the end of the table.
+ * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
+ *   wishfinder_sync, the name the book uses. protected_ is wishfinder_protected.
+ * - add, target, remove and sync are queued for WishFinder's next update. True means the request
+ *   was taken, not that the list changed yet; false means try again on a later frame.
+ * - Everything else answers on the spot. Nothing locks or reads files, so any thread may call.
+ */
+#ifndef WISHFINDER_H
+#define WISHFINDER_H
+
+#include &lt;stdint.h&gt;
+#ifndef __cplusplus
+#include &lt;stdbool.h&gt;
+#endif
+
+#define WISHFINDER_API_VERSION 8u
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* One item on the list: up to four materials and a name for the panel. */
+typedef struct {
+    uint32_t key;       /* see wishfinder_key */
+    uint16_t items[4];  /* game item IDs, 0 for an empty slot */
+    uint8_t counts[4];  /* how many of each */
+    char name[48];      /* shown in the panel; NUL-terminated or cut at 47 bytes */
+} WishFinderEntry;      /* 64 bytes, 4-byte aligned */
+
+/* The Smithy row the player is on, from smithy_node. */
+typedef struct {
+    uint32_t state;           /* uUIBlackSmith +4, the whole state word */
+    uint16_t category;        /* +0x5c, the equipment type: weapon table + 7 */
+    uint16_t number;          /* the cursor row's number, 0 for an empty row */
+    uint8_t reserved[2];      /* always zero: the game carries no selected level here */
+    uint16_t frame;           /* counts every fill since WishFinder loaded */
+    uint8_t reserved_tail[4]; /* always zero */
+} WishFinderSmithyNode;       /* 16 bytes, 4-byte aligned */
+
+/* kind 0 craft, 1 upgrade, 2 decoration, 3 kinsect level-up; category the equipment type; level counted from 0. */
+static inline uint32_t wishfinder_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t level) {
+    return (uint32_t)(kind &amp; 3) &lt;&lt; 30 | (uint32_t)(level &amp; 0x3f) &lt;&lt; 24 | (uint32_t)category &lt;&lt; 16 | number;
+}
+
+/* smithy_sound kinds: the Smithy's own tones. */
+enum { WISHFINDER_SOUND_ACCEPT = 0, WISHFINDER_SOUND_CANCEL = 1, WISHFINDER_SOUND_DENY = 2 };
+
+typedef struct {
+    uint32_t version;    /* what wishfinder_api_version returns: 8 or more */
+    bool (*add)(const WishFinderEntry *entry);
+    bool (*remove)(uint32_t key);
+    bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
+    bool (*search)(uint32_t owner, uint32_t key);
+    bool (*smithy_node)(WishFinderSmithyNode *out);
+    uint8_t (*weapon_owned)(uint32_t category, uint16_t number);
+    bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinderEntry *out);
+    bool (*weapon_parent)(uint32_t category, uint16_t number, uint8_t level, uint32_t *out);
+    bool (*smithy_sound)(uint8_t kind);
+    bool (*target)(const WishFinderEntry *entry);
+    bool (*protected_)(uint32_t key);
+    bool (*smithy_entry)(WishFinderEntry *out);
+    bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
+} WishFinderApi;    /* 56 bytes on the Switch's 32-bit ARM */
+
+/* Your plugin defines and exports this. WishFinder calls it. */
+void wishfinder_on_register(const WishFinderApi *api);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="c-plugin"><a class="header" href="#c-plugin">C++ plugin</a></h1>
+<p>A plugin that uses every function in the table. It keeps two items of its own on the list with
+<code>sync</code>, adds or removes the armor piece under the Smithy’s cursor, adds a whole armor set, and
+queues what the player still needs for the weapon under the cursor, including the weapons it is
+derived from, with the last step as a chain target. Pressed again, it takes the line off.</p>
+<p>It builds like the C++ plugin template (<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard
+library). WishFinder’s <code>verify</code> compiles it for the Switch with the template’s flags and checks that
+it defines <code>wishfinder_on_register</code> and imports nothing.</p>
+<pre><code class="language-cpp">// WishFinder example for a C++ Forge plugin.
+// Copyright (c) 2026 PurplefinNeptuna, MIT license.
+//
+// This plugin uses every call in WishFinder's table. It does four things:
+//
+// - Keeps two items of its own on the player's WishFinder, tagged [EXA] in the panel (sync).
+// - In the Smithy's armor list, adds or removes the piece under the cursor (smithy_entry, search,
+//   protected_, add, remove, smithy_sound).
+// - Adds every piece of an armor set the player doesn't have listed yet (armor_piece).
+// - In the Smithy's weapon list, queues what the player still needs to reach the end of the weapon
+//   under the cursor, including the weapons it is derived from, and marks the last step as a chain
+//   target (smithy_node, weapon_owned, weapon_step, weapon_parent, target).
+//
+// It still loads and works when WishFinder isn't installed: every function checks for the table
+// first. It builds like the C++ plugin template (g++ -std=c++17, no exceptions, no RTTI, no
+// standard library). Copy the `wishlist` namespace into your plugin.cpp along with
+// wishfinder_on_register and forge_onUpdate at the bottom, and add wishfinder_on_register to the
+// symbols your plugin exports (the template's src/exports.txt, next to forge_onInit).
+//
+// WishFinder calls wishfinder_on_register once, on its first forge_onUpdate. Forge has run every
+// plugin's forge_onInit by then, so load order doesn't matter. wishfinder.h describes each field,
+// and the WishFinder book (wishfinder-book/index.html in the API kit) has the full rules and the
+// key format.
+#include &lt;stdint.h&gt;
+#include "wishfinder.h"
+
+namespace wishlist {
+
+// WishFinder's table. It stays null when WishFinder is missing or older than r70.
+const WishFinderApi *g_api = nullptr;
+
+// The tag shown in the panel: four ASCII bytes read as a little-endian word. 0 is the player's own
+// list, so a mod never uses it.
+constexpr uint32_t OWNER = 'E' | 'X' &lt;&lt; 8 | 'A' &lt;&lt; 16;
+constexpr uint32_t PLAYER = 0;
+
+// The standard library isn't linked, so names are copied by hand.
+void set_name(WishFinderEntry &amp;entry, const char *name) {
+    uint32_t i = 0;
+    for (; name[i] != 0 &amp;&amp; i &lt; sizeof entry.name - 1; ++i) entry.name[i] = name[i];
+    for (; i &lt; sizeof entry.name; ++i) entry.name[i] = 0;
+}
+
+// ---- 1. A list of the mod's own ----------------------------------------------------------------
+
+WishFinderEntry g_list[2];
+// Set when the list changes; cleared once WishFinder accepts it.
+bool g_list_changed = false;
+
+void build_list() {
+    g_list[0] = WishFinderEntry{};
+    // Any key works here, as long as it's unique within this mod's list.
+    g_list[0].key = 1;
+    g_list[0].items[0] = 318;
+    g_list[0].counts[0] = 5;
+    g_list[0].items[1] = 321;
+    g_list[0].counts[1] = 5;
+    set_name(g_list[0], "Defender");
+    g_list[1] = WishFinderEntry{};
+    g_list[1].key = 2;
+    g_list[1].items[0] = 323;
+    g_list[1].counts[0] = 3;
+    set_name(g_list[1], "Defender II");
+    g_list_changed = true;
+}
+
+// sync replaces everything this mod listed before. WishFinder doesn't save these entries, so send
+// them again after every start. A false answer means WishFinder couldn't queue the list this
+// frame; the next update tries again.
+void send_list() {
+    if (g_api &amp;&amp; g_list_changed &amp;&amp; g_api-&gt;sync(OWNER, g_list, 2)) g_list_changed = false;
+}
+
+// ---- 2. The armor piece under the cursor -------------------------------------------------------
+
+// Adds the piece under the Smithy's armor-list cursor to the player's list, or removes it when it's
+// already there. The entry carries the Smithy's own key, so crafting the piece takes it off the
+// list. smithy_entry answers false anywhere but an armor row.
+void toggle_armor_piece() {
+    if (!g_api) return;
+    WishFinderEntry piece{};
+    if (!g_api-&gt;smithy_entry(&amp;piece)) return;
+    bool listed = g_api-&gt;search(PLAYER, piece.key);
+    // A piece some chain target still needs can't be removed by the player.
+    if (listed &amp;&amp; g_api-&gt;protected_(piece.key)) {
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
+        return;
+    }
+    bool ok = listed ? g_api-&gt;remove(piece.key) : g_api-&gt;add(&amp;piece);
+    g_api-&gt;smithy_sound(!ok ? WISHFINDER_SOUND_DENY : listed ? WISHFINDER_SOUND_CANCEL : WISHFINDER_SOUND_ACCEPT);
+}
+
+// ---- 3. A whole armor set ----------------------------------------------------------------------
+
+// The five pieces of a set share one number across the armor types 1 (head) to 5 (legs). Adds each
+// piece that exists and isn't listed yet. Returns how many WishFinder queued.
+uint32_t add_armor_set(uint16_t set) {
+    if (!g_api) return 0;
+    uint32_t added = 0;
+    for (uint32_t type = 1; type &lt;= 5; ++type) {
+        WishFinderEntry piece{};
+        // A set without a piece of this type answers false.
+        if (!g_api-&gt;armor_piece(type, set, &amp;piece) || g_api-&gt;search(PLAYER, piece.key)) continue;
+        if (g_api-&gt;add(&amp;piece)) ++added;
+    }
+    return added;
+}
+
+// ---- 4. A weapon's upgrade line ----------------------------------------------------------------
+
+// Read once per update. A row counts as settled when two reads in a row are the same, which keeps a
+// mod that rewrites the list for a frame from steering a press.
+WishFinderSmithyNode g_node{};
+bool g_node_settled = false;
+
+bool same_node(const WishFinderSmithyNode &amp;a, const WishFinderSmithyNode &amp;b) {
+    return a.state == b.state &amp;&amp; a.category == b.category &amp;&amp; a.number == b.number &amp;&amp; a.frame == b.frame;
+}
+
+void read_node() {
+    WishFinderSmithyNode now{};
+    bool ok = g_api &amp;&amp; g_api-&gt;smithy_node(&amp;now);
+    g_node_settled = ok &amp;&amp; same_node(now, g_node);
+    g_node = ok ? now : WishFinderSmithyNode{};
+}
+
+bool is_weapon(uint32_t category) {
+    return category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12;
+}
+
+// The weapon tables count levels from 1. A line ends at the first level with no step.
+constexpr uint8_t MAX_LEVEL = 15;
+uint8_t top_level(uint32_t category, uint16_t number) {
+    uint8_t level = 0;
+    WishFinderEntry step{};
+    while (level &lt; MAX_LEVEL &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
+    return level;
+}
+
+// Steps to queue, oldest first. The player's list holds 64 items, so more can't be queued anyway.
+WishFinderEntry g_steps[64];
+uint32_t g_step_count = 0;
+
+// Levels `from` to `to` of one weapon, both counted from 1.
+struct Span {
+    uint32_t category;
+    uint16_t number;
+    uint8_t from, to;
+};
+
+// Collects what the player still needs for the weapon on the settled row: its own levels above the
+// one they own and, when they own none and its first level is derived from another weapon, that
+// weapon's levels up to the one it's derived from. WishFinder follows derives six deep at most.
+void collect_line(uint32_t category, uint16_t number) {
+    Span spans[7];
+    uint32_t count = 0;
+    uint8_t to = top_level(category, number);
+    while (count &lt; 7 &amp;&amp; to &gt; 0) {
+        uint8_t owned = g_api-&gt;weapon_owned(category, number);
+        spans[count++] = Span{category, number, (uint8_t)(owned + 1), to};
+        uint32_t parent = 0;
+        if (owned &gt; 0 || !g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
+        // (category &lt;&lt; 16) | (number &lt;&lt; 8) | level, ready for weapon_step and weapon_owned.
+        category = parent &gt;&gt; 16;
+        number = (parent &gt;&gt; 8) &amp; 0xff;
+        to = parent &amp; 0xff;
+    }
+    // The oldest weapon's steps go first, so the list reads in the order the player crafts.
+    g_step_count = 0;
+    for (uint32_t i = count; i-- &gt; 0;) {
+        for (uint32_t level = spans[i].from; level &lt;= spans[i].to &amp;&amp; g_step_count &lt; 64; ++level) {
+            if (g_api-&gt;weapon_step(spans[i].category, spans[i].number, level, &amp;g_steps[g_step_count])) ++g_step_count;
+        }
+    }
+}
+
+// Queues the line, or takes it off when its last step is already listed. Marking the last step as a
+// chain target means the player can't remove a step in the middle by mistake, and removing the
+// target later takes the whole line with it.
+void toggle_weapon_line() {
+    if (!g_api || !g_node_settled || !is_weapon(g_node.category) || g_node.number == 0) return;
+    collect_line(g_node.category, g_node.number);
+    if (g_step_count == 0) {
+        // Owned up to the top already, or the tables have no steps for it.
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
+        return;
+    }
+    const WishFinderEntry &amp;last = g_steps[g_step_count - 1];
+    if (g_api-&gt;search(PLAYER, last.key)) {
+        // Another target that needs this step keeps it.
+        bool removed = !g_api-&gt;protected_(last.key) &amp;&amp; g_api-&gt;remove(last.key);
+        g_api-&gt;smithy_sound(removed ? WISHFINDER_SOUND_CANCEL : WISHFINDER_SOUND_DENY);
+        return;
+    }
+    bool all = true;
+    for (uint32_t i = 0; i + 1 &lt; g_step_count; ++i) {
+        if (!g_api-&gt;search(PLAYER, g_steps[i].key) &amp;&amp; !g_api-&gt;add(&amp;g_steps[i])) all = false;
+    }
+    if (!g_api-&gt;target(&amp;last)) all = false;
+    // A false answer usually means the list is full; the deny tone tells the player.
+    g_api-&gt;smithy_sound(all ? WISHFINDER_SOUND_ACCEPT : WISHFINDER_SOUND_DENY);
+}
+
+// End of namespace wishlist.
+}
+
+// ---- What the plugin exports (the template's plugin.cpp has the rest) ---------------------------
+
+// WishFinder finds this function by name in your plugin's symbol table and calls it once.
+extern "C" void wishfinder_on_register(const WishFinderApi *api) {
+    if (api &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) wishlist::g_api = api;
+}
+
+extern "C" void forge_onUpdate(float) {
+    if (!wishlist::g_api) return;
+    if (!wishlist::g_list[0].key) wishlist::build_list();
+    wishlist::send_list();
+    wishlist::read_node();
+    // Bind these to buttons of your own (forge_input_isPressed in forge/input.h) while the player is
+    // in the Smithy:
+    //   wishlist::toggle_armor_piece();
+    //   wishlist::add_armor_set(1);
+    //   wishlist::toggle_weapon_line();
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="rust-plugin"><a class="header" href="#rust-plugin">Rust plugin</a></h1>
+<p>The same four jobs for a forge-rs plugin. Copy the file into your plugin’s <code>src/</code>; the comment at
+its top shows a <code>forge_onUpdate</code> that uses it. It builds without <code>std</code>. WishFinder’s host tests hand
+it a table built the way WishFinder builds its own, over a small fake WishFinder, and check each of
+the four jobs.</p>
+<pre><code class="language-rust">//! WishFinder example for a Rust Forge plugin (forge-rs).
+//! Copyright (c) 2026 PurplefinNeptuna, MIT license.
+//!
+//! This module uses every call in WishFinder's table, for the same four jobs as the C++ example:
+//!
+//! - `keep` holds a list of the mod's own on the player's WishFinder, tagged `[EXA]` (sync).
+//! - `toggle_armor_piece` adds or removes the armor piece under the Smithy's cursor (smithy_entry,
+//!   search, protected, add, remove, smithy_sound).
+//! - `add_armor_set` adds every piece of an armor set that isn't listed yet (armor_piece).
+//! - `toggle_weapon_line` queues what the player still needs to reach the end of the weapon under
+//!   the cursor, including the weapons it is derived from, with the last step as a chain target
+//!   (smithy_node, weapon_owned, weapon_step, weapon_parent, target).
+//!
+//! Your plugin doesn't link against WishFinder. WishFinder r70 and later find the exported
+//! `wishfinder_on_register` in your plugin and call it once, on their first `forge_onUpdate`, with
+//! the table. Forge has run every plugin's `forge_onInit` by then, so load order doesn't matter.
+//! Without WishFinder nothing calls it, and every function here does nothing.
+//!
+//! Copy this file into your plugin's `src/`. Rust exports a `#[unsafe(no_mangle)] pub extern "C"`
+//! function without further setup; if your plugin checks its exports, add the name there.
+//!
+//! ```ignore
+//! mod wishfinder_client;
+//! use wishfinder_client::Entry;
+//!
+//! #[unsafe(no_mangle)]
+//! pub extern "C" fn forge_onUpdate(_delta: f32) {
+//!     let list = [
+//!         Entry::new(1, &amp;[(318, 5), (321, 5)], "Defender"),
+//!         Entry::new(2, &amp;[(323, 3)], "Defender II"),
+//!     ];
+//!     // Sends the list only when it changed since WishFinder last took it.
+//!     wishfinder_client::keep(&amp;list);
+//!     // Once per update, so a button press can tell whether the Smithy row has settled.
+//!     wishfinder_client::read_node();
+//!     // On buttons of your own while the player is in the Smithy:
+//!     // wishfinder_client::toggle_armor_piece();
+//!     // wishfinder_client::add_armor_set(1);
+//!     // wishfinder_client::toggle_weapon_line();
+//! }
+//! ```
+//!
+//! The WishFinder book (`wishfinder-book/index.html` in the API kit) has the full rules and the
+//! key format.
+use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
+
+/// The table version this module is written for. A later WishFinder only adds entries at the end.
+pub const WISHFINDER_API_VERSION: u32 = 8;
+/// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
+pub const OWNER: u32 = u32::from_le_bytes(*b"EXA\0");
+/// The player's own list. A mod never syncs under it.
+pub const PLAYER: u32 = 0;
+
+/// One item on the list, WishFinder's `WishFinderEntry`: up to four materials and a name.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub key: u32,
+    pub items: [u16; 4],
+    pub counts: [u8; 4],
+    /// Shown in the panel; NUL-terminated or cut at 47 bytes.
+    pub name: [u8; 48],
+}
+const _: () = assert!(core::mem::size_of::&lt;Entry&gt;() == 64);
+impl Entry {
+    pub const EMPTY: Entry = Entry { key: 0, items: [0; 4], counts: [0; 4], name: [0; 48] };
+    /// Takes up to four `(item ID, count)` pairs and ignores the rest. The name is cut at 47 bytes.
+    pub fn new(key: u32, materials: &amp;[(u16, u8)], name: &amp;str) -&gt; Entry {
+        let mut entry = Entry { key, ..Entry::EMPTY };
+        for (i, &amp;(item, count)) in materials.iter().take(4).enumerate() {
+            (entry.items[i], entry.counts[i]) = (item, count);
+        }
+        let len = name.len().min(47);
+        entry.name[..len].copy_from_slice(&amp;name.as_bytes()[..len]);
+        entry
+    }
+}
+
+/// The Smithy row the player is on, WishFinder's `WishFinderSmithyNode`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SmithyNode {
+    pub state: u32,
+    /// The equipment type: 1..5 armor, 6 talismans and decorations, 7..21 the weapon table + 7.
+    pub category: u16,
+    /// 0 for an empty row.
+    pub number: u16,
+    pub reserved: [u8; 2],
+    /// Counts every fill since WishFinder loaded.
+    pub frame: u16,
+    pub reserved_tail: [u8; 4],
+}
+const _: () = assert!(core::mem::size_of::&lt;SmithyNode&gt;() == 16);
+
+/// The key the Smithy gives an item: kind 0 craft, 1 upgrade, 2 decoration; `level` counts from 0.
+pub const fn key(kind: u8, category: u8, number: u16, level: u8) -&gt; u32 {
+    (kind as u32 &amp; 3) &lt;&lt; 30 | (level as u32 &amp; 0x3f) &lt;&lt; 24 | (category as u32) &lt;&lt; 16 | number as u32
+}
+
+/// The Smithy's own tones, for `smithy_sound`.
+pub const SOUND_ACCEPT: u8 = 0;
+pub const SOUND_CANCEL: u8 = 1;
+pub const SOUND_DENY: u8 = 2;
+
+/// WishFinder's table, in the order of `wishfinder.h`. Each entry is the WishFinder function
+/// `wishfinder_` plus the entry's name.
+#[repr(C)]
+pub struct Api {
+    pub version: u32,
+    pub add: unsafe extern "C" fn(*const Entry) -&gt; bool,
+    pub remove: unsafe extern "C" fn(u32) -&gt; bool,
+    pub sync: unsafe extern "C" fn(u32, *const Entry, u32) -&gt; bool,
+    pub search: unsafe extern "C" fn(u32, u32) -&gt; bool,
+    pub smithy_node: unsafe extern "C" fn(*mut SmithyNode) -&gt; bool,
+    pub weapon_owned: unsafe extern "C" fn(u32, u16) -&gt; u8,
+    pub weapon_step: unsafe extern "C" fn(u32, u16, u8, *mut Entry) -&gt; bool,
+    pub weapon_parent: unsafe extern "C" fn(u32, u16, u8, *mut u32) -&gt; bool,
+    pub smithy_sound: unsafe extern "C" fn(u8) -&gt; bool,
+    pub target: unsafe extern "C" fn(*const Entry) -&gt; bool,
+    pub protected: unsafe extern "C" fn(u32) -&gt; bool,
+    pub smithy_entry: unsafe extern "C" fn(*mut Entry) -&gt; bool,
+    pub armor_piece: unsafe extern "C" fn(u32, u16, *mut Entry) -&gt; bool,
+}
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(core::mem::size_of::&lt;Api&gt;() == 56);
+
+static API: AtomicPtr&lt;Api&gt; = AtomicPtr::new(core::ptr::null_mut());
+
+/// WishFinder calls this once with its table, which this module keeps.
+/// # Safety
+/// `api` is null or WishFinder's table, which stays valid for as long as the game runs.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishfinder_on_register(api: *const Api) {
+    // SAFETY: the caller's contract.
+    if unsafe { api.as_ref() }.is_some_and(|api| api.version &gt;= WISHFINDER_API_VERSION) {
+        API.store(api.cast_mut(), Ordering::Release);
+    }
+}
+
+/// WishFinder's table, once it has handed it over.
+pub fn api() -&gt; Option&lt;&amp;'static Api&gt; {
+    // SAFETY: only WishFinder's table is ever stored, and it lives for the whole run.
+    unsafe { API.load(Ordering::Acquire).as_ref() }
+}
+
+pub fn connected() -&gt; bool {
+    api().is_some()
+}
+
+// The table's calls, each with what it needs from the caller. WishFinder copies what it is given,
+// fills only what it is asked to fill, and never keeps a pointer.
+fn search(api: &amp;Api, owner: u32, key: u32) -&gt; bool {
+    // SAFETY: plain values.
+    unsafe { (api.search)(owner, key) }
+}
+fn add(api: &amp;Api, entry: &amp;Entry) -&gt; bool {
+    // SAFETY: one readable entry for the call.
+    unsafe { (api.add)(entry) }
+}
+fn remove(api: &amp;Api, key: u32) -&gt; bool {
+    // SAFETY: plain value.
+    unsafe { (api.remove)(key) }
+}
+fn protected(api: &amp;Api, key: u32) -&gt; bool {
+    // SAFETY: plain value.
+    unsafe { (api.protected)(key) }
+}
+fn sound(api: &amp;Api, kind: u8) {
+    // SAFETY: one of the three kinds above. The answer only says whether the kind was known.
+    unsafe { (api.smithy_sound)(kind) };
+}
+fn weapon_step(api: &amp;Api, category: u32, number: u16, level: u8) -&gt; Option&lt;Entry&gt; {
+    let mut out = Entry::EMPTY;
+    // SAFETY: one writable entry; WishFinder fills it or answers false.
+    unsafe { (api.weapon_step)(category, number, level, &amp;mut out) }.then_some(out)
+}
+
+// ---- 1. A list of the mod's own ----------------------------------------------------------------
+
+/// A checksum of the list WishFinder accepted last, 0 for none.
+static SENT: AtomicU32 = AtomicU32::new(0);
+
+/// Holds `list` as this mod's entries on WishFinder. It sends the list when it differs from the one
+/// WishFinder accepted last, and tries again on the next call when WishFinder couldn't queue it.
+/// Each send replaces everything sent before, and an empty list clears them. WishFinder doesn't
+/// save these entries, so call this every update. Keys only need to be unique within `list`, and
+/// all mods share 64 entries. Returns whether WishFinder has this list.
+pub fn keep(list: &amp;[Entry]) -&gt; bool {
+    let Some(api) = api() else { return false };
+    // FNV-1a over the entries, never 0, so an empty list still gets sent once.
+    let mut sum = 0x811c_9dc5u32;
+    for entry in list {
+        // SAFETY: `Entry` is 64 bytes with no padding.
+        let bytes = unsafe { core::slice::from_raw_parts((entry as *const Entry).cast::&lt;u8&gt;(), 64) };
+        for &amp;b in bytes {
+            sum = (sum ^ b as u32).wrapping_mul(0x0100_0193);
+        }
+    }
+    let sum = sum.max(1);
+    if SENT.load(Ordering::Relaxed) == sum {
+        return true;
+    }
+    // SAFETY: `list.len()` readable entries for the call.
+    let taken = unsafe { (api.sync)(OWNER, list.as_ptr(), list.len() as u32) };
+    if taken {
+        SENT.store(sum, Ordering::Relaxed);
+    }
+    taken
+}
+
+/// What a toggle did. The matching Smithy tone has already played.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Toggle {
+    Added,
+    Removed,
+    /// WishFinder refused, a chain target still needs the item, or there was nothing to add.
+    Refused,
+}
+
+fn finish(api: &amp;Api, result: Toggle) -&gt; Option&lt;Toggle&gt; {
+    sound(api, match result {
+        Toggle::Added =&gt; SOUND_ACCEPT,
+        Toggle::Removed =&gt; SOUND_CANCEL,
+        Toggle::Refused =&gt; SOUND_DENY,
+    });
+    Some(result)
+}
+
+// ---- 2. The armor piece under the cursor -------------------------------------------------------
+
+/// Adds the piece under the Smithy's armor-list cursor to the player's list, or removes it when it's
+/// already there. The entry carries the Smithy's own key, so crafting the piece takes it off the
+/// list. `None` anywhere but an armor row, or without WishFinder.
+pub fn toggle_armor_piece() -&gt; Option&lt;Toggle&gt; {
+    let api = api()?;
+    let mut piece = Entry::EMPTY;
+    // SAFETY: one writable entry; WishFinder fills it or answers false.
+    if !unsafe { (api.smithy_entry)(&amp;mut piece) } {
+        return None;
+    }
+    let result = if !search(api, PLAYER, piece.key) {
+        if add(api, &amp;piece) { Toggle::Added } else { Toggle::Refused }
+    } else if !protected(api, piece.key) &amp;&amp; remove(api, piece.key) {
+        Toggle::Removed
+    } else {
+        Toggle::Refused
+    };
+    finish(api, result)
+}
+
+// ---- 3. A whole armor set ----------------------------------------------------------------------
+
+/// The five pieces of a set share one number across the armor types 1 (head) to 5 (legs). Adds each
+/// piece that exists and isn't listed yet, and returns how many WishFinder queued.
+pub fn add_armor_set(set: u16) -&gt; u32 {
+    let Some(api) = api() else { return 0 };
+    let mut added = 0;
+    for kind in 1..=5 {
+        let mut piece = Entry::EMPTY;
+        // SAFETY: one writable entry. A set with no piece of this type answers false.
+        if unsafe { (api.armor_piece)(kind, set, &amp;mut piece) } &amp;&amp; !search(api, PLAYER, piece.key) &amp;&amp; add(api, &amp;piece) {
+            added += 1;
+        }
+    }
+    added
+}
+
+// ---- 4. A weapon's upgrade line ----------------------------------------------------------------
+
+/// The row read last update: its state, its category and number, and its frame. A row counts as
+/// settled when two reads in a row agree, so a mod that rewrites the list for one frame can't steer
+/// a press. Only `forge_onUpdate` writes these, so plain atomics are enough.
+static NODE_STATE: AtomicU32 = AtomicU32::new(0);
+static NODE_ROW: AtomicU32 = AtomicU32::new(0);
+static NODE_FRAME: AtomicU32 = AtomicU32::new(u32::MAX);
+static SETTLED: AtomicBool = AtomicBool::new(false);
+
+/// Call once per update.
+pub fn read_node() {
+    let mut now = SmithyNode::default();
+    // SAFETY: one writable node; WishFinder fills it or answers false.
+    let ok = api().is_some_and(|api| unsafe { (api.smithy_node)(&amp;mut now) });
+    // u32::MAX is never a frame (they are 16 bits), so a missing row never matches.
+    let (state, row, frame) = if ok { (now.state, (now.category as u32) &lt;&lt; 16 | now.number as u32, now.frame as u32) } else { (0, 0, u32::MAX) };
+    let same = NODE_FRAME.load(Ordering::Relaxed) != u32::MAX
+        &amp;&amp; (NODE_STATE.load(Ordering::Relaxed), NODE_ROW.load(Ordering::Relaxed), NODE_FRAME.load(Ordering::Relaxed)) == (state, row, frame);
+    NODE_STATE.store(state, Ordering::Relaxed);
+    NODE_ROW.store(row, Ordering::Relaxed);
+    NODE_FRAME.store(frame, Ordering::Relaxed);
+    SETTLED.store(same, Ordering::Relaxed);
+}
+
+pub const fn is_weapon(category: u16) -&gt; bool {
+    category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12
+}
+
+/// The weapon tables count levels from 1, and a line ends at the first level with no step.
+const MAX_LEVEL: u8 = 15;
+/// The player's list holds 64 items, so a longer line can't be queued anyway.
+pub const MAX_STEPS: usize = 64;
+
+/// What the player still needs for one weapon, oldest step first: its levels above the one they own
+/// and, when they own none and its first level is derived from another weapon, that weapon's levels
+/// up to the one it's derived from. WishFinder follows derives six deep at most. Fills `out` and
+/// returns how many steps it holds.
+pub fn weapon_line(mut category: u32, mut number: u16, out: &amp;mut [Entry; MAX_STEPS]) -&gt; usize {
+    let Some(api) = api() else { return 0 };
+    // Levels `from` to `to` of one weapon, both counted from 1.
+    let mut spans = [(0u32, 0u16, 0u8, 0u8); 7];
+    let mut count = 0;
+    let mut to = (1..=MAX_LEVEL).take_while(|&amp;level| weapon_step(api, category, number, level).is_some()).count() as u8;
+    while count &lt; spans.len() &amp;&amp; to &gt; 0 {
+        // SAFETY: plain values.
+        let owned = unsafe { (api.weapon_owned)(category, number) };
+        spans[count] = (category, number, owned + 1, to);
+        count += 1;
+        let mut parent = 0u32;
+        // SAFETY: one writable word; WishFinder fills it or answers false.
+        if owned &gt; 0 || !unsafe { (api.weapon_parent)(category, number, 1, &amp;mut parent) } {
+            break;
+        }
+        // (category &lt;&lt; 16) | (number &lt;&lt; 8) | level, ready for weapon_step and weapon_owned.
+        (category, number, to) = (parent &gt;&gt; 16, ((parent &gt;&gt; 8) &amp; 0xff) as u16, parent as u8);
+    }
+    // The oldest weapon's steps go first, so the list reads in the order the player crafts.
+    let steps = spans[..count]
+        .iter()
+        .rev()
+        .flat_map(|&amp;(category, number, from, to)| (from..=to).filter_map(move |level| weapon_step(api, category, number, level)));
+    let mut filled = 0;
+    for (slot, step) in out.iter_mut().zip(steps) {
+        *slot = step;
+        filled += 1;
+    }
+    filled
+}
+
+/// Queues the line for the weapon on the settled Smithy row, or takes it off when its last step is
+/// already listed. The last step becomes a chain target: the player can't remove a step in the
+/// middle by mistake, and removing the target later takes the whole line with it. `None` when the
+/// row isn't a settled weapon row, or without WishFinder.
+pub fn toggle_weapon_line() -&gt; Option&lt;Toggle&gt; {
+    let api = api()?;
+    let row = NODE_ROW.load(Ordering::Relaxed);
+    let (category, number) = ((row &gt;&gt; 16) as u16, row as u16);
+    if !SETTLED.load(Ordering::Relaxed) || !is_weapon(category) || number == 0 {
+        return None;
+    }
+    let mut steps = [Entry::EMPTY; MAX_STEPS];
+    let count = weapon_line(category as u32, number, &amp;mut steps);
+    // Owned up to the top already, or the tables have no steps for it.
+    let Some((last, before)) = steps[..count].split_last() else { return finish(api, Toggle::Refused) };
+    if search(api, PLAYER, last.key) {
+        // Another target that needs this step keeps it.
+        let removed = !protected(api, last.key) &amp;&amp; remove(api, last.key);
+        return finish(api, if removed { Toggle::Removed } else { Toggle::Refused });
+    }
+    // Every call goes out even after a refusal, so as much of the line as fits gets listed.
+    let mut all = true;
+    for step in before {
+        all &amp;= search(api, PLAYER, step.key) || add(api, step);
+    }
+    // SAFETY: one readable entry for the call.
+    all &amp;= unsafe { (api.target)(last) };
+    // A refusal usually means the list is full; the deny tone tells the player.
+    finish(api, if all { Toggle::Added } else { Toggle::Refused })
+}</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+
+    </div>
+    </body>
+</html>

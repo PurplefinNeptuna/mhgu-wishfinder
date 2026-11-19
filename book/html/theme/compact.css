@@ -1,0 +1,11 @@
+/* mdBook's defaults leave large gaps around headings and a narrow column. */
+:root { --content-max-width: 920px; }
+.content h2, .content h3 { margin-block-start: 1em; margin-block-end: 0.4em; }
+.content h4, .content h5 { margin-block-start: 0.9em; margin-block-end: 0.3em; }
+.content h1 { margin-block-end: 0.4em; }
+.content p { margin-block: 0.6em; }
+.content ul, .content ol { margin-block: 0.5em; }
+.content li + li { margin-block-start: 0.15em; }
+.content pre { margin-block: 0.7em; }
+.content table { margin-block: 0.7em; margin-inline: 0; }
+.content table td, .content table th { padding: 4px 10px; }

@@ -19,7 +19,8 @@
 //
 // WishFinder calls wishfinder_on_register once, on its first forge_onUpdate. Forge has run every
 // plugin's forge_onInit by then, so load order doesn't matter. wishfinder.h describes each field,
-// and WishFinder's API.md has the full rules and the key format.
+// and the WishFinder book (wishfinder-book/index.html in the API kit) has the full rules and the
+// key format.
 #include <stdint.h>
 #include "wishfinder.h"
 

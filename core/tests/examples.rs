@@ -235,7 +235,7 @@ fn the_rust_example_does_its_four_jobs_through_the_table() {
     assert_eq!(client::key(0, 14, 59, 1), key(0, 14, 59, 1));
 }
 
-/// The table's entries in `api::Api`'s order, in `API.md`'s header, the C header and the Rust example.
+/// The table's entries in `api::Api`'s order, in `API.md`'s header, the book's record page, the C header and the Rust example.
 #[test]
 fn every_copy_of_the_table_has_the_same_entries() {
     let file = |path: &str| std::fs::read_to_string(format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap();
@@ -252,6 +252,7 @@ fn every_copy_of_the_table_has_the_same_entries() {
             .collect::<Vec<_>>()
     };
     assert_eq!(c_table(&file("API.md")), entries, "API.md");
+    assert_eq!(c_table(&file("book/src/records/api.md")), entries, "book/src/records/api.md");
     let header = file("examples/cpp/wishfinder.h");
     assert_eq!(c_table(&header), entries, "wishfinder.h");
     assert!(header.contains(&format!("#define WISHFINDER_API_VERSION {VERSION}u")));

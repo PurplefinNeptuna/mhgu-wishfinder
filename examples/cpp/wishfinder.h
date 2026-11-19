@@ -6,7 +6,7 @@
  * a table of its functions (example.cpp shows how), so it still loads and works when WishFinder is
  * not installed.
  *
- * The rules, in short (WishFinder's API.md has them in full):
+ * The rules, in short (the WishFinder book has them in full):
  *
  * - wishfinder_on_register is called once, from WishFinder's first forge_onUpdate, after every
  *   plugin's forge_onInit, so the plugins' load order does not matter. Keep the table: it stays
@@ -15,7 +15,7 @@
  * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later WishFinder only
  *   adds entries at the end of the table.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
- *   wishfinder_sync, the name API.md uses. protected_ is wishfinder_protected.
+ *   wishfinder_sync, the name the book uses. protected_ is wishfinder_protected.
  * - add, target, remove and sync are queued for WishFinder's next update. True means the request
  *   was taken, not that the list changed yet; false means try again on a later frame.
  * - Everything else answers on the spot. Nothing locks or reads files, so any thread may call.
@@ -52,7 +52,7 @@ typedef struct {
     uint8_t reserved_tail[4]; /* always zero */
 } WishFinderSmithyNode;       /* 16 bytes, 4-byte aligned */
 
-/* kind 0 craft, 1 upgrade, 2 decoration; category the equipment type; level counted from 0. */
+/* kind 0 craft, 1 upgrade, 2 decoration, 3 kinsect level-up; category the equipment type; level counted from 0. */
 static inline uint32_t wishfinder_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t level) {
     return (uint32_t)(kind & 3) << 30 | (uint32_t)(level & 0x3f) << 24 | (uint32_t)category << 16 | number;
 }

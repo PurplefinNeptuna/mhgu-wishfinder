@@ -145,18 +145,22 @@ def test():
                      'host':True,'resource':True,'arm':True,'runtime_test':'NOT RUN'})
 def verify(): run([PYTHON,MOD/'scripts/verify.py'])
 def api_kit(dest):
-    """The API kit for other mods' authors: API.md and the examples, nothing else. Fixed
-    timestamps make its bytes match the kit the release packager builds from DISTRIBUTION.json
-    `archives`."""
-    kit=dest/('wishfinder-api-'+VERSION+'.zip')
-    kit_files=['API.md',*sorted(str(p.relative_to(MOD)) for p in (MOD/'examples').rglob('*') if p.is_file())]
+    """The API kit for other mods' authors: the built book, the examples and the book's
+    third-party licenses, exactly the files DISTRIBUTION.json `archives` lists (book/build.py keeps
+    that list in step with book/html/). Fixed timestamps and sorted names make its bytes match the
+    kit the release packager builds from the same entry."""
+    name='wishfinder-api-'+VERSION+'.zip';kit=dest/name
+    entries=json.loads((MOD/'DISTRIBUTION.json').read_text())['archives'][name]
+    # Sources are workspace paths (mods/wishfinder/...); read them from MOD, which works in the
+    # workspace and in a standalone export alike.
+    source=lambda n:MOD/Path(entries[n]).relative_to('mods/wishfinder');kit_files=sorted(entries)
     with zipfile.ZipFile(kit,'w') as z:
         for n in kit_files:
             info=zipfile.ZipInfo(n,(1980,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
-            info.external_attr=0o100644<<16;z.writestr(info,(MOD/n).read_bytes(),compresslevel=9)
+            info.external_attr=0o100644<<16;z.writestr(info,source(n).read_bytes(),compresslevel=9)
     with zipfile.ZipFile(kit) as z:
         assert z.testzip() is None and z.namelist()==kit_files
-        assert all(z.read(n)==(MOD/n).read_bytes() for n in kit_files)
+        assert all(z.read(n)==source(n).read_bytes() for n in kit_files)
     return kit
 def package():
     spec=json.loads((MOD/'DISTRIBUTION.json').read_text())

@@ -40,7 +40,8 @@
 //! }
 //! ```
 //!
-//! WishFinder's API.md has the full rules and the key format.
+//! The WishFinder book (`wishfinder-book/index.html` in the API kit) has the full rules and the
+//! key format.
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
 /// The table version this module is written for. A later WishFinder only adds entries at the end.
@@ -101,7 +102,7 @@ pub const SOUND_ACCEPT: u8 = 0;
 pub const SOUND_CANCEL: u8 = 1;
 pub const SOUND_DENY: u8 = 2;
 
-/// WishFinder's table, in the order of its `API.md` header. Each entry is the WishFinder function
+/// WishFinder's table, in the order of `wishfinder.h`. Each entry is the WishFinder function
 /// `wishfinder_` plus the entry's name.
 #[repr(C)]
 pub struct Api {

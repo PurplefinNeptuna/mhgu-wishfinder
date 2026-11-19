@@ -14,6 +14,15 @@ The welcome window's Chinese and Korean text uses three subsets of Noto Sans CJK
 cut to the characters the window uses; each file keeps its copyright and licence in
 its name table. Source: https://github.com/notofonts/noto-cjk.
 
+The API kit (`wishfinder-api-rN.zip`) holds this mod's documentation as a static web book built
+with mdBook 0.5.4 by the mdBook contributors (MPL-2.0, https://github.com/rust-lang/mdBook). The
+book includes mdBook's theme scripts and styles (MPL-2.0; their source is in that repository at
+tag v0.5.4), highlight.js 10.1.1 by Ivan Sagalaev (BSD-3-Clause), elasticlunr 0.9.5 by Oliver
+Nightingale and Wei Song (MIT), mark.js 8.11.1 by Julian Kühnel (MIT), clipboard.js 2.0.4 by Zeno
+Rocha (MIT), Font Awesome Free 6.2.0 icons by Fonticons, Inc. (CC BY 4.0), Open Sans (Apache 2.0)
+and Source Code Pro by Adobe (SIL OFL 1.1). Their license texts follow in the combined notices and
+are in the kit's `licenses/` folder and the book's `fonts/` folder.
+
 The pin art and the welcome window's legend icons are loaded at runtime from the user's game. quests.bin lists item and
 quest numbers generated from game data. Original game data and graphics are by
 Capcom. This package contains no game or HD asset files.
