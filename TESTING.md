@@ -20,7 +20,7 @@ from monsters and some from gathering.
 3. The log has `WishFinder quest page on the quest counter: quest N, M materials on P pages` once per quest you open
    it on. Send a photo of one page and say whether its materials, counts and sources look right for that quest.
 4. A quest with nothing you need still has page 4, reading "No wishlist materials from this quest."
-5. While on page 4, move to another quest and say which page the details show, and that it is never empty.
+5. While on page 4, move to another quest: the details stay on WishFinder's page for the new quest (r126 on Eden).
 6. Pages 1 to 3 look as before (page 2 with its four rule lines); with more than eleven lines the list goes on to page 5.
 7. If you can play online: on the quest board where you join another hunter's quest, the joined players' page and the
    two detail pages come first, then WishFinder's (the log says `on the quest board`). Say if you cannot test this.
