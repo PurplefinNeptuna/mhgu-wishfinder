@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn every_shipped_file_translates_every_english_key() {
         let english = parse(FILES[0], "eng");
-        assert_eq!(english.len(), 49);
+        assert_eq!(english.len(), 60);
         for (file, code) in FILES.iter().zip(CODES) {
             assert!(file.len() <= MAX_FILE_BYTES);
             let text = parse(file, code);
@@ -92,6 +92,7 @@ mod tests {
                 let own = text.get(key).unwrap_or_else(|| panic!("{code} {key}"));
                 assert!(code == "eng" || own != value, "{code} {key} is still the English");
                 assert_eq!(own.contains("{name}"), key == "popup.line", "{code} {key}");
+                assert_eq!(own.contains("{n}"), key == "quest.reward", "{code} {key}");
             }
         }
     }

@@ -214,3 +214,51 @@ fre = Ouvre la fenêtre de bienvenue à votre première arrivée après le charg
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 fre = Marque les quêtes qui peuvent donner un matériau manquant de cette façon.
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+fre = Liste de souhaits
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+fre = Cette quête ne donne aucun matériau de votre liste de souhaits.
+
+[quest.reading]
+eng = Still reading quests...
+fre = Lecture des quêtes en cours...
+
+[quest.reward_sure]
+eng = Reward (100%)
+fre = Récompense (100 %)
+
+[quest.reward]
+eng = Reward ({n}%)
+fre = Récompense ({n} %)
+
+[quest.large]
+eng = Monster (Large)
+fre = Monstre (grand)
+
+[quest.small]
+eng = Monster (Small)
+fre = Monstre (petit)
+
+[quest.intruder]
+eng = Monster (Intruder)
+fre = Monstre (intrus)
+
+[quest.gathering]
+eng = Gathering
+fre = Cueillette
+
+[quest.secret]
+eng = Gathering (Secret)
+fre = Cueillette (zone secrète)
+
+[quest.fishing]
+eng = Fishing
+fre = Pêche

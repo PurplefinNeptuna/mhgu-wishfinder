@@ -165,3 +165,40 @@ eng = Opens the welcome window the first time you arrive after loading a save.
 
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+
+[quest.reading]
+eng = Still reading quests...
+
+[quest.reward_sure]
+eng = Reward (100%)
+
+[quest.reward]
+eng = Reward ({n}%)
+
+[quest.large]
+eng = Monster (Large)
+
+[quest.small]
+eng = Monster (Small)
+
+[quest.intruder]
+eng = Monster (Intruder)
+
+[quest.gathering]
+eng = Gathering
+
+[quest.secret]
+eng = Gathering (Secret)
+
+[quest.fishing]
+eng = Fishing

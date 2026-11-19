@@ -214,3 +214,51 @@ chS = 读取存档后第一次抵达时打开欢迎窗口。
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 chS = 以此方式标示能获得不足素材的任务。
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+chS = 愿望清单
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+chS = 此任务无法获得愿望清单中的素材。
+
+[quest.reading]
+eng = Still reading quests...
+chS = 正在读取任务...
+
+[quest.reward_sure]
+eng = Reward (100%)
+chS = 报酬（100%）
+
+[quest.reward]
+eng = Reward ({n}%)
+chS = 报酬（{n}%）
+
+[quest.large]
+eng = Monster (Large)
+chS = 怪物（大型）
+
+[quest.small]
+eng = Monster (Small)
+chS = 怪物（小型）
+
+[quest.intruder]
+eng = Monster (Intruder)
+chS = 怪物（乱入）
+
+[quest.gathering]
+eng = Gathering
+chS = 采集
+
+[quest.secret]
+eng = Gathering (Secret)
+chS = 采集（秘境）
+
+[quest.fishing]
+eng = Fishing
+chS = 钓鱼

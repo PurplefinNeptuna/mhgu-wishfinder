@@ -214,3 +214,51 @@ kor = 세이브 파일을 불러온 후 처음 도착할 때 환영 창을 엽�
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 kor = 부족한 소재를 이 방법으로 얻을 수 있는 퀘스트를 표시합니다.
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+kor = 찜 목록
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+kor = 이 퀘스트에서는 찜 목록의 소재를 얻을 수 없습니다.
+
+[quest.reading]
+eng = Still reading quests...
+kor = 퀘스트를 읽는 중...
+
+[quest.reward_sure]
+eng = Reward (100%)
+kor = 보상 (100%)
+
+[quest.reward]
+eng = Reward ({n}%)
+kor = 보상 ({n}%)
+
+[quest.large]
+eng = Monster (Large)
+kor = 몬스터 (대형)
+
+[quest.small]
+eng = Monster (Small)
+kor = 몬스터 (소형)
+
+[quest.intruder]
+eng = Monster (Intruder)
+kor = 몬스터 (난입)
+
+[quest.gathering]
+eng = Gathering
+kor = 채집
+
+[quest.secret]
+eng = Gathering (Secret)
+kor = 채집 (비밀 구역)
+
+[quest.fishing]
+eng = Fishing
+kor = 낚시

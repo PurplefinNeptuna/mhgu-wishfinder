@@ -2,11 +2,13 @@
 //! builds it from the game's files (`quest_build`); `scripts/generate_quests.py` writes the same
 //! bytes from a dump as `quests.bin`, the test input it is held to.
 //!
-//! Little-endian. Header `WLQT`, u32 version 3, u32 quest count, then the offsets of the gathering
+//! Little-endian. Header `WLQT`, u32 version 4, u32 quest count, then the offsets of the gathering
 //! areas, the fishing areas and the material origins; then count pairs of {u32 quest ID, u32 record
 //! offset} sorted by ID. Each record is, for every source in order, u16 length and that many u16 item
 //! IDs; then the quest's facts: u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16
-//! large monsters, u8 intruder slot bits, u8 small monster count and that many u16 small monster IDs.
+//! large monsters, u8 intruder slot bits, u8 small monster count and that many u16 small monster IDs;
+//! then one u8 per item of the reward list (source 1), in its order: the item's percent per draw
+//! (`quest_record::percent`).
 //!
 //! Gathering areas: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv)
 //! {u8 map, u8 level, u16 n, n {u16 item, u16 area bits}}. Fishing areas: the same without the secret
@@ -37,7 +39,7 @@ pub const fn shape(source: usize) -> usize {
     }
 }
 pub const MAGIC: &[u8; 4] = b"WLQT";
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 const HEADER: usize = 24;
 const PAIR: usize = 8;
 
@@ -136,6 +138,54 @@ impl<'a> Table<'a> {
             at += length as usize * 2;
         }
         best
+    }
+}
+
+/// One line of a quest's material list: the item, the surest enabled source this quest has for it,
+/// and for a reward its percent per draw (0 when the record holds none).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Material {
+    pub item: u16,
+    pub source: u8,
+    pub percent: u8,
+}
+impl Table<'_> {
+    /// Every item `wanted` accepts that the quest gives under an enabled source, once, at its surest
+    /// source: in source order, then by item ID. Fills `out` and returns how many it holds; items past
+    /// its end are left out. A record cut short keeps what was found before the cut.
+    pub fn materials(&self, quest: u32, enabled: u32, wanted: impl Fn(u16) -> bool, out: &mut [Material]) -> usize {
+        let Some(start) = self.record(quest) else { return 0 };
+        let percents = self.percents_at(start);
+        let (mut at, mut count) = (start, 0);
+        for source in 0..SOURCES {
+            let Some(length) = half(self.bytes, at) else { break };
+            at += 2;
+            for i in 0..length as usize {
+                let Some(item) = half(self.bytes, at + i * 2) else { return count };
+                if enabled & (1 << source) == 0 || !wanted(item) || out[..count].iter().any(|m| m.item == item) {
+                    continue;
+                }
+                let Some(slot) = out.get_mut(count) else { return count };
+                let percent = match (source, percents) {
+                    (REWARD, Some(p)) => self.bytes.get(p + i).copied().unwrap_or(0),
+                    _ => 0,
+                };
+                *slot = Material { item, source: source as u8, percent };
+                count += 1;
+            }
+            at += length as usize * 2;
+        }
+        count
+    }
+    /// Where a record's reward percents start: past its lists and facts.
+    fn percents_at(&self, mut at: usize) -> Option<usize> {
+        for _ in 0..SOURCES {
+            at += 2 + half(self.bytes, at)? as usize * 2;
+        }
+        // map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five monsters, intruder bits.
+        at += 6 + 10 + 1;
+        let small = *self.bytes.get(at)? as usize;
+        Some(at + 1 + small * 2)
     }
 }
 
@@ -256,6 +306,41 @@ mod tests {
         assert_eq!(best(&t, 101, ALL, &[999]), [None; SHAPES]);
         assert_eq!(best(&t, 409, ALL, &[1172]), [Some(REWARD), Some(LARGE_MONSTER), None, None]);
         assert_eq!(best(&t, 900, ALL, &[1]), [None; SHAPES]);
+    }
+    #[test]
+    fn a_quest_lists_each_wanted_material_once_at_its_surest_source() {
+        let bytes = table();
+        let t = Table::parse(&bytes).unwrap();
+        let mut out = [Material::default(); 8];
+        let n = t.materials(101, ALL, want(&[272, 300, 450, 600, 999]), &mut out);
+        let got: alloc::vec::Vec<_> = out[..n].iter().map(|m| (m.item, m.source as usize)).collect();
+        assert_eq!(got, [(272, GUARANTEED), (300, REWARD), (450, LARGE_CHANCE), (600, GATHERING)]);
+        assert_eq!(out[1].percent, 0, "a record without percents gives 0");
+        let n = t.materials(101, ALL & !(1 << GUARANTEED), want(&[272]), &mut out);
+        assert_eq!((n, out[0].source as usize), (1, REWARD), "a disabled source falls through");
+        assert_eq!(t.materials(101, ALL, want(&[272, 300, 450]), &mut out[..2]), 2, "a full list stops");
+        assert_eq!(t.materials(555, ALL, |_| true, &mut out), 0);
+    }
+    #[test]
+    fn a_reward_percent_is_read_from_after_the_facts() {
+        // Quest 7: rewards {5, 9}, small monster 0x1001; percents 30 and 4 for items 5 and 9.
+        let mut body = alloc::vec::Vec::new();
+        for list in [&[][..], &[5, 9][..], &[], &[], &[], &[], &[], &[]] {
+            body.extend_from_slice(&(list.len() as u16).to_le_bytes());
+            list.iter().for_each(|x: &u16| body.extend_from_slice(&x.to_le_bytes()));
+        }
+        body.extend_from_slice(&[0; 16]);
+        body.extend_from_slice(&[0, 1, 0x01, 0x10, 30, 4]);
+        let mut bytes = alloc::vec::Vec::from(&MAGIC[..]);
+        let end = (HEADER + PAIR + body.len()) as u32;
+        for word in [VERSION, 1, end, end, end, 7, (HEADER + PAIR) as u32] {
+            bytes.extend_from_slice(&word.to_le_bytes());
+        }
+        bytes.extend(body);
+        let t = Table::parse(&bytes).unwrap();
+        let mut out = [Material::default(); 4];
+        assert_eq!(t.materials(7, ALL, |_| true, &mut out), 2);
+        assert_eq!((out[0].percent, out[1].percent), (30, 4));
     }
     #[test]
     fn event_slots_and_their_rank_rows() {

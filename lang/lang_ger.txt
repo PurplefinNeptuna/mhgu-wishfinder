@@ -214,3 +214,51 @@ ger = Öffnet das Willkommensfenster, wenn du nach dem Laden des Spielstands zum
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 ger = Markiert Quests, die ein fehlendes Material auf diese Weise geben können.
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+ger = Wunschliste
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+ger = Diese Quest gibt keine Materialien deiner Wunschliste.
+
+[quest.reading]
+eng = Still reading quests...
+ger = Quests werden noch gelesen...
+
+[quest.reward_sure]
+eng = Reward (100%)
+ger = Belohnung (100 %)
+
+[quest.reward]
+eng = Reward ({n}%)
+ger = Belohnung ({n} %)
+
+[quest.large]
+eng = Monster (Large)
+ger = Monster (groß)
+
+[quest.small]
+eng = Monster (Small)
+ger = Monster (klein)
+
+[quest.intruder]
+eng = Monster (Intruder)
+ger = Monster (Eindringling)
+
+[quest.gathering]
+eng = Gathering
+ger = Sammeln
+
+[quest.secret]
+eng = Gathering (Secret)
+ger = Sammeln (geheimes Gebiet)
+
+[quest.fishing]
+eng = Fishing
+ger = Angeln

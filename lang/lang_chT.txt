@@ -214,3 +214,51 @@ chT = 讀取存檔後第一次抵達時開啟歡迎視窗。
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 chT = 以此方式標示能獲得不足素材的任務。
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+chT = 願望清單
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+chT = 此任務無法獲得願望清單中的素材。
+
+[quest.reading]
+eng = Still reading quests...
+chT = 正在讀取任務...
+
+[quest.reward_sure]
+eng = Reward (100%)
+chT = 報酬（100%）
+
+[quest.reward]
+eng = Reward ({n}%)
+chT = 報酬（{n}%）
+
+[quest.large]
+eng = Monster (Large)
+chT = 魔物（大型）
+
+[quest.small]
+eng = Monster (Small)
+chT = 魔物（小型）
+
+[quest.intruder]
+eng = Monster (Intruder)
+chT = 魔物（亂入）
+
+[quest.gathering]
+eng = Gathering
+chT = 採集
+
+[quest.secret]
+eng = Gathering (Secret)
+chT = 採集（秘境）
+
+[quest.fishing]
+eng = Fishing
+chT = 釣魚

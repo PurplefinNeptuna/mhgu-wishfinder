@@ -9,10 +9,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import input_path,CONFIG
 from build import record
 data=input_path('quests.bin').read_bytes()
-assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==3
+assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==4
 count,gather_at,fish_at,origin_at=struct.unpack_from('<IIII',data,8)
 assert count==1849,count
-quests={};facts={}
+quests={};facts={};percents={}
 for i in range(count):
     quest,at=struct.unpack_from('<II',data,24+i*8);lists=[]
     for _ in range(8):
@@ -20,6 +20,7 @@ for i in range(count):
     quests[quest]=lists
     mp,gmp,hagi,pick,fish,start=data[at:at+6];monsters=struct.unpack_from('<5H',data,at+6)
     facts[quest]=dict(map=mp,gather_map=gmp,hagi=hagi,pick=pick,fish=fish,start=start,monsters=monsters,intruders=data[at+16])
+    at+=18+data[at+17]*2;percents[quest]=dict(zip(sorted(lists[1]),data[at:at+len(lists[1])]))
 assert list(quests)==sorted(quests)
 G,R,L,S,C,A,F,X=range(8)
 def section(at,wide):
@@ -118,7 +119,9 @@ def rem(*frames):
     return b'\0'*8+flags+body.ljust(160,b'\0')
 names=dict(rem1='a',rem2='b',add1='c',add2='d',sub='e')
 def rule(**tables):
-    return rewards(names,{names[k]:v for k,v in tables.items()})
+    return rewards(names,{names[k]:v for k,v in tables.items()})[:2]
+def chances(**tables):
+    return rewards(names,{names[k]:v for k,v in tables.items()})[2]
 assert rule(rem1=rem((1,[(10,1,5),(11,1,95)])))==({10},{10,11})
 assert rule(rem1=rem((1,[(0,0,0),(11,1,95)])))==({11},{11}),'a zero-weight first entry is skipped'
 assert rule(rem2=rem((1,[(12,1,5)])))==({12},{12})
@@ -130,6 +133,17 @@ assert rule(add2=rem((3,[(15,1,50),(16,1,50)])))==(set(),{15,16})
 assert rule(add1=rem((3,[(0,0,50),(15,1,50)])))==(set(),{15}),'item 0 can roll nothing'
 assert rule(add1=rem((7,[(17,1,100)])))==(set(),{17}),'conditional frames stay possible'
 assert rule(sub=rem((1,[(18,1,100)])))==(set(),{18}),'sub never forces'
+# Percent per draw: weight over the frame's live weights (item 0 counts), rounded, at least 1, best frame.
+assert chances(rem1=rem((2,[(10,1,18),(11,1,72),(0,0,10)])))=={10:18,11:72}
+assert chances(rem1=rem((2,[(10,1,1),(11,1,249)])),sub=rem((1,[(10,1,30),(12,1,70)])))=={10:30,11:100,12:70}
+assert chances(add1=rem((3,[(15,3,10),(15,2,50),(15,1,40)])))=={15:100},'one item over several rows'
+# Every reward has a percent; a guaranteed first entry still shows its own weight.
+assert all(1<=p<=100 for q in percents.values() for p in q.values())
+assert all(set(percents[q])==quests[q][R] for q in quests)
+# The quests of the mockup: "Insanity and Destruction" (1010156, Deviljho and Rajang) and "URGENT: COAL
+# MINERS NEEDED" (1011012): regression values of the version 4 generator, not read off a game screen.
+assert {percents[1010156][i] for i in (1496,1517,1521,1522)}=={20} and percents[1010156][1777]==100
+assert percents[1011012][327]==30 and percents[1011012][448]==100 and quests[1011012][F]=={362}
 pairs=sum(len(x) for q in quests.values() for x in q)
 record('table.json',{'status':'PASSED','quests':count,'pairs':pairs,'bytes':len(data)})
 print('PASS: quests.bin structure, rank separation and source coverage:',count,'quests,',pairs,'pairs,',len(data),'bytes')

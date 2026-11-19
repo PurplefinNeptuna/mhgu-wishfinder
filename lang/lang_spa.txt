@@ -214,3 +214,51 @@ spa = Abre la ventana de bienvenida la primera vez que llegas tras cargar la par
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 spa = Marca las misiones que pueden darte así un material que te falta.
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+spa = Lista de deseos
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+spa = Esta misión no da materiales de tu lista de deseos.
+
+[quest.reading]
+eng = Still reading quests...
+spa = Leyendo las misiones...
+
+[quest.reward_sure]
+eng = Reward (100%)
+spa = Recompensa (100%)
+
+[quest.reward]
+eng = Reward ({n}%)
+spa = Recompensa ({n}%)
+
+[quest.large]
+eng = Monster (Large)
+spa = Monstruo (grande)
+
+[quest.small]
+eng = Monster (Small)
+spa = Monstruo (pequeño)
+
+[quest.intruder]
+eng = Monster (Intruder)
+spa = Monstruo (intruso)
+
+[quest.gathering]
+eng = Gathering
+spa = Recogida
+
+[quest.secret]
+eng = Gathering (Secret)
+spa = Recogida (zona secreta)
+
+[quest.fishing]
+eng = Fishing
+spa = Pesca

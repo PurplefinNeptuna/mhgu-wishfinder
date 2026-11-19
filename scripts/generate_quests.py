@@ -3,7 +3,8 @@
 
 For each quest, in `core/src/quests.rs` order: guaranteed reward, possible reward,
 large monster carves, captures and part breaks, small monster carves, the same three for
-intruding large monsters, gathering, fishing, secret area gathering; then the quest's facts.
+intruding large monsters, gathering, fishing, secret area gathering; then the quest's facts
+and each possible reward's percent per draw.
 After the quests: gathering areas per map and level, fishing areas, and each quest monster's
 material origins. Rank comes from the quest's own mHagiLv, mPickLv and mFishingLv. The layouts
 and the rules are in DEVELOPMENT.md.
@@ -88,8 +89,12 @@ def frames(d):
         yield flag,rows
         position+=count+1
 
+def percent(weight,total):
+    """Chance per draw from one frame, as core/src/quest_record.rs: rounded, at least 1."""
+    return min(100,max(1,(weight*100+total//2)//max(total,1)))
+
 def rewards(names,files):
-    guaranteed,possible=set(),set()
+    guaranteed,possible,best=set(),set(),{}
     for slot in ('rem1','rem2','add1','add2','sub'):
         d=files.get(names[slot])
         if not d: continue
@@ -103,7 +108,10 @@ def rewards(names,files):
             kinds={r[0] for r in live}
             if slot in ('add1','add2') and flag==3 and len(kinds)==1 and 0 not in kinds:
                 guaranteed|=kinds
-    return guaranteed,possible
+            total=sum(r[2] for r in live)
+            for item in kinds-{0}:
+                best[item]=max(best.get(item,0),percent(sum(r[2] for r in live if r[0]==item),total))
+    return guaranteed,possible,best
 
 def bui_record(r):
     """Item -> origin bits of one rBui record (462 bytes): u16 mEmType, 18 pairs {u8 code, u8 count}, 106 {rate,
@@ -329,7 +337,7 @@ def quest_record(path,sources):
             gather_map,fish_areas=alias[1],sources.fishing_spots(alias[1])
     names=dict(zip(LINK,[link[8+i*20+4:8+i*20+20].split(b'\0')[0].decode() for i in range(15)]))
     rems={n.split('\\')[-1]:d for n,k,d in found if k==TYPE_REM}
-    guaranteed,possible=rewards(names,rems)
+    guaranteed,possible,chances=rewards(names,rems)
     large,chance=set(),set()
     for monster,intruder in zip(m['monsters'],m['intruder']):
         if monster:
@@ -354,10 +362,10 @@ def quest_record(path,sources):
         gathering-=only
         if m['start']==RANDOM_START: secret=only
     facts=dict(map=m['map'],gather_map=gather_map,hagi=m['hagi'],pick=m['pick'],fish=m['fish'],start=m['start'],
-               monsters=m['monsters'],intruder=m['intruder'],small=sorted(small_ids))
+               monsters=m['monsters'],intruder=m['intruder'],small=sorted(small_ids),percent=chances)
     return m['quest'],[guaranteed,possible,large,small,chance,gathering,sources.fishing(m['map'],m['fish'],fish_areas),secret],facts
 
-NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,intruder=[False]*5,small=[])
+NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,intruder=[False]*5,small=[],percent={})
 
 def pairs(table):
     return b''.join(struct.pack('<HH',k,v) for k,v in sorted(table.items()))
@@ -375,6 +383,7 @@ def pack(records,gathering=None,fishing=None,origins=None):
         body+=struct.pack('<6B5H',f['map'],f['gather_map'],f['hagi'],f['pick'],f['fish'],f['start'],*f['monsters'])
         body+=struct.pack('<BB',sum(1<<i for i,x in enumerate(f['intruder']) if x),len(f['small']))
         body+=b''.join(struct.pack('<H',x) for x in f['small'])
+        body+=bytes(f.get('percent',{}).get(i,0) for i in sorted(lists[1]))
         offset+=len(body)-start
     sections=bytearray()
     gather_at=offset;sections+=bytes(SECRET_AREA.get(i,255) for i in range(28))
@@ -384,7 +393,7 @@ def pack(records,gathering=None,fishing=None,origins=None):
     for (m,lv),t in tables: sections+=struct.pack('<BBH',m,lv,len(t))+pairs(t)
     origin_at=offset+len(sections);tables=sorted((origins or {}).items());sections+=struct.pack('<I',len(tables))
     for (mon,rank),t in tables: sections+=struct.pack('<HBH',mon,rank,len(t))+pairs(t)
-    head=b'WLQT'+struct.pack('<IIIII',3,count,gather_at,fish_at,origin_at)
+    head=b'WLQT'+struct.pack('<IIIII',4,count,gather_at,fish_at,origin_at)
     return bytes(head+index+body+sections)
 
 def build(romfs):

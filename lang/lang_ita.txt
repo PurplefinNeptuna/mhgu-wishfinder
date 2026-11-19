@@ -214,3 +214,51 @@ ita = Apre la finestra di benvenuto al primo arrivo dopo aver caricato il salvat
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 ita = Segna le missioni che possono dare così un materiale mancante.
+
+## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
+## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
+## percent chance.
+
+[quest.title]
+eng = Wishlist
+ita = Lista dei desideri
+
+[quest.empty]
+eng = No wishlist materials from this quest.
+ita = Questa missione non dà materiali della tua lista dei desideri.
+
+[quest.reading]
+eng = Still reading quests...
+ita = Lettura delle missioni in corso...
+
+[quest.reward_sure]
+eng = Reward (100%)
+ita = Ricompensa (100%)
+
+[quest.reward]
+eng = Reward ({n}%)
+ita = Ricompensa ({n}%)
+
+[quest.large]
+eng = Monster (Large)
+ita = Mostro (grande)
+
+[quest.small]
+eng = Monster (Small)
+ita = Mostro (piccolo)
+
+[quest.intruder]
+eng = Monster (Intruder)
+ita = Mostro (intruso)
+
+[quest.gathering]
+eng = Gathering
+ita = Raccolta
+
+[quest.secret]
+eng = Gathering (Secret)
+ita = Raccolta (area segreta)
+
+[quest.fishing]
+eng = Fishing
+ita = Pesca
