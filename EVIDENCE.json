@@ -1508,5 +1508,14 @@
     "tester": "\"working perfectly\"",
     "accepted": "the quest pages in all four places: the quest counter at the receptionist and at the multiplayer quest board, and the start menu's Quest Info in town and in a quest, on Eden and MHGU Recomp",
     "not_shown": "Ryubing, another language"
+  },
+  "static_r132": {
+    "date": "2026-11-19",
+    "change": "Consolidation after r131's acceptance: log_quest_page, its DRAWN/LOGGED atomics and record_drawn removed (the quest pages ran in all four places); DEVELOPMENT.md's Do not list gains the sQuest +0xa4 reading; manifest.json's gamebananalink is https://gamebanana.com/mods/739088 (the user)",
+    "tests": "build.sh test passed: core host tests, table.py, both quest builders equal, the detour cases, 40 adapter cases, verify",
+    "runtime": "NOT RUN",
+    "nro_sha256": "391dc28230c2d712be1e97fee0e9ab86140da898f98c2c5f3ec98ecf4067d8e4",
+    "candidate_zip_sha256": "9894345456c208cbb077c48c492d7d2cf7cc435cada5dbd1c90d91273cc49a70",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

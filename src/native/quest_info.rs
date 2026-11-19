@@ -107,7 +107,6 @@ pub fn quest_info(window: u32) {
         }
         return;
     }
-    record_drawn(quest, count.unwrap_or(0), pages, SCREEN_INFO);
     // The draw's group reset `0x614c7c` hid every page group; show the client and summary page's.
     call4(SET_GROUP, window, PAGE_GROUP, 1, 0);
     for part in HIDDEN {

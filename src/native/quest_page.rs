@@ -54,28 +54,6 @@ const BOARD_SLOT: u32 = 0x1359;
 const BOARD_PLAYER_BIT: u32 = 0x13cc;
 const POSTED_STRIDE: u32 = 0x2858;
 
-/// What the last drawn WishFinder page showed, for `log_quest_page`: the quest ID, then its material count, page
-/// count and screen (`SCREENS`) as `count | pages << 8 | screen << 16`; and what was last logged.
-static DRAWN: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
-static LOGGED: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
-/// From `forge_onUpdate`: one line each time a WishFinder page shows another quest, list length or page count.
-pub fn log_quest_page() {
-    let drawn = DRAWN.each_ref().map(|d| d.load(Ordering::Relaxed));
-    if drawn[0] == 0 || drawn == LOGGED.each_ref().map(|l| l.load(Ordering::Relaxed)) {
-        return;
-    }
-    LOGGED[0].store(drawn[0], Ordering::Relaxed);
-    LOGGED[1].store(drawn[1], Ordering::Relaxed);
-    let screen = SCREENS.get((drawn[1] >> 16) as usize).copied().unwrap_or("quest counter");
-    log::info!("WishFinder quest page on the {screen}: quest {}, {} materials on {} pages", drawn[0], drawn[1] & 0xff, drawn[1] >> 8 & 0xff);
-}
-
-const SCREENS: [&str; 3] = ["quest counter", "quest board", "Quest Info"];
-pub(super) const SCREEN_INFO: u32 = 2;
-pub(super) fn record_drawn(quest: u32, count: usize, pages: u32, screen: u32) {
-    DRAWN[1].store(count as u32 | pages << 8 | screen << 16, Ordering::Relaxed);
-    DRAWN[0].store(memory::word(quest.wrapping_add(8)).unwrap_or(0), Ordering::Relaxed);
-}
 /// The quest's material lines into `found` (`quests::Table::materials` over the short items and enabled sources);
 /// None while the quest table is not published.
 pub(super) fn quest_materials(quest: u32, found: &mut [QuestMaterial]) -> Option<usize> {
@@ -171,7 +149,6 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
         }
         return;
     };
-    record_drawn(quest, count.unwrap_or(0), rows - GAME_PAGES, players.is_some() as u32);
     if let Some(players) = players {
         virtual_call(detail, 0x20);
         virtual_call(players, 0x24);

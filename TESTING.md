@@ -1,24 +1,19 @@
-# Testing WishFinder r131
+# Testing WishFinder r132
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r131 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r132 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
-## The quest pages in Quest Info
+## The quest pages
 
-Set `level = info` in Forge's `config.ini`. The counter's pages are accepted (r127); these steps are for Quest Info.
+r131's quest pages are accepted in all four places; this version only drops their log line. Check once that they
+look as before:
 
-1. Accept a quest that gives materials you are short of, then open Quest Info from the start menu in the village or
-   hub. It reads 1/4 (or more) where the game reads 1/3; L and R reach page 4 and wrap both ways.
-2. Page 4 keeps the quest's name at the top, reads "Wishlist" on a maroon band like the other pages' labels, with no
-   other band, then up to twelve lines such as `Name 0/2 - Reward (12%)` in the window's light grey, evenly spaced.
-   Say if the twelfth runs past the window's bottom edge.
-3. Turn back to pages 2 and 3: their labels, bands and texts are all there as before.
-4. During that quest, open Quest Info from the start menu: the status page comes first (1/5 or more), WishFinder's pages
-   after the game's fourth, listing the same materials as in town (not "No wishlist materials" for a quest that has some).
-5. The log has `WishFinder quest page on the Quest Info: quest N, M materials on P pages`.
-6. If you can play online: on the quest board where you join another hunter's quest, the joined players' page and the
-   two detail pages come first, then WishFinder's (the log says `on the quest board`). Say if you cannot test this.
+1. The quest counter (receptionist): pages after the game's three, "Wishlist" on the quest level's row, up to eleven
+   brown lines.
+2. Quest Info from the start menu, in town and in a quest: pages after the game's three (four in a quest), "Wishlist"
+   on a maroon band, up to twelve grey lines; pages 2 and 3 look as before when you turn back.
+3. The log has no `WishFinder quest page` line any more.
 
 ## Purple-lib: Mod Options and the Help topic
 
