@@ -1,31 +1,27 @@
-# Testing WishFinder r122
+# Testing WishFinder r123
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r122 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r123 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
-## The smithy's Wishlist page
+## The quest pages
 
-List a weapon craft, upgrades of the weapon you wear and of one in the box, armor (one R piece, such as Rathian Helm
-R) and a decoration, some makeable now.
+Set `level = info` in Forge's `config.ini`. Keep a wishlist with materials you are short of, some from rewards, some
+from monsters and some from gathering.
 
-1. Fifth row "Wishlist": a "Wishlist" header, no Blademaster box; white rows (makeable here now) first, a chain's later steps grey.
-2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
-3. First open a game list and back out. Move through the rows and pages: the stats panel, Req. Materials and the card
-   under the rows (helm layout) follow the entry. Prices match the game's own screens; owned counts only copies at the
-   entry's level. The help line reads "The equipment and decorations you want to craft."
-4. B: top menu on "Wishlist"; other rows work, armor lists keep "Displaying". Empty list: deny tone. Guide: Y Remove. Y asks
-   in the help window "Remove this from your wishlist?" (chain: "Remove this whole upgrade chain…", on No); Yes removes.
-5. L/R turn the panel's pages; a decoration shows its own panel. R3 on a kinsect level-up list adds "[U] Bullshroud lv7"
-   (kinsect icon, pinned, not on the jelly screen); the page shows the kinsect window (Lv 7; R: skills). Level up: it goes.
-6. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
-7. **Crafting.** A on a white weapon, armor or decoration craft: the game's "craft for Nz?"; B or No closes it. Yes: craft
-   sound, money and materials go, the item is in the box, the entry leaves the list (save and reload: still gone). An R
-   piece's A opens its value materials (counts, no z or card; no Req. Materials behind): pick to the value (B undoes one),
-   Yes, "craft for Nz?", the picks go too. A grey row: deny tone.
-8. **Upgrading.** A white upgrade (a weapon or armor level, or a new weapon from its parent): the game's upgrade Yes/No
-   with the price. Yes: the copy you wear is upgraded (else the first in the box) and stays worn; the entry leaves. A
-   kinsect level-up: the game's kinsect Yes/No (no price); Yes levels it up on the glaive you listed it from.
+1. At the village or hub quest counter, pick a quest whose row has a WishFinder icon. The details on the left now read
+   1/4 (or more); L and R (Q and E on MHGU Recomp) reach page 4 and wrap from the last page back to 1 and the other way.
+2. Page 4 keeps the quest's name and kind at the top, reads "Wishlist", and lists lines such as `Name 0/2 - Reward (12%)`.
+   The quest level, Requirements and Failure rows are gone. Say if a line runs past the panel, how many lines fit
+   before the panel's bottom edge, and whether any text from page 2 shows through.
+3. The log has `WishFinder quest page on the quest counter: quest N, M materials on P pages` once per quest you open
+   it on. Send a photo of one page and say whether its materials, counts and sources look right for that quest.
+4. A quest with nothing you need still has page 4, reading "No wishlist materials from this quest."
+5. While on page 4, move to another quest and say which page the details show, and that it is never empty.
+6. Pages 1 to 3 look as before; with more than eight materials the list goes on to page 5.
+7. If you can play online: on the quest board where you join another hunter's quest, the joined players' page and the
+   two detail pages come first, then WishFinder's (the log says `on the quest board`). Say if you cannot test this.
+8. In another language the title, the empty line and the source words are in that language.
 
 ## Purple-lib: Mod Options and the Help topic
 

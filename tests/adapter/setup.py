@@ -8,7 +8,8 @@ for first,last in [(0xa494a0,0xa4964c),(0xa48668,0xa486fc),(0xa475e0,0xa47648),
                    (0xa38828,0xa38944),(0xa38bc0,0xa38e50),(0xa49b28,0xa49bac),(0xa4844c,0xa48470),(0x540c08,0x540c64),
                    (0xa4d0d8,0xa4d32c),(0xa4f60c,0xa4f840),
                    (0x54af8c,0x54b0d4),(0x3b9870,0x3b98a4),(0xa42374,0xa423cc),(0xa449c0,0xa44e0c),(0xa38b58,0xa38bc0),(0xa38ffc,0xa39020),(0x5456e4,0x545930),
-                   (0x54edec,0x54ee64), # the game's cursor setters, which the Hunter's Notes hooks call
+                   (0x54edec,0x54ee64), # the game's cursor setters, which the Hunter's Notes hooks and the quest pages call
+                   (0x613d8c,0x613df0), # the quest detail panel's closing instance setter, which the quest page runs again
                    (0x65e8cc,0x65e938),(0x644c34,0x644d08)]: # the guide's add-entry wrapper and its slot fill
     u.mem_write(GAME+first,native_image[first:last])
 # Exercise the actual texture setters too, including their dirty propagation.
@@ -122,7 +123,7 @@ word(ATLAS,21);word(ATLAS+12,ATLAS_SIZE[21]);word(ATLAS+0x28,DATA+0x64000)
 u.reg_write(arm.UC_ARM_REG_C1_C0_2,0xf00000);u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
 clock=[5*FREQUENCY];advance=[FREQUENCY];tls_value=0;states={};colors={};calls=[];parent_return=0;parent_sp=0;heap=DATA+0xa0000
 constructing=None;factory_index=0
-continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[];crafting=[];unseen=set();box_room=[1];worn=set();UPGRADE_RECORD_OF=[0];deco_status=[0];kinsect_copy=[0];kinsect_window=[]
+continuations={};screen=[];upgrade_to=[];box_indexes=[];menu_rows=[6];pouch_texts={};pouch_colours={};described=[];help_lines=[];guides=[];relaid=[];swapped=[0];popups=[];groups=[];popup_refuse=[0];placed=[];icons={};quest_names=[False];rarities={};side=[];side_texts={};panel_pages=[];list_panes=[];arrows=[];prices=[];crafting=[];unseen=set();box_room=[1];worn=set();UPGRADE_RECORD_OF=[0];deco_status=[0];kinsect_copy=[0];kinsect_window=[];page_fills=[];page_texts={};board_posted=[0];board_quest=[0];board_data=[0]
 # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
 # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
 plugin_heap=DATA+0x400000;hook_count=0;startup_logs=[];log_levels=[]

@@ -86,7 +86,7 @@ FREQUENCY=19200000
 class Finished(BaseException):
     """A part ends its case early, with the case's result."""
 # test_case's body, in order; each part runs in the namespace the parts before it filled.
-PARTS=('setup','fakes','start','flows','pins','smithy_page','picker','smithy_lists','notes','decorations','upgrade','remove','cleanup')
+PARTS=('setup','fakes','start','flows','pins','quest_page','smithy_page','picker','smithy_lists','notes','decorations','upgrade','remove','cleanup')
 CODE=[compile(p.read_text(),str(p),'exec') for p in (Path(__file__).resolve().parent/'adapter'/f'{n}.py' for n in PARTS)]
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
@@ -117,7 +117,7 @@ def arc_file(entries):
         offset+=len(packed);body+=packed
     return head+table+body
 # core::quest_build::CACHE_VERSION.
-CACHE_VERSION=5
+CACHE_VERSION=6
 def fingerprint(files):
     # core::quest_build::Fingerprint, written again so the cached cases start from a saved table;
     # the build case checks the plugin writes these very bytes.
@@ -125,7 +125,7 @@ def fingerprint(files):
     def feed(b):
         nonlocal h
         for x in b:h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',3,CACHE_VERSION))
+    feed(b'WLQT'+struct.pack('<II',4,CACHE_VERSION))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))

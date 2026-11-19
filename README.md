@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r122.zip`.
+2. Extract `wishfinder-r123.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -73,6 +73,17 @@ before the quest list get the same icons, so you can tell where to look. A row i
 quest you can take under it can give a material you're short of. Quests you haven't unlocked yet,
 such as the next part of a chain you haven't started, don't count, and neither do locked ranks.
 These rows show every kind of icon their quests have, one after another, not only the surest one.
+
+The quest details on the left of the quest counter, and on the quest board where you join another
+hunter's quest, have more pages after the game's own. Turn to them with L and R (Q and E on PC). They
+list each material you're short of that the quest can give, with how many you own and need and how
+you get it, such as `Rajang Hardhorn 0/2 - Reward (12%)`. The sources read Reward (100%) for a
+reward you always get, Reward (N%) for one you might get, Monster (Large), Monster (Small),
+Monster (Intruder), Gathering, Gathering (Secret) and Fishing. The percent is the chance of each
+draw of that reward, and a quest usually draws several rewards, so your chance of getting it at least
+once is higher. Each material shows its surest source only, and sources you turned off for the icons
+are left out here too. Eight materials fit on a page, and a longer list takes more pages. A quest that
+gives nothing you need shows one page saying so.
 
 When you load your save and each time you come back from a quest, a popup lists every item on your
 list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to craft." An upgrade is named by the level it reaches,

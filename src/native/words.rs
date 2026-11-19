@@ -25,7 +25,17 @@ pub(super) struct Words {
     pub(super) smithy_help: &'static str,
     /// The smithy page's Y: the Yes/No for removing an entry, and for removing its whole upgrade chain.
     pub(super) remove_ask: [&'static str; 2],
+    /// The quest pages: the title (NUL-terminated), the line for a quest with nothing on the list and the line
+    /// while the quest table builds (both unterminated), and each source's label in `quests::SOURCES` order,
+    /// unterminated, `{n}` the reward's percent.
+    pub(super) quest_title: &'static str,
+    pub(super) quest_empty: &'static str,
+    pub(super) quest_reading: &'static str,
+    pub(super) sources: [&'static str; SOURCES],
 }
+/// The `lang` keys of `Words::sources`, in source order.
+const SOURCE_KEYS: [&str; SOURCES] =
+    ["quest.reward_sure", "quest.reward", "quest.large", "quest.small", "quest.intruder", "quest.gathering", "quest.fishing", "quest.secret"];
 /// The compiled fallback, until the language file is read or when it cannot be.
 pub(super) const ENGLISH: Words = Words {
     label: "Wishlist\0",
@@ -42,6 +52,19 @@ pub(super) const ENGLISH: Words = Words {
     notice: ("", " is ready to craft."),
     smithy_help: "Craft the equipment and decorations on your wishlist.\0",
     remove_ask: ["Remove this from your wishlist?\0", "Remove this whole upgrade chain from your wishlist?\0"],
+    quest_title: "Wishlist\0",
+    quest_empty: "No wishlist materials from this quest.",
+    quest_reading: "Still reading quests...",
+    sources: [
+        "Reward (100%)",
+        "Reward ({n}%)",
+        "Monster (Large)",
+        "Monster (Small)",
+        "Monster (Intruder)",
+        "Gathering",
+        "Fishing",
+        "Gathering (Secret)",
+    ],
 };
 /// The words from the game language's text file (`settings::load_language`), leaked for the process once read.
 pub(super) static LOADED_WORDS: AtomicPtr<Words> = AtomicPtr::new(core::ptr::null_mut());
@@ -90,6 +113,10 @@ pub fn publish_words(text: &wishfinder_core::lang::Text) {
         toggle: get("smithy.toggle", ENGLISH.toggle),
         smithy_help: get("smithy.row_help", ENGLISH.smithy_help),
         remove_ask: [get("smithy.remove", ENGLISH.remove_ask[0]), get("smithy.remove_chain", ENGLISH.remove_ask[1])],
+        quest_title: get("quest.title", ENGLISH.quest_title),
+        quest_empty: text.get("quest.empty").map_or(ENGLISH.quest_empty, plain),
+        quest_reading: text.get("quest.reading").map_or(ENGLISH.quest_reading, plain),
+        sources: core::array::from_fn(|i| text.get(SOURCE_KEYS[i]).map_or(ENGLISH.sources[i], plain)),
     };
     let words = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(words));
     // shortcut: past eight language changes in one session the oldest set stops being recognised; a session changes

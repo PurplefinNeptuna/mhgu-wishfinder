@@ -38,11 +38,11 @@ def verify():
         raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
     if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
         raise ValueError('Native object-map allocator DTI differs')
-    if len(windows)!=134:raise ValueError('Supporting signature windows missing')
+    if len(windows)!=143:raise ValueError('Supporting signature windows missing')
     assert image[0x616cb0:0x616cb8]==bytes.fromhex('f04f2de904d04de2')
     # What each native address is rests on these: GOT slots and the vtable slot.
     word=lambda at:struct.unpack_from('<I',image,at)[0]
-    for slot,value in [(0x183931c,0x188c670),(0x1838bcc,0x1856b18),(0x183ac2c,0x18583ac),(0x1838bd0,0x18583a8),(0x183a828,0x18584b8),(0x183a81c,0x1858438),(0x1838bd8,0x1899458),(0x1839394,0x1856fe8)]:
+    for slot,value in [(0x183931c,0x188c670),(0x1838bcc,0x1856b18),(0x183ac2c,0x18583ac),(0x1838bd0,0x18583a8),(0x183a828,0x18584b8),(0x183a81c,0x1858438),(0x1838bd8,0x1899458),(0x1839394,0x1856fe8),(0x1838d74,0x188ae38),(0x1838d88,0x1897f78)]:
         if word(slot)!=value:raise ValueError('Native cell differs: '+hex(slot))
     # The start menu sites are the vtable slots the plan names: 0x9c fill, 0xb0 count, 0x68 page runner.
     for vtable,fill,count,page in [(0x177e424,0x7918d8,0x792490,0x790414),(0x177aeb8,0x6793d0,0x6786d0,0x677ee0)]:
@@ -89,10 +89,10 @@ def verify():
     builder={'_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci','_ZN2nn2fs13ReadDirectoryEPxPNS0_14DirectoryEntryENS0_15DirectoryHandleEx',
              '_ZN2nn2fs14CloseDirectoryENS0_15DirectoryHandleE','_ZN2nn2fs16GetFreeSpaceSizeEPxPKc','_ZN2nn4util14DecompressZlibEPvjPKvjS1_j'}
     if not builder<=imports:raise ValueError('Quest table builder imports missing: '+str(builder-imports))
-    expected={'romfs/nativeNX/plugins/wishfinder.nro','manifest.txt','romfs/nativeNX/plugins/wishfinder/cjk-hant.otf','romfs/nativeNX/plugins/wishfinder/cjk-hans.otf','romfs/nativeNX/plugins/wishfinder/cjk-kore.otf'}|{f'romfs/nativeNX/plugins/wishfinder/lang/lang_{c}.txt' for c in ('eng','fre','spa','ger','ita','chT','chS','kor')}
+    expected={'romfs/nativeNX/plugins/wishfinder.nro','manifest.json','romfs/nativeNX/plugins/wishfinder/cjk-hant.otf','romfs/nativeNX/plugins/wishfinder/cjk-hans.otf','romfs/nativeNX/plugins/wishfinder/cjk-kore.otf'}|{f'romfs/nativeNX/plugins/wishfinder/lang/lang_{c}.txt' for c in ('eng','fre','spa','ger','ita','chT','chS','kor')}
     source=BUILD_ROOT/'package';actual={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
     if actual!=expected:raise ValueError('Unexpected runtime payload files')
-    if f'version="{VERSION}"' not in (source/'manifest.txt').read_text():raise ValueError('manifest.txt names another version')
+    if json.loads((source/'manifest.json').read_text())['version']!=f'0.{VERSION[1:]}.0':raise ValueError('manifest.json names another version')
     # The welcome window's CJK fonts: the cut assets/FONTS.json records, holding every character of their
     # language's words (a text change without a new cut would draw boxes), with the licence in the name table.
     from fontTools.ttLib import TTFont

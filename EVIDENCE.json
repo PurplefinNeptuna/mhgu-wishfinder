@@ -1357,5 +1357,16 @@
       "[forge] [INFO] WishFinder r122 loaded"
     ],
     "meaning": "The smithy Wishlist page shows white only the rows makeable there now; later chain steps are grey until the step before them is made."
+  },
+  "static_r123": {
+    "date": "2026-11-19",
+    "nro_sha256": "6a3b92a72bf5a56e669128286dd3d5a3e045d591ae45fc4ab22957b061e68193",
+    "candidate_zip_sha256": "417da7039df76b57752eb35abe0c884bc1e9029bf438151abf0f7fbcce5455d6",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2",
+    "quests_bin_sha256": "9723cec91f6221bdaad5a9031f75aa78b83d19be801a30f4a209706e98539cb1",
+    "request": "\"plan a huge new feature for WishFinder: extended quest details and quest info (extra page) where it lists all wishlist materials that can be gained from that quest, text only is okay\"; then \"for materials, make it multiple pages\", \"for quest counter details, use from page 2 instead of page 3\", and the source labels \"guaranteed -> reward (100%)\", \"probable -> reward (N%)\", \"Large Monster -> Monster (Large)\", \"Small Monster -> Monster (Small)\", \"Intruder Monster -> Monster (Intruder)\", \"Gathering -> Gathering\", \"Secret Gathering -> Gathering (Secret)\", \"fishing -> Fishing\"",
+    "change": "Part 1 of work/wishfinder/QUEST_PAGE_PLAN.md: quest pages after the game's three on the counter's and the quest board's detail panel (hooks 0x54d674 and 0x780bc4, twenty in all); quest table version 4 with reward percents; manifest.json replaces manifest.txt",
+    "tests": "build.sh test passed: core host tests, table.py (1849 quests, 506,764 bytes), both quest builders equal (sha256 9723cec9...), 320 typed detour cases over 19 detour entries, 40 adapter cases with the quest page part (the counter's cursor sized by the game's own 0x54edec, the closing 0x613d8c run as game code; a mutated title expectation fails the part), verify with 143 signature windows",
+    "runtime": "NOT RUN"
   }
 }

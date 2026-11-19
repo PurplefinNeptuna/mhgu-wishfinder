@@ -9,6 +9,7 @@ pub mod mailbox;
 pub mod nro;
 pub mod purple_lib;
 pub mod quest_build;
+pub mod quest_page;
 mod quest_record;
 pub mod quests;
 pub mod store;

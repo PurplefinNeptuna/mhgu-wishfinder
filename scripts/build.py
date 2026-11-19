@@ -85,8 +85,8 @@ def build():
     if digest(MOD/'Cargo.lock')!=lock: raise ValueError('Cargo.lock changed during build')
     dest=BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro'
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/output.name,dest)
-    # Mod managers read manifest.txt beside romfs/ for the name, version and authors.
-    shutil.copy2(MOD/'manifest.txt',BUILD_ROOT/'package/manifest.txt')
+    # Mod managers read manifest.json beside romfs/ (docs/DEVELOPMENT.md, Releases).
+    shutil.copy2(MOD/'manifest.json',BUILD_ROOT/'package/manifest.json')
     # Beside the NRO the welcome window's CJK fonts (assets/, cut by scripts/cjk_fonts.py) and the text files; both
     # tables are built in the game from its own files.
     fonts=dest.parent/'wishfinder'

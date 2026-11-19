@@ -12,7 +12,7 @@
 //!
 //! Gathering areas: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv)
 //! {u8 map, u8 level, u16 n, n {u16 item, u16 area bits}}. Fishing areas: the same without the secret
-//! areas, per (map, mFishingLv). Material origins: u32 count, then per (monster, rank) {u16 monster
+//! areas, per (map, mFishingLv). QuestMaterial origins: u32 count, then per (monster, rank) {u16 monster
 //! (mEmType, 0x10NN for a small monster), u8 rank, u16 n, n {u16 item, u16 origin bits}}, the bits in
 //! `quest_build` (`BODY` .. `BREAK`). Nothing reads the three sections yet; they are kept for later use.
 
@@ -144,7 +144,7 @@ impl<'a> Table<'a> {
 /// One line of a quest's material list: the item, the surest enabled source this quest has for it,
 /// and for a reward its percent per draw (0 when the record holds none).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Material {
+pub struct QuestMaterial {
     pub item: u16,
     pub source: u8,
     pub percent: u8,
@@ -153,7 +153,7 @@ impl Table<'_> {
     /// Every item `wanted` accepts that the quest gives under an enabled source, once, at its surest
     /// source: in source order, then by item ID. Fills `out` and returns how many it holds; items past
     /// its end are left out. A record cut short keeps what was found before the cut.
-    pub fn materials(&self, quest: u32, enabled: u32, wanted: impl Fn(u16) -> bool, out: &mut [Material]) -> usize {
+    pub fn materials(&self, quest: u32, enabled: u32, wanted: impl Fn(u16) -> bool, out: &mut [QuestMaterial]) -> usize {
         let Some(start) = self.record(quest) else { return 0 };
         let percents = self.percents_at(start);
         let (mut at, mut count) = (start, 0);
@@ -170,7 +170,7 @@ impl Table<'_> {
                     (REWARD, Some(p)) => self.bytes.get(p + i).copied().unwrap_or(0),
                     _ => 0,
                 };
-                *slot = Material { item, source: source as u8, percent };
+                *slot = QuestMaterial { item, source: source as u8, percent };
                 count += 1;
             }
             at += length as usize * 2;
@@ -311,7 +311,7 @@ mod tests {
     fn a_quest_lists_each_wanted_material_once_at_its_surest_source() {
         let bytes = table();
         let t = Table::parse(&bytes).unwrap();
-        let mut out = [Material::default(); 8];
+        let mut out = [QuestMaterial::default(); 8];
         let n = t.materials(101, ALL, want(&[272, 300, 450, 600, 999]), &mut out);
         let got: alloc::vec::Vec<_> = out[..n].iter().map(|m| (m.item, m.source as usize)).collect();
         assert_eq!(got, [(272, GUARANTEED), (300, REWARD), (450, LARGE_CHANCE), (600, GATHERING)]);
@@ -338,7 +338,7 @@ mod tests {
         }
         bytes.extend(body);
         let t = Table::parse(&bytes).unwrap();
-        let mut out = [Material::default(); 4];
+        let mut out = [QuestMaterial::default(); 4];
         assert_eq!(t.materials(7, ALL, |_| true, &mut out), 2);
         assert_eq!((out[0].percent, out[1].percent), (30, 4));
     }

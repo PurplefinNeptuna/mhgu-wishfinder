@@ -231,6 +231,17 @@ def trace(cpu,address,size,_):
         calls.append('notes-count');ret(cpu,int(r[1]==5));return
     if site in (0x790414,0x677ee0):calls.append('notes-game-page');ret(cpu,0);return
     if site==0x5bb5ac:calls.append('pouch-drawn');ret(cpu);return
+    if site in (0x54d674,0x780bc4):calls.append(('detail-original',site,tuple(r[:3] if site==0x54d674 else r[:2])));ret(cpu);return
+    # Quest pages: rQuestData::getData (its data 0x100 on), the page 2 fill, the detail's text setter, two
+    # vtable stubs (show, hide) and the board's posted-quest lookups.
+    if address==GAME+0x39b848:assert r[1]==0;ret(cpu,r[0]+0x100);return
+    if address==GAME+0x613954:page_fills.append(tuple(r));ret(cpu);return
+    if address==GAME+0x56fc28:page_texts[(r[0],r[1])]=text(cpu,r[2]);ret(cpu);return
+    if address in (GAME+0x10e0,GAME+0x10e4):page_fills.append(('show' if address==GAME+0x10e0 else 'hide',r[0]));ret(cpu);return
+    if address==GAME+0x3be79c:ret(cpu,board_posted[0]);return
+    if address==GAME+0x3bf718:ret(cpu,board_quest[0]);return
+    if address==GAME+0x3b9fd4:assert r[1]==board_quest[0];ret(cpu,board_data[0]);return
+    if address==GAME+0x523da4:ret(cpu,0);return
     if site==0x66fd7c:calls.append('notes-game-help');ret(cpu);return
     if site in (0x79119c,0x6783bc):calls.append('notes-game-close');ret(cpu);return
     # The Item Pouch screen's game side, as the page drives it.
