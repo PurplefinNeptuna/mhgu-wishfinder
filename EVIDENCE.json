@@ -1499,5 +1499,14 @@
     "nro_sha256": "5eb6ac6a9e9453122f41694ae7b29abb5072a551fa9deb0516cd1ec63fd12efb",
     "candidate_zip_sha256": "2b08b4cb165ec25d552ee48ba0516d8cb704b2b03d6259c45193e9c1f238e129",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r131_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r131 candidate (nro sha256 5eb6ac6a9e9453122f41694ae7b29abb5072a551fa9deb0516cd1ec63fd12efb)",
+    "hosts": "Eden ('WishFinder r131 loaded') and MHGU Recomp ('WishFinder r131 loaded')",
+    "log": "Eden: 'WishFinder quest page on the quest counter' and 'on the Quest Info: quest 11111, 24 materials on 2 pages'. MHGU Recomp (recomplog.txt): 'on the quest counter: quest 11111, 24 materials on 3 pages', 'on the Quest Info: quest 11111, 24 materials on 2 pages', 'on the quest board: quest 10421, 0 materials on 1 pages', 'on the Quest Info: quest 10421, 0 materials on 1 pages', 'on the Quest Info: quest 10426, 1 materials on 1 pages'.",
+    "tester": "\"working perfectly\"",
+    "accepted": "the quest pages in all four places: the quest counter at the receptionist and at the multiplayer quest board, and the start menu's Quest Info in town and in a quest, on Eden and MHGU Recomp",
+    "not_shown": "Ryubing, another language"
   }
 }
