@@ -297,7 +297,16 @@ pub(super) fn panel_cursor(this: u32) {
 /// the page) with mode 5, or 7 (the right stick, 0x80000/0x20000) while the smithy's +0x3a is set; the page's arrows
 /// show L and R, so mode 5 goes back after it.
 pub(super) fn preview(this: u32) {
-    call2(0x6f9b18, this, 0);
+    let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
+    let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+    // A kinsect entry has type 0, which the game's preview skips; the kinsect window takes its place.
+    if key != 0 && (key >> 30) as u8 == KIND_KINSECT {
+        if kinsect_panel(this, row, key) {
+            call2(SHOW, this, 5);
+        }
+    } else {
+        call2(0x6f9b18, this, 0);
+    }
     let _ = write_word(this + PANEL_CURSOR + 0x18, 5);
 }
 /// The eight rows of the cursor's page: the row block the game's fill would write for what the page uses
@@ -465,7 +474,8 @@ pub(super) fn page_select(this: u32) {
         call2(HIDE, this, 5);
         call2(SHOW, this, 20);
     } else if kinsect {
-        // No equipment panel for a kinsect: the header still writes the card's flags, its rows are skipped (type 0).
+        // The header still writes the card's flags; its rows are skipped (type 0). Panel 5 stays hidden unless the
+        // preview draws the kinsect window in it (`kinsect_panel`), which needs the row's source glaive.
         call1(0x6f8648, this);
         call2(HIDE, this, 20);
         call2(HIDE, this, 5);

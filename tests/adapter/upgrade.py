@@ -47,6 +47,10 @@ worn.add(1998);crafting.clear();word(SMITHY+0x2e20,0);open_page()
 assert [c for c in crafting if isinstance(c,tuple) and c[0]=='kinsect-rows'][:1]==[('kinsect-rows',1997)],crafting
 assert ('kinsect-rows',1998) not in crafting,crafting
 assert struct.unpack('<HH',u.mem_read(SMITHY+0x28d4,4))==(0,20) and u.mem_read(SMITHY+0x28d4+9,1)==b'\7' and u.mem_read(SMITHY+0x4a,1)==b'\0'
+# The kinsect window in panel 5: the kept glaive's copy with kinsect 20 at level 7, worn in the window's set, drawn
+# from the set's weapon slot (slot 0, +4 + 20) with the kinsect flags 0x8004, the page cursor at two pages, panel 5 shown.
+assert ('worn',(20,7)) in kinsect_window and kinsect_window[-2:]==['cleared',('drawn',0,24,0,0x20f0,0,0x8004,0,0)],kinsect_window
+assert ('show',5) in screen and struct.unpack('<H',u.mem_read(SMITHY+0x1f88+0x14,2))[0]==2,(screen,u.mem_read(SMITHY+0x1f88,0x20).hex())
 # A: the kinsect confirm, message 178 without the price. Yes: the upgrade in kinsect mode, no weapon registered,
 # nothing re-equipped (the boxed glaive is not worn), and the entry leaves the list.
 crafting.clear();page(0x2000)

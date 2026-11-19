@@ -238,7 +238,25 @@ def trace(cpu,address,size,_):
     if address==GAME+0x188bec:assert r[0]==MENU+0x220;calls.append('pouch-close');ret(cpu);return
     if address==GAME+0x65cb3c and r[0]==SMITHY and r[1] in (5,6):ret(cpu,SMITHY_PANELS+0x100*(r[1]-5));return
     if address==GAME+0x57e65c:arrows.append(((r[0]-SMITHY_PANELS)//0x100+5,r[1]));ret(cpu);return
-    if address==GAME+0xdae68:ret(cpu,0 if r[0]==7 else 255);return
+    if address==GAME+0xdae68:ret(cpu,0 if r[0] in (7,20) else 255);return
+    # The kinsect window on the smithy page: a copy of the source glaive (the box slot 0x143894 last named), its
+    # kinsect getter and setters on the copy's +0x10 (ID) and +0x11 (level from 0), the window's equipment set
+    # (+0x20f0) rebuilt around it, and the draw of panel 5 with the kinsect flags.
+    if address==GAME+0xdaba4:kinsect_copy[0]=r[0];u.mem_write(r[0],bytes(44));ret(cpu);return
+    if address==GAME+0xdadf0 and r[0]==kinsect_copy[0]:
+        assert r[1]==UPGRADE_RECORD;u.mem_write(r[0],bytes(u.mem_read(UPGRADE_RECORD_OF[0],44)));ret(cpu);return
+    if address==GAME+0xdcb8c and r[0]==kinsect_copy[0]:ret(cpu,u.mem_read(r[0]+0x10,1)[0]);return
+    if address in (GAME+0xdcba8,GAME+0xdcbd8) and r[0]==kinsect_copy[0]:
+        u.mem_write(r[0]+(0x10 if address==GAME+0xdcba8 else 0x11),bytes([r[1]&255]));ret(cpu);return
+    if address in (GAME+0xddd48,GAME+0xdad24) and r[0]==kinsect_copy[0]:kinsect_window.append(hex(address-GAME));ret(cpu);return
+    if address in (GAME+0x26e43c,GAME+0x26e600,GAME+0x26fd98,GAME+0x26e580,GAME+0x26fc24) and r[0]==SMITHY+0x20f0:
+        kinsect_window.append(hex(address-GAME));ret(cpu);return
+    if address==GAME+0x26e964 and r[0]==SMITHY+0x20f0:
+        assert (r[1],r[2],r[3])==(kinsect_copy[0],0xffff,0);kinsect_window.append(('worn',tuple(u.mem_read(r[1]+0x10,2))));ret(cpu);return
+    if address==GAME+0x57e698:assert r[0]==SMITHY_PANELS;kinsect_window.append('cleared');ret(cpu);return
+    if address==GAME+0x57f468:
+        sp=cpu.reg_read(arm.UC_ARM_REG_SP);rest=struct.unpack('<4I',cpu.mem_read(sp,16))
+        kinsect_window.append(('drawn',r[0]-SMITHY_PANELS,r[1]-(SMITHY+0x20f0),r[2],r[3]-SMITHY)+rest);ret(cpu);return
     if address==GAME+0x57edac:
         # The page count for the gear entry the list reads: slot 0 of the player's gear (0x277454, 0xdf814).
         assert (r[0],r[1],r[2])==(GEAR+124+4+20,0,0x8048),(hex(r[0]),r[1],hex(r[2]));ret(cpu,2);return

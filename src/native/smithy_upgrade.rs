@@ -245,6 +245,57 @@ fn source(row: u32) -> Option<(u16, bool)> {
     Some((index as u16, found & SOURCE_KINSECT != 0))
 }
 
+/// The kinsect window for a kinsect level-up row, filled as the kinsect menu fills its lower panel (`0x704218`), but
+/// in the equipment panel (UI object 5, the same class) because the page's Req. Materials window takes object 6's
+/// place. The row's source glaive is copied, and the copy gets the entry's kinsect at the entry's level, counted
+/// from 0. This is the same change the level-up list's preview makes (`0x6f9b18`: `0xdcba8` sets the ID when it
+/// differs, `0xdcbd8` the level, then `0xddd48`). The window's equipment set (+0x20f0) is rebuilt from the main
+/// hunter's with that copy as the weapon (`0x26e43c`, `0x26e600`, `0x26fd98(set, 0)`, `0x26e964(set, copy, 0xffff,
+/// 0)`, `0x26e580(set, 1)`, `0x26fc24`). Then `0x57e698` and `0x57f468(panel, weapon, 0, set, 0, 0x8004, 0, 0)`
+/// draw the set's weapon slot (`0xdf814(set + 4, 0xdae68(20))`). The page cursor gets the menu's two pages
+/// (`0x54edec(cursor, 2, 5, keep)`), keeping the page so L and R turn it. False when the row has no kinsect source.
+pub(super) fn kinsect_panel(this: u32, row: u32, key: u32) -> bool {
+    let (_, _, id, level) = parts(key);
+    let Some((index, true)) = source(row) else {
+        return false;
+    };
+    let (Some(equip_box), Some(player)) = (cell(EQUIP_BOX_CELL), cell(PLAYER_CELL)) else {
+        return false;
+    };
+    let panel = call2(0x65cb3c, this, 5);
+    let record = call4(0x143894, equip_box, 0, index as u32, 0);
+    let slot = call1(0xdae68, 20);
+    if panel == 0 || record == 0 || slot == 255 {
+        return false;
+    }
+    let mut copy = Gear([0; 44]);
+    let at = copy.0.as_mut_ptr() as u32;
+    call1(0xdaba4, at);
+    call2(0xdadf0, at, record);
+    if call1(0xdcb8c, at) & 0xff != id as u32 & 0xff {
+        call2(0xdcba8, at, id as u32 & 0xff);
+    }
+    call2(0xdcbd8, at, level as u32);
+    call1(0xddd48, at);
+    let set = this + 0x20f0;
+    call1(0x26e43c, set);
+    call2(0x26e600, set, call1(0x277454, player));
+    call2(0x26fd98, set, 0);
+    call4(0x26e964, set, at, 0xffff, 0);
+    call2(0x26e580, set, 1);
+    call1(0x26fc24, set);
+    // The set holds its own copy now.
+    call1(0xdad24, at);
+    let weapon = call2(0xdf814, set + 4, slot);
+    call4(0x54edec, this + PANEL_CURSOR, 2, 5, 1);
+    call1(0x57e698, panel);
+    let draw: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x57f468) as usize) };
+    // SAFETY: the panel, weapon slot and set are the smithy window's own, read above on the game thread.
+    unsafe { draw(panel, weapon, 0, set, 0, 0x8004, 0, 0) };
+    true
+}
+
 /// The upgrade confirm's message, as the target list's A picks it (`0x706758`..`0x706844`, then the table at
 /// `0x16500cc`), with +0x44 the row and the source under the box cursor: index 92 (message 185) for a target of the
 /// source's own number with the screen's +0x2e20 bit 0x10 and row flag bit 0, else 85 (98) for row flags +0x28e0 & 3,

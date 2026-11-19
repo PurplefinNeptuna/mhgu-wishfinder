@@ -1,6 +1,6 @@
-# Testing WishFinder r120
+# Testing WishFinder r121
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r120 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r121 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -16,8 +16,8 @@ R) and a decoration, some makeable now.
    entry's level. The help line reads "The equipment and decorations you want to craft."
 4. B: top menu on "Wishlist"; other rows work, armor lists keep "Displaying". Empty list: deny tone. Guide: Y Remove. Y asks
    in the help window "Remove this from your wishlist?" (chain: "Remove this whole upgrade chain…", on No); Yes removes.
-5. L and R turn the panel's pages; a decoration shows its own panel. On a kinsect level-up list R3 lists "[U] Bullshroud
-   lv7" (kinsect icon, pinned there and in quests, not on the jelly screen); the page shows it. Level up: it goes.
+5. L/R turn the panel's pages; a decoration shows its own panel. R3 on a kinsect level-up list adds "[U] Bullshroud lv7"
+   (kinsect icon, pinned, not on the jelly screen); the page shows the kinsect window (Lv 7; R: skills). Level up: it goes.
 6. With My Weapon Tree on Eden the top menu has only the game's four rows, and kinsect screens take no R3 and show no pin.
 7. **Crafting.** A on a white weapon, armor or decoration craft: the game's "craft for Nz?"; B or No closes it. Yes: craft
    sound, money and materials go, the item is in the box, the entry leaves the list (save and reload: still gone). An R
