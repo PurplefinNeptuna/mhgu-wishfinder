@@ -1402,5 +1402,22 @@
     "nro_sha256": "43af387af534f378f4039005a3f3fd0236a5d6a8dabcf02851be08f9fa59df80",
     "candidate_zip_sha256": "186e3f4b5bb3be9b35bcaadd51ecba4654413684775efa2b3139ee735292b68d",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r125_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r125 candidate (nro sha256 43af387af534f378f4039005a3f3fd0236a5d6a8dabcf02851be08f9fa59df80)",
+    "host": "not stated; the pager shows L1/R1",
+    "observed": "A screenshot of the quest counter's detail panel on Enough Monkeying Around at page 4 / 5: 'Wishlist' on the top row with one rule line under it, then ten lines from 'Large Herbivore Bone 1/4 - Reward (22%)' to 'Emperor Hopper 3/6 - Gathering', the tenth inside the panel. The first line is in the label's dark colour and stands further from the second than the others stand apart.",
+    "tester": "\"make 1st material color changer?\" and \"move 2nd material line a bit upward (position kinda weird right now)\"",
+    "not_shown": "the log, the quest board, page 5, another language"
+  },
+  "static_r126": {
+    "date": "2026-11-19",
+    "change": "all of a page's lines in Mes_name01 (0x19), which does not clip, wrapped in <COL 4E320BFF>...</COL> (Mes_name02's colour 78, 50, 11); Mes_name02 (0x1b) hidden",
+    "tests": "build.sh test passed: core host tests, table.py, both quest builders equal, the detour cases, 40 adapter cases (one tagged text in 0x19, 0x1b hidden), verify",
+    "runtime": "NOT RUN",
+    "nro_sha256": "56de580eec786d8dced777c17126729e533d6041d4ee191ce77622be411e9870",
+    "candidate_zip_sha256": "297a5612503263a4c53351f56639ee3f2fb0b624d791423ea85d1f1dde56b589",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

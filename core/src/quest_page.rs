@@ -2,9 +2,8 @@
 //! one line per material, `name owned/needed - source`, a page at a time, joined by the game's `\r\n`
 //! and NUL-terminated for its text setter. No allocation: the hooks build it into a fixed buffer.
 
-/// Lines on one page: the first in page 2's Main Monsters label (instance 0x19), the other nine in its
-/// value (0x1b) with the rows below it hidden. The tester's r124 page showed eight in 0x1b with room for
-/// one more before the panel's edge.
+/// Lines on one page, in page 2's Main Monsters label (instance 0x19) with the rows below it hidden.
+/// r125 drew ten (one in that label, nine in the value under it) within the panel's edge.
 pub const LINES_PER_PAGE: usize = 10;
 /// WishFinder's pages for a list of `lines` materials: at least one, for the empty or still-reading line.
 pub fn pages(lines: usize) -> usize {

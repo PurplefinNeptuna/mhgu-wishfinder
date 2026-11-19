@@ -30,14 +30,16 @@ const PAGE2_FILL: u32 = 0x613954;
 const SET_VISIBLE: u32 = 0x56e528;
 const SET_TEXT: u32 = 0x56fc28;
 /// Page 2's texts WishFinder writes (`counter_down.gui`): the title in the quest level label `Mes_Lv` (0x16), above
-/// the quest level row's rule line `Anm_line_l00`; the first line in the "Main Monsters" label `Mes_name01` (0x19);
-/// the others in its multi-line value `Mes_name02` (0x1b). All three are 22-point text at the page's left edge.
+/// the quest level row's rule line `Anm_line_l00`, and every line in the "Main Monsters" label `Mes_name01` (0x19),
+/// which does not clip, so one `\r\n`-joined string runs down the page with even spacing. Both are 22-point label
+/// text (colour 27, 42, 52); the lines take the value text's brown (78, 50, 11) through a `<COL>` tag.
 const TITLE_TEXT: u32 = 0x16;
-const FIRST_TEXT: u32 = 0x19;
-const LINES_TEXT: u32 = 0x1b;
-/// Page 2's other rows: the stars (0x17, 0x39, 0x3c), Requirements (0x1e, 0x1f, 0x3a), Failure (0x22, 0x23). The
-/// page 2 fill sets each of them again.
-const HIDDEN: [u32; 8] = [0x17, 0x39, 0x3c, 0x1e, 0x1f, 0x3a, 0x22, 0x23];
+const LINES_TEXT: u32 = 0x19;
+const VALUE_COLOR: &[u8] = b"<COL 4E320BFF>";
+const COLOR_END: &[u8] = b"</COL>";
+/// Page 2's other rows: the stars (0x17, 0x39, 0x3c), the monsters (0x1b), Requirements (0x1e, 0x1f, 0x3a), Failure
+/// (0x22, 0x23). The page 2 fill sets each of them again.
+const HIDDEN: [u32; 9] = [0x17, 0x39, 0x3c, 0x1b, 0x1e, 0x1f, 0x3a, 0x22, 0x23];
 /// The rule lines under "Main Monsters", Requirements and Failure (`Anm_line_l01`..`l03`, each its own animation 56
 /// over the plain `Anm_bg`). No game page sets them, so the panel that last hid them gets them back when it shows a
 /// game page (`LINES_HIDDEN`).
@@ -68,10 +70,10 @@ pub fn log_quest_page() {
     log::info!("WishFinder quest page on the {screen}: quest {}, {} materials on {} pages", drawn[0], drawn[1] & 0xff, drawn[1] >> 8 & 0xff);
 }
 
-/// The page's first line and its other lines, handed to the text setter, rebuilt each frame the page shows; the two
-/// screens never draw in the same frame.
-static mut FIRST_LINE: [u8; 2 * NAME_BYTES] = [0; 2 * NAME_BYTES];
-static mut PAGE_TEXT: [u8; quest_page::LINES_PER_PAGE * 2 * NAME_BYTES] = [0; quest_page::LINES_PER_PAGE * 2 * NAME_BYTES];
+/// The page's lines handed to the text setter, rebuilt each frame the page shows; the two screens never draw in the
+/// same frame. Room for the colour tags beside the lines.
+const PAGE_BYTES: usize = quest_page::LINES_PER_PAGE * 2 * NAME_BYTES + 32;
+static mut PAGE_TEXT: [u8; PAGE_BYTES] = [0; PAGE_BYTES];
 
 /// After the counter's detail dispatcher `0x54d674(list, info, mode)` (village and hub, every frame): the quest
 /// and its bool as the dispatcher reads them. The dispatcher ends with `0x613d8c(detail, mode == 1 && info+1 == 1)`,
@@ -158,21 +160,24 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
     LINES_HIDDEN.store(detail, Ordering::Relaxed);
     let words = words();
     // SAFETY: only the game's main thread runs these hooks.
-    let (first, text) = unsafe { (&mut *core::ptr::addr_of_mut!(FIRST_LINE), &mut *core::ptr::addr_of_mut!(PAGE_TEXT)) };
-    let (mut head, mut rest) = (Writer::new(first), Writer::new(text));
+    let text = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_TEXT) };
+    // The lines without the opening tag, which `line` would take for an earlier line and break before.
+    let mut out = Writer::new(&mut text[VALUE_COLOR.len()..PAGE_BYTES - COLOR_END.len()]);
     if table.is_none() {
-        head.push(words.quest_reading.as_bytes());
+        out.push(words.quest_reading.as_bytes());
     } else if count == 0 {
-        head.push(words.quest_empty.as_bytes());
+        out.push(words.quest_empty.as_bytes());
     }
-    for (k, m) in found[quest_page::page_range(count, (row - GAME_PAGES) as usize)].iter().enumerate() {
+    for m in &found[quest_page::page_range(count, (row - GAME_PAGES) as usize)] {
         let name = item_name(m.item).unwrap_or([0; NAME_BYTES]);
         let (owned, needed) = need(m.item);
-        let out = if k == 0 { &mut head } else { &mut rest };
-        quest_page::line(out, &name, owned, needed, words.sources[m.source as usize % SOURCES], m.percent);
+        quest_page::line(&mut out, &name, owned, needed, words.sources[m.source as usize % SOURCES], m.percent);
     }
+    let end = VALUE_COLOR.len() + out.len();
+    text[..VALUE_COLOR.len()].copy_from_slice(VALUE_COLOR);
+    text[end..end + COLOR_END.len()].copy_from_slice(COLOR_END);
+    text[end + COLOR_END.len()] = 0;
     call4(SET_TEXT, detail, TITLE_TEXT, words.quest_title.as_ptr() as u32, 0);
-    call4(SET_TEXT, detail, FIRST_TEXT, first.as_ptr() as u32, 0);
     call4(SET_TEXT, detail, LINES_TEXT, text.as_ptr() as u32, 0);
     if let Some(tail) = tail {
         call4(0x613d8c, detail, tail, 0, 0);
