@@ -1437,5 +1437,14 @@
     "nro_sha256": "7a58b8c69da03b49445742402f6d75dfb1d395de95a4667cb86ff374f1732352",
     "candidate_zip_sha256": "5402af4d51d1e28208fbe257fa3c70ac6243261a66f371ad83b455b0da539132",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r127_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r127 candidate (nro sha256 7a58b8c69da03b49445742402f6d75dfb1d395de95a4667cb86ff374f1732352)",
+    "hosts": "Eden (~/.local/share/eden/log/eden_log.txt, 'WishFinder r127 loaded') and MHGU Recomp (recomplog.txt, 'WishFinder r127 loaded')",
+    "log": "Eden: 136 'WishFinder quest page on the quest counter' lines (11 'on 1 pages', 111 'on 2 pages', 14 'on 3 pages'), the longest '24 materials'; MHGU Recomp: 1 line, 'on 3 pages', 24 materials. No line on the quest board on either host.",
+    "tester": "\"ok, its working well on both\"",
+    "accepted": "the quest pages on the village and hub quest counter, on Eden and MHGU Recomp",
+    "not_shown": "the quest board with joined players (an online session), Ryubing, another language"
   }
 }
