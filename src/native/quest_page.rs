@@ -29,16 +29,19 @@ const PAGE2_FILL: u32 = 0x613954;
 /// which takes a plain NUL-terminated string).
 const SET_VISIBLE: u32 = 0x56e528;
 const SET_TEXT: u32 = 0x56fc28;
-/// Page 2's "Main Monsters" label and its multi-line value: WishFinder's title and lines.
-const TITLE_TEXT: u32 = 0x19;
+/// Page 2's texts WishFinder writes (`counter_down.gui`): the title in the quest level label `Mes_Lv` (0x16), above
+/// the quest level row's rule line `Anm_line_l00`; the first line in the "Main Monsters" label `Mes_name01` (0x19);
+/// the others in its multi-line value `Mes_name02` (0x1b). All three are 22-point text at the page's left edge.
+const TITLE_TEXT: u32 = 0x16;
+const FIRST_TEXT: u32 = 0x19;
 const LINES_TEXT: u32 = 0x1b;
-/// Page 2's other rows: quest level (0x16, 0x17, 0x39, 0x3c), Requirements (0x1e, 0x1f, 0x3a), Failure (0x22, 0x23).
-/// The page 2 fill sets each of them again.
-const HIDDEN: [u32; 9] = [0x16, 0x17, 0x39, 0x3c, 0x1e, 0x1f, 0x3a, 0x22, 0x23];
-/// The rule lines over Requirements and Failure (`counter_down.gui` instances `Anm_line_l02`, `Anm_line_l03`, each its
-/// own animation 56 over the plain `Anm_bg`). No game page sets them, so the panel that last hid them gets them back
-/// when it shows a game page (`LINES_HIDDEN`).
-const LINES: [u32; 2] = [0x1d, 0x21];
+/// Page 2's other rows: the stars (0x17, 0x39, 0x3c), Requirements (0x1e, 0x1f, 0x3a), Failure (0x22, 0x23). The
+/// page 2 fill sets each of them again.
+const HIDDEN: [u32; 8] = [0x17, 0x39, 0x3c, 0x1e, 0x1f, 0x3a, 0x22, 0x23];
+/// The rule lines under "Main Monsters", Requirements and Failure (`Anm_line_l01`..`l03`, each its own animation 56
+/// over the plain `Anm_bg`). No game page sets them, so the panel that last hid them gets them back when it shows a
+/// game page (`LINES_HIDDEN`).
+const LINES: [u32; 3] = [0x1a, 0x1d, 0x21];
 static LINES_HIDDEN: AtomicU32 = AtomicU32::new(0);
 /// `uUIQuestBoard` fields (constructor `0x77e060`): the players' panel, the detail panel, the page cursor, the
 /// selected posted slot and the bit of `selector + 0x1e6` that hides the slot.
@@ -65,8 +68,9 @@ pub fn log_quest_page() {
     log::info!("WishFinder quest page on the {screen}: quest {}, {} materials on {} pages", drawn[0], drawn[1] & 0xff, drawn[1] >> 8 & 0xff);
 }
 
-/// The page's lines handed to the text setter, rebuilt each frame the page shows; the two screens never draw in
-/// the same frame.
+/// The page's first line and its other lines, handed to the text setter, rebuilt each frame the page shows; the two
+/// screens never draw in the same frame.
+static mut FIRST_LINE: [u8; 2 * NAME_BYTES] = [0; 2 * NAME_BYTES];
 static mut PAGE_TEXT: [u8; quest_page::LINES_PER_PAGE * 2 * NAME_BYTES] = [0; quest_page::LINES_PER_PAGE * 2 * NAME_BYTES];
 
 /// After the counter's detail dispatcher `0x54d674(list, info, mode)` (village and hub, every frame): the quest
@@ -154,19 +158,21 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
     LINES_HIDDEN.store(detail, Ordering::Relaxed);
     let words = words();
     // SAFETY: only the game's main thread runs these hooks.
-    let text = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_TEXT) };
-    let mut out = Writer::new(text);
+    let (first, text) = unsafe { (&mut *core::ptr::addr_of_mut!(FIRST_LINE), &mut *core::ptr::addr_of_mut!(PAGE_TEXT)) };
+    let (mut head, mut rest) = (Writer::new(first), Writer::new(text));
     if table.is_none() {
-        out.push(words.quest_reading.as_bytes());
+        head.push(words.quest_reading.as_bytes());
     } else if count == 0 {
-        out.push(words.quest_empty.as_bytes());
+        head.push(words.quest_empty.as_bytes());
     }
-    for m in &found[quest_page::page_range(count, (row - GAME_PAGES) as usize)] {
+    for (k, m) in found[quest_page::page_range(count, (row - GAME_PAGES) as usize)].iter().enumerate() {
         let name = item_name(m.item).unwrap_or([0; NAME_BYTES]);
         let (owned, needed) = need(m.item);
-        quest_page::line(&mut out, &name, owned, needed, words.sources[m.source as usize % SOURCES], m.percent);
+        let out = if k == 0 { &mut head } else { &mut rest };
+        quest_page::line(out, &name, owned, needed, words.sources[m.source as usize % SOURCES], m.percent);
     }
     call4(SET_TEXT, detail, TITLE_TEXT, words.quest_title.as_ptr() as u32, 0);
+    call4(SET_TEXT, detail, FIRST_TEXT, first.as_ptr() as u32, 0);
     call4(SET_TEXT, detail, LINES_TEXT, text.as_ptr() as u32, 0);
     if let Some(tail) = tail {
         call4(0x613d8c, detail, tail, 0, 0);

@@ -2,10 +2,10 @@
 //! one line per material, `name owned/needed - source`, a page at a time, joined by the game's `\r\n`
 //! and NUL-terminated for its text setter. No allocation: the hooks build it into a fixed buffer.
 
-/// Lines on one page, in the detail panel's Main Monsters text (instance 0x1b) with the rows below it
-/// hidden. shortcut: measured from the panel's height on a 1080p screenshot, not from the layout file;
-/// set it from the first run's page.
-pub const LINES_PER_PAGE: usize = 8;
+/// Lines on one page: the first in page 2's Main Monsters label (instance 0x19), the other nine in its
+/// value (0x1b) with the rows below it hidden. The tester's r124 page showed eight in 0x1b with room for
+/// one more before the panel's edge.
+pub const LINES_PER_PAGE: usize = 10;
 /// WishFinder's pages for a list of `lines` materials: at least one, for the empty or still-reading line.
 pub fn pages(lines: usize) -> usize {
     lines.div_ceil(LINES_PER_PAGE).max(1)
@@ -114,10 +114,10 @@ mod tests {
     }
     #[test]
     fn pages_split_the_list_and_never_drop_below_one() {
-        assert_eq!([0, 1, 8, 9, 16, 17].map(pages), [1, 1, 1, 2, 2, 3]);
-        assert_eq!(page_range(9, 0), 0..8);
-        assert_eq!(page_range(9, 1), 8..9);
-        assert_eq!(page_range(9, 2), 9..9, "a page past the list is empty");
+        assert_eq!([0, 1, 10, 11, 20, 21].map(pages), [1, 1, 1, 2, 2, 3]);
+        assert_eq!(page_range(11, 0), 0..10);
+        assert_eq!(page_range(11, 1), 10..11);
+        assert_eq!(page_range(11, 2), 11..11, "a page past the list is empty");
         assert_eq!(page_range(0, 0), 0..0);
     }
 }

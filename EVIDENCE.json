@@ -1385,5 +1385,22 @@
     "nro_sha256": "ad28ece9c35faa7454da65eb117e6b0f15317fa3445c9e853c16d5bcaae47db4",
     "candidate_zip_sha256": "a191aceac354ab228aa9728bf6a08eb7af0f0fc0e66511c381db65903f8849e1",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r124_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r124 candidate (nro sha256 ad28ece9c35faa7454da65eb117e6b0f15317fa3445c9e853c16d5bcaae47db4)",
+    "host": "not stated; the pager shows L1/R1",
+    "observed": "A screenshot of the quest counter's detail panel on A Berry Dubious Idea at page 4 / 5: 'Wishlist' with one rule line above and one under it, then eight lines: 'Emperor Hopper 3/6 - Reward (8%)', 'Emperor Hopper 3/6 - Gathering', 'Crushing Fang 1/4 - Reward (10%)', 'Crushing Fang 1/4 - Monster (Small)', 'Cephalos Shard 0/8 - Reward (29%)', 'Cephalos Shard 0/8 - Monster (Large)', 'Cephalos Shard 0/8 - Monster (Small)', 'Large Herbivore Bone 1/4 - Monster (Small)'; no rule line through or under the lines, and room for one more line below the eighth.",
+    "tester": "\"you can put 2 more lines there: move Wishlist upward, remove the 2nd line, then you actually can fit 1 more line at bottom\"",
+    "not_shown": "the log, the quest board, page 5, another language"
+  },
+  "static_r125": {
+    "date": "2026-11-19",
+    "change": "ten lines a page: the title in the quest level label Mes_Lv (0x16) above Anm_line_l00, the first line in Mes_name01 (0x19), nine in Mes_name02 (0x1b); Anm_line_l01 (0x1a) hidden with l02 and l03 and shown again on a game page",
+    "tests": "build.sh test passed: core host tests (ten-line pages), table.py, both quest builders equal, the detour cases, 40 adapter cases (title, first line and the rest in their three texts; three rule lines back on page 1), verify",
+    "runtime": "NOT RUN",
+    "nro_sha256": "43af387af534f378f4039005a3f3fd0236a5d6a8dabcf02851be08f9fa59df80",
+    "candidate_zip_sha256": "186e3f4b5bb3be9b35bcaadd51ecba4654413684775efa2b3139ee735292b68d",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }
