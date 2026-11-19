@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r123.zip`.
+2. Extract `wishfinder-r124.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -81,8 +81,9 @@ you get it, such as `Rajang Hardhorn 0/2 - Reward (12%)`. The sources read Rewar
 reward you always get, Reward (N%) for one you might get, Monster (Large), Monster (Small),
 Monster (Intruder), Gathering, Gathering (Secret) and Fishing. The percent is the chance of each
 draw of that reward, and a quest usually draws several rewards, so your chance of getting it at least
-once is higher. Each material shows its surest source only, and sources you turned off for the icons
-are left out here too. Eight materials fit on a page, and a longer list takes more pages. A quest that
+once is higher. A material the quest gives in more than one way gets a line for each way, surest
+first, and sources you turned off for the icons are left out here too. A reward you always get shows
+only as Reward (100%). Eight materials fit on a page, and a longer list takes more pages. A quest that
 gives nothing you need shows one page saying so.
 
 When you load your save and each time you come back from a quest, a popup lists every item on your

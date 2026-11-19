@@ -23,7 +23,7 @@ def draw(n=None):
     assert calls[mark:]==[('detail-original',0x54d674,(LIST,INFO,1))],calls[mark:]
     calls[mark:]=[]
 owned=lambda item:pouch.get(item,0)+box.get(item,0)
-HIDDEN={0x16,0x17,0x39,0x3c,0x1e,0x1f,0x3a,0x22,0x23}
+HIDDEN={0x16,0x17,0x39,0x3c,0x1e,0x1f,0x3a,0x22,0x23,0x1d,0x21}
 # Quest 202 gives 537 from an intruder and 375 from gathering: one page after the game's three.
 counter(202);draw()
 assert rows(CURSOR)==4 and not page_fills and not page_texts,'a game page draws nothing of ours'
@@ -39,6 +39,8 @@ assert page_texts[(DETAIL,0x1b)]==f'Crisis Jwl 1 {owned(537)}/5 - Monster (Intru
 # The game sizes the cursor to three again (a new quest): the row goes back to 0 and WishFinder raises it.
 counter(105);assert rows(CURSOR)==3;draw()
 assert rows(CURSOR)==4 and not page_fills
+assert list_panes==[(DETAIL,0x1d,1),(DETAIL,0x21,1)],('a game page gets the rule lines back',list_panes)
+draw();assert not list_panes,'once'
 draw(3);assert page_texts[(DETAIL,0x1b)]=='No wishlist materials from this quest.',page_texts
 # A row with no quest data: the panel is left as the game drew it.
 word(INFO+0x38,0);draw();assert not page_fills and not page_texts

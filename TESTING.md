@@ -1,6 +1,6 @@
-# Testing WishFinder r123
+# Testing WishFinder r124
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r123 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r124 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -12,8 +12,11 @@ from monsters and some from gathering.
 1. At the village or hub quest counter, pick a quest whose row has a WishFinder icon. The details on the left now read
    1/4 (or more); L and R (Q and E on MHGU Recomp) reach page 4 and wrap from the last page back to 1 and the other way.
 2. Page 4 keeps the quest's name and kind at the top, reads "Wishlist", and lists lines such as `Name 0/2 - Reward (12%)`.
-   The quest level, Requirements and Failure rows are gone. Say if a line runs past the panel, how many lines fit
-   before the panel's bottom edge, and whether any text from page 2 shows through.
+   The quest level, Requirements and Failure rows are gone, and so are their two rule lines (only the line under
+   "Wishlist" stays). Say if a line runs past the panel and how many lines fit before the panel's bottom edge.
+   Turn back to page 2: its Requirements and Failure lines are there again.
+   A material the quest gives in several ways has one line per way, together (for example Monster (Large) then
+   Monster (Intruder)); a reward you always get shows once, as Reward (100%).
 3. The log has `WishFinder quest page on the quest counter: quest N, M materials on P pages` once per quest you open
    it on. Send a photo of one page and say whether its materials, counts and sources look right for that quest.
 4. A quest with nothing you need still has page 4, reading "No wishlist materials from this quest."

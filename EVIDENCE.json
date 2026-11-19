@@ -1368,5 +1368,22 @@
     "change": "Part 1 of work/wishfinder/QUEST_PAGE_PLAN.md: quest pages after the game's three on the counter's and the quest board's detail panel (hooks 0x54d674 and 0x780bc4, twenty in all); quest table version 4 with reward percents; manifest.json replaces manifest.txt",
     "tests": "build.sh test passed: core host tests, table.py (1849 quests, 506,764 bytes), both quest builders equal (sha256 9723cec9...), 320 typed detour cases over 19 detour entries, 40 adapter cases with the quest page part (the counter's cursor sized by the game's own 0x54edec, the closing 0x613d8c run as game code; a mutated title expectation fails the part), verify with 143 signature windows",
     "runtime": "NOT RUN"
+  },
+  "runtime_r123_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r123 candidate (nro sha256 6a3b92a72bf5a56e669128286dd3d5a3e045d591ae45fc4ab22957b061e68193)",
+    "host": "not stated; the screenshot's pager shows L1/R1",
+    "observed": "A screenshot of the quest counter's detail panel on Harvest Tour: Verdant Hills at page 4 / 4: the quest name and kind at the top, 'Wishlist', then 'Velociprey Shard 0/6 - Monster (Large)', 'Velocidrome Talon 0/2 - Monster (Large)', 'Avian Stoutbone 2/6 - Monster (Small)', 'Ancient Fish 0/2 - Fishing'. The quest level, Requirements and Failure rows are hidden; their rule lines still show, one through the fourth line.",
+    "tester": "\"is the line burned into the textures? is there any empty textures?\" and \"if there are multiple ways to get the material, list them multiple times\"",
+    "not_shown": "the log, the quest board, more than one page of materials, a reward line, another language"
+  },
+  "static_r124": {
+    "date": "2026-11-19",
+    "change": "one quest page line per material and way (a guaranteed reward once); the Requirements and Failure rule lines (counter_down.gui instances 29 Anm_line_l02 and 33 Anm_line_l03, animation 56 each, over the plain Anm_bg) hidden on WishFinder's page and shown again on a game page",
+    "tests": "build.sh test passed: 77 core host tests (a material's lines from three sources together), table.py, both quest builders equal, the detour cases, 40 adapter cases (the rule lines hidden on the page and shown again once on page 1), verify",
+    "runtime": "NOT RUN",
+    "nro_sha256": "ad28ece9c35faa7454da65eb117e6b0f15317fa3445c9e853c16d5bcaae47db4",
+    "candidate_zip_sha256": "a191aceac354ab228aa9728bf6a08eb7af0f0fc0e66511c381db65903f8849e1",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

@@ -141,8 +141,8 @@ impl<'a> Table<'a> {
     }
 }
 
-/// One line of a quest's material list: the item, the surest enabled source this quest has for it,
-/// and for a reward its percent per draw (0 when the record holds none).
+/// One line of a quest's material list: the item, one enabled source this quest has for it, and for a
+/// reward its percent per draw (0 when the record holds none).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct QuestMaterial {
     pub item: u16,
@@ -150,9 +150,11 @@ pub struct QuestMaterial {
     pub percent: u8,
 }
 impl Table<'_> {
-    /// Every item `wanted` accepts that the quest gives under an enabled source, once, at its surest
-    /// source: in source order, then by item ID. Fills `out` and returns how many it holds; items past
-    /// its end are left out. A record cut short keeps what was found before the cut.
+    /// One line per enabled source of every item `wanted` accepts that the quest gives. An item's lines
+    /// stay together in source order, and items come in the order of their surest source, then item ID.
+    /// A guaranteed reward is on the reward list too; it gets only its guaranteed line. Fills `out` and
+    /// returns how many lines it holds; lines past its end are left out. A record cut short keeps what
+    /// was found before the cut.
     pub fn materials(&self, quest: u32, enabled: u32, wanted: impl Fn(u16) -> bool, out: &mut [QuestMaterial]) -> usize {
         let Some(start) = self.record(quest) else { return 0 };
         let percents = self.percents_at(start);
@@ -162,15 +164,21 @@ impl Table<'_> {
             at += 2;
             for i in 0..length as usize {
                 let Some(item) = half(self.bytes, at + i * 2) else { return count };
-                if enabled & (1 << source) == 0 || !wanted(item) || out[..count].iter().any(|m| m.item == item) {
+                if enabled & (1 << source) == 0 || !wanted(item) || count == out.len() {
                     continue;
                 }
-                let Some(slot) = out.get_mut(count) else { return count };
+                let mine = out[..count].iter().rposition(|m| m.item == item);
+                if source == REWARD && mine.is_some_and(|at| out[at].source as usize == GUARANTEED) {
+                    continue;
+                }
                 let percent = match (source, percents) {
                     (REWARD, Some(p)) => self.bytes.get(p + i).copied().unwrap_or(0),
                     _ => 0,
                 };
-                *slot = QuestMaterial { item, source: source as u8, percent };
+                // After the item's last line, or at the end for a new item.
+                let at = mine.map_or(count, |at| at + 1);
+                out.copy_within(at..count, at + 1);
+                out[at] = QuestMaterial { item, source: source as u8, percent };
                 count += 1;
             }
             at += length as usize * 2;
@@ -308,16 +316,19 @@ mod tests {
         assert_eq!(best(&t, 900, ALL, &[1]), [None; SHAPES]);
     }
     #[test]
-    fn a_quest_lists_each_wanted_material_once_at_its_surest_source() {
+    fn a_quest_lists_every_source_of_each_wanted_material_together() {
         let bytes = table();
         let t = Table::parse(&bytes).unwrap();
         let mut out = [QuestMaterial::default(); 8];
+        let lines = |out: &[QuestMaterial]| -> alloc::vec::Vec<(u16, usize)> { out.iter().map(|m| (m.item, m.source as usize)).collect() };
         let n = t.materials(101, ALL, want(&[272, 300, 450, 600, 999]), &mut out);
-        let got: alloc::vec::Vec<_> = out[..n].iter().map(|m| (m.item, m.source as usize)).collect();
-        assert_eq!(got, [(272, GUARANTEED), (300, REWARD), (450, LARGE_CHANCE), (600, GATHERING)]);
+        assert_eq!(lines(&out[..n]), [(272, GUARANTEED), (300, REWARD), (450, LARGE_CHANCE), (600, GATHERING)]);
         assert_eq!(out[1].percent, 0, "a record without percents gives 0");
+        // 1172: a reward, a large monster and an intruder; 1175 only the large monster, after 1172's lines.
+        let n = t.materials(409, ALL, want(&[1172, 1175]), &mut out);
+        assert_eq!(lines(&out[..n]), [(1172, REWARD), (1172, LARGE_MONSTER), (1172, LARGE_CHANCE), (1175, LARGE_MONSTER)]);
         let n = t.materials(101, ALL & !(1 << GUARANTEED), want(&[272]), &mut out);
-        assert_eq!((n, out[0].source as usize), (1, REWARD), "a disabled source falls through");
+        assert_eq!(lines(&out[..n]), [(272, REWARD)], "a disabled source falls through");
         assert_eq!(t.materials(101, ALL, want(&[272, 300, 450]), &mut out[..2]), 2, "a full list stops");
         assert_eq!(t.materials(555, ALL, |_| true, &mut out), 0);
     }

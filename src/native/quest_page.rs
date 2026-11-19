@@ -33,7 +33,13 @@ const SET_TEXT: u32 = 0x56fc28;
 const TITLE_TEXT: u32 = 0x19;
 const LINES_TEXT: u32 = 0x1b;
 /// Page 2's other rows: quest level (0x16, 0x17, 0x39, 0x3c), Requirements (0x1e, 0x1f, 0x3a), Failure (0x22, 0x23).
+/// The page 2 fill sets each of them again.
 const HIDDEN: [u32; 9] = [0x16, 0x17, 0x39, 0x3c, 0x1e, 0x1f, 0x3a, 0x22, 0x23];
+/// The rule lines over Requirements and Failure (`counter_down.gui` instances `Anm_line_l02`, `Anm_line_l03`, each its
+/// own animation 56 over the plain `Anm_bg`). No game page sets them, so the panel that last hid them gets them back
+/// when it shows a game page (`LINES_HIDDEN`).
+const LINES: [u32; 2] = [0x1d, 0x21];
+static LINES_HIDDEN: AtomicU32 = AtomicU32::new(0);
 /// `uUIQuestBoard` fields (constructor `0x77e060`): the players' panel, the detail panel, the page cursor, the
 /// selected posted slot and the bit of `selector + 0x1e6` that hides the slot.
 const BOARD_PLAYERS: u32 = 0x13c4;
@@ -127,6 +133,12 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
         call4(SIZE_CURSOR, cursor, rows, mode, 1);
     }
     let Some(row) = byte(cursor.wrapping_add(CURSOR_ROW)).map(u32::from).filter(|&r| r >= GAME_PAGES && r < rows) else {
+        if LINES_HIDDEN.load(Ordering::Relaxed) == detail {
+            LINES_HIDDEN.store(0, Ordering::Relaxed);
+            for instance in LINES {
+                call4(SET_VISIBLE, detail, instance, 1, 0);
+            }
+        }
         return;
     };
     DRAWN[1].store(count as u32 | (rows - GAME_PAGES) << 8 | (players.is_some() as u32) << 16, Ordering::Relaxed);
@@ -136,9 +148,10 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
         virtual_call(players, 0x24);
     }
     call4(PAGE2_FILL, detail, 1, quest, flag as u32);
-    for instance in HIDDEN {
+    for instance in HIDDEN.into_iter().chain(LINES) {
         call4(SET_VISIBLE, detail, instance, 0, 0);
     }
+    LINES_HIDDEN.store(detail, Ordering::Relaxed);
     let words = words();
     // SAFETY: only the game's main thread runs these hooks.
     let text = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_TEXT) };
