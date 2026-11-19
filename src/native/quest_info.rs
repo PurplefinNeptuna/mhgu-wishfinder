@@ -39,7 +39,8 @@ const SET_PART_TEXT: u32 = 0x56e808;
 const SET_PART: u32 = 0x56e530;
 /// The accepted quest in town: `0x3bd96c(selector)`, as the page's open `0x672930` reads it.
 const ACCEPTED_QUEST: u32 = 0x3bd96c;
-/// `sQuest` in a quest; `mpQuestData` (+0xa4) is the running quest's `rQuestData`.
+/// `sQuest` in a quest; `mpQuestData` (+0xa4) is the running quest's `cQuestData` (`sQuest::initQuest` `0x3abc44`
+/// reads its `mQuestTime` at +0x12 from there).
 const QUEST_CELL: u32 = 0x188ad90;
 const QUEST_DATA: u32 = 0xa4;
 /// The parts no game page sets back (the bands, inference for the other two), hidden by WishFinder's page and
@@ -74,10 +75,7 @@ pub fn quest_info(window: u32) {
     let quest = if game_pages == 3 {
         cell(quest_pins::SELECTOR_CELL).map_or(0, |selector| call1(ACCEPTED_QUEST, selector))
     } else {
-        cell(QUEST_CELL)
-            .and_then(|quest| memory::word(quest.wrapping_add(QUEST_DATA)))
-            .filter(|&data| data != 0)
-            .map_or(0, |data| call2(0x39b848, data, 0))
+        cell(QUEST_CELL).and_then(|quest| memory::word(quest.wrapping_add(QUEST_DATA))).unwrap_or(0)
     };
     if quest == 0 {
         return;

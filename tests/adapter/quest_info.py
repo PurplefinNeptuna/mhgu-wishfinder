@@ -28,11 +28,14 @@ assert pouch_texts[(WINDOW,10,3)]=='Wishlist'
 assert pouch_texts[(WINDOW,10,6)]==f'Crisis Jwl 1 {owned(537)}/5 - Monster (Intruder)\r\nCrisis Jwl 1 {owned(375)}/1 - Gathering',pouch_texts
 draw(2);assert parts()=={1:1,4:1,7:1} and band()=={p:1 for p in (1,4,5,6,7,8,10,11,12,13)},('a game page gets its parts back',icons)
 draw(1);assert not icons,'once'
-# In a quest: sQuest's quest, four game pages (the status page first); quest 105 gives nothing short.
-word(GAME+0x188ad90,SQ);word(SQ+0xa4,RD);word(RD+0x100+8,105)
+# In a quest: sQuest's mpQuestData (+0xa4) is the running quest's cQuestData itself, as sQuest::initQuest reads it;
+# four game pages (the status page first). Quest 202 has materials, so a wrong lookup cannot pass as an empty quest.
+word(GAME+0x188ad90,SQ);word(SQ+0xa4,RD);word(RD+8,202)
 open_page(0,4);draw(0);assert rows()==5
-draw(4);assert pouch_texts[(WINDOW,10,6)]=='No wishlist materials from this quest.',pouch_texts
+draw(4);assert pouch_texts[(WINDOW,10,6)].endswith(' - Gathering'),pouch_texts
 draw(3);assert parts()=={1:1,4:1,7:1}
+# A quest that gives nothing short: one page saying so.
+word(RD+8,105);open_page(0,4);draw(4);assert pouch_texts[(WINDOW,10,6)]=='No wishlist materials from this quest.',pouch_texts
 # No accepted quest: nothing at all.
 word(WINDOW+0x4c,1);info_quest[0]=0;open_page(1,3);draw(3);assert rows()==3 and not pouch_texts
 word(GAME+0x188ae38,0);word(GAME+0x188ad90,0)

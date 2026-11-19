@@ -1,6 +1,6 @@
-# Testing WishFinder r130
+# Testing WishFinder r131
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r130 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r131 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -14,8 +14,8 @@ Set `level = info` in Forge's `config.ini`. The counter's pages are accepted (r1
    other band, then up to twelve lines such as `Name 0/2 - Reward (12%)` in the window's light grey, evenly spaced.
    Say if the twelfth runs past the window's bottom edge.
 3. Turn back to pages 2 and 3: their labels, bands and texts are all there as before.
-4. During that quest, open Quest Info from the start menu: the status page comes first (1/5 or more), WishFinder's page
-   after the game's fourth.
+4. During that quest, open Quest Info from the start menu: the status page comes first (1/5 or more), WishFinder's pages
+   after the game's fourth, listing the same materials as in town (not "No wishlist materials" for a quest that has some).
 5. The log has `WishFinder quest page on the Quest Info: quest N, M materials on P pages`.
 6. If you can play online: on the quest board where you join another hunter's quest, the joined players' page and the
    two detail pages come first, then WishFinder's (the log says `on the quest board`). Say if you cannot test this.

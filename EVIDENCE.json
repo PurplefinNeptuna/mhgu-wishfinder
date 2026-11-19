@@ -1481,5 +1481,23 @@
     "nro_sha256": "b643f1cbdafd50d8596bb2e2f7f453546e182b20e4b4f175f571ffc29bf0196f",
     "candidate_zip_sha256": "ec53eb3b678993f98014ff22724041c5480eed46fba44bbf2e8948c95b7ff0ce",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r130_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r130 candidate (nro sha256 b643f1cbdafd50d8596bb2e2f7f453546e182b20e4b4f175f571ffc29bf0196f)",
+    "host": "Eden (the screenshot's title bar: Eden Nightly d85bad8924-master; its log says 'WishFinder r130 loaded')",
+    "observed": "A screenshot in the quest 'Surprise!' of the start menu's Quest Info at 5 / 5: 'Wishlist' on a maroon band, then 'No wishlist materials from this quest.' In town the same quest had filled pages 4 to 6 (r129's screenshot).",
+    "log": "Eden's log (Eden still running): 'WishFinder quest page on the quest counter: quest 11111, 24 materials on 3 pages' and 'WishFinder quest page on the Quest Info: quest 11111, 24 materials on 2 pages'; no line for the in-quest page, which records quest 0 and so is not logged.",
+    "cause": "sQuest +0xa4 (mpQuestData) is the cQuestData itself (sQuest::initQuest 0x3abc44 reads mQuestTime at +0x12 from it); r130 passed it to rQuestData::getData and read quest ID 0. The adapter's fake modelled the same belief and its in-quest quest had no short material, so it passed.",
+    "not_shown": "the twelfth line, page 2 and 3 after the page, the quest board"
+  },
+  "static_r131": {
+    "date": "2026-11-19",
+    "change": "Quest Info in a quest takes sQuest +0xa4 as the cQuestData",
+    "tests": "build.sh test passed; the adapter's in-quest case now holds a cQuestData at sQuest +0xa4 for quest 202, which has materials, and expects its lines (r130's lookup would read ID 0 there and show the empty line)",
+    "runtime": "NOT RUN",
+    "nro_sha256": "5eb6ac6a9e9453122f41694ae7b29abb5072a551fa9deb0516cd1ec63fd12efb",
+    "candidate_zip_sha256": "2b08b4cb165ec25d552ee48ba0516d8cb704b2b03d6259c45193e9c1f238e129",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }
