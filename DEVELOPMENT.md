@@ -323,6 +323,7 @@ The game rules and files the builders follow (intruder slots, captures and part 
 
 ## Do not
 
+- **Split a quest page's lines over `Mes_name01` and `Mes_name02`.** The label draws in its own slate colour and the value starts lower, so the first line stood apart; one tagged text in the label spaces them evenly.
 - **Hide the list's pane 16 for "Displaying".** Pane 16 is the card under the rows for armor below the head and for decorations; hiding it took their card away. The page writes kind 1 instead.
 - **Wait for the last welcome texture to be destroyed before opening again.** A build that did opened nothing seen from the Help topic on Eden and MHGU Recomp; `welcome::atlas_texture` keeps or replaces that texture, which works on both.
 - **Remove the CJK font on close (`ImFontAtlas_RemoveFont`).** MHGU Recomp 0.17.2 and 0.17.5 pull the font's fields back after the call has freed it (`m_after(a1)` in `ig_ImFontAtlas_RemoveFont`, `runtime/forge_imgui_thunks.inc`) and crash in host libc; in both crash logs r12 held WishFinder's GOT slot for that function.

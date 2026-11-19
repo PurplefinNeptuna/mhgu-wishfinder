@@ -114,7 +114,7 @@ pub fn smithy_menu(this: u32) {
         return;
     }
     // My Weapon Tree draws its own tree over the smithy's list screen when the page sets an armor or weapon type
-    // (the tester's r88 run), and has its own wish list, so with it installed the smithy has no fifth row.
+    // (seen in play, EVIDENCE.json), and has its own wish list, so with it installed the smithy has no fifth row.
     let top = SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_MWT
         && memory::word(this) == Some(base() + SMITHY_VTABLE)
         && byte(this + 4) == Some(1)

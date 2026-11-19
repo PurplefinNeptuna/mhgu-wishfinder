@@ -3,7 +3,7 @@
 //! and NUL-terminated for its text setter. No allocation: the hooks build it into a fixed buffer.
 
 /// Lines on one page, in page 2's Main Monsters label (instance 0x19) with the rows below it hidden.
-/// r126 drew ten evenly spaced with room for one more above the panel's edge.
+/// Eleven fit above the panel's edge at that label's line spacing (seen in play on Eden and MHGU Recomp).
 pub const LINES_PER_PAGE: usize = 11;
 /// WishFinder's pages for a list of `lines` materials: at least one, for the empty or still-reading line.
 pub fn pages(lines: usize) -> usize {
