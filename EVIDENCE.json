@@ -1349,5 +1349,13 @@
       "[forge] [INFO] WishFinder r121 loaded"
     ],
     "meaning": "The kinsect window on the smithy Wishlist page is right. Rows the game built no row for (Iron Hammer lv2 to lv6 behind a listed lv1) showed white, taken from Hunter's Notes' chain-aware rule; r122 makes them grey."
+  },
+  "runtime_r122_2026_11_19": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r122-katsmithy-recomp-2026-11-19.txt); installed wishfinder.nro sha256 1461ff03d835d9cc..., the r122 candidate's",
+    "user": "\"its working well\"",
+    "log": [
+      "[forge] [INFO] WishFinder r122 loaded"
+    ],
+    "meaning": "The smithy Wishlist page shows white only the rows makeable there now; later chain steps are grey until the step before them is made."
   }
 }
