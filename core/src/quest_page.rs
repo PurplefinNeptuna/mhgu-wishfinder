@@ -3,8 +3,8 @@
 //! and NUL-terminated for its text setter. No allocation: the hooks build it into a fixed buffer.
 
 /// Lines on one page, in page 2's Main Monsters label (instance 0x19) with the rows below it hidden.
-/// r125 drew ten (one in that label, nine in the value under it) within the panel's edge.
-pub const LINES_PER_PAGE: usize = 10;
+/// r126 drew ten evenly spaced with room for one more above the panel's edge.
+pub const LINES_PER_PAGE: usize = 11;
 /// WishFinder's pages for a list of `lines` materials: at least one, for the empty or still-reading line.
 pub fn pages(lines: usize) -> usize {
     lines.div_ceil(LINES_PER_PAGE).max(1)
@@ -113,10 +113,10 @@ mod tests {
     }
     #[test]
     fn pages_split_the_list_and_never_drop_below_one() {
-        assert_eq!([0, 1, 10, 11, 20, 21].map(pages), [1, 1, 1, 2, 2, 3]);
-        assert_eq!(page_range(11, 0), 0..10);
-        assert_eq!(page_range(11, 1), 10..11);
-        assert_eq!(page_range(11, 2), 11..11, "a page past the list is empty");
+        assert_eq!([0, 1, 11, 12, 22, 23].map(pages), [1, 1, 1, 2, 2, 3]);
+        assert_eq!(page_range(12, 0), 0..11);
+        assert_eq!(page_range(12, 1), 11..12);
+        assert_eq!(page_range(12, 2), 12..12, "a page past the list is empty");
         assert_eq!(page_range(0, 0), 0..0);
     }
 }

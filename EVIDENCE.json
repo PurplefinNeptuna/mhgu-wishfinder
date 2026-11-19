@@ -1419,5 +1419,22 @@
     "nro_sha256": "56de580eec786d8dced777c17126729e533d6041d4ee191ce77622be411e9870",
     "candidate_zip_sha256": "297a5612503263a4c53351f56639ee3f2fb0b624d791423ea85d1f1dde56b589",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r126_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r126 candidate (nro sha256 56de580eec786d8dced777c17126729e533d6041d4ee191ce77622be411e9870)",
+    "host": "not stated; the pager shows L1/R1",
+    "observed": "A screenshot of the quest counter's detail panel on Enough Monkeying Around at page 4 / 5: 'Wishlist' on the top row, then ten lines from 'Large Herbivore Bone 1/4 - Reward (22%)' to 'Emperor Hopper 3/6 - Gathering', all in the same brown and evenly spaced, no tag text shown, with space for another line below the tenth.",
+    "tester": "\"pretty sure it can fit one more line\"",
+    "not_shown": "the log, the quest board, page 5, another language"
+  },
+  "static_r127": {
+    "date": "2026-11-19",
+    "change": "quest_page::LINES_PER_PAGE 11",
+    "tests": "build.sh test passed: core host tests (eleven-line pages), table.py, both quest builders equal, the detour cases, 40 adapter cases, verify",
+    "runtime": "NOT RUN",
+    "nro_sha256": "7a58b8c69da03b49445742402f6d75dfb1d395de95a4667cb86ff374f1732352",
+    "candidate_zip_sha256": "5402af4d51d1e28208fbe257fa3c70ac6243261a66f371ad83b455b0da539132",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }
