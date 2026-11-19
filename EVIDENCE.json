@@ -1455,5 +1455,14 @@
     "nro_sha256": "fbfc2acd96e34205af3833fa017e85ee82bfb2fe8a5e2a8e0680e3de8e96a130",
     "candidate_zip_sha256": "252c00342971a9e47234b029be92fe80e1f3fc7902767ee56996f6941ec3fe54",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "static_r129": {
+    "date": "2026-11-19",
+    "change": "README, TESTING and DEVELOPMENT no longer name a Quest Info at the counter: the user, \"wtf is counter's quest info??\"; only the start menu opens cUIOQuestInfo. The code is r128's.",
+    "nro_sha256": "edb9e738a02ce68b1363302dcf3cbe8f5516ba726bbc758cab87831483f04760",
+    "candidate_zip_sha256": "f034a0ee5033b2d0935dfebb7d102c644eb24c6a305d1c69b499f4d8fc7dc11d",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2",
+    "tests": "build.sh test passed as for r128",
+    "runtime": "NOT RUN"
   }
 }

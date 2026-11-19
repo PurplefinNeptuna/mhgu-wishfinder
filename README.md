@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r128.zip`.
+2. Extract `wishfinder-r129.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -86,8 +86,8 @@ first, and sources you turned off for the icons are left out here too. A reward 
 only as Reward (100%). Eleven lines fit on a page, and a longer list takes more pages. A quest that
 gives nothing you need shows one page saying so.
 
-Quest Info, from the start menu or the counter, gets the same pages after its own, for the quest you
-accepted or, during a quest, the one you're on.
+Quest Info in the start menu gets the same pages after its own, for the quest you accepted or,
+during a quest, the one you're on.
 
 When you load your save and each time you come back from a quest, a popup lists every item on your
 list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to craft." An upgrade is named by the level it reaches,
