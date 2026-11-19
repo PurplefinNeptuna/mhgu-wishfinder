@@ -1464,5 +1464,22 @@
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2",
     "tests": "build.sh test passed as for r128",
     "runtime": "NOT RUN"
+  },
+  "runtime_r129_2026_11_19": {
+    "date": "2026-11-19",
+    "build": "r129 candidate (nro sha256 edb9e738a02ce68b1363302dcf3cbe8f5516ba726bbc758cab87831483f04760)",
+    "host": "Eden: its log says 'WishFinder r129 loaded'; Eden was still running when read, the log ending at 227 s with no quest page line yet",
+    "observed": "A screenshot of the start menu's Quest Info in town on 'Surprise!' at page 4 / 6: 'Wishlist' in the label blue with no band, then eleven lines in the window's light grey, evenly spaced, from 'Cephalos Shard 0/8 - Reward (100%)' to 'Cephalos Grandfin 0/8 - Monster (Large)', with room below the eleventh.",
+    "tester": "\"wishlist text has red background like other page has\" and \"add more item to the page (it can fit more i think)\"",
+    "not_shown": "Quest Info in a quest, the log line, the quest board"
+  },
+  "static_r130": {
+    "date": "2026-11-19",
+    "change": "Quest Info's title on the monsters page's single top band (group 8, instance 9 part 2 TexSet_bg2, the box (0, 0)-(426, 34) read from the layout's float section; the other parts of instance 9 hidden and shown again on a game page); INFO_LINES 12",
+    "tests": "build.sh test passed: core host tests, table.py, both quest builders equal, the detour cases, 40 adapter cases (the band page shown with only part 2, all its parts back on a game page), verify",
+    "runtime": "NOT RUN",
+    "nro_sha256": "b643f1cbdafd50d8596bb2e2f7f453546e182b20e4b4f175f571ffc29bf0196f",
+    "candidate_zip_sha256": "ec53eb3b678993f98014ff22724041c5480eed46fba44bbf2e8948c95b7ff0ce",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

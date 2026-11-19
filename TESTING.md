@@ -1,6 +1,6 @@
-# Testing WishFinder r129
+# Testing WishFinder r130
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r129 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r130 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -10,10 +10,10 @@ Set `level = info` in Forge's `config.ini`. The counter's pages are accepted (r1
 
 1. Accept a quest that gives materials you are short of, then open Quest Info from the start menu in the village or
    hub. It reads 1/4 (or more) where the game reads 1/3; L and R reach page 4 and wrap both ways.
-2. Page 4 keeps the quest's name at the top, reads "Wishlist" where "Client" was, with no maroon bands, then up to
-   eleven lines such as `Name 0/2 - Reward (12%)` in the window's light grey, evenly spaced. Say if the eleventh runs
-   past the window's bottom edge, and whether more lines would fit.
-3. Turn back to page 3: "Client", "Summary", their bands and the summary are there again.
+2. Page 4 keeps the quest's name at the top, reads "Wishlist" on a maroon band like the other pages' labels, with no
+   other band, then up to twelve lines such as `Name 0/2 - Reward (12%)` in the window's light grey, evenly spaced.
+   Say if the twelfth runs past the window's bottom edge.
+3. Turn back to pages 2 and 3: their labels, bands and texts are all there as before.
 4. During that quest, open Quest Info from the start menu: the status page comes first (1/5 or more), WishFinder's page
    after the game's fourth.
 5. The log has `WishFinder quest page on the Quest Info: quest N, M materials on P pages`.

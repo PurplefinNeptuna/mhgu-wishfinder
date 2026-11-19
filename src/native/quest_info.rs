@@ -7,7 +7,8 @@
 //! `+0x54` at `+0x7c`) to the game's pages with `0x54ee34(cursor, pages, 3)`, moves it with the pad each frame and
 //! then runs the draw `0x614b14`, which draws only the game's pages. After that draw WishFinder sizes the cursor to
 //! the game's pages plus its own (only when the count differs: the call also sets the page to 0) and draws its own
-//! page in the client and summary page's layout (`Anm_page03`) without its label bands.
+//! page in the client and summary page's layout (`Anm_page03`) without its label bands, the title on the monsters
+//! page's single top band.
 use super::*;
 use wishfinder_core::{
     quest_page::{self, Writer},
@@ -44,6 +45,15 @@ const QUEST_DATA: u32 = 0xa4;
 /// The parts no game page sets back (the bands, inference for the other two), hidden by WishFinder's page and
 /// shown again on a game page of the same window.
 const HIDDEN: [u32; 3] = [BANDS, SUMMARY_LABEL, SUMMARY];
+/// The title's band: the monsters page's group `Null_page02` (8, at the same place as page 3's) and its instance
+/// `Anm_page02` (9, animation 31), whose part 2 `TexSet_bg2` draws one band, (0, 0) to (426, 34), exactly page 3's
+/// Client band. Page 2 draws before page 3, so the band sits under the title. Its other parts are hidden on
+/// WishFinder's page: 1 `TexSet_bg` (three bands lower down) and the texts 4..8 and 10..13. The game's page 2 sets
+/// 2, 4, 5 and 12 each frame it draws; the rest are shown again with page 3's parts.
+const BAND_GROUP: u32 = 8;
+const BAND_PAGE: u32 = 9;
+const BAND: u32 = 2;
+const BAND_PAGE_HIDDEN: [u32; 10] = [1, 4, 5, 6, 7, 8, 10, 11, 12, 13];
 static PARTS_HIDDEN: AtomicU32 = AtomicU32::new(0);
 static mut INFO_TEXT: [u8; quest_page::INFO_LINES * 2 * NAME_BYTES] = [0; quest_page::INFO_LINES * 2 * NAME_BYTES];
 
@@ -93,6 +103,9 @@ pub fn quest_info(window: u32) {
             for part in HIDDEN {
                 call4(SET_PART, window, PAGE, part, 1);
             }
+            for part in BAND_PAGE_HIDDEN {
+                call4(SET_PART, window, BAND_PAGE, part, 1);
+            }
         }
         return;
     }
@@ -102,6 +115,11 @@ pub fn quest_info(window: u32) {
     for part in HIDDEN {
         call4(SET_PART, window, PAGE, part, 0);
     }
+    call4(SET_GROUP, window, BAND_GROUP, 1, 0);
+    for part in BAND_PAGE_HIDDEN {
+        call4(SET_PART, window, BAND_PAGE, part, 0);
+    }
+    call4(SET_PART, window, BAND_PAGE, BAND, 1);
     PARTS_HIDDEN.store(window, Ordering::Relaxed);
     // SAFETY: only the game's main thread runs these hooks.
     let text = unsafe { &mut *core::ptr::addr_of_mut!(INFO_TEXT) };

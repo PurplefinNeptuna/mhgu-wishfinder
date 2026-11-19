@@ -20,11 +20,13 @@ word(GAME+0x188ae38,QD+0x80);info_quest[0]=QD;word(QD+8,202)
 open_page(1,3);draw(0)
 assert rows()==4 and not pouch_texts and not list_panes,'a game page draws nothing of ours'
 draw(3)
-assert list_panes==[(WINDOW,0xb,1)],list_panes
+assert list_panes==[(WINDOW,0xb,1),(WINDOW,8,1)],list_panes
 assert (parts()[1],parts()[4],parts()[7],parts()[3],parts()[6])==(0,0,0,1,1),icons
+band=lambda:{k[2]:v for k,v in icons.items() if k[:2]==(WINDOW,9)}
+assert band()=={**{p:0 for p in (1,4,5,6,7,8,10,11,12,13)},2:1},('only the monsters page top band shows',band())
 assert pouch_texts[(WINDOW,10,3)]=='Wishlist'
 assert pouch_texts[(WINDOW,10,6)]==f'Crisis Jwl 1 {owned(537)}/5 - Monster (Intruder)\r\nCrisis Jwl 1 {owned(375)}/1 - Gathering',pouch_texts
-draw(2);assert parts()=={1:1,4:1,7:1},('a game page gets the bands and summary back',icons)
+draw(2);assert parts()=={1:1,4:1,7:1} and band()=={p:1 for p in (1,4,5,6,7,8,10,11,12,13)},('a game page gets its parts back',icons)
 draw(1);assert not icons,'once'
 # In a quest: sQuest's quest, four game pages (the status page first); quest 105 gives nothing short.
 word(GAME+0x188ad90,SQ);word(SQ+0xa4,RD);word(RD+0x100+8,105)

@@ -8,9 +8,8 @@
 /// Recomp).
 pub const COUNTER_LINES: usize = 11;
 /// Lines on one Quest Info page, in the client name text (`Anm_page03` part 6) with the summary hidden.
-/// shortcut: estimated from a 1080p screenshot of the game's own page (about 33 px a line from y 320 to
-/// the frame near y 715); set it from the first run of WishFinder's page.
-pub const INFO_LINES: usize = 11;
+/// Eleven left room for one more above the window's frame (seen in play on WishFinder's page).
+pub const INFO_LINES: usize = 12;
 /// WishFinder's pages for a list of `lines` materials at `per` a page: at least one, for the empty or
 /// still-reading line.
 pub fn pages(lines: usize, per: usize) -> usize {
