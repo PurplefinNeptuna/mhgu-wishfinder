@@ -1,6 +1,6 @@
-# Testing WishFinder r121
+# Testing WishFinder r122
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r121 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r122 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -9,7 +9,7 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 List a weapon craft, upgrades of the weapon you wear and of one in the box, armor (one R piece, such as Rathian Helm
 R) and a decoration, some makeable now.
 
-1. The smithy's fifth row "Wishlist" lists your entries, makeable first (white), under a "Wishlist" header; no Blademaster box.
+1. Fifth row "Wishlist": a "Wishlist" header, no Blademaster box; white rows (makeable here now) first, a chain's later steps grey.
 2. Each row's icon, name (`[C]`/`[U]` and the level, as on Hunter's Notes) and colour look right; say which do not.
 3. First open a game list and back out. Move through the rows and pages: the stats panel, Req. Materials and the card
    under the rows (helm layout) follow the entry. Prices match the game's own screens; owned counts only copies at the

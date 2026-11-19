@@ -9,17 +9,23 @@ use super::*;
 pub(super) const PAGE_STATE: u8 = 0x57;
 pub(super) const SHOW: u32 = 0x65cba0;
 pub(super) const HIDE: u32 = 0x65cbc4;
-/// Entries in page order (craftable first), as indexes into `KEYS`, and the list generation they came from.
+/// Entries in page order (`makeable_now` first), as indexes into `KEYS`, and the list generation they came from.
 pub(super) static PAGE_ORDER: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
 pub(super) static PAGE_COUNT: AtomicU32 = AtomicU32::new(0);
 pub(super) static PAGE_GENERATION: AtomicU32 = AtomicU32::new(0);
 /// The eight rows' names, which the display records point at.
 pub(super) static mut PAGE_NAMES: [[u8; ROW_NAME_BYTES]; 8] = [[0; ROW_NAME_BYTES]; 8];
+/// Whether entry `i` can be made at the smithy now: no listed step of its chain comes first, and its own materials are
+/// covered. Hunter's Notes' `craftable` also counts a chain's earlier steps as makeable along with it; the page does not,
+/// since only the first step has a row the game builds.
+fn makeable_now(i: usize) -> bool {
+    KEY_BEFORE[i].iter().all(|word| word.load(Ordering::Relaxed) == 0) && craftable(i)
+}
 pub(super) fn page_order() -> u32 {
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
     let mut n = 0;
     for first in [true, false] {
-        for i in (0..count).filter(|&i| craftable(i) == first) {
+        for i in (0..count).filter(|&i| makeable_now(i) == first) {
             PAGE_ORDER[n].store(i as u32, Ordering::Relaxed);
             n += 1;
         }
@@ -332,7 +338,8 @@ pub(super) fn page_fill(this: u32) {
         match page_entry(this, row) {
             Some(i) => {
                 let key = KEYS[i].load(Ordering::Relaxed);
-                let status: u16 = if craftable(i) { 0 } else { 8 };
+                // Not a row the game built, so it cannot be made here now (A refuses it): grey, status 8.
+                let status: u16 = 8;
                 block[0..2].copy_from_slice(&status.to_le_bytes());
                 block[2..4].copy_from_slice(&(key as u16).to_le_bytes());
                 block[9] = (key >> 24 & 0x3f) as u8;

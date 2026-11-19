@@ -1341,5 +1341,13 @@
       "[forge] [INFO] WishFinder probe: pane 49: x 0 y 0 w 57 h 17 flags 0104001b"
     ],
     "meaning": "The side menu is the pouch layout's narrow copy: position node 6, frame 7, rows 9-12, cursor 49; pane +0xa0/+0xa4 hold the x/y scales."
+  },
+  "runtime_r121_2026_11_19": {
+    "emulator": "MHGU Recomp with KatSmithy (log copy work/wishfinder/runs/r121-katsmithy-recomp-2026-11-19.txt); installed wishfinder.nro sha256 b82bdf56da842495..., the r121 candidate's, in Eden's load folder and Recomp's mods",
+    "user": "\"the kinsect page looks right, but there are a problem specifically for wishlist smithy menu: while for wishlist notes its okay, for smithy one, the one that colored white should be the one that can be crafted directly, so all iron hammer outside lv1 should be gray, and when it crafted, then the lv2 one should be white, etc.\"",
+    "log": [
+      "[forge] [INFO] WishFinder r121 loaded"
+    ],
+    "meaning": "The kinsect window on the smithy Wishlist page is right. Rows the game built no row for (Iron Hammer lv2 to lv6 behind a listed lv1) showed white, taken from Hunter's Notes' chain-aware rule; r122 makes them grey."
   }
 }

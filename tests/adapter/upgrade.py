@@ -3,8 +3,12 @@
 # An upgrade of type 18 number 6 to level 4 (from 0), listed from the upgrade screen.
 press();smithy_row(0x001907,index=2,number=6,level=4,category=18,materials=((862,2),(856,4),(864,1)));call(MODULE+names['wl_smithy'],SMITHY);tick();press(0)
 assert b'entry = 44120006 ' in disk,disk
-# With no copy of its source in the box the page has no game row: A plays the deny tone, and the update logs why.
-open_page();sounds.clear();startup_logs.clear();page(0x2000);tick()
+# With no copy of its source in the box the page has no game row: grey (display flags 2) even with its materials in the
+# pouch, A plays the deny tone, and the update logs why.
+held_before=dict(pouch);pouch.update({862:2,856:4,864:1})
+open_page();assert u.mem_read(SMITHY+0x2d60+6,1)==b'\2',u.mem_read(SMITHY+0x2d60,0x18).hex()
+pouch.clear();pouch.update(held_before)
+sounds.clear();startup_logs.clear();page(0x2000);tick()
 assert sounds==[3] and sub()==0,(sounds,sub())
 # The line is at INFO, so a case logging only warnings has none.
 line='WishFinder page: A refused on 44120006: game row no, status 0x0008, warnings 0x0; upgrade: no copy of number 6 level 3 (from 0) in the box'
