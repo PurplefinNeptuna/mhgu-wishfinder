@@ -1533,5 +1533,16 @@
     "nro_sha256": "50333cd1edf37895370300c51516acb2b9ba3609fafbbf753473e417a35d5571",
     "candidate_zip_sha256": "127f032b83d21e0eff10bd8123ceccd95019a84898d7cbaadbb7507789b8e4a1",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "static_r134": {
+    "date": "2026-11-21",
+    "target": "MHGU Definitive Edition 3.0.0 (/mnt/storage2/Programs/MHGU-DE/mod/MHGU Definitive Edition: IPS 1e27c585..., 286 records; subsdk1 3e72ed7d...); its allocations.toml from github.com/Scrimas/MHGU-Definitive-Edition tag v3.0.0, commit cf91bd568e4390150b584abb859a7b5ea198e9e2",
+    "change": "DE_WORDS takes 3.0.0's e3005bf5 at 0x6fcea8+0x14 (2.0.0's e3005bed refused); definitive_edition.rs holds 3.0.0's 48 quests, generated from allocations.toml (the converter reproduces the 2.0.0 table's 39 rows exactly); generate_quests.py applies an entry without swaps as the plugin does; CACHE_VERSION 7",
+    "research": "3.0.0's IPS writes inside WishFinder's windows only at 0xb80fd0 (e28ff771), 0x19443c (e28ff798) and 0x6fcebc (e3005bf5). subsdk1: atlas stub +0x3614 / handler +0xd47c, item bit stub +0x4344 / handler +0x8ad0 (limit 0xbf6, game bitfield below 3008), file hook +0x71d8 (0 below 0x10700, 13 packages), bui handler +0x9458 (BUI + rank digit, then the fallback tag). No new or changed record within 0x1000 of 0x3ad988, 0x31a404, 0x3a8ccc, 0x319900, 0x31a5a0, 0x31ad2c or 0x3a3874; map_com only m28..m30. Every stand-in of the 48 entries is among its quest's boss records in 3.0.0's quest files; the three tours are on map 24",
+    "tests": "build.sh test passed: 77 core host tests, table.py, both quest builders equal on 1.4.0 (506,764 bytes), the detour cases, 40 adapter cases, verify. Over 1.4.0 plus 3.0.0 both builders give 523,041 bytes (1,902 files, 0 skipped, 238 updates); before the generator change they differed in 841, 10547 and 11372 only. With 2.0.0's word in the adapter's DE case the compiled NRO logs 'WishFinder: MHGU 1.4.0 code mismatch at a required function'",
+    "runtime": "NOT RUN",
+    "nro_sha256": "53e1b8ac1c64f0dae7cee1346b35c553b3f24a646ca4c08f02b803e06dd513b8",
+    "candidate_zip_sha256": "c7a7cdda4aa67bc4b9759a62f1d748fb2a754f358857182d9a375eed48b3715a",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

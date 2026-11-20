@@ -1,20 +1,23 @@
-# Testing WishFinder r133
+# Testing WishFinder r134
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r133 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r134 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
-## Beside MHGU Definitive Edition
+## Beside MHGU Definitive Edition 3.0.0
 
-r104 to r132 refused to start beside MHGU Definitive Edition 2.0.0. On Eden with it enabled:
+r134 supports Definitive Edition 3.0.0 only. On Eden with 3.0.0 enabled:
 
-1. The log has no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and has
-   `WishFinder: settings added to Mod Options`.
+1. The log has no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, has
+   `WishFinder: settings added to Mod Options`, and `WishFinder building the quest table from 1902 quest files`
+   (the saved table is built again once).
 2. At the smithy, R3 adds an entry, and the Wishlist page opens from the smithy list and from Hunter's Notes.
 3. On the smithy Wishlist page, craft a decoration and a value-material armor piece you have the materials for:
-   the picker and the craft work as on r131 (they call the two functions Definitive Edition patches).
-4. If you have one, a decoration whose recipe uses a Definitive Edition item you have picked up before can be
-   crafted from the Wishlist page too.
+   the picker and the craft work as on r131 (they call two of the functions Definitive Edition patches).
+4. Add something that needs a Desert Seltas or Desert Seltas Queen material. Its quests (village 10 star 1068, hub G1
+   11138 to 11140, hub G3 11373 and 11374) show a pin; in 11373 and 11374 a Desert Seltas material pins too.
+5. Add something gathered on the Ruined Pinnacle: Heaven's Mount's Harvest Tours (village 8 star, hub 5 star, hub G3)
+   pin from Heaven's Mount's own gathering.
 
 ## Purple-lib: Mod Options and the Help topic
 
@@ -113,7 +116,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 2.0.0 enabled beside `wishfinder`, start the game. The log has no
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled beside `wishfinder`, start the game. The log has no
    `WishFinder: MHGU 1.4.0 code mismatch at a required function` line. Put an item on the list in the smithy: the pin
    shows on its icon. Open the quest counter: a quest that gives a missing material has its icon.
 2. **Without it.** Disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
@@ -131,10 +134,10 @@ The quest table is built from the game's files the first time, then read from th
    smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
    that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
    icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
-   should now hold `WishFinder/wishfinder_quests.bin`, 480,122 bytes. A table saved by r92 or earlier is built again once.
+   should now hold `WishFinder/wishfinder_quests.bin`, 506,784 bytes. A table saved by r92 or earlier is built again once.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and the icons show at once.
-3. **With MHGU Definitive Edition 2.0.0.** Enable it and start: the table is built again, from
-   1893 quest files, and the saved file becomes 492,591 bytes. With a Stygian Zinogre weapon on the list,
+3. **With MHGU Definitive Edition 3.0.0.** Enable it and start: the table is built again, from
+   1902 quest files, and the saved file becomes 523,061 bytes. With a Stygian Zinogre weapon on the list,
    its G rank quests also pin Stygian materials that only a break or a capture gives.
    With one of its weapons on the list (Brimstren Drakebone needs Stygian Zinogre parts), its
    quests for that monster show the carve icon, and no Zinogre-only icon. Gogmazios' Battlequarters
@@ -158,7 +161,7 @@ With `level = info` set as above:
 
 1. **Weapon table.** Load a save and enter the village or hub. Within two seconds the log should show
    `WishFinder weapon table built from the loaded smithy tables: 16698 rows` on an unmodded game, and
-   a higher number with MHGU Definitive Edition 2.0.0. It shows once per session.
+   a higher number with MHGU Definitive Edition 3.0.0. It shows once per session.
 2. **Definitive Edition gear.** With Definitive Edition enabled, R3 on one of its weapons or armor
    pieces in the Smithy lists it with all its materials, its own items included (they are item IDs
    2991 and up). In **Plugin UI > WishFinder** its materials show as owned/needed like any other.

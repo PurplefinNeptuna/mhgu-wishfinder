@@ -23,9 +23,9 @@ u.mem_write(GAME+0x1770bb0,native_image[0x1770bb0:0x1770bd0])
 # Copy every checked window, including non-hook constructor signatures first.
 for raw in re.findall(r'\(\s*0x([0-9a-f]+)',(MOD/'src/signatures.rs').read_text()):
     offset=int(raw,16);u.mem_write(GAME+offset,native_image[offset:offset+32])
-# MHGU Definitive Edition's IPS words inside the checked windows; the atlas call is still served below.
+# MHGU Definitive Edition 3.0.0's IPS words inside the checked windows; the atlas call is still served below.
 if definitive:
-    for site,at,word in [(0xb80fd0,0,0xe28ff771),(0x19443c,0,0xe28ff798),(0x6fcea8,0x14,0xe3005bed)]:u.mem_write(GAME+site+at,struct.pack('<I',word))
+    for site,at,word in [(0xb80fd0,0,0xe28ff771),(0x19443c,0,0xe28ff798),(0x6fcea8,0x14,0xe3005bf5)]:u.mem_write(GAME+site+at,struct.pack('<I',word))
 imports={};next_import=ENGINE+0x300
 for name,e,*_ in nro.symbols:
     if name and not e[5]:imports[name.decode()]=next_import;next_import+=4

@@ -1,8 +1,10 @@
-//! MHGU Definitive Edition 2.0.0's quests, which name a stand-in boss the mod swaps for its own monster when
+//! MHGU Definitive Edition 3.0.0's quests, which name a stand-in boss the mod swaps for its own monster when
 //! the quest spawns, and for some monsters run on an area of its own in place of a game stage. Taken from
-//! that mod's `allocations.toml` (github.com/Scrimas/MHGU-Definitive-Edition, commit e38a25d): per monster
-//! `em_id`, `standin_id`, `standin_alt = [stand-in, quests...]`, `quests` and `stage_alias = [stage, folder]`;
-//! a `<name>_tail` monster's stand-in swaps in the same quests. `scripts/generate_quests.py` reads this file.
+//! that mod's `allocations.toml` (github.com/Scrimas/MHGU-Definitive-Edition, tag v3.0.0, commit cf91bd5): per
+//! monster `em_id`, `standin_id`, `standin_alt = [stand-in, quests...]`, `quests` and `stage_alias = [stage,
+//! folder]`; a `<name>_tail` monster's stand-in swaps in the same quests, and a `guest_in` monster's in those
+//! quests too. A `[[map]]`'s quests (Heaven's Mount's Harvest Tours) swap nothing and run on its area: stage
+//! `gu_stage`, folder `folder` of its `package.toml`. `scripts/generate_quests.py` reads this file.
 //!
 //! An entry applies only when every stand-in it names is one of the quest's boss records, so a quest with
 //! another layout (an unmodded game, another version of that mod) keeps the rules every quest has. An area
@@ -11,6 +13,7 @@
 /// (quest, [(stand-in boss, the monster it becomes)], Some((stage, area folder)))
 #[rustfmt::skip]
 pub const QUESTS: &[(u32, &[(u16, u16)], Option<(u8, u8)>)] = &[
+    (841, &[], Some((24, 30))), // heavens_mount
     (1023, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre
     (1024, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre
     (1025, &[(0x5, 0x105)], None), // black_gravios
@@ -19,6 +22,8 @@ pub const QUESTS: &[(u32, &[(u16, u16)], Option<(u8, u8)>)] = &[
     (1058, &[(0x7, 0x107)], None), // monoblos
     (1059, &[(0x7, 0x107)], None), // monoblos
     (1062, &[(0x46, 0x146)], None), // shrouded_nerscylla
+    (1068, &[(0x4c, 0x14c)], None), // desert_seltas
+    (10547, &[], Some((24, 30))), // heavens_mount
     (10775, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre
     (10776, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre
     (10777, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre
@@ -33,9 +38,15 @@ pub const QUESTS: &[(u32, &[(u16, u16)], Option<(u8, u8)>)] = &[
     (10790, &[(0x18, 0x5a), (0xf, 0x5b)], Some((18, 29))), // dalamadur
     (10791, &[(0x18, 0x5a), (0xf, 0x5b)], Some((18, 29))), // dalamadur
     (10792, &[(0x18, 0x5a), (0xf, 0x5b)], Some((18, 29))), // dalamadur
+    (11138, &[(0x4c, 0x14c)], None), // desert_seltas
+    (11139, &[(0x4c, 0x14c)], None), // desert_seltas
+    (11140, &[(0x45, 0x14c)], None), // desert_seltas
     (11368, &[(0x44, 0x144)], None), // tidal_najarala
     (11370, &[(0x46, 0x146)], None), // shrouded_nerscylla
     (11371, &[(0x46, 0x146)], None), // shrouded_nerscylla
+    (11372, &[], Some((24, 30))), // heavens_mount
+    (11373, &[(0x45, 0x145), (0x4c, 0x14c)], None), // desert_seltas_queen+desert_seltas
+    (11374, &[(0x45, 0x145), (0x4c, 0x14c)], None), // desert_seltas_queen+desert_seltas
     (11426, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre
     (11427, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre
     (11428, &[(0x39, 0x139)], Some((24, 30))), // stygian_zinogre

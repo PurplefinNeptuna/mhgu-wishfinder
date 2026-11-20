@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r133.zip`.
+2. Extract `wishfinder-r134.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -189,7 +189,7 @@ result as `wishfinder_quests.bin` in MHGU's save folder and uses it at later sta
 When you add, remove or update a mod that changes those files, WishFinder reads them
 again on its own. That's how quests a mod adds, such as MHGU Definitive Edition's, get
 icons too. Definitive Edition's quests list a game monster that it swaps for its own when the
-quest starts, and some run on its new areas; WishFinder knows its 2.0.0 quests, so their icons
+quest starts, and some run on its new areas; WishFinder knows its 3.0.0 quests, so their icons
 show its monsters' carves, breaks and captures, and its areas' gathering. A mod that edits a quest file without changing its size isn't noticed: delete
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
@@ -246,10 +246,10 @@ pressed the right stick, joins your own list. A mod can also keep its own items 
 list; those show in **Plugin UI > WishFinder** with the mod's tag, change only through
 that mod, and aren't saved.
 
-WishFinder works with or without MHGU Definitive Edition 2.0.0. That mod changes the start of
-a game function WishFinder calls to draw its icons, and WishFinder accepts that one change. A
-later Definitive Edition that changes the function differently turns WishFinder off at start-up,
-with "code mismatch at a required function" in the log, instead of risking a crash. Its new
+WishFinder works with or without MHGU Definitive Edition 3.0.0. That mod changes three game
+functions WishFinder calls, and WishFinder accepts exactly those changes. Any other Definitive
+Edition version, 2.0.0 included, turns WishFinder off at start-up, with "code mismatch at a
+required function" in the log, instead of risking a crash. Update Definitive Edition to 3.0.0. Its new
 weapons, armor and materials work like the game's own: WishFinder reads the Smithy's recipes
 from the game once you enter a village or hub, so the right stick, chains and the bridges
 cover them. Chains on Definitive Edition gear through either bridge are untested.

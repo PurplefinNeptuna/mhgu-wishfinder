@@ -959,11 +959,11 @@ impl Fingerprint {
 }
 
 /// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table. The version is
-/// part of the fingerprint and names the build rules, so a table saved under other rules is built again:
-/// 2 adds the Definitive Edition stand-ins and areas (`definitive_edition`), 3 captures and part breaks (`RESULT_LIST`),
-/// 4 the version 3 table (secret area gathering, areas and material origins), 5 fish items by `FISH_ITEMS`.
+/// part of the fingerprint and names the build rules, so a table saved under other rules is built again: 2 adds
+/// the Definitive Edition stand-ins and areas (`definitive_edition`), 3 captures and part breaks (`RESULT_LIST`), 4 the
+/// version 3 table (secret areas, origins), 5 `FISH_ITEMS`, 6 reward percents, 7 Definitive Edition 3.0.0's quests.
 pub const CACHE_MAGIC: &[u8; 4] = b"WLQC";
-pub const CACHE_VERSION: u32 = 6;
+pub const CACHE_VERSION: u32 = 7;
 const CACHE_HEAD: usize = 20;
 
 pub fn cache_bytes(fingerprint: u64, table: &[u8]) -> Vec<u8> {
