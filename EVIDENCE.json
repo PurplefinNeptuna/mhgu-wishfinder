@@ -1517,5 +1517,21 @@
     "nro_sha256": "391dc28230c2d712be1e97fee0e9ab86140da898f98c2c5f3ec98ecf4067d8e4",
     "candidate_zip_sha256": "9894345456c208cbb077c48c492d7d2cf7cc435cada5dbd1c90d91273cc49a70",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r131_de_eden_2026_11_21": {
+    "date": "2026-11-21",
+    "target": "Eden with MHGU Definitive Edition 2.0.0 (MHGUDE, IPS db7c8d9b..., subsdk1 555c2d98...), installed wishfinder.nro 5eb6ac6a9e945312..., the r131 candidate",
+    "log": "'[ERROR] WishFinder: MHGU 1.4.0 code mismatch at a required function' at 12.164282; the quest and weapon tables still built",
+    "finding": "DE's IPS writes e28ff798 at main+0x19443c (window added in r104) and e3005bed at main+0x6fcebc, inside the 0x6fcea8 window (r106). r57 and r58 checked overlaps by hand and later windows were not checked, so r104 to r132 refuse to start beside DE"
+  },
+  "static_r133": {
+    "date": "2026-11-21",
+    "change": "window_matches accepts DE_WORDS: DE 2.0.0's word at 0xb80fd0, 0x19443c and 0x6fcea8+0x14, each only at its place with the other 28 bytes unchanged; the adapter's DE case writes all three",
+    "research": "An IPS parse against the 145 windows finds exactly these three records inside them. subsdk1 +0x69a8 (from the stub at +0x389c) returns bit id&31 of [this+0x9c+(id>>5)*4] for ids below 3008, the game's code at 0x19443c, and its own bitfield above; 0x6fcebc's movw r5 goes from 0xbad to 0xbed",
+    "tests": "build.sh test passed: 77 core host tests, table.py, both quest builders equal, the detour cases, 40 adapter cases, verify. Built with the r132 lib.rs, the adapter's DE case fails with 'WishFinder: MHGU 1.4.0 code mismatch at a required function', the line Eden logged",
+    "runtime": "NOT RUN",
+    "nro_sha256": "50333cd1edf37895370300c51516acb2b9ba3609fafbbf753473e417a35d5571",
+    "candidate_zip_sha256": "127f032b83d21e0eff10bd8123ceccd95019a84898d7cbaadbb7507789b8e4a1",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

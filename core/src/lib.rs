@@ -19,21 +19,33 @@ pub mod weapon_build;
 pub mod weapon_path;
 pub mod wrap;
 
-/// MHGU Definitive Edition's IPS replaces the first word of the atlas lookup at main+0xb80fd0
-/// with `add pc, pc, #0x1c40000`, a jump into its subsdk1 wrapper. The wrapper answers ids
-/// 0x4d4800xx from its own table and runs the displaced `ldr r3,[r0,#0x64]` and the game's code
-/// for every other id, so WishFinder's ids 9 and 21 get the game's answer.
-pub const DE_ATLAS_LOOKUP: (u32, u32) = (0x00b8_0fd0, 0xe28f_f771);
+/// The words MHGU Definitive Edition 2.0.0's IPS writes inside WishFinder's windows, as
+/// (window, byte offset in it, word). Each is safe for what WishFinder does there:
+/// - Atlas lookup 0xb80fd0: `add pc, pc, #0x1c40000` into its subsdk1 wrapper, which answers
+///   ids 0x4d4800xx from its own table and runs the game's code for every other id, so
+///   WishFinder's ids 9 and 21 get the game's answer.
+/// - Item obtained bit 0x19443c (called, not hooked): `add pc, pc, #0x2600000` to subsdk1
+///   +0x69a8, which returns the bit at [this+0x9c] for item ids below 3008, as the game's code
+///   does, and its own bit for its items above that.
+/// - Smithy picker 0x6fcea8 (called, not hooked): `movw r5, #0xbed` at +0x14 for the game's
+///   `#0xbad`, the last item id raised from 2989 to its 3053.
+pub const DE_WORDS: [(u32, usize, u32); 3] = [
+    (0x00b8_0fd0, 0, 0xe28f_f771),
+    (0x0019_443c, 0, 0xe28f_f798),
+    (0x006f_cea8, 0x14, 0xe300_5bed),
+];
 
 /// Window check at main+`offset`: exact bytes, or another plugin's Forge hook over the first
-/// eight (`ldr pc,[pc,#-4]` plus its literal), or at the atlas lookup Definitive Edition's
-/// one-word jump. Everything after the replaced words must match.
+/// eight (`ldr pc,[pc,#-4]` plus its literal), or one of Definitive Edition's `DE_WORDS` in
+/// its own window. Every other byte must match.
 pub fn window_matches(offset: u32, actual: &[u8; 32], expected: &[u8; 32]) -> bool {
     actual == expected
         || (actual[..4] == 0xe51f_f004u32.to_le_bytes() && actual[8..] == expected[8..])
-        || (offset == DE_ATLAS_LOOKUP.0
-            && actual[..4] == DE_ATLAS_LOOKUP.1.to_le_bytes()
-            && actual[4..] == expected[4..])
+        || DE_WORDS.iter().any(|&(site, at, word)| {
+            let mut patched = *expected;
+            patched[at..at + 4].copy_from_slice(&word.to_le_bytes());
+            offset == site && *actual == patched
+        })
 }
 
 #[cfg(test)]
@@ -55,15 +67,19 @@ mod tests {
         assert!(!window_matches(0, &later, &original));
     }
     #[test]
-    fn definitive_edition_jump_only_at_the_atlas_lookup() {
-        let (site, word) = DE_ATLAS_LOOKUP;
+    fn definitive_edition_words_only_in_their_windows() {
         let original = [7u8; 32];
-        let mut jumped = original;
-        jumped[..4].copy_from_slice(&word.to_le_bytes());
-        assert!(window_matches(site, &jumped, &original));
-        assert!(!window_matches(site + 4, &jumped, &original));
-        let mut later = jumped;
-        later[4] ^= 1;
-        assert!(!window_matches(site, &later, &original));
+        for (site, at, word) in DE_WORDS {
+            let mut patched = original;
+            patched[at..at + 4].copy_from_slice(&word.to_le_bytes());
+            assert!(window_matches(site, &patched, &original));
+            assert!(!window_matches(site + 4, &patched, &original));
+            let mut later = patched;
+            later[(at + 4) % 32] ^= 1;
+            assert!(!window_matches(site, &later, &original));
+            let mut shifted = original;
+            shifted[(at + 4) % 32..(at + 4) % 32 + 4].copy_from_slice(&word.to_le_bytes());
+            assert!(!window_matches(site, &shifted, &original));
+        }
     }
 }

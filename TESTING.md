@@ -1,19 +1,20 @@
-# Testing WishFinder r132
+# Testing WishFinder r133
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r132 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r133 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
-## The quest pages
+## Beside MHGU Definitive Edition
 
-r131's quest pages are accepted in all four places; this version only drops their log line. Check once that they
-look as before:
+r104 to r132 refused to start beside MHGU Definitive Edition 2.0.0. On Eden with it enabled:
 
-1. The quest counter (receptionist): pages after the game's three, "Wishlist" on the quest level's row, up to eleven
-   brown lines.
-2. Quest Info from the start menu, in town and in a quest: pages after the game's three (four in a quest), "Wishlist"
-   on a maroon band, up to twelve grey lines; pages 2 and 3 look as before when you turn back.
-3. The log has no `WishFinder quest page` line any more.
+1. The log has no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and has
+   `WishFinder: settings added to Mod Options`.
+2. At the smithy, R3 adds an entry, and the Wishlist page opens from the smithy list and from Hunter's Notes.
+3. On the smithy Wishlist page, craft a decoration and a value-material armor piece you have the materials for:
+   the picker and the craft work as on r131 (they call the two functions Definitive Edition patches).
+4. If you have one, a decoration whose recipe uses a Definitive Edition item you have picked up before can be
+   crafted from the Wishlist page too.
 
 ## Purple-lib: Mod Options and the Help topic
 
