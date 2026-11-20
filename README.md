@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r134.zip`.
+2. Extract `wishfinder-r135.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -253,6 +253,9 @@ required function" in the log, instead of risking a crash. Update Definitive Edi
 weapons, armor and materials work like the game's own: WishFinder reads the Smithy's recipes
 from the game once you enter a village or hub, so the right stick, chains and the bridges
 cover them. Chains on Definitive Edition gear through either bridge are untested.
+
+WishFinder is incompatible with [Skill Simulator](https://gamebanana.com/mods/743057), so
+don't install both. Its `manifest.json` lists Skill Simulator as a conflict for mod managers.
 
 Native Switch compatibility is unconfirmed.
 

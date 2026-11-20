@@ -1,12 +1,12 @@
 {
   "manifest_version": 1,
   "id": "PurplefinNeptuna/wishfinder",
-  "version": "0.134.0",
+  "version": "0.135.0",
   "name": "WishFinder",
   "authors": ["PurplefinNeptuna"],
   "description": "Adds items to a wishlist from the smithy, adds up the materials they need, and pins the quests that can give you what you're short of.",
   "gamebananalink": "https://gamebanana.com/mods/739088",
   "requires": {},
-  "conflicts": {"PurplefinNeptuna/key-quest-markers": "<0.20.0"},
+  "conflicts": {"PurplefinNeptuna/key-quest-markers": "<0.20.0", "ZellD/skill-simulator": "*"},
   "load": {"after": [], "before": []}
 }

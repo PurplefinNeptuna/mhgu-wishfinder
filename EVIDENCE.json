@@ -1544,5 +1544,22 @@
     "nro_sha256": "53e1b8ac1c64f0dae7cee1346b35c553b3f24a646ca4c08f02b803e06dd513b8",
     "candidate_zip_sha256": "c7a7cdda4aa67bc4b9759a62f1d748fb2a754f358857182d9a375eed48b3715a",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r134_eden_2026_11_21": {
+    "date": "2026-11-21",
+    "target": "Eden with MHGU Definitive Edition 3.0.0 (MHGUDE: release 3.0.0, IPS 1e27c5857ee615e8...; 'Applying IPS patch from mod \"MHGUDE\"' in the log); installed wishfinder.nro 53e1b8ac1c64f0dae7cee1346b35c553b3f24a646ca4c08f02b803e06dd513b8, the r134 candidate",
+    "report": "The tester: \"i think its working, you can promote.\"",
+    "log": "'WishFinder r134 loaded' (7.415039); no 'code mismatch' line; 'WishFinder building the quest table from 1902 quest files' (7.884237); 'WishFinder quest table built: 1902 quest files, 0 skipped, 238 updates' (12.421485); 'WishFinder weapon table built from the loaded smithy tables: 17083 rows' (90.770294); 'WishFinder read 165 downloaded event quests from the save'; clean close at 165 s",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r134-eden-de3-2026-11-21.txt",
+    "not_shown": "Which steps of TESTING.md the tester went through (the Seltas and Harvest Tour pins, the crafts from the Wishlist page); MHGU Recomp and Ryubing"
+  },
+  "static_r135": {
+    "date": "2026-11-21",
+    "change": "manifest.json conflicts gain \"ZellD/skill-simulator\": \"*\" (the user's choice of id and range; Skill Simulator v1.0.0, GameBanana 743057, key author ZellD, ships no manifest.json; its plugin folder is skill-simulator); README names it as incompatible. No source change besides the version",
+    "tests": "build.sh test passed: 77 core host tests, table.py, both quest builders equal, the detour cases, 40 adapter cases, verify; mod_distribution.py check passed",
+    "runtime": "NOT RUN",
+    "nro_sha256": "bd1b5aaaa6e5bd6170139b4bbf2262492af3688d6f1da7b0b16a5f87fa526190",
+    "candidate_zip_sha256": "fbc6ed881d5ecf43db4e820798e95a3e89ff480568134b2be549402e897ecabd",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

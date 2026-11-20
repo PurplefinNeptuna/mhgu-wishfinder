@@ -1,23 +1,14 @@
-# Testing WishFinder r134
+# Testing WishFinder r135
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r134 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r135 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## Beside MHGU Definitive Edition 3.0.0
 
-r134 supports Definitive Edition 3.0.0 only. On Eden with 3.0.0 enabled:
-
-1. The log has no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, has
-   `WishFinder: settings added to Mod Options`, and `WishFinder building the quest table from 1902 quest files`
-   (the saved table is built again once).
-2. At the smithy, R3 adds an entry, and the Wishlist page opens from the smithy list and from Hunter's Notes.
-3. On the smithy Wishlist page, craft a decoration and a value-material armor piece you have the materials for:
-   the picker and the craft work as on r131 (they call two of the functions Definitive Edition patches).
-4. Add something that needs a Desert Seltas or Desert Seltas Queen material. Its quests (village 10 star 1068, hub G1
-   11138 to 11140, hub G3 11373 and 11374) show a pin; in 11373 and 11374 a Desert Seltas material pins too.
-5. Add something gathered on the Ruined Pinnacle: Heaven's Mount's Harvest Tours (village 8 star, hub 5 star, hub G3)
-   pin from Heaven's Mount's own gathering.
+r134 is accepted on Eden beside Definitive Edition 3.0.0; r135 only adds a conflict to `manifest.json`. Check once that it
+starts as before: the log has `WishFinder r135 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function`
+line, and `WishFinder quest table built: 1902 quest files` the first time (or `read from the save` after that).
 
 ## Purple-lib: Mod Options and the Help topic
 
