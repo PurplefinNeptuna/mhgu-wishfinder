@@ -321,6 +321,11 @@ class Sources:
         return {FISH_ITEMS[i] for m,area,lv,rates in self.fish if m==map_no and lv==level and (areas is None or area in areas)
                 for i,v in enumerate(rates) if v}
 
+def data_stage(map_no):
+    """The stage whose gathering and fishing a quest's map uses: 101 to 104 are the four village maps (only m01..m04
+    exist), as core::quest_build::data_stage."""
+    return map_no-100 if 101<=map_no<=104 else map_no
+
 def quest_record(path,sources):
     wanted={TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_ESL}
     found=list(entries(path,wanted))
@@ -328,7 +333,8 @@ def quest_record(path,sources):
     links=[d for _,k,d in found if k==TYPE_LINK]
     if not data or not links: return None
     m=mib(data[0]);link=links[0]
-    gather_map,fish_areas=m['map'],None
+    stage=data_stage(m['map'])
+    gather_map,fish_areas=stage,None
     swaps,alias=DEFINITIVE.get(m['quest'],([],None))
     if m['quest'] in DEFINITIVE and all(stand in m['monsters'] for stand,_ in swaps):
         # The mod swaps each stand-in boss for its monster at spawn, and on the alias stage loads its own area.
@@ -355,7 +361,7 @@ def quest_record(path,sources):
                     small|=sources.carve(f'ems{member&0xff:03d}_00',m['hagi'])
                     if member not in small_ids: small_ids.append(member)
     gathering=sources.gathering(gather_map,m['pick']);secret=set()
-    area=SECRET_AREA.get(m['map']%100%28) if gather_map==m['map'] else None
+    area=SECRET_AREA.get(m['map']%100%28) if gather_map==stage else None
     if area is not None:
         # main+0x3ad988: only a random start can begin in the secret area, and nothing else enters it.
         only={i for i in gathering if sources.gather_areas(gather_map,m['pick']).get(i)==1<<area}
@@ -363,7 +369,7 @@ def quest_record(path,sources):
         if m['start']==RANDOM_START: secret=only
     facts=dict(map=m['map'],gather_map=gather_map,hagi=m['hagi'],pick=m['pick'],fish=m['fish'],start=m['start'],
                monsters=m['monsters'],intruder=m['intruder'],small=sorted(small_ids),percent=chances)
-    return m['quest'],[guaranteed,possible,large,small,chance,gathering,sources.fishing(m['map'],m['fish'],fish_areas),secret],facts
+    return m['quest'],[guaranteed,possible,large,small,chance,gathering,sources.fishing(stage,m['fish'],fish_areas),secret],facts
 
 NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,intruder=[False]*5,small=[],percent={})
 

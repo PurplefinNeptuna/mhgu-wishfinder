@@ -1647,5 +1647,17 @@
     "nro_sha256": "7b622f2c43ee09f6e709e86f05fd2b4c1712f342a107bb17a68349fe7837dedf",
     "candidate_zip_sha256": "f2d13bd0f0f8831a5866dcf7cbb728719874cbd62343678e2c088efca2921dd5",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "static_r141": {
+    "date": "2026-11-21",
+    "change": "r140 (the rare pickup jingle, static_r140, never run) plus the quest table's stage rule: quests on stages 101 to 104 gather, fish and take secret areas as stages 1 to 4 (core::quest_build::data_stage, generate_quests.data_stage); cache version 8 rebuilds a saved table",
+    "report": "The tester: \"noe that i played on quest harvest tour: misty peaks village 7* where i gather yukumo hardwood, but wishfinder didnt mark it in the quests\"",
+    "research": "Quest 727 'Harvest Tour: Misty Peaks' has mMapNo 104; map_com holds m01..m27 only, so the builders opened m104.arc, found none and gave 727 no gathering or fishing. 184 quests are on stages 101 to 104 (61, 33, 44, 46); 102 of them name the matching map of stage 1 to 4 in their English quest text and none names another. r139's run in 727 gathered items 314, 315 and 383, all in Misty Peaks' high-rank list (315 only there). The game's conversion is unread: 0x31a404 reads the map from [[0x1838bb4]] + 0x48",
+    "table": "quests.bin 532,116 bytes (e50bc830505fba10b06e91e96175cf39ec2c9d416bb3f5cf1d702bd61b668718) against 506,764 (9723cec9...) from HEAD's generator; only the 184 stage 101 to 104 quests differ: gathering lists 1,661 -> 1,845 quests, fishing 1,085 -> 1,269 (Wanchovy 400 -> 505), secret area gathering 434 -> 470 (36 random-start quests on stages 101 and 104); 727's gathering equals 627's (stage 4, high rank) and holds 315",
+    "tests": "build.sh test passed: 78 core tests, table.py with the new counts and 727's gathering, the plugin builder giving generate_quests.py's bytes, detour forwarding for all 34 sites, 41 adapter cases (the saved-table fixture at cache version 8), verify with 158 windows; package verified the candidate",
+    "runtime": "NOT RUN",
+    "nro_sha256": "db25b3ee4d6f1be7a4ebb5a9615395c8247015236866b7ae330ef3bab860b337",
+    "candidate_zip_sha256": "d982f5386b2c4cb6ceaff78082d4646d950f388d3c71a788adf3042b5aa4bbba",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

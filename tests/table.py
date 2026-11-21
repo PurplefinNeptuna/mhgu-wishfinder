@@ -33,6 +33,10 @@ def section(at,wide):
 secret_area=data[gather_at:gather_at+28];gathering=section(gather_at+28,False);fishing=section(fish_at,False);origins=section(origin_at,True)
 SCALE,SCALE_PLUS,SHARD=1172,1173,1174
 KELBI_HORN,WANCHOVY,FIRESTONE=None,375,326
+# Stages 101 to 104 gather and fish as stages 1 to 4: village 7-star "Harvest Tour: Misty Peaks" (727, stage 104)
+# has Misty Peaks' high-rank gathering, Yukumo Hardwood (315) included, as 627 on stage 4 does.
+assert facts[727]['gather_map']==4 and 315 in quests[727][A] and quests[727][A]==quests[627][A],quests[727][A]
+assert all(quests[q][A] for q in (107,310,723,725,726)),'every stage 101 to 104 quest gathers'
 # A guaranteed reward is always a possible reward too.
 assert all(q[G]<=q[R] for q in quests.values())
 # "Wrath of the Rathian", quest 409: first main reward, and her carves at low rank.
@@ -56,7 +60,8 @@ assert gathering[(5,1)][NOVACRYSTAL]==1<<11,'low rank Dunes places Novacrystal i
 dunes_high=[q for q in quests if facts[q]['map']==5 and facts[q]['pick']==2]
 assert all((NOVACRYSTAL in quests[q][X])==(facts[q]['start']==1) for q in dunes_high)
 assert not any(NOVACRYSTAL in quests[q][A] for q in dunes_high)
-assert sum(bool(q[X]) for q in quests.values())==434
+# 434 before stages 101 to 104 read stages 1 to 4, which adds 36 random-start quests on stages 101 and 104.
+assert sum(bool(q[X]) for q in quests.values())==470
 # Fishing areas come from the fish table rows: Wanchovy is in 13 of the 64 (map, level) tables.
 assert len(fishing)==64 and sum(375 in t for t in fishing.values())==13
 # Ancient Fish (373): Kiranico's eight spots, high and G rank: Hills BC and 11, Peaks 6 and 7, Island 10,
@@ -82,11 +87,12 @@ assert intruder(bytes([30,5,50,0,0,0,100,0,0]),0),'a 30% roll'
 # Small monsters: q0010101's set list holds ems047 Larinoth, from the sample dump.
 assert any(quests[q][S] for q in quests)
 assert sum(bool(q[S]) for q in quests.values())==1201
-assert sum(bool(q[F]) for q in quests.values())==1085
+# Stages 101 to 104 add 184 quests to the fishing (1085 before) and gathering lists, 105 of them with Wanchovy.
+assert sum(bool(q[F]) for q in quests.values())==1269
 assert sum(bool(q[A]) for q in quests.values())>1600
 # Fish are the 20 items of the game's fishing index table (main+0x162a7b0).
 assert all(item in {*range(362,376),*range(2064,2069),382} for q in quests.values() for item in q[F])
-assert sum(WANCHOVY in q[F] for q in quests.values())==400
+assert sum(WANCHOVY in q[F] for q in quests.values())==505
 # Kiranico cross-checks (mhgu.kiranico.com), one per source: the table must name the same items there.
 # Rathian high and G rank: item -> origin bits (body 1, tail 2, drop 8, capture 32, head 64, wings 128,
 # back 256 breaks) from her monster page.

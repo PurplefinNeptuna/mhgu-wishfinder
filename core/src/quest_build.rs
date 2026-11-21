@@ -457,7 +457,7 @@ impl Builder {
             return Ok(Some(None));
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
-        let (mut gather_map, mut fish_areas) = (m.map, None);
+        let (mut gather_map, mut fish_areas) = (quest_record::data_stage(m.map), None);
         if let Some((swaps, alias)) = crate::definitive_edition::quest(m.quest)
             && swaps.iter().all(|(stand, _)| m.monsters.contains(stand))
         {
@@ -524,7 +524,7 @@ impl Builder {
         }
         lists[5] = self.gather(fs, gather_map, m.pick)?;
         let secret = SECRET_AREA[(m.map % 100 % 28) as usize];
-        if gather_map == m.map && secret != 255 {
+        if gather_map == quest_record::data_stage(m.map) && secret != 255 {
             // main+0x3ad988: only a random start can begin in the secret area, and nothing else enters it.
             let masks = self.gather_masks(fs, gather_map, m.pick)?;
             let only: BTreeSet<u16> = lists[5].iter().copied().filter(|i| masks.get(i) == Some(&(1 << secret))).collect();
@@ -537,7 +537,7 @@ impl Builder {
             .fish
             .iter()
             .flatten()
-            .filter(|f| f.map == m.map && f.level == m.fish && fish_areas.as_ref().is_none_or(|a: &BTreeSet<u8>| a.contains(&f.area)))
+            .filter(|f| f.map == quest_record::data_stage(m.map) && f.level == m.fish && fish_areas.as_ref().is_none_or(|a: &BTreeSet<u8>| a.contains(&f.area)))
             .flat_map(|Fish { rates, .. }| rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEMS[i]))
             .collect();
         small.sort();
@@ -961,9 +961,9 @@ impl Fingerprint {
 /// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table. The version is
 /// part of the fingerprint and names the build rules, so a table saved under other rules is built again: 2 adds
 /// the Definitive Edition stand-ins and areas (`definitive_edition`), 3 captures and part breaks (`RESULT_LIST`), 4 the
-/// version 3 table (secret areas, origins), 5 `FISH_ITEMS`, 6 reward percents, 7 Definitive Edition 3.0.0's quests.
+/// version 3 table (secret areas, origins), 5 `FISH_ITEMS`, 6 reward percents, 7 Definitive Edition 3.0.0, 8 `data_stage`.
 pub const CACHE_MAGIC: &[u8; 4] = b"WLQC";
-pub const CACHE_VERSION: u32 = 7;
+pub const CACHE_VERSION: u32 = 8;
 const CACHE_HEAD: usize = 20;
 
 pub fn cache_bytes(fingerprint: u64, table: &[u8]) -> Vec<u8> {

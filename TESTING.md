@@ -1,15 +1,15 @@
-# Testing WishFinder r140
+# Testing WishFinder r141
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r140 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r141 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## The rare pickup jingle
 
-Picking up a material the list still needs plays `item_gets02` (the rare item jingle) in place of `item_gets`.
-MHGU Recomp is enough for a first run; Eden and Ryubing follow.
+Picking up a material the list still needs plays `item_gets02` in place of `item_gets`. MHGU Recomp is enough.
 
-1. Put something on the list that needs a material you are sure to get in one quest (Yukumo Hardwood, say).
+1. Put something on the list that needs Yukumo Hardwood. The first start rebuilds the quest table (a progress bar).
+   Village 7-star **Harvest Tour: Misty Peaks** now shows a gathering pin, and its quest page lists Yukumo Hardwood.
 2. In that quest, gather it and something unlisted, a few seconds apart; mining, a bug and a carve help too. Tell us
    what you got, in order, and which jingle each one played.
 3. Turn **Mod Options > WishFinder > Rare pickup jingle** off and gather the listed material again: the usual jingle
@@ -23,8 +23,8 @@ last 300 updates: X events of other owners, Y dropped` comes every 10 seconds; Y
 
 ## Beside MHGU Definitive Edition 3.0.0
 
-r134 is accepted on Eden beside Definitive Edition 3.0.0. Check once that r140 starts as before: the log has `WishFinder
-r140 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and `WishFinder quest table built:
+r134 is accepted on Eden beside Definitive Edition 3.0.0. Check once that r141 starts as before: the log has `WishFinder
+r141 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and `WishFinder quest table built:
 1902 quest files` the first time (or `read from the save` after that).
 
 ## Purple-lib: Mod Options and the Help topic

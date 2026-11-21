@@ -155,3 +155,10 @@ mod tests {
         assert_eq!(body[body.len() - 4..], [20, 72, 1, 80], "one percent per source 1 item, in list order");
     }
 }
+
+/// The stage whose gathering and fishing a quest's map uses: quests on stages 101 to 104 are on the four village
+/// maps, and only `m01`..`m04` exist in map_com, so they read stages 1 to 4 (the quest-files reference, Stages 101
+/// to 104). Inference from the quests' text and a gather in quest 727; the game's own conversion is unread.
+pub fn data_stage(map: u8) -> u8 {
+    if (101..=104).contains(&map) { map - 100 } else { map }
+}
