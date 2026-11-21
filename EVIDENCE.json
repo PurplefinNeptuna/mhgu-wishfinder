@@ -1596,7 +1596,7 @@
     "target": "MHGU Recomp (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro b5dca77fe15099ef53d0e5a651dec78595f5cde6c257d025f5a86e3e8a19a2ec, the r137 candidate",
     "report": "The tester: \"done, cant list all i get because there are a bunch yukumo hardwood but sometimes i got other random things in between\"",
     "log": "recomplog.txt of 13:56. 18 adds: 16 from caller main+0x19c324 (items 315 x10 all 'wishlisted true', 314 x4 and 383 x1 'wishlisted false'), 1715 and 1734 from main+0x3af88c, 1734 amount -1 from main+0x3b35f8. Every main+0x19c324 add is followed in the same update by exactly one call, e.g. 'add: #1408 update 44970 item 315 amount 1 owned 0 needed 10 wishlisted true caller main+0x19c324' then 'call: #1409 update 44970 function 0x4eeb78 caller main+0x5b3d30 args [198d9560, 5, 74f278, 0, c123ac0, 76e364, c1251e0]'; the same call follows the unlisted adds and the ticket use. The supply-box adds (main+0x3af88c) are followed by 0x4eeb78 with r1 9 from main+0x3af898 instead. No other request function was called at any add. Every 'last 300 updates' line '0 dropped'.",
-    "finding": "The gather sound is the centre popup's show sound: cUIOInfoWindow's step 0x5b3d6c, called only from 0x5b3d2c, takes the next queued popup into +0x70 and ends with 0x54f260(0, popup line 0 +0x24 == 1 ? 30 : 5), which reaches 0x4eeb78 with r1 5. It is the same for wishlisted and unlisted gathers. Measured on one gather kind only (the tester's Yukumo Hardwood and the items between, all through main+0x19c324); mining, bugs and carving not run.",
+    "finding": "The centre popup's show sound runs at every gather: cUIOInfoWindow's step 0x5b3d6c, called only from 0x5b3d2c, takes the next queued popup into +0x70 and ends with 0x54f260(0, popup line 0 +0x24 == 1 ? 30 : 5), which reaches 0x4eeb78 with r1 5; the tester hears it as sys_info. The gather's item_gets jingle is a second sound that this log did not catch. Measured on one gather kind only (Yukumo Hardwood and the items between, all through main+0x19c324).",
     "files": "recomplog.txt copied to work/wishfinder/runs/r137-recomp-2026-11-21.txt (sha256 7db8bb8e09df09d9db20d4763789f44fe9c5d262f1c596f2b9e331c003da5884)",
     "not_shown": "What the tester heard at each popup; whether the popup's item line holds the item at +0x28 at show time (read from the request's bytes 0x5b521c, not logged); mining, bug catching, carving and fishing; Eden and Ryubing"
   },
@@ -1609,5 +1609,14 @@
     "nro_sha256": "c5632b4f30d77e91412cdee94d9d38887b8a3d1b3f1b3eae343a1e6445701cf7",
     "candidate_zip_sha256": "fd0a1544d42dcc27eca456607cfe274e57f4f1432afa974cbdcf3840141db8bd",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r138_recomp_2026_11_21": {
+    "date": "2026-11-21",
+    "target": "MHGU Recomp (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro c5632b4f30d77e91412cdee94d9d38887b8a3d1b3f1b3eae343a1e6445701cf7, the r138 candidate",
+    "report": "The tester: \"done, i play quest, get 2 supply box item, then getting yukumo wood/hardwoods\"; then \"when gather item it play sys_info for the popup, then the jingle / but popup sound can be delayed because queue\".",
+    "log": "recomplog.txt of 14:23, 'WishFinder r138 loaded'. 0 lines with 'function 0x4eef00'. Supply box: 'add: #25 update 18501 item 1715 amount 1 ... caller main+0x3af88c' and item 1734, each followed by 0x4eeb78 r1 9 from main+0x3af898. Gathers: 7 adds of item 315 'wishlisted true' and of 314 and 383 'wishlisted false', all caller main+0x19c324, each followed in the same update by 'function 0x4eeb78 caller main+0x5b3d30 args [198d9560, 5, ...]' and no other hooked call.",
+    "finding": "No call of 0x4eef00 in a quest, at gathers or supply box takes, so the item_gets jingle the tester hears at a gather is queued by none of the nine hooked request functions. The popup's sound 5 is heard as sys_info. Whether the 0x4eef00 hook fires at all is not shown (no known call in the run).",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r138-recomp-2026-11-21.txt (sha256 e2b95828c65403f91a660d848ab6de30933363f6529a71f43f4730773ef1d5f7)",
+    "not_shown": "Where item_gets is queued: about 30 sSoundControl functions write the +0xec request slots, and the sound update 0x4eb540 queues jingle 6 inline; mining, bugs and carving; Eden and Ryubing"
   }
 }
