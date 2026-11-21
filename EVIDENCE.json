@@ -1561,5 +1561,15 @@
     "nro_sha256": "bd1b5aaaa6e5bd6170139b4bbf2262492af3688d6f1da7b0b16a5f87fa526190",
     "candidate_zip_sha256": "fbc6ed881d5ecf43db4e820798e95a3e89ff480568134b2be549402e897ecabd",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "static_r136": {
+    "date": "2026-11-21",
+    "change": "Gather-sound log (work/wishfinder/SOUND_PLAN.md, Phase 2): entry hooks on the MSS executor 0x4d74f8 and the pouch add 0x19b7fc; in a quest the main hunter's kind-1 motion sound events are logged from 90 updates before a pouch add to 90 after it, in one order with the add and its owned/needed counts, plus a 300-update count of other owners' events and drops",
+    "research": "MSS layout, executor and opcodes from the 1.4.0 main and sound\\call\\pl\\pl_cmn (mhgu-understanding sounds reference, Motion sound sequences). Definitive Edition's IPS (286 records, in the Eden load folder) writes nothing inside the two new 32-byte windows; the same scan finds its word at 0x19443c",
+    "tests": "build.sh test passed: the detour cases now include wl_sound_event (3 arguments) and wl_pouch_add (4, returning), 41 adapter cases with 'gather-sound log: motion sounds around a pouch add in a quest' (6 lines logged), verify with 147 windows; package verified the candidate",
+    "runtime": "NOT RUN",
+    "nro_sha256": "4fdc9070fb4b7d38b3f4cf54c4a3fa13b81683343849ff9dee8d0b685aeda7d9",
+    "candidate_zip_sha256": "b132188f6c888659775300876e4ffb88785c01fcca1a369d88315a467e7607ae",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

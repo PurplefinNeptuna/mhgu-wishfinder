@@ -176,7 +176,7 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
 }
 
 /// The item's owned and needed counts from the list's needs (`NEEDS`, `OWNED`), 0 for an item not listed.
-fn need(item: u16) -> (u32, u32) {
+pub(super) fn need(item: u16) -> (u32, u32) {
     let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
     NEEDS[..count]
         .iter()

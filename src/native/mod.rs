@@ -16,6 +16,7 @@ mod words;
 mod notes_materials;
 mod notices;
 mod menu_width;
+mod sound_log;
 pub use equipment::*;
 pub use smithy::*;
 use smithy_page::*;
@@ -30,6 +31,7 @@ pub use words::*;
 use notes_materials::*;
 use menu_width::*;
 pub use notices::*;
+pub use sound_log::*;
 
 use crate::{
     gui,

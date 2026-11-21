@@ -233,6 +233,8 @@ def trace(cpu,address,size,_):
     if site==0x5bb5ac:calls.append('pouch-drawn');ret(cpu);return
     if site in (0x54d674,0x780bc4):calls.append(('detail-original',site,tuple(r[:3] if site==0x54d674 else r[:2])));ret(cpu);return
     if site==0x614b14:calls.append(('info-original',r[0]));ret(cpu);return
+    if site==0x4d74f8:calls.append(('mss-original',tuple(r[:3])));ret(cpu);return
+    if site==0x19b7fc:calls.append(('pouch-original',tuple(r[:4])));ret(cpu,1);return
     # Quest Info: the accepted quest in town, and the page cursor's page getter (vtable +0x24).
     if address==GAME+0x3bd96c:ret(cpu,info_quest[0]);return
     if address==GAME+0x10e8:ret(cpu,info_page[0]);return

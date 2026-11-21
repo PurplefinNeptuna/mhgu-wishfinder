@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r135 READY_TO_DISTRIBUTE release at `build/wishfinder/releases/r135/`, approved on its static checks: r134 with Skill Simulator (`ZellD/skill-simulator`, any version) as a `manifest.json` conflict. r134 is the last gameplay-accepted build, at `build/wishfinder/candidates/r134/` (Eden beside MHGU Definitive Edition 3.0.0, `EVIDENCE.json` runtime_r134_eden_2026_11_21): Definitive Edition 3.0.0 only (section Other mods in the checked windows), with its 48 quests (section Definitive Edition's stand-in quests); beside 2.0.0 it stays off. The quest pages (section Quest pages) ran on Eden and MHGU Recomp in r131. Beside the NRO ship the mod-manager `manifest.json`, three CJK font subsets and eight text files. Twenty-one hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r136 DEVELOPMENT candidate at `build/wishfinder/candidates/r136/`, not run: r135 with the gather-sound log (section Gather-sound log), test scaffolding for the gather sound swap. r135 is the READY_TO_DISTRIBUTE release, approved on its static checks (backup under `backups/accepted/wishfinder/r135-before-gather-sound-log/`). r134 is the last gameplay-accepted build, at `build/wishfinder/candidates/r134/` (Eden beside MHGU Definitive Edition 3.0.0, `EVIDENCE.json` runtime_r134_eden_2026_11_21): Definitive Edition 3.0.0 only (section Other mods in the checked windows); beside 2.0.0 it stays off. Beside the NRO ship the mod-manager `manifest.json`, three CJK font subsets and eight text files. Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -96,6 +96,7 @@ its header says version 5 so a wrong table is refused.
 | `src/native/quest_info.rs` | The quest pages in the start menu's Quest Info |
 | `src/native/notes.rs`, `src/native/notes_materials.rs` | The Hunter's Notes page; its materials and description windows |
 | `src/native/notices.rs` | The arrival popup, the welcome trigger, pad clearing |
+| `src/native/sound_log.rs` | The gather-sound log (test scaffolding) |
 | `src/native/words.rs` | The native screens' words per game language |
 | `src/gui.rs` | Pin creation on a row |
 | `src/settings/mod.rs` | List ownership, publishing to the hooks, load and save, under a mutex |
@@ -132,6 +133,8 @@ Entry hooks that run code before or after the original and call it once, so each
 | `0x54d674` | The counter's detail panel dispatcher (village and hub, every frame from the list draw) | list, info, mode | After: the quest pages |
 | `0x780bc4` | `uUIQuestBoard`'s detail draw | board, show | After: the quest pages, when shown |
 | `0x614b14` | `cUIOQuestInfo`'s draw, run each frame by the start menu's Quest Info page runner `0x6728a8` (village, hub and quest menus) | window | After: the quest pages in Quest Info |
+| `0x4d74f8` | MSS executor (channel, sound sequence, event), from `0x4d6624` and `0x4d6700`; entry `cmp r1,#0; cmpne r2,#0` | channel, sequence, event | Before: the gather-sound log |
+| `0x19b7fc` | The shared pouch add | pouch, item, amount, flags | Before: the gather-sound log |
 | `0x6fdf14` | Decoration: consumes, pays, adds the item; called from `0x6f513c` | this | Before: finished |
 | `0x7918d8` / `0x6793d0` | Start menu slot 0x9c, fills the submenu rows: village and hub `uUILobbyStartMenu` (vtable `0x177e424`) / in-quest `uUIQuestStartMenu` (`0x177aeb8`) | this | After: Hunter's Notes row 6 |
 | `0x792490` / `0x6786d0` | Slot 0xb0, "has a submenu" for a top index; sizes the submenu cursor | this, top index | After: cursor 6 rows to 7 |
@@ -142,6 +145,10 @@ Entry hooks that run code before or after the original and call it once, so each
 | `0x782af8` | `uUIQuestCounter` list draw, tail-called by its update `0x781e34` (vtable `0x177e2d4` slot 9); runs the rank, star or quest row builder for the page | counter | After: rank and star row pins |
 
 `0x6fd690` is the box-space check before confirm, so a finish hook runs only for a craft that proceeds. `native::upgrade_record` picks the box record as `0x70301c` does (index and setter in the equipment reference, Smithy window and its code), and `upgraded` reports only when its type, level or number changed.
+
+## Gather-sound log
+
+Test scaffolding for the gather sound swap (`work/wishfinder/SOUND_PLAN.md`, Phase 2); `src/native/sound_log.rs`. Each update stores the main hunter while it is a quest hunter (`hunter_kind` 0x3015e0). The executor hook reads the event's kind byte and the sequence's owner (+0x164) directly, as the executor itself does, and queues only kind 1 events of that hunter, with the channel's motion, the key's frame, the resource slot and file type, the event's four head bytes and 16 argument bytes; other owners are only counted. The pouch add hook queues adds to the main hunter's pouch with the list's owned and needed counts (`quest_page::need`). Both take one order number. The update keeps events in a 128-event ring and logs them from 90 updates before an add to 90 after (`AROUND`), and every 300 updates the other owners' count and drops. Layouts: the mhgu-understanding sounds reference, Motion sound sequences (MSS).
 
 ## Hunter's Notes
 

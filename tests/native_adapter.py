@@ -280,6 +280,7 @@ NOTICES_ON=NOTICES
 NOTICES_MANY=NOTICES_ON+b"".join(b"entry = 80060B%02X 341:1 0:0 0:0 0:0 | Jwl %d\n"%(0x10+k,k) for k in range(5))
 results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
+         test_case('gather-sound log: motion sounds around a pouch add in a quest',saved=NOTICES_ON,flow='gather sound',log_level=1),
          test_case('a Korean patch: lang_kor.txt and its popup wording',saved=NOTICES_ON,flow='korean',log_level=1,korean=True),
          test_case('arrival popups turned off',saved=NOTICES_OFF,flow='notices off'),
          test_case('welcome window at the first arrival: input blocked, popup held, never again',saved=NOTICES_WELCOME,flow='welcome'),
