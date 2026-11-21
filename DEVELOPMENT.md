@@ -142,7 +142,7 @@ Entry hooks that run code before or after the original and call it once, so each
 | `0x4eede8`, `0x4eee68` | The shop-music jingle and the fixed jingle 1 | sound control, id, arg / sound control | Before, from a stub: the gather-sound log |
 | `0x4ee980` | Effect-tied sound submit, from `main+0x40e70` and `main+0x40f28` | r0-r3 and three stack words | Before, from a stub: the gather-sound log |
 | `0x4f0be8` | The sequence's play, from the executor (`0x4d8000`, skipped: logged as its event) and the queued-request flush `0x4d63b8` | system, owner, request, attach, three stack words | Before, from a stub: the gather-sound log |
-| `0x4eef00` | The pickup jingle by kind (0 `item_gets`, 1 `item_gets02`), from the item-get pose | system, kind | Before, from a stub: the gather-sound log, every call in a quest |
+| `0x4eef00` | The BBQ Spit's result jingle by kind (quest jingle bank: 0 `namaniku`, 1 `namayake`, 2 `jouzu`, 4 `koge`) | system, kind | Before, from a stub: the gather-sound log, every call in a quest |
 | `0x4eb540` | `sSoundControl`'s update, which takes the queued requests (one caller, `0x4dd90c`) | system | Before, from a stub: the gather-sound log reads the request and realtime slots |
 | `0x4ef090` | The realtime jingle request: `strb r1, [r0, #0xd5]; bx lr`, 13 callers | sound control, jingle | Before, from a stub: the rare pickup jingle may change r1 from 2 to 3 |
 | `0x6fdf14` | Decoration: consumes, pays, adds the item; called from `0x6f513c` | this | Before: finished |
