@@ -1,4 +1,4 @@
-//! Twenty-three Forge-owned ordinary trampolines. Each detour runs code before or after the
+//! Thirty-one Forge-owned ordinary trampolines (the last nine are `call_hooks`' stubs). Each detour runs code before or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! WishFinder's page instead of the original for the row WishFinder added, and only that row.
@@ -9,7 +9,11 @@
 //! `smithy_covered` shows the site taken, and after `SMITHY_WAIT_UPDATES` if it never
 //! is. The update runs on the game's main thread, which is not inside the smithy update
 //! at that point.
-use crate::{memory, native, signatures::SIGNATURES};
+use crate::{
+    call_hooks::{self, wl_call_originals},
+    memory, native,
+    signatures::SIGNATURES,
+};
 use alloc::vec::Vec;
 use core::{
     ffi::c_void,
@@ -18,7 +22,7 @@ use core::{
 use forge::patch::Patch;
 // Internal detour/state symbols are inspectable in the ELF, not loader callbacks.
 core::arch::global_asm!(
-    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original\n.hidden wl_pad\n.hidden wl_pad_original\n.hidden wl_upgrade\n.hidden wl_upgrade_original\n.hidden wl_shop_list\n.hidden wl_shop_list_original\n.hidden wl_counter_detail\n.hidden wl_counter_detail_original\n.hidden wl_board_detail\n.hidden wl_board_detail_original\n.hidden wl_quest_info\n.hidden wl_quest_info_original\n.hidden wl_sound_event\n.hidden wl_sound_event_original\n.hidden wl_pouch_add\n.hidden wl_pouch_add_original"
+    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original\n.hidden wl_pad\n.hidden wl_pad_original\n.hidden wl_upgrade\n.hidden wl_upgrade_original\n.hidden wl_shop_list\n.hidden wl_shop_list_original\n.hidden wl_counter_detail\n.hidden wl_counter_detail_original\n.hidden wl_board_detail\n.hidden wl_board_detail_original\n.hidden wl_quest_info\n.hidden wl_quest_info_original\n.hidden wl_sound_event\n.hidden wl_sound_event_original"
 );
 #[unsafe(no_mangle)]
 pub static wl_row_original: AtomicU32 = AtomicU32::new(0);
@@ -44,8 +48,6 @@ pub static wl_board_detail_original: AtomicU32 = AtomicU32::new(0);
 pub static wl_quest_info_original: AtomicU32 = AtomicU32::new(0);
 #[unsafe(no_mangle)]
 pub static wl_sound_event_original: AtomicU32 = AtomicU32::new(0);
-#[unsafe(no_mangle)]
-pub static wl_pouch_add_original: AtomicU32 = AtomicU32::new(0);
 /// Continuations of the Hunter's Notes sites, in `NOTES_SITES` order.
 #[unsafe(no_mangle)]
 pub static wl_notes_originals: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
@@ -299,17 +301,6 @@ pub unsafe extern "C" fn wl_sound_event(channel: u32, sequence: u32, event: u32)
     unsafe { f(channel, sequence, event) };
 }
 
-/// main+0x19b7fc, the shared pouch add: pouch, item, amount (signed), flags; its answer is passed on.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn wl_pouch_add(pouch: u32, item: u32, amount: u32, flags: u32) -> u32 {
-    if wl_active.load(Ordering::Acquire) {
-        native::pouch_add(pouch, item, amount);
-    }
-    let f: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 =
-        unsafe { core::mem::transmute(wl_pouch_add_original.load(Ordering::Acquire) as usize) };
-    unsafe { f(pouch, item, amount, flags) }
-}
-
 /// Restore only our branch words (or a partially installed original/branch pair).
 /// Foreign modifications retain their ownership; disabled snapshots never write
 /// on Drop. Forge keeps allocated continuations reachable for process lifetime.
@@ -399,7 +390,16 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         base + 0x614b14,
         base + 0x4d74f8,
         base + 0x19b7fc,
+        base + 0x4eeb78,
+        base + 0x4eec94,
+        base + 0x4ef2c4,
+        base + 0x4eed04,
+        base + 0x4eede8,
+        base + 0x4eee68,
+        base + 0x4ee980,
+        base + 0x4f0be8,
     ];
+    let calls = call_hooks::detours();
     let detours = [
         wl_row as *const () as u32,
         wl_smithy as *const () as u32,
@@ -423,7 +423,15 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         wl_board_detail as *const () as u32,
         wl_quest_info as *const () as u32,
         wl_sound_event as *const () as u32,
-        wl_pouch_add as *const () as u32,
+        calls[0],
+        calls[1],
+        calls[2],
+        calls[3],
+        calls[4],
+        calls[5],
+        calls[6],
+        calls[7],
+        calls[8],
     ];
     let originals = [
         &wl_row_original,
@@ -448,7 +456,15 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_board_detail_original,
         &wl_quest_info_original,
         &wl_sound_event_original,
-        &wl_pouch_add_original,
+        &wl_call_originals[0],
+        &wl_call_originals[1],
+        &wl_call_originals[2],
+        &wl_call_originals[3],
+        &wl_call_originals[4],
+        &wl_call_originals[5],
+        &wl_call_originals[6],
+        &wl_call_originals[7],
+        &wl_call_originals[8],
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

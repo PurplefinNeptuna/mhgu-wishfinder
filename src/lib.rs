@@ -4,6 +4,7 @@ extern crate alloc;
 mod api;
 mod config;
 mod gui;
+mod call_hooks;
 mod hooks;
 mod memory;
 mod native;
@@ -78,7 +79,7 @@ pub extern "C" fn forge_onInit() {
     };
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
     let smithy_theirs = owner != native::OWNER_NONE;
-    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] };
+    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);

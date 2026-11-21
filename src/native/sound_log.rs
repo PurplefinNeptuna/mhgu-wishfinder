@@ -1,23 +1,26 @@
-//! Gather-sound diagnostic (`work/wishfinder/SOUND_PLAN.md`, Phase 2). While the main hunter is a
-//! quest hunter, the two hooks queue each motion sound event its own sound sequence runs (the MSS
-//! executor `0x4d74f8`) and each add to its pouch (`0x19b7fc`), numbered in one order. The update
-//! keeps the events in a ring and logs those from `AROUND` updates before an add to `AROUND` after
-//! it, so a gather's window is logged and walking about is not. Layouts: the mhgu-understanding
-//! sounds reference, "Motion sound sequences (MSS)". Test scaffolding for the gather sound swap.
+//! Gather-sound diagnostic (`work/wishfinder/SOUND_PLAN.md`, Phases 2 and 2b). While the main hunter
+//! is a quest hunter, the hooks queue each motion sound event its own sound sequence runs (the MSS
+//! executor `0x4d74f8`), each call to the sound system's request functions (`call_hooks::SITES`)
+//! and each add to its pouch (`0x19b7fc`) with the add's caller, numbered in one order. The update
+//! keeps events and calls in a ring and logs those from `AROUND` updates before an add to `AROUND`
+//! after it, so a gather's window is logged and walking about is not. Layouts: the
+//! mhgu-understanding sounds reference. Test scaffolding for the gather sound swap.
 use super::*;
 use alloc::vec::Vec;
 
 /// Updates logged on each side of a pouch add (30 updates a second).
 const AROUND: u32 = 90;
-/// Events kept between updates for the window before an add.
+/// Events and calls kept between updates for the window before an add.
 const RING: usize = 128;
 /// Updates between two counts of the events left out.
 const SUMMARY_UPDATES: u32 = 300;
+/// The executor's own call of the sequence play `0x4f0be8` is logged as its event instead.
+const EXECUTOR: core::ops::Range<u32> = 0x4d74f8..0x4d83e0;
+/// `call_hooks::SITES` index of the sequence play.
+const SEQUENCE_PLAY: usize = 8;
 
 #[derive(Clone, Copy, Default)]
 struct Event {
-    order: u32,
-    update: u32,
     /// The channel's motion, bank * 1000 + index (sequence +0x10 + channel * 4).
     motion: u32,
     /// The running key's frame (u16 at the key the channel holds, sequence +0x130 + channel * 4).
@@ -32,15 +35,45 @@ struct Event {
     args: [u8; 16],
 }
 
+#[derive(Clone, Copy, Default)]
+struct Call {
+    /// The function called (main-relative) and its return address (main-relative).
+    site: u32,
+    caller: u32,
+    /// r0-r3, then the caller's first three stack words.
+    args: [u32; 7],
+}
+
+#[derive(Clone, Copy)]
+enum What {
+    Event(Event),
+    Call(Call),
+}
+
+#[derive(Clone, Copy)]
+struct Record {
+    order: u32,
+    update: u32,
+    what: What,
+}
+const EMPTY: Record = Record { order: 0, update: 0, what: What::Call(Call { site: 0, caller: 0, args: [0; 7] }) };
+
 /// The main hunter while it is a quest hunter, else 0: set each update, read by the hooks.
 static QUEST_HUNTER: AtomicU32 = AtomicU32::new(0);
 static ORDER: AtomicU32 = AtomicU32::new(0);
 static DROPPED: AtomicU32 = AtomicU32::new(0);
 /// Sound events run for another owner (other hunters, monsters) since the last summary.
 static OTHER_OWNERS: AtomicU32 = AtomicU32::new(0);
-static EVENTS: Mailbox<Event, 48> = Mailbox::new();
-/// Order, update, item, amount, and the list's owned and needed counts before the add.
-static ADDS: Mailbox<[u32; 6], 8> = Mailbox::new();
+static RECORDS: Mailbox<Record, 64> = Mailbox::new();
+/// Order, update, item, amount, the list's owned and needed counts before the add, and the caller.
+static ADDS: Mailbox<[u32; 7], 8> = Mailbox::new();
+
+fn queue(what: What) {
+    let record = Record { order: ORDER.fetch_add(1, Ordering::Relaxed), update: UPDATES.load(Ordering::Relaxed), what };
+    if !RECORDS.push(record) {
+        DROPPED.fetch_add(1, Ordering::Relaxed);
+    }
+}
 
 /// Before the MSS executor `0x4d74f8(channel, sequence, event)` runs `event`.
 pub fn sound_event(channel: u32, sequence: u32, event: u32) {
@@ -62,7 +95,6 @@ pub fn sound_event(channel: u32, sequence: u32, event: u32) {
     }
     let lane = sequence + channel * 4;
     let mut out = Event {
-        update: UPDATES.load(Ordering::Relaxed),
         motion: memory::word(lane + 0x10).unwrap_or(u32::MAX),
         frame: memory::word(lane + 0x130).filter(|&k| k != 0).and_then(memory::half).map_or(u32::MAX, u32::from),
         channel: channel as u8,
@@ -78,42 +110,64 @@ pub fn sound_event(channel: u32, sequence: u32, event: u32) {
         return;
     }
     let _ = memory::copy(event + 4 + out.head[2] as u32 * 4, &mut out.args);
-    out.order = ORDER.fetch_add(1, Ordering::Relaxed);
-    if !EVENTS.push(out) {
-        DROPPED.fetch_add(1, Ordering::Relaxed);
-    }
+    queue(What::Event(out));
 }
 
-/// Before `0x19b7fc` adds `amount` of `item` to `pouch`.
-pub fn pouch_add(pouch: u32, item: u32, amount: u32) {
-    if QUEST_HUNTER.load(Ordering::Relaxed) == 0 || cell(POUCH_CELL) != Some(pouch) {
+/// Before a `call_hooks::SITES` function runs: `saved` is r0-r3, r4, the return address, then
+/// three of the caller's stack words.
+pub fn sound_call(index: usize, saved: &[u32; 9]) {
+    if QUEST_HUNTER.load(Ordering::Relaxed) == 0 {
+        return;
+    }
+    let caller = saved[5].wrapping_sub(base());
+    if index == 0 {
+        return pouch_add(saved[0], saved[1], saved[2], caller);
+    }
+    if index == SEQUENCE_PLAY && EXECUTOR.contains(&caller) {
+        return;
+    }
+    let site = crate::call_hooks::SITES[index];
+    queue(What::Call(Call { site, caller, args: [saved[0], saved[1], saved[2], saved[3], saved[6], saved[7], saved[8]] }));
+}
+
+/// Before `0x19b7fc` adds `amount` of `item` to `pouch`, called from main+`caller`.
+fn pouch_add(pouch: u32, item: u32, amount: u32, caller: u32) {
+    if cell(POUCH_CELL) != Some(pouch) {
         return;
     }
     let item = item & 0xffff;
     let (owned, needed) = need(item as u16);
     let order = ORDER.fetch_add(1, Ordering::Relaxed);
-    if !ADDS.push([order, UPDATES.load(Ordering::Relaxed), item, amount, owned, needed]) {
+    if !ADDS.push([order, UPDATES.load(Ordering::Relaxed), item, amount, owned, needed, caller]) {
         DROPPED.fetch_add(1, Ordering::Relaxed);
     }
 }
 
 /// The update's state: only `forge_onUpdate` touches it.
 struct Window {
-    ring: [Event; RING],
+    ring: [Record; RING],
     next: usize,
-    /// Log events up to this update (after the last add).
+    /// Log records up to this update (after the last add).
     until: u32,
     hunter: u32,
     summary_at: u32,
 }
-static mut WINDOW: Window = Window { ring: [Event { order: 0, update: 0, motion: 0, frame: 0, channel: 0, slot: 0, file_type: 0, head: [0; 4], args: [0; 16] }; RING], next: 0, until: 0, hunter: 0, summary_at: 0 };
+static mut WINDOW: Window = Window { ring: [EMPTY; RING], next: 0, until: 0, hunter: 0, summary_at: 0 };
 
-fn log_event(e: &Event) {
-    let [op, _, count, flags] = e.head;
-    log::info!(
-        "WishFinder sound: #{} update {} channel {} motion {} ({}:{}) frame {} slot {} type {} op 0x{op:02x} conditions {count} flags {flags} args {:02x?}",
-        e.order, e.update, e.channel, e.motion, e.motion / 1000, e.motion % 1000, e.frame, e.slot, e.file_type, e.args
-    );
+fn log_record(r: &Record) {
+    match &r.what {
+        What::Event(e) => {
+            let [op, _, count, flags] = e.head;
+            log::info!(
+                "WishFinder sound: #{} update {} channel {} motion {} ({}:{}) frame {} slot {} type {} op 0x{op:02x} conditions {count} flags {flags} args {:02x?}",
+                r.order, r.update, e.channel, e.motion, e.motion / 1000, e.motion % 1000, e.frame, e.slot, e.file_type, e.args
+            );
+        }
+        What::Call(c) => log::info!(
+            "WishFinder call: #{} update {} function {:#x} caller main+{:#x} args {:x?}",
+            r.order, r.update, c.site, c.caller, c.args
+        ),
+    }
 }
 
 /// From `forge_onUpdate`: publish the quest hunter, then log what the hooks queued.
@@ -128,35 +182,35 @@ pub fn sound_log_update() {
         w.hunter = hunter;
         w.summary_at = now;
     }
-    let mut adds: Vec<[u32; 6]> = Vec::new();
+    let mut adds: Vec<[u32; 7]> = Vec::new();
     while let Some(add) = ADDS.pop() {
         adds.push(add);
     }
     adds.sort_unstable_by_key(|a| a[0]);
-    let mut events: Vec<Event> = Vec::new();
-    while let Some(e) = EVENTS.pop() {
-        events.push(e);
+    let mut records: Vec<Record> = Vec::new();
+    while let Some(r) = RECORDS.pop() {
+        records.push(r);
     }
-    events.sort_unstable_by_key(|e| e.order);
+    records.sort_unstable_by_key(|r| r.order);
     if !adds.is_empty() {
-        // The window before the first add: the kept events not yet logged, oldest first.
+        // The window before the first add: the kept records not yet logged, oldest first.
         let first = adds[0][1];
-        let mut kept: Vec<Event> = w.ring.iter().copied().filter(|e| e.update != 0 && e.update + AROUND >= first && e.update > w.until).collect();
-        kept.sort_unstable_by_key(|e| e.order);
-        kept.iter().for_each(log_event);
-        w.ring = [Event::default(); RING];
+        let mut kept: Vec<Record> = w.ring.iter().copied().filter(|r| r.update != 0 && r.update + AROUND >= first && r.update > w.until).collect();
+        kept.sort_unstable_by_key(|r| r.order);
+        kept.iter().for_each(log_record);
+        w.ring = [EMPTY; RING];
         w.until = now + AROUND;
     }
-    // This update's events and adds in their order.
+    // This update's records and adds in their order.
     let mut a = adds.iter().peekable();
-    for e in &events {
-        while let Some(add) = a.next_if(|add| add[0] < e.order) {
+    for r in &records {
+        while let Some(add) = a.next_if(|add| add[0] < r.order) {
             log_add(add);
         }
         if now <= w.until {
-            log_event(e);
+            log_record(r);
         } else {
-            w.ring[w.next] = *e;
+            w.ring[w.next] = *r;
             w.next = (w.next + 1) % RING;
         }
     }
@@ -169,8 +223,11 @@ pub fn sound_log_update() {
     }
 }
 
-fn log_add(add: &[u32; 6]) {
-    let [order, update, item, amount, owned, needed] = *add;
+fn log_add(add: &[u32; 7]) {
+    let [order, update, item, amount, owned, needed, caller] = *add;
     let listed = needed != 0 && owned < needed;
-    log::info!("WishFinder add: #{order} update {update} item {item} amount {} owned {owned} needed {needed} wishlisted {listed}", amount as i32);
+    log::info!(
+        "WishFinder add: #{order} update {update} item {item} amount {} owned {owned} needed {needed} wishlisted {listed} caller main+{caller:#x}",
+        amount as i32
+    );
 }

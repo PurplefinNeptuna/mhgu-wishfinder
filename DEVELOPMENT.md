@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r136 DEVELOPMENT candidate at `build/wishfinder/candidates/r136/`, not run: r135 with the gather-sound log (section Gather-sound log), test scaffolding for the gather sound swap. r135 is the READY_TO_DISTRIBUTE release, approved on its static checks (backup under `backups/accepted/wishfinder/r135-before-gather-sound-log/`). r134 is the last gameplay-accepted build, at `build/wishfinder/candidates/r134/` (Eden beside MHGU Definitive Edition 3.0.0, `EVIDENCE.json` runtime_r134_eden_2026_11_21): Definitive Edition 3.0.0 only (section Other mods in the checked windows); beside 2.0.0 it stays off. Beside the NRO ship the mod-manager `manifest.json`, three CJK font subsets and eight text files. Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r137 DEVELOPMENT candidate at `build/wishfinder/candidates/r137/`, not run: r135 with the gather-sound log (section Gather-sound log), test scaffolding for the gather sound swap; r136, its first half, ran in MHGU Recomp. r135 is the READY_TO_DISTRIBUTE release, approved on its static checks (backup under `backups/accepted/wishfinder/r135-before-gather-sound-log/`). r134 is the last gameplay-accepted build, at `build/wishfinder/candidates/r134/` (Eden beside MHGU Definitive Edition 3.0.0, `EVIDENCE.json` runtime_r134_eden_2026_11_21): Definitive Edition 3.0.0 only (section Other mods in the checked windows); beside 2.0.0 it stays off. Beside the NRO ship the mod-manager `manifest.json`, three CJK font subsets and eight text files. Thirty-one hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -102,6 +102,7 @@ its header says version 5 so a wrong table is refused.
 | `src/settings/mod.rs` | List ownership, publishing to the hooks, load and save, under a mutex |
 | `src/settings/builds.rs`, `src/settings/assets.rs`, `src/settings/panel.rs` | The quest and weapon table builds; the language file, welcome pictures and event quests; the Plugin UI panel |
 | `src/hooks.rs` | Install, rollback and detours |
+| `src/call_hooks.rs` | Assembly entry stubs for the gather-sound log (test scaffolding) |
 | `src/welcome.rs` | The welcome window: its words from the text file, input, the imitation pages (render thread) |
 | `src/purple_lib.rs`, `core/src/purple_lib.rs` | The optional Mod Options page and the Help topic that opens the welcome window; Purple-lib's records |
 | `core/src/lang.rs` | The text files' format and parser |
@@ -134,7 +135,11 @@ Entry hooks that run code before or after the original and call it once, so each
 | `0x780bc4` | `uUIQuestBoard`'s detail draw | board, show | After: the quest pages, when shown |
 | `0x614b14` | `cUIOQuestInfo`'s draw, run each frame by the start menu's Quest Info page runner `0x6728a8` (village, hub and quest menus) | window | After: the quest pages in Quest Info |
 | `0x4d74f8` | MSS executor (channel, sound sequence, event), from `0x4d6624` and `0x4d6700`; entry `cmp r1,#0; cmpne r2,#0` | channel, sequence, event | Before: the gather-sound log |
-| `0x19b7fc` | The shared pouch add | pouch, item, amount, flags | Before: the gather-sound log |
+| `0x19b7fc` | The shared pouch add | pouch, item, amount, flags | Before, from an assembly stub (`call_hooks.rs`): the gather-sound log, with the caller |
+| `0x4eeb78`, `0x4eec94`, `0x4ef2c4`, `0x4eed04` | `0x54f260`'s four menu-sound kinds (0, 1, 4, 6): queue a request in `sSoundControl` +0xec | sound control, id | Before, from a stub: the gather-sound log |
+| `0x4eede8`, `0x4eee68` | The shop-music jingle and the fixed jingle 1 | sound control, id, arg / sound control | Before, from a stub: the gather-sound log |
+| `0x4ee980` | Effect-tied sound submit, from `main+0x40e70` and `main+0x40f28` | r0-r3 and three stack words | Before, from a stub: the gather-sound log |
+| `0x4f0be8` | The sequence's play, from the executor (`0x4d8000`, skipped: logged as its event) and the queued-request flush `0x4d63b8` | system, owner, request, attach, three stack words | Before, from a stub: the gather-sound log |
 | `0x6fdf14` | Decoration: consumes, pays, adds the item; called from `0x6f513c` | this | Before: finished |
 | `0x7918d8` / `0x6793d0` | Start menu slot 0x9c, fills the submenu rows: village and hub `uUILobbyStartMenu` (vtable `0x177e424`) / in-quest `uUIQuestStartMenu` (`0x177aeb8`) | this | After: Hunter's Notes row 6 |
 | `0x792490` / `0x6786d0` | Slot 0xb0, "has a submenu" for a top index; sizes the submenu cursor | this, top index | After: cursor 6 rows to 7 |
@@ -148,7 +153,7 @@ Entry hooks that run code before or after the original and call it once, so each
 
 ## Gather-sound log
 
-Test scaffolding for the gather sound swap (`work/wishfinder/SOUND_PLAN.md`, Phase 2); `src/native/sound_log.rs`. Each update stores the main hunter while it is a quest hunter (`hunter_kind` 0x3015e0). The executor hook reads the event's kind byte and the sequence's owner (+0x164) directly, as the executor itself does, and queues only kind 1 events of that hunter, with the channel's motion, the key's frame, the resource slot and file type, the event's four head bytes and 16 argument bytes; other owners are only counted. The pouch add hook queues adds to the main hunter's pouch with the list's owned and needed counts (`quest_page::need`). Both take one order number. The update keeps events in a 128-event ring and logs them from 90 updates before an add to 90 after (`AROUND`), and every 300 updates the other owners' count and drops. Layouts: the mhgu-understanding sounds reference, Motion sound sequences (MSS).
+Test scaffolding for the gather sound swap (`work/wishfinder/SOUND_PLAN.md`, Phases 2 and 2b); `src/native/sound_log.rs`. Each update stores the main hunter while it is a quest hunter (`hunter_kind` 0x3015e0). The executor hook reads the event's kind byte and the sequence's owner (+0x164) directly, as the executor itself does, and queues only kind 1 events of that hunter, with the channel's motion, the key's frame, the resource slot and file type, the event's four head bytes and 16 argument bytes; other owners are only counted. The pouch add hook queues adds to the main hunter's pouch with the list's owned and needed counts (`quest_page::need`) and its caller. The sound request hooks (Phase 2b) queue each call's site, caller, r0-r3 and three stack words. The pouch add and the request functions enter through assembly stubs that save r0-r3 and the return address, call `wl_call_log`, restore them and jump to the original, because a Rust detour cannot read its return address. All take one order number. The update keeps events and calls in a 128-record ring and logs them from 90 updates before an add to 90 after (`AROUND`), and every 300 updates the other owners' count and drops. Layouts: the mhgu-understanding sounds reference, Motion sound sequences (MSS).
 
 ## Hunter's Notes
 
@@ -339,7 +344,7 @@ The game rules and files the builders follow (intruder slots, captures and part 
 - **Hide the list's pane 16 for "Displaying".** Pane 16 is the card under the rows for armor below the head and for decorations; hiding it took their card away. The page writes kind 1 instead.
 - **Wait for the last welcome texture to be destroyed before opening again.** A build that did opened nothing seen from the Help topic on Eden and MHGU Recomp; `welcome::atlas_texture` keeps or replaces that texture, which works on both.
 - **Remove the CJK font on close (`ImFontAtlas_RemoveFont`).** MHGU Recomp 0.17.2 and 0.17.5 pull the font's fields back after the call has freed it (`m_after(a1)` in `ig_ImFontAtlas_RemoveFont`, `runtime/forge_imgui_thunks.inc`) and crash in host libc; in both crash logs r12 held WishFinder's GOT slot for that function.
-- **Swap or add a pickup sound.** The gather jingle comes from the motion's own sound event: a needed gather reached neither `0x4eef00` (the item-get pose's jingle) nor the quest hunter's add-item `0x3015e0` (r37, r39 runs); the pouch add `0x19b7fc` does see it (r40: `needed=true` for item 392), but `0x54f260(0, 43)`, taken for `lb_sys_chat_reception`, played nothing. Notes in `work/wishfinder/NOTICES.md`.
+- **Swap or add a pickup sound.** The gather jingle is neither a motion sound event of the hunter (r136: a wishlisted carve ran the same events as unlisted ones, none at the add) nor code at the two places first tried: a needed gather reached neither `0x4eef00` (the item-get pose's jingle) nor the quest hunter's add-item `0x3015e0` (r37, r39 runs); the pouch add `0x19b7fc` does see it (r40: `needed=true` for item 392), but `0x54f260(0, 43)`, taken for `lb_sys_chat_reception`, played nothing. Notes in `work/wishfinder/NOTICES.md`.
 
 - **Read the row's map or cache with a fixed size.** Other plugins add children. Key Quest Markers r19 and earlier did, and crash beside this mod when this mod inserts first.
 - **Hook `0x65f808`.** It starts with PC-relative loads.

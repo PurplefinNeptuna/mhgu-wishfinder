@@ -23,14 +23,14 @@ pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in crea
 if mwt or kat:
     if probe:
         # WishFinder installs last, and its trampoline runs their hook before ours.
-        assert hook_count==23 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-        assert bytes(u.mem_read(ENGINE+0x800+22*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+        assert hook_count==31 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert bytes(u.mem_read(ENGINE+0x800+30*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
     else:
         # With that mod's probe off the site stays the game's, so WishFinder takes it once
         # the wait ends: three updates in it is still untouched, and the 91st installs.
-        assert hook_count==22 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-        tick(87);assert hook_count==22,'the site is not ours before the wait ends'
-        tick(1);assert hook_count==23 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert hook_count==30 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+        tick(87);assert hook_count==30,'the site is not ours before the wait ends'
+        tick(1);assert hook_count==31 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
     # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
     cursor=SMITHY+0x1f64;word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));word(SMITHY+0x6c,0)
     call(GAME+0x54edec,cursor,4,1,0);call(MODULE+names['wl_smithy'],SMITHY)
@@ -367,8 +367,9 @@ if flow=='notices':
     assert popups==[],'no lines carried into a quest'
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'arrival_lines':len(want)})
 if flow=='gather sound':
-    # The gather-sound log: in a quest, the main hunter's motion sound events within 90 updates of an add to its
-    # pouch are logged in one order with the add; other owners' events are only counted, and every call goes on.
+    # The gather-sound log: in a quest, the main hunter's motion sound events and the sound system's request calls
+    # within 90 updates of an add to its pouch are logged in one order with the add and its caller; other owners'
+    # events are only counted, and every call goes on.
     word(QUEST_VT+0x360,GAME+0x3015e0);word(TOWN_VT+0x360,GAME+0x28806c);word(PLAYER_BASE,QUEST_VT);mark=len(startup_logs);tick()
     assert startup_logs[mark:]==['WishFinder sound: quest hunter %#x (was 0x0)'%PLAYER_BASE],startup_logs[mark:]
     SEQ,OTHER,EV,KEY,RES,FILE=(DATA+0x600000+x for x in (0,0x300,0x400,0x500,0x600,0x700))
@@ -380,20 +381,25 @@ if flow=='gather sound':
     def add(item=1300):
         calls.clear();call(MODULE+names['wl_pouch_add'],POUCH,item,1,7)
         assert calls==[('pouch-original',(POUCH,item,1,7))] and u.reg_read(arm.UC_ARM_REG_R0)==1,calls
-    logged=lambda:[m for m in startup_logs[mark:] if m.startswith(('WishFinder sound: #','WishFinder add:'))]
+    def request(item=3):
+        calls.clear();call(MODULE+names['wl_call_sys0'],SOUND_CONTROL,item,5,6)
+        assert calls==[('sound-original',0x4eeb78,(SOUND_CONTROL,item,5,6))],calls
+    SOUND_CONTROL=DATA+0x600800;caller='caller main+%#x'%((RETURN-GAME)&0xffffffff)
+    logged=lambda:[m for m in startup_logs[mark:] if m.startswith(('WishFinder sound: #','WishFinder add:','WishFinder call:'))]
     sound();sound(OTHER);tick();assert logged()==[],'nothing away from an add'
-    tick(10);sound();add();tick()
+    tick(10);sound();add();request();tick()
     want=['frame 22 slot 0 type 2 op 0x66 conditions 0 flags 0 args [00, 00, 51, 00, 02, 00, 02, 00, 00, 00, 00, 00, 00, 00, 00, 00]']
-    lines=logged();assert len(lines)==3 and lines[0].startswith('WishFinder sound: #0 ') and lines[1].startswith('WishFinder sound: #1 '),lines
+    lines=logged();assert len(lines)==4 and lines[0].startswith('WishFinder sound: #0 ') and lines[1].startswith('WishFinder sound: #1 '),lines
     assert all(l.endswith(want[0]) and 'channel 1 motion 2013 (2:13)' in l for l in lines[:2]),lines
-    assert lines[2].startswith('WishFinder add: #2 ') and lines[2].endswith('item 1300 amount 1 owned 0 needed 5 wishlisted true'),lines
+    assert lines[2].startswith('WishFinder add: #2 ') and lines[2].endswith('item 1300 amount 1 owned 0 needed 5 wishlisted true '+caller),lines
+    assert lines[3].startswith('WishFinder call: #3 ') and ('function 0x4eeb78 '+caller+' args [%x, 3, 5, 6,'%SOUND_CONTROL) in lines[3],lines
     # The window stays open 90 updates after the add, then events wait in the ring again.
-    tick(89);sound();tick();assert len(logged())==4,logged()
-    tick(2);sound();tick();assert len(logged())==4,logged()
-    add(999);tick();assert logged()[-2].startswith('WishFinder sound: #') and logged()[-1].endswith('needed 0 wishlisted false'),logged()
+    tick(89);sound();tick();assert len(logged())==5,logged()
+    tick(2);sound();request();tick();assert len(logged())==5,logged()
+    add(999);tick();assert logged()[-3].startswith('WishFinder sound: #') and logged()[-2].startswith('WishFinder call: #') and 'needed 0 wishlisted false' in logged()[-1],logged()
     tick(300);assert any(m.endswith('1 events of other owners, 0 dropped') for m in startup_logs[mark:]),startup_logs[-3:]
     # Out of a quest nothing is queued, and the calls still go on.
-    word(PLAYER_BASE,TOWN_VT);tick();n=len(logged());sound();add();tick(3);assert len(logged())==n
+    word(PLAYER_BASE,TOWN_VT);tick();n=len(logged());sound();add();request();tick(3);assert len(logged())==n
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'gather_sound_lines':n})
 if flow=='reload':
     # A saved list comes back: pins show without any capture this session.

@@ -1580,5 +1580,15 @@
     "finding": "The hunter's motion sound events do not depend on the item: a wishlisted carve and an unlisted one run the same events, and none runs at the pouch add. So the item-get sound is not one of the main hunter's MSS events.",
     "files": "Second run's recomplog.txt copied to work/wishfinder/runs/r136-recomp-2026-11-21.txt; the first run's log is gone",
     "not_shown": "What the tester heard at each gather; other owners' events (counted, not logged); sounds outside the MSS executor; Eden and Ryubing"
+  },
+  "static_r137": {
+    "date": "2026-11-21",
+    "change": "Gather-sound log, Phase 2b (work/wishfinder/SOUND_PLAN.md): the pouch add 0x19b7fc moves to an assembly entry stub (src/call_hooks.rs) that also logs its caller; eight more stubbed entry hooks log the sound system's request calls (0x4eeb78, 0x4eec94, 0x4ef2c4, 0x4eed04, 0x4eede8, 0x4eee68, 0x4ee980, 0x4f0be8; the executor's own 0x4f0be8 call skipped) with r0-r3, three stack words and the caller, in the same window as r136's events. 31 hooks",
+    "research": "Each new entry's first two instructions read no PC (research dis); none of the eight calls another (xref against their Ghidra bounds); 0x4eef00 left out (its jump table reads the PC at +0x10). Definitive Edition's IPS (286 records) writes nothing inside the eight new 32-byte windows; the same scan finds its word at 0x19443c",
+    "tests": "build.sh test passed: detour forwarding for all 31 sites in all GE patterns (the nine stubs with seven arguments, stack words checked), 41 adapter cases with the gather-sound case now logging a request call and the add's caller, verify with 155 windows; package verified the candidate",
+    "runtime": "NOT RUN",
+    "nro_sha256": "b5dca77fe15099ef53d0e5a651dec78595f5cde6c257d025f5a86e3e8a19a2ec",
+    "candidate_zip_sha256": "e335c5edb16ff953fef4915c3b2959758431ab17b0a163c193c4dd88889519b6",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }
