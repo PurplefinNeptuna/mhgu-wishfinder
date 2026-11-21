@@ -1599,5 +1599,15 @@
     "finding": "The gather sound is the centre popup's show sound: cUIOInfoWindow's step 0x5b3d6c, called only from 0x5b3d2c, takes the next queued popup into +0x70 and ends with 0x54f260(0, popup line 0 +0x24 == 1 ? 30 : 5), which reaches 0x4eeb78 with r1 5. It is the same for wishlisted and unlisted gathers. Measured on one gather kind only (the tester's Yukumo Hardwood and the items between, all through main+0x19c324); mining, bugs and carving not run.",
     "files": "recomplog.txt copied to work/wishfinder/runs/r137-recomp-2026-11-21.txt (sha256 7db8bb8e09df09d9db20d4763789f44fe9c5d262f1c596f2b9e331c003da5884)",
     "not_shown": "What the tester heard at each popup; whether the popup's item line holds the item at +0x28 at show time (read from the request's bytes 0x5b521c, not logged); mining, bug catching, carving and fishing; Eden and Ryubing"
+  },
+  "static_r138": {
+    "date": "2026-11-21",
+    "change": "Gather-sound log, Phase 2b continued (work/wishfinder/SOUND_PLAN.md): a tenth stub on the pickup jingle 0x4eef00 (sSoundControl, kind 0 item_gets, 1 item_gets02), logged with its kind and caller on every call in a quest, not only in an add's window. 32 hooks",
+    "research": "0x4eef00's first two instructions are mov r2, r0 and cmp r1, #4 (research dis); its jump table reads the PC at +0x10 and +0x1c, after the eight bytes Forge moves; body 0x4eef00..0x4eefcc. r137 left it out on a misreading of that. Definitive Edition's IPS (286 records) writes nothing in 0x4eef00..0x4eef20; the same scan finds its word at 0x19443c",
+    "tests": "build.sh test passed: detour forwarding for all 32 sites in all GE patterns, 41 adapter cases, verify with 156 windows; package verified the candidate",
+    "runtime": "NOT RUN",
+    "nro_sha256": "c5632b4f30d77e91412cdee94d9d38887b8a3d1b3f1b3eae343a1e6445701cf7",
+    "candidate_zip_sha256": "fd0a1544d42dcc27eca456607cfe274e57f4f1432afa974cbdcf3840141db8bd",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

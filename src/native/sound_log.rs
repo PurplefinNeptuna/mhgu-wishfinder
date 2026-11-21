@@ -18,6 +18,9 @@ const SUMMARY_UPDATES: u32 = 300;
 const EXECUTOR: core::ops::Range<u32> = 0x4d74f8..0x4d83e0;
 /// `call_hooks::SITES` index of the sequence play.
 const SEQUENCE_PLAY: usize = 8;
+/// The pickup jingle `0x4eef00`: every call in a quest is logged, window or not, so the log shows
+/// whether its hook runs at all.
+const PICKUP_JINGLE: u32 = 0x4eef00;
 
 #[derive(Clone, Copy, Default)]
 struct Event {
@@ -207,7 +210,7 @@ pub fn sound_log_update() {
         while let Some(add) = a.next_if(|add| add[0] < r.order) {
             log_add(add);
         }
-        if now <= w.until {
+        if now <= w.until || matches!(r.what, What::Call(c) if c.site == PICKUP_JINGLE) {
             log_record(r);
         } else {
             w.ring[w.next] = *r;
