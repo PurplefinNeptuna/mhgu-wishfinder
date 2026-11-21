@@ -1571,5 +1571,14 @@
     "nro_sha256": "4fdc9070fb4b7d38b3f4cf54c4a3fa13b81683343849ff9dee8d0b685aeda7d9",
     "candidate_zip_sha256": "b132188f6c888659775300876e4ffb88785c01fcca1a369d88315a467e7607ae",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r136_recomp_2026_11_21": {
+    "date": "2026-11-21",
+    "target": "MHGU Recomp (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro 4fdc9070fb4b7d38b3f4cf54c4a3fa13b81683343849ff9dee8d0b685aeda7d9, the r136 candidate",
+    "report": "The tester: \"last item i carve is in wishlist (avian stoutbone), check log\"",
+    "log": "Two runs. The first (recomplog.txt as of 10:24, since replaced): 17 adds, none wishlisted; motion 2005 (2:5, type 2) for Heavy Jelly, Water Ambrosia and Beautiful Shell with the add 2 updates after its frame-148 events; motion 2019 (2:19, type 2) for Blue Mushroom, Unique Mushroom and Sharp Claw with the add before its events. The second (10:50): 'WishFinder add: #10541 update 108796 item 421 amount 1 owned 2 needed 9 wishlisted true' after motion 202 (0:202, type 6) events at frames 52..92 (#10533..#10540) identical in opcode and arguments to the unlisted Genprey carves (#764..#771, #1180..#1187, #3722..#3729: items 603, 606, 608); no hunter event between the add and 70 updates after it in any of these carves; 9 Burned Husk adds and 1 Large Wyvern Tear after motion 206 (0:206, type 6); every 'last 300 updates' line '0 dropped'",
+    "finding": "The hunter's motion sound events do not depend on the item: a wishlisted carve and an unlisted one run the same events, and none runs at the pouch add. So the item-get sound is not one of the main hunter's MSS events.",
+    "files": "Second run's recomplog.txt copied to work/wishfinder/runs/r136-recomp-2026-11-21.txt; the first run's log is gone",
+    "not_shown": "What the tester heard at each gather; other owners' events (counted, not logged); sounds outside the MSS executor; Eden and Ryubing"
   }
 }
