@@ -21,6 +21,19 @@ const SEQUENCE_PLAY: usize = 8;
 /// The pickup jingle `0x4eef00`: every call in a quest is logged, window or not, so the log shows
 /// whether its hook runs at all.
 const PICKUP_JINGLE: u32 = 0x4eef00;
+/// `call_hooks::SITES` index of the sound update `0x4eb540(sound)`, which takes the queued requests.
+const SOUND_UPDATE: usize = 10;
+/// `sSoundControl`'s request slots: 64 of 36 bytes at +0xec (+0 used, +2 kind, +0x10 id, +0x14 word,
+/// +0x20 bank; `0x4eeb78`, `0x4eef00`), and its realtime slots: 64 of 16 bytes at +0x9ec (+0 used, +4 a
+/// resource, +8 a word, +0xc reset to -2; cleared at `0x4eb5fc`, walked at `0x4eb874`).
+const REQUESTS: u32 = 0xec;
+const REALTIME: u32 = 0x9ec;
+/// The bank pointers the slots name, from +0xc0 (`mpResSeSys`) to +0xe4; a slot's bank is logged as
+/// its offset here.
+const BANKS: u32 = 0xc0;
+/// Request kind 2 is a jingle (`0x4eef00`, `0x4eede8` and the update's own write all store 2):
+/// logged whenever it comes in a quest, like the pickup jingle's calls.
+const JINGLE_KIND: u8 = 2;
 
 #[derive(Clone, Copy, Default)]
 struct Event {
@@ -47,10 +60,23 @@ struct Call {
     args: [u32; 7],
 }
 
+/// A request slot that turned used or changed, seen at the start of the sound update.
+#[derive(Clone, Copy, Default)]
+struct Slot {
+    realtime: bool,
+    index: u8,
+    kind: u8,
+    /// The slot's bank as its `sSoundControl` offset (from `BANKS`), else the raw pointer.
+    bank: u32,
+    id: u32,
+    word: u32,
+}
+
 #[derive(Clone, Copy)]
 enum What {
     Event(Event),
     Call(Call),
+    Slot(Slot),
 }
 
 #[derive(Clone, Copy)]
@@ -67,7 +93,7 @@ static ORDER: AtomicU32 = AtomicU32::new(0);
 static DROPPED: AtomicU32 = AtomicU32::new(0);
 /// Sound events run for another owner (other hunters, monsters) since the last summary.
 static OTHER_OWNERS: AtomicU32 = AtomicU32::new(0);
-static RECORDS: Mailbox<Record, 64> = Mailbox::new();
+static RECORDS: Mailbox<Record, 128> = Mailbox::new();
 /// Order, update, item, amount, the list's owned and needed counts before the add, and the caller.
 static ADDS: Mailbox<[u32; 7], 8> = Mailbox::new();
 
@@ -126,11 +152,53 @@ pub fn sound_call(index: usize, saved: &[u32; 9]) {
     if index == 0 {
         return pouch_add(saved[0], saved[1], saved[2], caller);
     }
+    if index == SOUND_UPDATE {
+        return slots(saved[0]);
+    }
     if index == SEQUENCE_PLAY && EXECUTOR.contains(&caller) {
         return;
     }
     let site = crate::call_hooks::SITES[index];
     queue(What::Call(Call { site, caller, args: [saved[0], saved[1], saved[2], saved[3], saved[6], saved[7], saved[8]] }));
+}
+
+/// Each slot's last seen content (0 for free): only the sound update's hook touches it.
+static SEEN: [AtomicU32; 128] = [const { AtomicU32::new(0) }; 128];
+
+/// Before the sound update `0x4eb540(sound)` takes this frame's requests: queue each slot that turned
+/// used or changed since the last update, whoever queued it.
+fn slots(sound: u32) {
+    let mut requests = [0u8; 64 * 36];
+    let mut realtime = [0u8; 64 * 16];
+    let mut banks = [0u8; 0x28];
+    if sound == 0
+        || !memory::copy(sound + REQUESTS, &mut requests)
+        || !memory::copy(sound + REALTIME, &mut realtime)
+        || !memory::copy(sound + BANKS, &mut banks)
+    {
+        return;
+    }
+    let word = |b: &[u8], at: usize| u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]);
+    let bank = |pointer: u32| {
+        (0..banks.len() as u32 / 4).find(|&i| pointer != 0 && word(&banks, i as usize * 4) == pointer).map_or(pointer, |i| BANKS + i * 4)
+    };
+    for i in 0..64 {
+        let s = &requests[i * 36..i * 36 + 36];
+        let r = &realtime[i * 16..i * 16 + 16];
+        let found = [
+            (s[0] != 0).then(|| Slot { realtime: false, index: i as u8, kind: s[2], bank: bank(word(s, 0x20)), id: word(s, 0x10), word: word(s, 0x14) }),
+            (r[0] != 0).then(|| Slot { realtime: true, index: i as u8, kind: 0, bank: bank(word(r, 4)), id: word(r, 0xc), word: word(r, 8) }),
+        ];
+        for (table, slot) in found.into_iter().enumerate() {
+            // shortcut: a 32-bit mix of the fields, so an equal request in the same slot on the next frame reads as unchanged.
+            let key = slot.map_or(0, |s| 0x8000_0000 | (s.kind as u32) << 24 ^ s.bank.rotate_left(16) ^ s.id ^ s.word.rotate_left(8));
+            if SEEN[table * 64 + i].swap(key, Ordering::Relaxed) != key {
+                if let Some(s) = slot {
+                    queue(What::Slot(s));
+                }
+            }
+        }
+    }
 }
 
 /// Before `0x19b7fc` adds `amount` of `item` to `pouch`, called from main+`caller`.
@@ -169,6 +237,10 @@ fn log_record(r: &Record) {
         What::Call(c) => log::info!(
             "WishFinder call: #{} update {} function {:#x} caller main+{:#x} args {:x?}",
             r.order, r.update, c.site, c.caller, c.args
+        ),
+        What::Slot(s) => log::info!(
+            "WishFinder slot: #{} update {} {} {} kind {} bank {:#x} id {:#x} word {:#x}",
+            r.order, r.update, if s.realtime { "realtime" } else { "request" }, s.index, s.kind, s.bank, s.id, s.word
         ),
     }
 }
@@ -210,7 +282,12 @@ pub fn sound_log_update() {
         while let Some(add) = a.next_if(|add| add[0] < r.order) {
             log_add(add);
         }
-        if now <= w.until || matches!(r.what, What::Call(c) if c.site == PICKUP_JINGLE) {
+        let always = match r.what {
+            What::Call(c) => c.site == PICKUP_JINGLE,
+            What::Slot(s) => !s.realtime && s.kind == JINGLE_KIND,
+            What::Event(_) => false,
+        };
+        if now <= w.until || always {
             log_record(r);
         } else {
             w.ring[w.next] = *r;

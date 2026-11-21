@@ -1618,5 +1618,15 @@
     "finding": "No call of 0x4eef00 in a quest, at gathers or supply box takes, so the item_gets jingle the tester hears at a gather is queued by none of the nine hooked request functions. The popup's sound 5 is heard as sys_info. Whether the 0x4eef00 hook fires at all is not shown (no known call in the run).",
     "files": "recomplog.txt copied to work/wishfinder/runs/r138-recomp-2026-11-21.txt (sha256 e2b95828c65403f91a660d848ab6de30933363f6529a71f43f4730773ef1d5f7)",
     "not_shown": "Where item_gets is queued: about 30 sSoundControl functions write the +0xec request slots, and the sound update 0x4eb540 queues jingle 6 inline; mining, bugs and carving; Eden and Ryubing"
+  },
+  "static_r139": {
+    "date": "2026-11-21",
+    "change": "Gather-sound log, Phase 2b continued: an eleventh entry stub on the sound update 0x4eb540(sound) (one caller, 0x4dd90c). Before the update takes the queued requests, it snapshots sSoundControl's 64 request slots (+0xec, 36 bytes: +0 used, +2 kind, +0x10 id, +0x14 word, +0x20 bank) and 64 realtime slots (+0x9ec, 16 bytes: +0 used, +4 resource, +8 word, +0xc id) and logs each that turned used or changed, with the bank as its sSoundControl offset (+0xc0..+0xe4) or the raw pointer. Request kind 2 (jingle) is logged whenever it comes in a quest; the rest in the window around an add. Record queue 128 per update. 33 hooks",
+    "research": "Slot layout from the writers' bytes: 0x4eeb78 (kind 0, +0x10 id, +0x20 the bank +0xc0) and 0x4eef00 (kind 2, +0x14 = -2, bank +0xc8); realtime layout from the update's own clear loop 0x4eb5fc (16-byte stride, 1024 bytes) and walk at 0x4eb874/0x4eb884. 0x4eb540's first two instructions are push and add r11, sp; body 0x4eb540..0x4ed3d0. The update itself queues jingle 6 inline at 0x4eb944; a request queued and taken inside one update call is not seen. Definitive Edition's IPS writes nothing in 0x4eb540..0x4eb560; the same scan finds its word at 0x19443c",
+    "tests": "build.sh test passed: detour forwarding for all 33 sites in all GE patterns, 41 adapter cases with the gather-sound case now driving the update stub (a jingle slot logged away from an add, an unchanged slot once, a reused slot again, a menu slot only in an add's window, nothing out of a quest), verify with 157 windows; package verified the candidate",
+    "runtime": "NOT RUN",
+    "nro_sha256": "28ba93e1bd93786cb1e63ac22182730d90356a678f27a541ec3a5970b11beff8",
+    "candidate_zip_sha256": "3c54897ab6ead993ae17481fa774b889a82040fe154a586894927870e73811fb",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }

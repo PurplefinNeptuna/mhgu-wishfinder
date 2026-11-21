@@ -45,7 +45,7 @@ for symbol,original,args,returns in [('wl_row','wl_row_original',7,False),('wl_s
                              ('wl_equipment_done','wl_equipment_original',1,False),('wl_decoration_done','wl_decoration_original',1,False),('wl_list','wl_list_original',1,False),('wl_pad','wl_pad_original',1,False),('wl_upgrade','wl_upgrade_original',1,False),('wl_shop_list','wl_shop_list_original',1,False),
                              ('wl_counter_detail','wl_counter_detail_original',3,False),('wl_board_detail','wl_board_detail_original',2,False),('wl_quest_info','wl_quest_info_original',1,False),
                              ('wl_sound_event','wl_sound_event_original',3,False)]+\
-                            [(name,('wl_call_originals',4*i),7,True) for i,name in enumerate(['wl_pouch_add','wl_call_sys0','wl_call_sys1','wl_call_sys4','wl_call_sys6','wl_call_shop','wl_call_jingle','wl_call_tied','wl_call_play','wl_call_pickup'])]+\
+                            [(name,('wl_call_originals',4*i),7,True) for i,name in enumerate(['wl_pouch_add','wl_call_sys0','wl_call_sys1','wl_call_sys4','wl_call_sys6','wl_call_shop','wl_call_jingle','wl_call_tied','wl_call_play','wl_call_pickup','wl_call_update'])]+\
                             [(name,('wl_notes_originals',4*i),args,returns) for name,i,args,returns in notes]:
   for ge in range(16):
     u=machine();values=[0x11220000+i*257 for i in range(args)]
@@ -103,11 +103,11 @@ for at,size in [(0x616c00,48),(0x781e34,48),(0x618bc0,40),(0x618cbc,28),(0x6f4f4
 # No GE reader in any hooked function body: SEL, or MRS/MSR of the flags.
 ge_readers=[]
 for start,end in [(0x616cb0,0x618000),(0x6f1ae8,0x6f2948),(0x6fbcfc,0x6fbf30),(0x6fdf14,0x6fe0e8),
-                  (0x7918d8,0x792084),(0x6793d0,0x6796d8),(0x792490,0x792510),(0x6786d0,0x678734),(0x790414,0x790ca8),(0x677ee0,0x678290),(0x5bb5ac,0x5bb87c),(0x66fd7c,0x66fdf8),(0x79119c,0x7912fc),(0x6783bc,0x678598),(0x782af8,0x782e70),(0xbaade4,0xbab248),(0x70301c,0x7035f8),(0x58b908,0x58c3e4),(0x54d674,0x54d7b8),(0x780bc4,0x781058),(0x614b14,0x614c7c),(0x4d74f8,0x4d83e0),(0x19b7fc,0x19bbb0),(0x4eeb78,0x4eebe8),(0x4eec94,0x4eed04),(0x4ef2c4,0x4ef334),(0x4eed04,0x4eed78),(0x4eede8,0x4eee68),(0x4eee68,0x4eef00),(0x4ee980,0x4eea18),(0x4f0be8,0x4f194c),(0x4eef00,0x4eefcc)]:
+                  (0x7918d8,0x792084),(0x6793d0,0x6796d8),(0x792490,0x792510),(0x6786d0,0x678734),(0x790414,0x790ca8),(0x677ee0,0x678290),(0x5bb5ac,0x5bb87c),(0x66fd7c,0x66fdf8),(0x79119c,0x7912fc),(0x6783bc,0x678598),(0x782af8,0x782e70),(0xbaade4,0xbab248),(0x70301c,0x7035f8),(0x58b908,0x58c3e4),(0x54d674,0x54d7b8),(0x780bc4,0x781058),(0x614b14,0x614c7c),(0x4d74f8,0x4d83e0),(0x19b7fc,0x19bbb0),(0x4eeb78,0x4eebe8),(0x4eec94,0x4eed04),(0x4ef2c4,0x4ef334),(0x4eed04,0x4eed78),(0x4eede8,0x4eee68),(0x4eee68,0x4eef00),(0x4ee980,0x4eea18),(0x4f0be8,0x4f194c),(0x4eef00,0x4eefcc),(0x4eb540,0x4ed3d0)]:
     for at in range(start,end,4):
         word=struct.unpack_from('<I',image,at)[0]
         if word&0x0ff00ff0==0x06800fb0 or word&0x0fbf0fff==0x010f0000 or word&0x0fb0fff0==0x0120f000:ge_readers.append(hex(at))
 assert not ge_readers,ge_readers
-record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':32,'registered_name':'WishFinder '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
+record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':33,'registered_name':'WishFinder '+VERSION,'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
         'preserved':['r4-r11','d8-d15','sp','incoming stack words'],'direct_caller_windows':windows,'ge_readers_in_hooked_bodies':ge_readers,'runtime_test':'NOT RUN'})
 print('PASS: compiled detour forwarding in all GE patterns, callee-saved state, version handshake and native Hook ABI')

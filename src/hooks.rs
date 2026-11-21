@@ -1,4 +1,4 @@
-//! Thirty-two Forge-owned ordinary trampolines (the last ten are `call_hooks`' stubs). Each detour runs code before or after the
+//! Thirty-three Forge-owned ordinary trampolines (the last eleven are `call_hooks`' stubs). Each detour runs code before or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! WishFinder's page instead of the original for the row WishFinder added, and only that row.
@@ -399,6 +399,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         base + 0x4ee980,
         base + 0x4f0be8,
         base + 0x4eef00,
+        base + 0x4eb540,
     ];
     let calls = call_hooks::detours();
     let detours = [
@@ -434,6 +435,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         calls[7],
         calls[8],
         calls[9],
+        calls[10],
     ];
     let originals = [
         &wl_row_original,
@@ -468,6 +470,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_call_originals[7],
         &wl_call_originals[8],
         &wl_call_originals[9],
+        &wl_call_originals[10],
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

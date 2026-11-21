@@ -6,13 +6,13 @@
 use crate::native;
 use core::sync::atomic::{AtomicU32, Ordering};
 
-/// Sites in stub order: the pouch add, then the sound system's request functions, the last one
-/// the pickup jingle by kind.
-pub const SITES: [u32; 10] = [0x19b7fc, 0x4eeb78, 0x4eec94, 0x4ef2c4, 0x4eed04, 0x4eede8, 0x4eee68, 0x4ee980, 0x4f0be8, 0x4eef00];
+/// Sites in stub order: the pouch add, the sound system's request functions, the pickup jingle by
+/// kind, then the sound update that takes the queued requests.
+pub const SITES: [u32; 11] = [0x19b7fc, 0x4eeb78, 0x4eec94, 0x4ef2c4, 0x4eed04, 0x4eede8, 0x4eee68, 0x4ee980, 0x4f0be8, 0x4eef00, 0x4eb540];
 
 /// Each site's continuation, in `SITES` order, read by its stub.
 #[unsafe(no_mangle)]
-pub static wl_call_originals: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
+pub static wl_call_originals: [AtomicU32; 11] = [const { AtomicU32::new(0) }; 11];
 
 core::arch::global_asm!(
     ".hidden wl_call_originals\n.hidden wl_call_log",
@@ -45,6 +45,7 @@ core::arch::global_asm!(
     "WL_CALL wl_call_tied, 7",
     "WL_CALL wl_call_play, 8",
     "WL_CALL wl_call_pickup, 9",
+    "WL_CALL wl_call_update, 10",
 );
 
 unsafe extern "C" {
@@ -58,10 +59,11 @@ unsafe extern "C" {
     fn wl_call_tied();
     fn wl_call_play();
     fn wl_call_pickup();
+    fn wl_call_update();
 }
 
 /// The stubs' addresses, in `SITES` order.
-pub fn detours() -> [u32; 10] {
+pub fn detours() -> [u32; 11] {
     [
         wl_pouch_add as *const () as u32,
         wl_call_sys0 as *const () as u32,
@@ -73,6 +75,7 @@ pub fn detours() -> [u32; 10] {
         wl_call_tied as *const () as u32,
         wl_call_play as *const () as u32,
         wl_call_pickup as *const () as u32,
+        wl_call_update as *const () as u32,
     ]
 }
 

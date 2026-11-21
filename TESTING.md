@@ -1,30 +1,30 @@
-# Testing WishFinder r138
+# Testing WishFinder r139
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r138 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r139 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## The gather sound log
 
-r138 logs the sound calls around each gather and every pickup jingle call in a quest; it plays nothing new. The log
-shows whether the `item_gets` you hear is that jingle call, for a later swap. MHGU Recomp is enough for this step.
+r139 logs every sound request the game queues around each gather, and every jingle request in a quest; it plays nothing
+new. The log shows which request is the `item_gets` you hear, for a later swap. MHGU Recomp is enough for this step.
 
 1. Put something on the list that needs a material you are sure to get in one quest (a gathered one, not a rare carve).
-2. Take that quest; the log has `WishFinder sound: quest hunter 0x...` when it starts. Gather, mine, catch a bug and carve,
-   a wishlisted material and an unlisted one each, a few seconds apart, and take one item from the blue supply box.
-3. Tell us, in order, what you got, and for each one whether its popup had to wait behind another popup.
+2. Take that quest (the log has `WishFinder sound: quest hunter 0x...`) and gather a wishlisted and an unlisted material
+   a few seconds apart. Mining, a bug and a carve help too. Tell us what you got, in order, and what you heard.
 
 In the log, `WishFinder add: #N update U item I amount A owned O needed D wishlisted true|false caller main+0x...` is each
 item added to your pouch; `WishFinder sound: #N ... motion M (B:I) frame F ... op 0x.. args [...]` each sound event your
 hunter's motions ran, and `WishFinder call: #N update U function 0x... caller main+0x... args [...]` each sound request,
 from 90 updates (3 seconds) before an add to 90 after; `#N` numbers them in one order. A call with `function 0x4eef00`
-is the pickup jingle (its second argument is the kind: 0 `item_gets`, 1 `item_gets02`) and is logged whenever it comes. `WishFinder sound: last 300 updates:
+is the pickup jingle and is logged whenever it comes. `WishFinder slot: #N update U request|realtime I kind K bank B id X
+word W` is a queued request; kind 2 is a jingle and is logged whenever it comes. `WishFinder sound: last 300 updates:
 X events of other owners, Y dropped` comes every 10 seconds in a quest; Y above 0 means some lines were lost.
 
 ## Beside MHGU Definitive Edition 3.0.0
 
-r134 is accepted on Eden beside Definitive Edition 3.0.0. Check once that r138 starts as before: the log has `WishFinder
-r138 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and `WishFinder quest table built:
+r134 is accepted on Eden beside Definitive Edition 3.0.0. Check once that r139 starts as before: the log has `WishFinder
+r139 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and `WishFinder quest table built:
 1902 quest files` the first time (or `read from the save` after that).
 
 ## Purple-lib: Mod Options and the Help topic

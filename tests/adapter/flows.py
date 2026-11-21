@@ -23,14 +23,14 @@ pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in crea
 if mwt or kat:
     if probe:
         # WishFinder installs last, and its trampoline runs their hook before ours.
-        assert hook_count==32 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-        assert bytes(u.mem_read(ENGINE+0x800+31*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+        assert hook_count==33 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert bytes(u.mem_read(ENGINE+0x800+32*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
     else:
         # With that mod's probe off the site stays the game's, so WishFinder takes it once
         # the wait ends: three updates in it is still untouched, and the 91st installs.
-        assert hook_count==31 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-        tick(87);assert hook_count==31,'the site is not ours before the wait ends'
-        tick(1);assert hook_count==32 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert hook_count==32 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+        tick(87);assert hook_count==32,'the site is not ours before the wait ends'
+        tick(1);assert hook_count==33 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
     # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
     cursor=SMITHY+0x1f64;word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));word(SMITHY+0x6c,0)
     call(GAME+0x54edec,cursor,4,1,0);call(MODULE+names['wl_smithy'],SMITHY)
@@ -385,7 +385,12 @@ if flow=='gather sound':
         calls.clear();call(MODULE+names['wl_call_sys0'],SOUND_CONTROL,item,5,6)
         assert calls==[('sound-original',0x4eeb78,(SOUND_CONTROL,item,5,6))],calls
     SOUND_CONTROL=DATA+0x600800;caller='caller main+%#x'%((RETURN-GAME)&0xffffffff)
-    logged=lambda:[m for m in startup_logs[mark:] if m.startswith(('WishFinder sound: #','WishFinder add:','WishFinder call:'))]
+    logged=lambda:[m for m in startup_logs[mark:] if m.startswith(('WishFinder sound: #','WishFinder add:','WishFinder call:','WishFinder slot:'))]
+    def sound_update():
+        calls.clear();call(MODULE+names['wl_call_update'],SOUND_CONTROL,0,0,0)
+        assert calls==[('sound-original',0x4eb540,(SOUND_CONTROL,0,0,0))],calls
+    def slot(i,kind,ident,used=1):
+        at=SOUND_CONTROL+0xec+i*36;u.mem_write(at,bytes([used,0,kind,0]));word(at+0x10,ident);word(at+0x14,0xfffffffe);word(at+0x20,DATA+0x601000)
     sound();sound(OTHER);tick();assert logged()==[],'nothing away from an add'
     tick(10);sound();add();request();tick()
     want=['frame 22 slot 0 type 2 op 0x66 conditions 0 flags 0 args [00, 00, 51, 00, 02, 00, 02, 00, 00, 00, 00, 00, 00, 00, 00, 00]']
@@ -398,8 +403,16 @@ if flow=='gather sound':
     tick(2);sound();request();tick();assert len(logged())==5,logged()
     add(999);tick();assert logged()[-3].startswith('WishFinder sound: #') and logged()[-2].startswith('WishFinder call: #') and 'needed 0 wishlisted false' in logged()[-1],logged()
     tick(300);assert any(m.endswith('1 events of other owners, 0 dropped') for m in startup_logs[mark:]),startup_logs[-3:]
+    # The sound update logs each request slot that turned used, with its bank's offset; a jingle (kind 2) even away
+    # from an add, an unchanged slot once, and a slot used again after it was free once more.
+    word(SOUND_CONTROL+0xc8,DATA+0x601000);slot(3,2,2);sound_update();sound_update();tick()
+    jingle=[m for m in logged() if m.startswith('WishFinder slot:')]
+    assert len(jingle)==1 and jingle[0].endswith('request 3 kind 2 bank 0xc8 id 0x2 word 0xfffffffe'),jingle
+    slot(3,2,2,used=0);sound_update();slot(3,2,2);sound_update();tick();assert len([m for m in logged() if m.startswith('WishFinder slot:')])==2,logged()
+    n=len(logged());slot(3,2,2,used=0);slot(5,0,5);sound_update();tick();assert len(logged())==n,'a menu request away from an add waits in the ring'
+    add();tick();assert logged()[-2].endswith('request 5 kind 0 bank 0xc8 id 0x5 word 0xfffffffe'),logged()[-3:]
     # Out of a quest nothing is queued, and the calls still go on.
-    word(PLAYER_BASE,TOWN_VT);tick();n=len(logged());sound();add();request();tick(3);assert len(logged())==n
+    word(PLAYER_BASE,TOWN_VT);tick();n=len(logged());sound();add();request();slot(7,2,2);sound_update();tick(3);assert len(logged())==n
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'gather_sound_lines':n})
 if flow=='reload':
     # A saved list comes back: pins show without any capture this session.
