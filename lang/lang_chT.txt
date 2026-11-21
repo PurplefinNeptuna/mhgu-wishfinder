@@ -211,6 +211,14 @@ chT = 歡迎視窗
 eng = Opens the welcome window the first time you arrive after loading a save.
 chT = 讀取存檔後第一次抵達時開啟歡迎視窗。
 
+[options.jingle]
+eng = Rare pickup jingle
+chT = 稀有拾取音效
+
+[options.jingle_help]
+eng = Plays the rare item jingle when you pick up a material your wishlist still needs.
+chT = 拾取願望清單仍需要的素材時，播放稀有道具音效。
+
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 chT = 以此方式標示能獲得不足素材的任務。

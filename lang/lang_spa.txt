@@ -211,6 +211,14 @@ spa = Ventana de bienvenida
 eng = Opens the welcome window the first time you arrive after loading a save.
 spa = Abre la ventana de bienvenida la primera vez que llegas tras cargar la partida.
 
+[options.jingle]
+eng = Rare pickup jingle
+spa = Melodía rara al recoger
+
+[options.jingle_help]
+eng = Plays the rare item jingle when you pick up a material your wishlist still needs.
+spa = Reproduce la melodía de objeto raro al recoger un material que tu lista de deseos aún necesita.
+
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 spa = Marca las misiones que pueden darte así un material que te falta.

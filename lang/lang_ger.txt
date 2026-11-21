@@ -211,6 +211,14 @@ ger = Willkommensfenster
 eng = Opens the welcome window the first time you arrive after loading a save.
 ger = Öffnet das Willkommensfenster, wenn du nach dem Laden des Spielstands zum ersten Mal ankommst.
 
+[options.jingle]
+eng = Rare pickup jingle
+ger = Seltener Fund-Jingle
+
+[options.jingle_help]
+eng = Plays the rare item jingle when you pick up a material your wishlist still needs.
+ger = Spielt den Jingle für seltene Gegenstände, wenn du ein Material aufsammelst, das deine Wunschliste noch braucht.
+
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 ger = Markiert Quests, die ein fehlendes Material auf diese Weise geben können.

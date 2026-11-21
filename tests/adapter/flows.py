@@ -23,14 +23,14 @@ pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in crea
 if mwt or kat:
     if probe:
         # WishFinder installs last, and its trampoline runs their hook before ours.
-        assert hook_count==33 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
-        assert bytes(u.mem_read(ENGINE+0x800+32*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+        assert hook_count==34 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert bytes(u.mem_read(ENGINE+0x800+33*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
     else:
         # With that mod's probe off the site stays the game's, so WishFinder takes it once
         # the wait ends: three updates in it is still untouched, and the 91st installs.
-        assert hook_count==32 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
-        tick(87);assert hook_count==32,'the site is not ours before the wait ends'
-        tick(1);assert hook_count==33 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+        assert hook_count==33 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+        tick(87);assert hook_count==33,'the site is not ours before the wait ends'
+        tick(1);assert hook_count==34 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
     # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
     cursor=SMITHY+0x1f64;word(SMITHY+4,1);u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]));word(SMITHY+0x6c,0)
     call(GAME+0x54edec,cursor,4,1,0);call(MODULE+names['wl_smithy'],SMITHY)
@@ -305,22 +305,23 @@ if flow=='welcome':
     # secret area gathering there), get and set on the published settings, the file saved when the page closes.
     assert len(option_records)==1,'one page'
     size,_,_,count,row,get,set_,closed,value_text,action=struct.unpack('<10I',option_records[0])
-    assert (size,count,value_text,action)==(40,10,0,0) and row and get and set_ and closed,option_records
+    assert (size,count,value_text,action)==(40,11,0,0) and row and get and set_ and closed,option_records
     out=DATA+0xc21000;rows=[];helps=[]
-    for i in range(10):
+    for i in range(11):
         u.mem_write(out,bytes(40));call(row,0,0,i,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==1,i
         name,help_,labels,label_count=struct.unpack('<4I',u.mem_read(out,16))
         assert label_count==2 and help_ and [text(u,read(labels)),text(u,read(labels+4))]==['Off','On'],i
         rows.append(text(u,name));helps.append(text(u,help_))
     assert rows[2]=='Large monster' and rows[4]=='Intruder monster','the legend without its bracket'
     assert helps[9]=='Opens the welcome window the first time you\r\narrive after loading a save.',helps[9]
-    assert rows[0]=='Guaranteed quest reward' and rows[6:]==['Fishing','Secret area gathering','Ready-to-craft popup','Welcome window'],rows
-    call(row,0,0,10,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==0,'ten rows only'
+    assert rows[0]=='Guaranteed quest reward' and rows[6:]==['Fishing','Secret area gathering','Ready-to-craft popup','Welcome window','Rare pickup jingle'],rows
+    call(row,0,0,11,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==0,'eleven rows only'
     value=lambda i:(call(get,0,i),u.reg_read(arm.UC_ARM_REG_R0))[1]
-    assert (value(2),value(8),value(9))==(1,1,0),'large monster and the popup on, the welcome window off'
+    assert (value(2),value(8),value(9),value(10))==(1,1,0,1),'large monster, the popup and the jingle on, the welcome window off'
     saves=commits;call(set_,0,2,0);assert value(2)==0 and not read(native('7ENABLED'))>>2&1,'applied at once'
     tick(2);assert commits==saves,'saved only when the page closes'
-    call(closed,0);tick();assert b'large_monster = off' in disk and b'[Welcome]\nshow = off\n' in disk,disk
+    call(set_,0,10,0);assert value(10)==0 and not read(native('6JINGLE'))&0xff,'the jingle off at once'
+    call(closed,0);tick();assert b'large_monster = off' in disk and b'[Welcome]\nshow = off\n' in disk and b'[Pickup]\njingle = off\n' in disk,disk
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'welcome':True})
 if flow=='notices off':
     # The popup is on by default; a list saved with `notify = off` never queues a line.
@@ -411,6 +412,17 @@ if flow=='gather sound':
     slot(3,2,2,used=0);sound_update();slot(3,2,2);sound_update();tick();assert len([m for m in logged() if m.startswith('WishFinder slot:')])==2,logged()
     n=len(logged());slot(3,2,2,used=0);slot(5,0,5);sound_update();tick();assert len(logged())==n,'a menu request away from an add waits in the ring'
     add();tick();assert logged()[-2].endswith('request 5 kind 0 bank 0xc8 id 0x5 word 0xfffffffe'),logged()[-3:]
+    # The rare pickup jingle: a plain pickup jingle (2) right after an add the list still needs becomes item_gets02 (3),
+    # once; after an unlisted add, or another jingle number, the request goes on unchanged.
+    def jingle(n):
+        calls.clear();call(MODULE+names['wl_call_realtime_jingle'],SOUND_CONTROL,n,0,0)
+        assert len(calls)==1 and calls[0][:2]==('sound-original',0x4ef090),calls
+        return calls[0][2][1]
+    add();assert jingle(2)==3 and jingle(2)==2,'swapped once'
+    add(999);assert jingle(2)==2,'unlisted'
+    add();assert jingle(4)==4 and jingle(2)==2,'only the plain pickup jingle'
+    add();tick();assert jingle(2)==2,'a note no jingle followed in its own update is dropped'
+    assert any(m=='WishFinder pickup: item 1300 is on the wishlist; rare jingle (item_gets02) in place of item_gets' for m in startup_logs[mark:]),startup_logs[-4:]
     # Out of a quest nothing is queued, and the calls still go on.
     word(PLAYER_BASE,TOWN_VT);tick();n=len(logged());sound();add();request();slot(7,2,2);sound_update();tick(3);assert len(logged())==n
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'gather_sound_lines':n})

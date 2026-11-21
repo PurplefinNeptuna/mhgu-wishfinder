@@ -171,6 +171,9 @@ pub fn panel() {
         if ui::checkbox(c"Welcome window after loading a save##wl-welcome", &mut draft.welcome) {
             changed = true;
         }
+        if ui::checkbox(c"Rare jingle for wishlisted pickups##wl-jingle", &mut draft.jingle) {
+            changed = true;
+        }
         if ui::button(c"Reset defaults##wl-reset", ImVec2::new(0.0, 0.0)) {
             draft = Settings::DEFAULT;
             changed = true;

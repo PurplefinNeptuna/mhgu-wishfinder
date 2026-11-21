@@ -235,7 +235,7 @@ def trace(cpu,address,size,_):
     if site==0x614b14:calls.append(('info-original',r[0]));ret(cpu);return
     if site==0x4d74f8:calls.append(('mss-original',tuple(r[:3])));ret(cpu);return
     if site==0x19b7fc:calls.append(('pouch-original',tuple(r[:4])));ret(cpu,1);return
-    if site in (0x4eeb78,0x4eec94,0x4ef2c4,0x4eed04,0x4eede8,0x4eee68,0x4ee980,0x4f0be8,0x4eef00,0x4eb540):calls.append(('sound-original',site,tuple(r[:4])));ret(cpu);return
+    if site in (0x4eeb78,0x4eec94,0x4ef2c4,0x4eed04,0x4eede8,0x4eee68,0x4ee980,0x4f0be8,0x4eef00,0x4eb540,0x4ef090):calls.append(('sound-original',site,tuple(r[:4])));ret(cpu);return
     # Quest Info: the accepted quest in town, and the page cursor's page getter (vtable +0x24).
     if address==GAME+0x3bd96c:ret(cpu,info_quest[0]);return
     if address==GAME+0x10e8:ret(cpu,info_page[0]);return

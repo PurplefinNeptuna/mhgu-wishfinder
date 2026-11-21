@@ -4,7 +4,7 @@
 //! the Plugin UI panel and `wishfinder.ini` stay the only way to change the settings.
 //!
 //! Purple-lib calls `get`, `set`, `closed` and `open` from the game's update, so they touch only atomics: `set` writes
-//! the published setting (`native::ENABLED`, `POPUP`, `WELCOME`) and `EDITED`, `closed` sets `SAVE`, and `open` sets
+//! the published setting (`native::ENABLED`, `POPUP`, `WELCOME`, `JINGLE`) and `EDITED`, `closed` sets `SAVE`, and `open` sets
 //! `native::WELCOME_ASKED`; `settings::update` and `native::notices_update` do the rest.
 use crate::native;
 use alloc::{boxed::Box, ffi::CString};
@@ -18,10 +18,11 @@ pub static EDITED: AtomicBool = AtomicBool::new(false);
 /// The page closed: `settings::update` saves `wishfinder.ini`.
 pub static SAVE: AtomicBool = AtomicBool::new(false);
 
-/// The quest pin rows in source order, then the popup and the welcome window.
-const ROWS: usize = SOURCES + 2;
+/// The quest pin rows in source order, then the popup, the welcome window and the rare pickup jingle.
+const ROWS: usize = SOURCES + 3;
 const ROW_POPUP: u32 = SOURCES as u32;
 const ROW_WELCOME: u32 = SOURCES as u32 + 1;
+const ROW_JINGLE: u32 = SOURCES as u32 + 2;
 /// Each source's `welcome.legend` number: the legend lists secret area gathering before fishing.
 const LEGEND: [usize; SOURCES] = [1, 2, 3, 4, 5, 6, 8, 7];
 
@@ -46,11 +47,13 @@ static ENGLISH: Words = Words {
         c"Secret area gathering",
         c"Ready-to-craft popup",
         c"Welcome window",
+        c"Rare pickup jingle",
     ],
     help: [
         SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP,
         c"After you load your save and after each quest, a\r\npopup lists what you can craft now.",
         c"Opens the welcome window the first time you\r\narrive after loading a save.",
+        c"Plays the rare item jingle when you pick up a\r\nmaterial your wishlist still needs.",
     ],
     labels: [c"Off".as_ptr(), c"On".as_ptr()],
 };
@@ -85,6 +88,8 @@ pub fn publish(text: &wishfinder_core::lang::Text) {
     help[ROW_POPUP as usize] = lines(text, "welcome.popup", ENGLISH.help[ROW_POPUP as usize]);
     names[ROW_WELCOME as usize] = word(text, "options.welcome", ENGLISH.names[ROW_WELCOME as usize]);
     help[ROW_WELCOME as usize] = lines(text, "options.welcome_help", ENGLISH.help[ROW_WELCOME as usize]);
+    names[ROW_JINGLE as usize] = word(text, "options.jingle", ENGLISH.names[ROW_JINGLE as usize]);
+    help[ROW_JINGLE as usize] = lines(text, "options.jingle_help", ENGLISH.help[ROW_JINGLE as usize]);
     let labels = [word(text, "options.off", c"Off").as_ptr(), word(text, "options.on", c"On").as_ptr()];
     WORDS.store(Box::into_raw(Box::new(Words { names, help, labels })), Ordering::Release);
 }
@@ -109,16 +114,18 @@ extern "C" fn get(_: *mut c_void, index: u32) -> u32 {
     match index {
         ROW_POPUP => native::POPUP.load(Ordering::Acquire) as u32,
         ROW_WELCOME => native::WELCOME.load(Ordering::Acquire) as u32,
+        ROW_JINGLE => native::JINGLE.load(Ordering::Acquire) as u32,
         i if (i as usize) < SOURCES => native::ENABLED.load(Ordering::Acquire) >> i & 1,
         _ => 0,
     }
 }
-/// Applied at once: the pins, popup and window read these atomics.
+/// Applied at once: the pins, popup, window and jingle read these atomics.
 extern "C" fn set(_: *mut c_void, index: u32, value: u32) {
     let on = value != 0;
     match index {
         ROW_POPUP => native::POPUP.store(on, Ordering::Release),
         ROW_WELCOME => native::WELCOME.store(on, Ordering::Release),
+        ROW_JINGLE => native::JINGLE.store(on, Ordering::Release),
         i if (i as usize) < SOURCES => {
             if on {
                 native::ENABLED.fetch_or(1 << i, Ordering::AcqRel);

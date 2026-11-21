@@ -13,7 +13,7 @@ pins the quests that can give you what you're short of.
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r139.zip`.
+2. Extract `wishfinder-r140.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -29,7 +29,7 @@ it is open. It comes back at the next game start unless you tick **Never show th
 after that, tick **Welcome window after loading a save** in **Plugin UI > WishFinder** and press
 **Save & apply**. With Purple-lib r19 or later installed, the Help in the
 village and hub also lists **WishFinder**, which opens the window at any time, and **Options > Mod Options > WishFinder**
-turns each quest pin, the popup and the welcome window on or off.
+turns each quest pin, the popup, the welcome window and the rare pickup jingle on or off.
 
 Highlight a weapon, armor piece, decoration or upgrade in the smithy's list and
 click the right stick. A sound confirms it, and a pin appears on the item's icon
@@ -95,6 +95,10 @@ so this line means you can upgrade to Giant's Tower lv5. One popup holds up to s
 line queued as a chain shows only its last level, once you can make the whole line. To turn the popup
 off, untick **Popup when an entry can be made** in **Plugin UI > WishFinder** and press **Save & apply**.
 
+When you pick up a material your list still needs, the rare item jingle plays instead of the usual
+one, so you can tell by ear. To keep the usual jingle, untick **Rare jingle for wishlisted pickups** in
+**Plugin UI > WishFinder** and press **Save & apply**, or turn off **Rare pickup jingle** in Mod Options.
+
 The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
 can craft one now and grey when you can't yet. Press R
@@ -135,6 +139,7 @@ before. The right stick on the upgrade screen can't remove them either.
 | Gathering: secret area | On, `FFC800` | Icons for gathering only in a secret area, and their colour. |
 | Popup when an entry can be made | On | The ready-to-craft popup after loading a save and after quests. |
 | Welcome window after loading a save | On | The welcome window at the first arrival after each game start. |
+| Rare jingle for wishlisted pickups | On | The rare item jingle when you pick up a material the list still needs. |
 
 Turning a source off lets the quest fall through to the next source of the same
 icon, or drops that icon if it has none. Edits stay pending until you press **Save & apply**. **Reset
@@ -159,6 +164,8 @@ secret_gathering = on FFC800
 notify = on
 [Welcome]
 show = on
+[Pickup]
+jingle = on
 [WishFinder]
 entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
 entry = 40070008 318:5 320:2 321:5 0:0 | Defender

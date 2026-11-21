@@ -19,6 +19,9 @@ pub struct Settings {
     pub popup: bool,
     /// The welcome window at the first arrival after start-up; its "Never show again" turns it off.
     pub welcome: bool,
+    /// Picking up a material the list still needs plays the rare pickup jingle (`item_gets02`) in place of the
+    /// usual one; on unless the player turns it off.
+    pub jingle: bool,
 }
 impl Settings {
     pub const DEFAULT: Self = Self {
@@ -26,6 +29,7 @@ impl Settings {
         colors: [0xFFC800, 0xFF8020, 0xE84040, 0x40C860, 0xB060FF, 0x40C8D8, 0x5080FF, 0xFFC800],
         popup: true,
         welcome: true,
+        jingle: true,
     };
 }
 impl Default for Settings {
@@ -65,6 +69,7 @@ pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32], own: &[u3
     }
     let _ = writeln!(out, "[Popup]\nnotify = {}", if settings.popup { "on" } else { "off" });
     let _ = writeln!(out, "[Welcome]\nshow = {}", if settings.welcome { "on" } else { "off" });
+    let _ = writeln!(out, "[Pickup]\njingle = {}", if settings.jingle { "on" } else { "off" });
     out.push_str("[WishFinder]\n");
     // Plugins' entries come back on their next sync, so only the player's are saved.
     for entry in entries.iter().filter(|e| e.owner == crate::store::OWN) {
@@ -150,6 +155,8 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
             settings.popup = value == "on";
         } else if key == "show" && (value == "on" || value == "off") {
             settings.welcome = value == "on";
+        } else if key == "jingle" && (value == "on" || value == "off") {
+            settings.jingle = value == "on";
         } else if let Some(index) = NAMES.iter().position(|n| *n == key)
             && let Some((state, color)) = value.split_once(' ')
             && let Ok(color) = u32::from_str_radix(color, 16)
@@ -196,7 +203,7 @@ pub type Loaded = (Settings, Vec<Entry>, Vec<u32>, Vec<u32>, bool);
 /// Every setting `format` writes has a line here: an older file lacks the newer ones (`[Welcome] show`), and the
 /// caller rewrites it so the player sees them.
 pub fn complete(text: &str) -> bool {
-    NAMES.iter().chain(&["notify", "show"]).all(|key| text.lines().any(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with(" = "))))
+    NAMES.iter().chain(&["notify", "show", "jingle"]).all(|key| text.lines().any(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with(" = "))))
 }
 pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
     if !files.mount() {
@@ -303,6 +310,7 @@ mod tests {
         settings.colors[5] = 0x123456;
         settings.popup = false;
         settings.welcome = false;
+        settings.jingle = false;
         let entries = [
             entry(0x4207003b, &[(1300, 5), (537, 5)], "Giant's Tower | Lv 1"),
             entry(0x80000b09, &[(341, 1)], ""),
@@ -344,6 +352,14 @@ mod tests {
         assert!(parse("[Popup]\nready = off\n").0.popup);
         assert!(!parse("[Popup]\nnotify = off\n").0.popup);
         assert!(parse("[Popup]\nnotify = maybe\n").0.popup);
+    }
+    #[test]
+    fn the_jingle_is_on_unless_the_file_says_off() {
+        assert!(parse("[Popup]\nnotify = on\n").0.jingle);
+        assert!(!parse("[Pickup]\njingle = off\n").0.jingle);
+        // A file from before the setting lacks its line, so it is rewritten with the default.
+        let older = format(&Settings::DEFAULT, &[], &[], &[]).replace("[Pickup]\njingle = on\n", "");
+        assert!(!complete(&older));
     }
     #[test]
     fn plugin_entries_are_not_saved() {

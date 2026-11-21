@@ -1,30 +1,30 @@
-# Testing WishFinder r139
+# Testing WishFinder r140
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r139 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r140 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
-## The gather sound log
+## The rare pickup jingle
 
-r139 logs every sound request the game queues around each gather, and every jingle request in a quest; it plays nothing
-new. The log shows which request is the `item_gets` you hear, for a later swap. MHGU Recomp is enough for this step.
+Picking up a material the list still needs plays `item_gets02` (the rare item jingle) in place of `item_gets`.
+MHGU Recomp is enough for a first run; Eden and Ryubing follow.
 
-1. Put something on the list that needs a material you are sure to get in one quest (a gathered one, not a rare carve).
-2. Take that quest (the log has `WishFinder sound: quest hunter 0x...`) and gather a wishlisted and an unlisted material
-   a few seconds apart. Mining, a bug and a carve help too. Tell us what you got, in order, and what you heard.
+1. Put something on the list that needs a material you are sure to get in one quest (Yukumo Hardwood, say).
+2. In that quest, gather it and something unlisted, a few seconds apart; mining, a bug and a carve help too. Tell us
+   what you got, in order, and which jingle each one played.
+3. Turn **Mod Options > WishFinder > Rare pickup jingle** off and gather the listed material again: the usual jingle
+   plays, and `wishfinder.ini` has `jingle = off` under `[Pickup]`. Turn it back on.
 
-In the log, `WishFinder add: #N update U item I amount A owned O needed D wishlisted true|false caller main+0x...` is each
-item added to your pouch; `WishFinder sound: #N ... motion M (B:I) frame F ... op 0x.. args [...]` each sound event your
-hunter's motions ran, and `WishFinder call: #N update U function 0x... caller main+0x... args [...]` each sound request,
-from 90 updates (3 seconds) before an add to 90 after; `#N` numbers them in one order. A call with `function 0x4eef00`
-is the pickup jingle and is logged whenever it comes. `WishFinder slot: #N update U request|realtime I kind K bank B id X
-word W` is a queued request; kind 2 is a jingle and is logged whenever it comes. `WishFinder sound: last 300 updates:
-X events of other owners, Y dropped` comes every 10 seconds in a quest; Y above 0 means some lines were lost.
+In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_gets02) in place of item_gets` is each
+swap. The gather-sound log still runs: `WishFinder add: ... wishlisted true|false` is each item added, and
+`WishFinder call: ... function 0x4ef090 ... args [x, N, ...]` each jingle request, N after any swap (2 `item_gets`,
+3 `item_gets02`). `WishFinder slot: ... realtime ... bank 0xd0 ... word 0x1` is the jingle playing. `WishFinder sound:
+last 300 updates: X events of other owners, Y dropped` comes every 10 seconds; Y above 0 means lines were lost.
 
 ## Beside MHGU Definitive Edition 3.0.0
 
-r134 is accepted on Eden beside Definitive Edition 3.0.0. Check once that r139 starts as before: the log has `WishFinder
-r139 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and `WishFinder quest table built:
+r134 is accepted on Eden beside Definitive Edition 3.0.0. Check once that r140 starts as before: the log has `WishFinder
+r140 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and `WishFinder quest table built:
 1902 quest files` the first time (or `read from the save` after that).
 
 ## Purple-lib: Mod Options and the Help topic
@@ -32,9 +32,9 @@ r139 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` l
 Install Purple-lib r19 or later beside WishFinder. The log should say `WishFinder: settings added to Mod Options` and
 `WishFinder: welcome window topic added to the village and hub Help`.
 
-1. **Mod Options > WishFinder** lists ten Off/On rows: the eight quest pin sources, named as in the welcome window's
-   legend without its bracket (**Large monster**, **Intruder monster**), then the ready-to-craft popup and the welcome
-   window. Each row's help shows at the bottom on at most three lines, none running past the box.
+1. **Mod Options > WishFinder** lists eleven Off/On rows: the eight quest pin sources, named as in the welcome window's
+   legend without its bracket (**Large monster**, **Intruder monster**), then the ready-to-craft popup, the welcome
+   window and the rare pickup jingle. Each row's help shows at the bottom on at most three lines, none past the box.
 2. Turn **Large monster** off and leave the page: the counter's large monster icons go, `WishFinder/wishfinder.ini`
    has `large_monster = off`, and **Plugin UI > WishFinder** shows it unticked. Turn it back on the same way.
 3. In French and in Chinese or Korean, the row names and Off/On are in that language.

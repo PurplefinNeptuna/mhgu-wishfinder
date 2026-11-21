@@ -21,6 +21,8 @@ const SEQUENCE_PLAY: usize = 8;
 /// The pickup jingle `0x4eef00`: every call in a quest is logged, window or not, so the log shows
 /// whether its hook runs at all.
 const PICKUP_JINGLE: u32 = 0x4eef00;
+/// The realtime jingle request `0x4ef090(sound, n)`, logged the same way (after any swap).
+const REALTIME_JINGLE: u32 = 0x4ef090;
 /// `call_hooks::SITES` index of the sound update `0x4eb540(sound)`, which takes the queued requests.
 const SOUND_UPDATE: usize = 10;
 /// `sSoundControl`'s request slots: 64 of 36 bytes at +0xec (+0 used, +2 kind, +0x10 id, +0x14 word,
@@ -283,7 +285,7 @@ pub fn sound_log_update() {
             log_add(add);
         }
         let always = match r.what {
-            What::Call(c) => c.site == PICKUP_JINGLE,
+            What::Call(c) => c.site == PICKUP_JINGLE || c.site == REALTIME_JINGLE,
             What::Slot(s) => !s.realtime && s.kind == JINGLE_KIND,
             What::Event(_) => false,
         };

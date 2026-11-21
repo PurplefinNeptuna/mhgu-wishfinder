@@ -1628,5 +1628,24 @@
     "nro_sha256": "28ba93e1bd93786cb1e63ac22182730d90356a678f27a541ec3a5970b11beff8",
     "candidate_zip_sha256": "3c54897ab6ead993ae17481fa774b889a82040fe154a586894927870e73811fb",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "runtime_r139_recomp_2026_11_21": {
+    "date": "2026-11-21",
+    "target": "MHGU Recomp (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro 28ba93e1bd93786cb1e63ac22182730d90356a678f27a541ec3a5970b11beff8, the r139 candidate",
+    "report": "The tester: \"gathered supply and some item, including one yukumo hardwood that in wishlist\".",
+    "log": "recomplog.txt of 14:44, 'WishFinder r139 loaded', 368 'WishFinder slot:' lines, every 'last 300 updates' line '0 dropped'. The popup's request shows at each gather's add, e.g. 'add: #1489 update 8468 item 314 ... caller main+0x19c324', 'call: #1490 update 8468 function 0x4eeb78 caller main+0x5b3d30 args [198d9560, 5, ...]', 'slot: #1491 update 8468 request 0 kind 0 bank 0xc0 id 0x5 word 0xfffffffe'. Two updates after each of the 5 gather adds (items 314, 314, 383, 383, 315 'wishlisted true') comes 'realtime N kind 0 bank 0xd0 id ... word 0x1' (#1493 update 8470, #1579 8826, #1683 9182, #1800 9538, #1892 9894), and 'bank 0xd0' appears 5 times in the log, at no supply box take (items 1715, 1734 from main+0x3af88c) or the ticket use. Request kind 2 on bank 0xc8 id 6 appears at updates 6461, 7289, 11172, 11987, at no add.",
+    "finding": "The gather jingle is a realtime jingle on sSoundControl +0xd0, request 1, queued inside the sound update (no request slot seen), two updates after the pouch add. Static reading: 0x2e04d4 (the hunter's get-item) adds, then b 0x4ef090(sound, 2), which sets +0xd5; the update's loader 0x4e9370 loads rt_jNN for n into +0xd0 and queues kind 3, id 1 on it.",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r139-recomp-2026-11-21.txt (sha256 a6399c1bed5e9f3c67bf2021cf20bdf9d3390e0352b93bb36dbf2c13e3a2e1f0)",
+    "not_shown": "That n is the rt_jNN number (inferred from n 2 matching the item_gets the tester hears); mining, bugs and carving; Eden and Ryubing"
+  },
+  "static_r140": {
+    "date": "2026-11-21",
+    "change": "The rare pickup jingle (work/wishfinder/SOUND_PLAN.md, Phase 3; src/native/pickup.rs): the pouch-add stub notes the item when the list still needed it before the add; a twelfth stub on the realtime jingle request 0x4ef090(sound, n) writes 3 (item_gets02) into the saved r1 for n 2 after such a note, with the setting on; each update clears a stale note and logs each swap. Setting: Settings::jingle, [Pickup] jingle = on|off (default on, a file without the line is rewritten), the panel checkbox 'Rare jingle for wishlisted pickups', Mod Options row 11 'Rare pickup jingle' with help, in all eight languages; the CJK font subsets recut for the new characters. The gather-sound log stays for this run. 34 hooks",
+    "research": "0x2e04d4 (the hunter's get-item; callers 0x2d8890, 0x2e0880, 0x120e88c) adds through player slot 0x364 and ends with b 0x4ef090, n 2 by default (8 if item data +0xd > 3 on the r9 branch, 4 if +0x1a is 2, 5 on one case, 1 when the add returns 3). 0x4ef090 is strb r1, [r0, #0xd5]; bx lr (13 callers, n 1, 4, 6 at the read ones); the loader 0x4e9370 loads resource 0x10414 + 532 + n into +0xd0 and queues kind 3, id 1 on it. Definitive Edition's IPS writes nothing in 0x4ef090..0x4ef0b0 or 0x2e04d4..0x2e07ac. verify's prologue rule now exempts BX/BLX on a non-PC register (bits 16-19 of BX are fixed ones), for 0x4ef094 bx lr",
+    "tests": "build.sh test passed: 78 core tests (the jingle setting's round trip and default), detour forwarding for all 34 sites in all GE patterns, 41 adapter cases (a wishlisted add then jingle 2 becomes 3 once, an unlisted add or jingle 4 stays, a note expires at the next update, the swap's log line, Mod Options row 11 reads on and saves 'jingle = off'), verify with 158 windows; package verified the candidate",
+    "runtime": "NOT RUN",
+    "nro_sha256": "7b622f2c43ee09f6e709e86f05fd2b4c1712f342a107bb17a68349fe7837dedf",
+    "candidate_zip_sha256": "f2d13bd0f0f8831a5866dcf7cbb728719874cbd62343678e2c088efca2921dd5",
+    "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
   }
 }
