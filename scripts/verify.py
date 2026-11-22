@@ -38,7 +38,7 @@ def verify():
         raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
     if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
         raise ValueError('Native object-map allocator DTI differs')
-    if len(windows)!=158:raise ValueError('Supporting signature windows missing')
+    if len(windows)!=147:raise ValueError('Supporting signature windows missing')
     assert image[0x616cb0:0x616cb8]==bytes.fromhex('f04f2de904d04de2')
     # What each native address is rests on these: GOT slots and the vtable slot.
     word=lambda at:struct.unpack_from('<I',image,at)[0]
@@ -64,7 +64,7 @@ def verify():
     quest_players=[0x174a354,0x174ac20,0x174b4f0,0x174cf64,0x174d838,0x174e110,0x174f2b4,0x1750450,0x17515ec]
     if word(0x1748534+0x360)!=0x28806c or any(word(v+0x360)!=0x3015e0 for v in quest_players):raise ValueError('Hunter add-item slots differ')
     # Displaced prologues must move: no PC-relative word in any hook's first eight bytes.
-    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c,0x58b908,0x4d74f8,0x19b7fc,0x4eeb78,0x4eec94,0x4ef2c4,0x4eed04,0x4eede8,0x4eee68,0x4ee980,0x4f0be8,0x4eef00,0x4eb540,0x4ef090]:
+    for site in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c,0x58b908,0x19b7fc,0x4ef090]:
         for at in (site,site+4):
             # BX/BLX Rm hold fixed ones in bits 16-19, not a base register; only Rm = pc would read the PC.
             branch=word(at)&0x0fffffd0==0x012fff10 and word(at)&15!=15
@@ -111,7 +111,7 @@ def verify():
     if resources['archive_replacements']!=0:
         raise ValueError('Unexpected archive replacement')
     # The version the reader accepts, and the test input the in-game builders are held to.
-    if resources.get('weapon_table_version')!=5 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
+    if resources.get('weapon_table_version')!=6 or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin')):
         raise ValueError('weaponPath.bin version or fingerprint differs')
     # The C++ API example builds for the Switch with the workspace's C++ plugin template flags,
     # imports nothing but the linker-provided GOT symbol and defines wishfinder_on_register.

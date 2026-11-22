@@ -29,7 +29,9 @@ After you have added the steps below it with `add`. At any time after
 
 ## Notes
 
-When the key is already listed, `target` only adds the mark.
+When the key is already listed, `target` only adds the mark. When the same weapon level is listed
+with the other kind (0 forged, 1 upgraded), the target replaces that entry, because the player picked
+this route. If the replaced entry was a target, the steps only its chain needed leave with it.
 
 Only weapon steps (key kinds 0 and 1 with a weapon type) have a chain. A target with any other key
 is listed and marked, but protects nothing.
@@ -40,11 +42,19 @@ The mark is saved in `wishfinder.ini` as a `target = KEY` line.
 
 <!-- check: uses g_api -->
 ```c
-/* Lists levels 1 to `top` of one weapon, the last one as the chain target. */
+/* Lists one weapon up to level `top`, the last level as the chain target. The line starts at the
+   highest level the Forge list makes (a kind 0 step), or at level 1. */
 bool list_line(uint32_t category, uint16_t number, uint8_t top) {
     WishFinderEntry step;
+    uint8_t from = 1;
+    for (uint8_t level = top; level > 1; --level) {
+        if (g_api->weapon_step(category, number, level, &step) && step.key >> 30 == 0) {
+            from = level;
+            break;
+        }
+    }
     bool all = true;
-    for (uint8_t level = 1; level <= top; ++level) {
+    for (uint8_t level = from; level <= top; ++level) {
         if (!g_api->weapon_step(category, number, level, &step)) return false;
         all = (level == top ? g_api->target(&step) : g_api->add(&step)) && all;
     }

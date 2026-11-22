@@ -1,4 +1,4 @@
-//! The C API other plugins call, version 8: types and conversion. The contract for callers, with
+//! The C API other plugins call, version 9: types and conversion. The contract for callers, with
 //! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 added the
 //! smithy node read, the weapon-step table read, the equipment-level read and the sound; version 3
 //! rebuilt the weapon steps as the Smithy's own weapon-list steps, one per level, and added the
@@ -7,10 +7,12 @@
 //! chain targets, whose steps the player cannot remove while the target is listed; version 6 adds
 //! the armor node and the armor piece under the forge-list cursor; version 7 adds any armor piece's
 //! craft from the shipped table; version 8 hands the calls to each plugin's `wishfinder_on_register`
-//! as an `Api` table. The smithy node reports no level, because the game carries none on that screen.
+//! as an `Api` table; version 9 answers a weapon step with the forge at every level the Forge list
+//! makes, with the same table. The smithy node reports no level, because the game carries none on
+//! that screen.
 use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
 
-pub const VERSION: u32 = 8;
+pub const VERSION: u32 = 9;
 /// What a plugin exports to be handed the `Api` table.
 pub const CLIENT_EXPORT: &[u8] = b"wishfinder_on_register";
 

@@ -195,7 +195,7 @@ how far the player has upgraded a weapon.</li>
 <p>Start with <a href="#getting-started">Getting started</a>. The functions have a page each, and the
 <a href="#c-plugin">C++ plugin</a> and <a href="#rust-plugin">Rust plugin</a> examples use every one
 of them.</p>
-<p>This book describes API version 8, which WishFinder r70 and later provide.</p>
+<p>This book describes API version 9, which WishFinder r142 and later provide. Version 8 (r70) has the same table.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
 <p>Signatures and examples here are in C. They also compile as C++. The
@@ -256,7 +256,8 @@ works without linking against WishFinder. This book uses the entry names.</p>
 <tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r70 and later</td><td>8</td><td>Everything in this book, handed over as a table</td></tr>
+<tr><td>r142 and later</td><td>9</td><td>The same table; <code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
+<tr><td>r70 to r141</td><td>8</td><td>Everything in this book, handed over as a table</td></tr>
 <tr><td>r18 to r69</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
 <tr><td>r7 to r17</td><td>1 to 6</td><td>Fewer functions, exported by name only</td></tr>
 </tbody>
@@ -281,8 +282,11 @@ what the right stick does in the Smithy:</p>
 <li>it leaves the list by itself when the player makes it, as long as its key is the one the Smithy
 reports (see <a href="#keys">Keys</a>).</li>
 </ul>
-<p>Adding a key that is already listed changes nothing, and so does removing one that isn’t. The
-player’s list holds 64 entries.</p>
+<p>Adding a key that is already listed changes nothing, and so does removing one that isn’t. A weapon
+level is listed only once: adding a weapon step whose level is already listed with the other kind
+(0 forged, 1 upgraded) changes nothing either. So when the player has Super Nova 5 listed as an
+upgrade and then asks for Super Nova 7, the forge step for level 5 is skipped and 6 and 7 build on
+the upgrade. The player’s list holds 64 entries.</p>
 <h2 id="a-list-of-your-mods-own"><a class="header" href="#a-list-of-your-mods-own">A list of your mod’s own</a></h2>
 <p>Use <a href="#sync"><code>sync</code></a> when your mod keeps a list and WishFinder should mirror it. Each
 call replaces everything your mod listed before. Your entries:</p>
@@ -307,24 +311,33 @@ so <code>sync</code> refuses it.</p>
 <h1 id="weapon-lines-and-chain-targets"><a class="header" href="#weapon-lines-and-chain-targets">Weapon lines and chain targets</a></h1>
 <p>A weapon the player wants is often several steps away: the levels above the one they own, and,
 when they own none of it, the weapon it is derived from. WishFinder lists such a line as separate
-entries and ties them to the last one, the chain target.</p>
+entries and ties them to the last one, the chain target. A line takes the shortest route: it starts
+at the highest level still needed that the Forge list makes directly, so Super Nova 7 is Super Nova
+5 (forged), 6 and 7, and Bone Bludgeon 3 is Bone Bludgeon 1 (forged), 2 and 3.</p>
 <h2 id="listing-a-line"><a class="header" href="#listing-a-line">Listing a line</a></h2>
 <ol>
-<li>Find the steps with <a href="#weapon_step"><code>weapon_step</code></a>, starting above the level
-<a href="#weapon_owned"><code>weapon_owned</code></a> reports.</li>
-<li>When the player owns none of the weapon and its level 1 is derived from another weapon,
-<a href="#weapon_parent"><code>weapon_parent</code></a> names that weapon and level. Repeat for it.</li>
+<li>Find the steps with <a href="#weapon_step"><code>weapon_step</code></a>, between the level
+<a href="#weapon_owned"><code>weapon_owned</code></a> reports and the one the player wants. Start at
+the highest of them that comes back with key kind 0, a forge; the levels below it aren’t needed.</li>
+<li>When there is no such forge, the player owns none of the weapon and its level 1 is derived from
+another weapon, <a href="#weapon_parent"><code>weapon_parent</code></a> names that weapon and level.
+Repeat for it.</li>
 <li>Add every step but the last with <a href="#add"><code>add</code></a>, oldest first, so the list reads
 in the order the player makes them.</li>
 <li>Add the last step with <a href="#target"><code>target</code></a>.</li>
 </ol>
 <p>The <a href="#c-plugin">C++ plugin</a> does this in <code>toggle_weapon_line</code>.</p>
 <h2 id="what-a-chain-target-does"><a class="header" href="#what-a-chain-target-does">What a chain target does</a></h2>
-<p>The chain is every step on the way to the target, worked out from WishFinder’s weapon table: the
-same weapon number at lower levels and, where its level 1 is a derive, the parent weapon up to the
-level the derive starts from, as far back as the derives go (six parents at most). Only weapon
-steps (key kinds 0 and 1 with a weapon type) have a chain. The kinds are not compared, so a step
-saved with an older key still counts.</p>
+<p>The chain is every step on the way to the target by the shortest route, worked out from
+WishFinder’s weapon table. A target with key kind 0 at a level the Forge list makes is forged
+directly and has no chain. Any other weapon target is an upgrade, and its chain is the same weapon
+from the level below it down to the nearest level the Forge list makes. With no such level on the
+way, the chain goes down to level 1 and then into the weapon its level 1 is derived from, from the
+derive’s level down by the same rule, as far back as the derives go (six parents at most).</p>
+<p>So the kind you give the target decides a level that can be made both ways. Bone Bludgeon 1 as a
+kind 1 target chains Bone Hammer 1 and 2; as a kind 0 target it chains nothing. Only weapon steps
+(key kinds 0 and 1 with a weapon type) have a chain. Only the target’s kind is read, so a step saved
+with an older key still counts.</p>
 <p>While the target is listed, the player cannot remove a step of its chain. WishFinder’s panel shows
 no Remove button for it, the right stick in the Smithy plays the deny tone, and <code>remove</code> leaves it.
 Removing the target, by any of those means, also removes every step of its chain that no other
@@ -525,17 +538,27 @@ steps with it. <a href="#weapon-lines-and-chain-targets">Weapon lines and chain 
 <p>After you have added the steps below it with <code>add</code>. At any time after
 <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread.</p>
 <h2 id="notes-3"><a class="header" href="#notes-3">Notes</a></h2>
-<p>When the key is already listed, <code>target</code> only adds the mark.</p>
+<p>When the key is already listed, <code>target</code> only adds the mark. When the same weapon level is listed
+with the other kind (0 forged, 1 upgraded), the target replaces that entry, because the player picked
+this route. If the replaced entry was a target, the steps only its chain needed leave with it.</p>
 <p>Only weapon steps (key kinds 0 and 1 with a weapon type) have a chain. A target with any other key
 is listed and marked, but protects nothing.</p>
 <p>The mark is saved in <code>wishfinder.ini</code> as a <code>target = KEY</code> line.</p>
 <h2 id="example-3"><a class="header" href="#example-3">Example</a></h2>
 <!-- check: uses g_api -->
-<pre><code class="language-c">/* Lists levels 1 to `top` of one weapon, the last one as the chain target. */
+<pre><code class="language-c">/* Lists one weapon up to level `top`, the last level as the chain target. The line starts at the
+   highest level the Forge list makes (a kind 0 step), or at level 1. */
 bool list_line(uint32_t category, uint16_t number, uint8_t top) {
     WishFinderEntry step;
+    uint8_t from = 1;
+    for (uint8_t level = top; level &gt; 1; --level) {
+        if (g_api-&gt;weapon_step(category, number, level, &amp;step) &amp;&amp; step.key &gt;&gt; 30 == 0) {
+            from = level;
+            break;
+        }
+    }
     bool all = true;
-    for (uint8_t level = 1; level &lt;= top; ++level) {
+    for (uint8_t level = from; level &lt;= top; ++level) {
         if (!g_api-&gt;weapon_step(category, number, level, &amp;step)) return false;
         all = (level == top ? g_api-&gt;target(&amp;step) : g_api-&gt;add(&amp;step)) &amp;&amp; all;
     }
@@ -782,7 +805,7 @@ Using the same tones keeps your button consistent with the right stick.</p>
 <pre><code class="language-c">bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinderEntry *out);
 /* api-&gt;weapon_step, wishfinder_weapon_step */
 </code></pre>
-<p>Fills <code>out</code> with what the Smithy charges to reach one level of one weapon: the step’s key, its
+<p>Fills <code>out</code> with the shortest way the Smithy makes one level of one weapon: the step’s key, its
 materials and the weapon’s name at that level. Pass the result to <a href="#add"><code>add</code></a> or
 <a href="#target"><code>target</code></a>.</p>
 <h2 id="parameters-10"><a class="header" href="#parameters-10">Parameters</a></h2>
@@ -813,16 +836,21 @@ materials and the weapon’s name at that level. Pass the result to <a href="#ad
 <h2 id="the-key"><a class="header" href="#the-key">The key</a></h2>
 <p>The key holds the step’s own kind and the game’s row level, which is <code>level - 1</code>:</p>
 <ul>
-<li>kind 0 when the weapon’s create table prices that level. The Forge Weapons screen makes it, and
-its finish reports exactly that key.</li>
-<li>kind 1 for a process step: the upgrade from the level below, or the derive from another weapon.
-The Upgrade Equipment screen makes it and reports kind 1 with the same row level.</li>
+<li>kind 0 when the weapon’s create table prices that level. The Forge Weapons screen makes it
+directly, and its finish reports exactly that key.</li>
+<li>kind 1 otherwise, for a process step: the upgrade from the level below, or the derive from
+another weapon. The Upgrade Equipment screen makes it and reports kind 1 with the same row level.</li>
 </ul>
+<p>Some levels can be made both ways, and for those <code>weapon_step</code> answers the forge (kind 0). That
+covers level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1 (forged, or
+upgraded from Bone Hammer 2), and 127 levels above 1, such as Super Nova 5 (forged from scratch, or
+upgraded from Great Nova 4). Before API version 9 the forge came back only at level 1. To list the
+upgrade of such a level, build the entry yourself with key kind 1 and the upgrade’s materials.</p>
 <p>A step made on either screen also clears the other kind’s twin at the same level, so a list saved by
 an older WishFinder still empties. <a href="#keys">Keys</a> has the bit layout.</p>
 <h2 id="the-materials"><a class="header" href="#the-materials">The materials</a></h2>
-<p>The four slots hold exactly what the game’s tables list for that level, sorted by item ID: the
-create row at a level 1 the create table prices, the process row at every other level. Unused slots
+<p>The four slots hold exactly what the game’s tables list for that step, sorted by item ID: the create
+row for a kind 0 step, the process row for a kind 1 step. Unused slots
 are zero and counts never go above 255. A step the game charges nothing for comes back with four
 empty slots.</p>
 <p>The game’s rows also have three piece slots, which WishFinder leaves out on purpose: they hold Ore
@@ -864,7 +892,8 @@ derive: the player makes it out of another weapon at some level.</p>
 <ul>
 <li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
 <li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
-<li>the step is a craft the create table prices on its own;</li>
+<li>the create table prices that level, even when it can also be derived: the shortest route forges
+it, so it needs no parent;</li>
 <li>the tables name no parent level, or WishFinder’s table is not loaded yet.</li>
 </ul>
 <h2 id="when-to-call-10"><a class="header" href="#when-to-call-10">When to call</a></h2>
@@ -993,7 +1022,7 @@ functions later. Its size is 56 bytes on the Switch.</p>
 <tr><th>Field</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>version</code></td><td>The installed WishFinder’s API version: 8 from r70.</td></tr>
+<tr><td><code>version</code></td><td>The installed WishFinder’s API version: 8 from r70, 9 from r142.</td></tr>
 <tr><td><code>add</code></td><td><a href="#add">add</a>: put an item on the player’s list.</td></tr>
 <tr><td><code>remove</code></td><td><a href="#remove">remove</a>: take an item off the player’s list.</td></tr>
 <tr><td><code>sync</code></td><td><a href="#sync">sync</a>: replace your mod’s own entries.</td></tr>
@@ -1204,7 +1233,7 @@ inside a hook.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="c-header"><a class="header" href="#c-header">C header</a></h1>
 <p>Copy <code>wishfinder.h</code> into your plugin. It works from C and C++.</p>
-<pre><code class="language-c">/* WishFinder API version 8, for C++ (and C) Forge plugins.
+<pre><code class="language-c">/* WishFinder API version 9, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * WishFinder lists the materials the player wants and marks the quests that give them. Your
@@ -1218,7 +1247,7 @@ inside a hook.</p>
  *   plugin's forge_onInit, so the plugins' load order does not matter. Keep the table: it stays
  *   valid for as long as the game runs. When it has not been called by your second
  *   forge_onUpdate, WishFinder is not installed, is switched off or is older than r70.
- * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later WishFinder only
+ * - Use the table when its `version` is WISHFINDER_API_VERSION (9) or more. A later WishFinder only
  *   adds entries at the end of the table.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
  *   wishfinder_sync, the name the book uses. protected_ is wishfinder_protected.
@@ -1234,7 +1263,7 @@ inside a hook.</p>
 #include &lt;stdbool.h&gt;
 #endif
 
-#define WISHFINDER_API_VERSION 8u
+#define WISHFINDER_API_VERSION 9u
 
 #ifdef __cplusplus
 extern "C" {
@@ -1451,18 +1480,26 @@ struct Span {
     uint8_t from, to;
 };
 
-// Collects what the player still needs for the weapon on the settled row: its own levels above the
-// one they own and, when they own none and its first level is derived from another weapon, that
-// weapon's levels up to the one it's derived from. WishFinder follows derives six deep at most.
+// Collects what the player still needs for the weapon on the settled row, by the shortest route: its
+// own levels above the one they own, starting at the highest of them the Forge list makes directly
+// (a step keyed as a craft, kind 0) when there is one. With none, and nothing owned, its first level
+// is derived from another weapon, so that weapon's levels up to the one it's derived from come
+// first, by the same rule. WishFinder follows derives six deep at most.
 void collect_line(uint32_t category, uint16_t number) {
     Span spans[7];
     uint32_t count = 0;
     uint8_t to = top_level(category, number);
     while (count &lt; 7 &amp;&amp; to &gt; 0) {
         uint8_t owned = g_api-&gt;weapon_owned(category, number);
-        spans[count++] = Span{category, number, (uint8_t)(owned + 1), to};
+        // A level the Forge list makes is where the line can start; levels below it are not needed.
+        uint8_t forged = 0;
+        WishFinderEntry step{};
+        for (uint8_t level = to; level &gt; owned &amp;&amp; forged == 0; --level) {
+            if (g_api-&gt;weapon_step(category, number, level, &amp;step) &amp;&amp; step.key &gt;&gt; 30 == 0) forged = level;
+        }
+        spans[count++] = Span{category, number, (uint8_t)(forged ? forged : owned + 1), to};
         uint32_t parent = 0;
-        if (owned &gt; 0 || !g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
+        if (forged || owned &gt; 0 || !g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
         // (category &lt;&lt; 16) | (number &lt;&lt; 8) | level, ready for weapon_step and weapon_owned.
         category = parent &gt;&gt; 16;
         number = (parent &gt;&gt; 8) &amp; 0xff;
@@ -1579,7 +1616,7 @@ the four jobs.</p>
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
 /// The table version this module is written for. A later WishFinder only adds entries at the end.
-pub const WISHFINDER_API_VERSION: u32 = 8;
+pub const WISHFINDER_API_VERSION: u32 = 9;
 /// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
 pub const OWNER: u32 = u32::from_le_bytes(*b"EXA\0");
 /// The player's own list. A mod never syncs under it.
@@ -1833,10 +1870,12 @@ const MAX_LEVEL: u8 = 15;
 /// The player's list holds 64 items, so a longer line can't be queued anyway.
 pub const MAX_STEPS: usize = 64;
 
-/// What the player still needs for one weapon, oldest step first: its levels above the one they own
-/// and, when they own none and its first level is derived from another weapon, that weapon's levels
-/// up to the one it's derived from. WishFinder follows derives six deep at most. Fills `out` and
-/// returns how many steps it holds.
+/// What the player still needs for one weapon by the shortest route, oldest step first: its levels
+/// above the one they own, starting at the highest of them the Forge list makes directly (a step
+/// keyed as a craft, kind 0) when there is one. With none, and nothing owned, its first level is
+/// derived from another weapon, so that weapon's levels up to the one it's derived from come first,
+/// by the same rule. WishFinder follows derives six deep at most. Fills `out` and returns how many
+/// steps it holds.
 pub fn weapon_line(mut category: u32, mut number: u16, out: &amp;mut [Entry; MAX_STEPS]) -&gt; usize {
     let Some(api) = api() else { return 0 };
     // Levels `from` to `to` of one weapon, both counted from 1.
@@ -1846,11 +1885,15 @@ pub fn weapon_line(mut category: u32, mut number: u16, out: &amp;mut [Entry; MAX
     while count &lt; spans.len() &amp;&amp; to &gt; 0 {
         // SAFETY: plain values.
         let owned = unsafe { (api.weapon_owned)(category, number) };
-        spans[count] = (category, number, owned + 1, to);
+        // A level the Forge list makes is where the line can start; levels below it are not needed.
+        let forged = (owned + 1..=to)
+            .rev()
+            .find(|&amp;level| weapon_step(api, category, number, level).is_some_and(|step| step.key &gt;&gt; 30 == 0));
+        spans[count] = (category, number, forged.unwrap_or(owned + 1), to);
         count += 1;
         let mut parent = 0u32;
         // SAFETY: one writable word; WishFinder fills it or answers false.
-        if owned &gt; 0 || !unsafe { (api.weapon_parent)(category, number, 1, &amp;mut parent) } {
+        if forged.is_some() || owned &gt; 0 || !unsafe { (api.weapon_parent)(category, number, 1, &amp;mut parent) } {
             break;
         }
         // (category &lt;&lt; 16) | (number &lt;&lt; 8) | level, ready for weapon_step and weapon_owned.

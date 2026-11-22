@@ -5,7 +5,7 @@ bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinde
 /* api->weapon_step, wishfinder_weapon_step */
 ```
 
-Fills `out` with what the Smithy charges to reach one level of one weapon: the step's key, its
+Fills `out` with the shortest way the Smithy makes one level of one weapon: the step's key, its
 materials and the weapon's name at that level. Pass the result to [`add`](add.md) or
 [`target`](target.md).
 
@@ -37,18 +37,25 @@ At any time, from any thread. It answers on the spot from WishFinder's copy of t
 
 The key holds the step's own kind and the game's row level, which is `level - 1`:
 
-- kind 0 when the weapon's create table prices that level. The Forge Weapons screen makes it, and
-  its finish reports exactly that key.
-- kind 1 for a process step: the upgrade from the level below, or the derive from another weapon.
-  The Upgrade Equipment screen makes it and reports kind 1 with the same row level.
+- kind 0 when the weapon's create table prices that level. The Forge Weapons screen makes it
+  directly, and its finish reports exactly that key.
+- kind 1 otherwise, for a process step: the upgrade from the level below, or the derive from
+  another weapon. The Upgrade Equipment screen makes it and reports kind 1 with the same row level.
 
-A step made on either screen also clears the other kind's twin at the same level, so a list saved by
-an older WishFinder still empties. [Keys](../reference/keys.md) has the bit layout.
+Some levels can be made both ways, and for those `weapon_step` answers the forge (kind 0). That
+covers level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1 (forged, or
+upgraded from Bone Hammer 2), and 127 levels above 1, such as Super Nova 5 (forged from scratch, or
+upgraded from Great Nova 4). Before API version 9 the forge came back only at level 1. To list the
+upgrade of such a level, build the entry yourself with key kind 1 and the upgrade's materials.
+
+An upgrade also clears the kind 0 twin at the same level, so a list saved by an older WishFinder,
+which keyed every step kind 0, still empties. A forge clears only its own kind 0 key: forging a level
+listed as an upgrade leaves the upgrade on the list. [Keys](../reference/keys.md) has the bit layout.
 
 ## The materials
 
-The four slots hold exactly what the game's tables list for that level, sorted by item ID: the
-create row at a level 1 the create table prices, the process row at every other level. Unused slots
+The four slots hold exactly what the game's tables list for that step, sorted by item ID: the create
+row for a kind 0 step, the process row for a kind 1 step. Unused slots
 are zero and counts never go above 255. A step the game charges nothing for comes back with four
 empty slots.
 

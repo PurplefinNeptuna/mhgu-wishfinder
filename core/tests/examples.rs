@@ -34,11 +34,14 @@ fn entry(key: u32, item: u16) -> ApiEntry {
 }
 
 // Weapons of table 7 (category 14): number 2 has levels 1..4 and the player owns level 1; number 6
-// has levels 1..3, owns none, and its level 1 derives from number 2 at level 2.
+// has levels 1..3, owns none, and its level 1 derives from number 2 at level 2; number 7 has levels
+// 1..6, owns none, derives from number 2 at level 2 too, and the Forge list makes its level 4, as
+// Great Nova's forge makes Super Nova 5.
 fn levels(category: u32, number: u16) -> u8 {
     match (category, number) {
         (14, 2) => 4,
         (14, 6) => 3,
+        (14, 7) => 6,
         _ => 0,
     }
 }
@@ -46,14 +49,15 @@ unsafe extern "C" fn weapon_step(category: u32, number: u16, level: u8, out: *mu
     if level == 0 || level > levels(category, number) {
         return false;
     }
-    unsafe { *out = entry(key(1, category as u16, number, level - 1), 100 + level as u16) };
+    let kind = if (category, number, level) == (14, 7, 4) { 0 } else { 1 };
+    unsafe { *out = entry(key(kind, category as u16, number, level - 1), 100 + level as u16) };
     true
 }
 extern "C" fn weapon_owned(category: u32, number: u16) -> u8 {
     if (category, number) == (14, 2) { 1 } else { 0 }
 }
 unsafe extern "C" fn weapon_parent(category: u32, number: u16, level: u8, out: *mut u32) -> bool {
-    if (category, number, level) != (14, 6, 1) {
+    if !matches!((category, number, level), (14, 6, 1) | (14, 7, 1)) {
         return false;
     }
     unsafe { *out = 14 << 16 | 2 << 8 | 2 };
@@ -209,6 +213,9 @@ fn the_rust_example_does_its_four_jobs_through_the_table() {
     assert_eq!(client::toggle_weapon_line(), None);
     let mut steps = [client::Entry::EMPTY; client::MAX_STEPS];
     assert_eq!(client::weapon_line(14, 2, &mut steps), 3, "levels 2 to 4 of a weapon owned at level 1");
+    assert_eq!(client::weapon_line(14, 6, &mut steps), 4, "number 2's levels 1 and 2, then levels 1 to 3");
+    assert_eq!(client::weapon_line(14, 7, &mut steps), 3, "the forge at level 4, then 5 and 6: no derive");
+    assert_eq!(steps[0].key, key(0, 14, 7, 3), "the line starts with the forge");
 
     // 2. The armor piece under the cursor: added, refused while protected, then removed.
     assert_eq!(client::toggle_armor_piece(), None, "no armor row");
@@ -263,5 +270,5 @@ fn every_copy_of_the_table_has_the_same_entries() {
     let fields: Vec<&str> = rust.lines().skip(1).filter_map(|l| l.trim().strip_prefix("pub ")?.split(':').next()).collect();
     assert_eq!(fields[0], "version");
     assert_eq!(fields[1..], entries, "wishfinder_client.rs");
-    assert!(file("API.md").contains(&format!("// version {VERSION} (r70)")), "API.md names the version");
+    assert!(file("API.md").contains(&format!("// version {VERSION} (r142)")), "API.md names the version");
 }

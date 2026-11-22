@@ -21,4 +21,4 @@ Start with [Getting started](guide/getting-started.md). The functions have a pag
 [C++ plugin](examples-code/cpp.md) and [Rust plugin](examples-code/rust.md) examples use every one
 of them.
 
-This book describes API version 8, which WishFinder r70 and later provide.
+This book describes API version 9, which WishFinder r142 and later provide. Version 8 (r70) has the same table.

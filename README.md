@@ -10,10 +10,15 @@ pins the quests that can give you what you're short of.
 - If you also use Key Quest Markers, version r20 or later. Earlier versions
   can crash the quest counter when both mods add to the same quest row.
 
+Recommended:
+
+- Purple-lib r19 or later.
+- KatSmithy 8f93b or later.
+
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r141.zip`.
+2. Extract `wishfinder-r142.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -27,9 +32,7 @@ from your game's textures and names, in your game's language, while the window i
 and **Close Menu** with up and down, and press A. B closes it too. The game ignores your buttons while
 it is open. It comes back at the next game start unless you tick **Never show this window again**. To see it again
 after that, tick **Welcome window after loading a save** in **Plugin UI > WishFinder** and press
-**Save & apply**. With Purple-lib r19 or later installed, the Help in the
-village and hub also lists **WishFinder**, which opens the window at any time, and **Options > Mod Options > WishFinder**
-turns each quest pin, the popup, the welcome window and the rare pickup jingle on or off.
+**Save & apply**.
 
 Highlight a weapon, armor piece, decoration or upgrade in the smithy's list and
 click the right stick. A sound confirms it, and a pin appears on the item's icon
@@ -41,7 +44,7 @@ leaves the list by itself once you craft it.
 | Add or remove the highlighted item | Right stick click |
 
 The game's button guide at the bottom right shows the right stick as "Toggle Wishlist" on those
-screens. With KatSmithy installed it shows on the upgrade and decoration screens, not on KatSmithy's own.
+screens.
 
 When you open the quest counter, in the Village or the Hub, quests that can give
 a material you're short of get an icon at the top left of their row. You
@@ -97,7 +100,7 @@ off, untick **Popup when an entry can be made** in **Plugin UI > WishFinder** an
 
 When you pick up a material your list still needs, the rare item jingle plays instead of the usual
 one, so you can tell by ear. To keep the usual jingle, untick **Rare jingle for wishlisted pickups** in
-**Plugin UI > WishFinder** and press **Save & apply**, or turn off **Rare pickup jingle** in Mod Options.
+**Plugin UI > WishFinder** and press **Save & apply**.
 
 The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
 quests. It opens a screen like the Item Pouch with your list's entries, white when you
@@ -119,9 +122,12 @@ settings first. On MHGU Recomp, press Insert or choose **Open the Forge menu** o
 Mods tab of its settings menu (F1, or Plus and Minus on a controller).
 
 Each item shows whether it is a craft or an upgrade, the level a weapon step
-reaches, or that it is a decoration.
+reaches, or that it is a decoration. Some weapon levels can be crafted or upgraded,
+such as Bone Bludgeon 1 or Super Nova 5; the list keeps one of the two, the way
+you picked it.
 
-A weapon line queued from KatSmithy's tree through the bridge is a chain: its last
+A weapon line another mod queues is a chain. It takes the shortest way:
+a line to Super Nova 7 starts by crafting Super Nova 5. Its last
 level shows `(chain)`, and the levels below it show `(needed for ...)` with no
 **Remove** button. Those stay until you make them or take the chain's last level
 off, which removes the levels below it too, except any you had listed on your own
@@ -194,24 +200,20 @@ with it, which takes a few seconds. A small window at the bottom left shows how 
 got, and quest icons show once it's done. It saves the
 result as `wishfinder_quests.bin` in MHGU's save folder and uses it at later starts.
 When you add, remove or update a mod that changes those files, WishFinder reads them
-again on its own. That's how quests a mod adds, such as MHGU Definitive Edition's, get
-icons too. Definitive Edition's quests list a game monster that it swaps for its own when the
-quest starts, and some run on its new areas; WishFinder knows its 3.0.0 quests, so their icons
-show its monsters' carves, breaks and captures, and its areas' gathering. A mod that edits a quest file without changing its size isn't noticed: delete
+again on its own, so quests a mod adds get icons too. A mod that edits a quest file without changing its size isn't noticed: delete
 `wishfinder_quests.bin` and WishFinder reads the files again at the next start.
 
 The icons come from the game's own item icons, which are the same in every
 language's files. Other languages are untested in play. For Chinese and Korean the welcome window uses the three
 Noto Sans CJK font files in the `wishfinder` folder beside the plugin.
 
-WishFinder shows Korean when the game runs with the MHGU-Korean patch (SD or HD). The patch puts Korean text in
-place of the game's English, so the game still reports English; WishFinder looks at that text once per launch and
-switches to Korean when it finds Korean in it.
+WishFinder shows Korean when the game's English text has been replaced with Korean: it looks at that text once per
+launch and switches to Korean when it finds Korean in it.
 
 ### Text and translations
 
 Every word WishFinder shows in the game is in `wishfinder/lang/lang_<code>.txt` beside the plugin, one file
-per game language (`eng`, `fre`, `spa`, `ger`, `ita`, `chT`, `chS`), plus `kor` for the Korean patch. Each entry
+per game language (`eng`, `fre`, `spa`, `ger`, `ita`, `chT`, `chS`), plus `kor` for Korean. Each entry
 holds the English and its
 translation:
 
@@ -225,44 +227,10 @@ Edit the translated line to change what the game shows; leave it empty to show t
 line. The Chinese and Korean font files hold only the characters WishFinder's own text and the welcome window's
 example names use, so a new character shows as a box in the welcome window until a WishFinder release adds it.
 
-With My Weapon Tree installed, its own screens handle weapon crafting, weapon
-upgrades and armor crafting, so the right stick does what My Weapon Tree does there.
-WishFinder keeps the right stick for decorations and armor upgrades.
-
-A separate bridge mod, wishfinder-mwt-bridge, copies My Weapon Tree 0.67's wish list
-into WishFinder as the crafts and upgrades still needed. Those items show in
-**Plugin UI > WishFinder** tagged `[MWT]` and get quest icons for their materials.
-They change only through My Weapon Tree, and aren't saved in `wishfinder.ini`.
-
-KatSmithy (installed with KatLib) handles weapon and armor crafting with its own
-screens, so the right stick does what KatSmithy does there. The upgrade screen stays
-the game's, so the right stick adds and removes there as usual, along with decorations.
-Quest icons and the list in **Plugin UI > WishFinder** work as usual. KatSmithy hooks the
-smithy itself and refuses a spot it did not find untouched, so WishFinder waits for
-KatSmithy to take its hook and then takes its own a few seconds after the game starts,
-which keeps KatSmithy working.
-
-Newer KatSmithy builds talk to WishFinder themselves, so a right-stick press inside
-KatSmithy's weapon tree adds to your list. If you still have the old wishfinder-katsmithy-bridge
-installed, remove it. WishFinder's API names the weapon each smithy step derives
-from, whether the game makes each step as a craft or an upgrade, keeps a queued weapon line
-together as a chain, and gives the armor pieces of KatSmithy's armor page, one piece or a whole set.
-
 Other mods can add items to the list. An item a mod adds for you, as if you had
 pressed the right stick, joins your own list. A mod can also keep its own items on the
 list; those show in **Plugin UI > WishFinder** with the mod's tag, change only through
 that mod, and aren't saved.
-
-WishFinder works with or without MHGU Definitive Edition 3.0.0. That mod changes three game
-functions WishFinder calls, and WishFinder accepts exactly those changes. Any other Definitive
-Edition version, 2.0.0 included, turns WishFinder off at start-up, with "code mismatch at a
-required function" in the log, instead of risking a crash. Update Definitive Edition to 3.0.0. Its new
-weapons, armor and materials work like the game's own: WishFinder reads the Smithy's recipes
-from the game once you enter a village or hub, so the right stick, chains and the bridges
-cover them. Chains on Definitive Edition gear through either bridge are untested.
-
-WishFinder is incompatible with [Skill Simulator](https://gamebanana.com/mods/743057), so
-don't install both. Its `manifest.json` lists Skill Simulator as a conflict for mod managers.
 
 Native Switch compatibility is unconfirmed.
 

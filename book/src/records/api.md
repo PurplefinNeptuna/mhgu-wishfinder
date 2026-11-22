@@ -25,7 +25,7 @@ functions later. Its size is 56 bytes on the Switch.
 
 | Field | Description |
 | --- | --- |
-| `version` | The installed WishFinder's API version: 8 from r70. |
+| `version` | The installed WishFinder's API version: 8 from r70, 9 from r142. |
 | `add` | [add](../functions/add.md): put an item on the player's list. |
 | `remove` | [remove](../functions/remove.md): take an item off the player's list. |
 | `sync` | [sync](../functions/sync.md): replace your mod's own entries. |

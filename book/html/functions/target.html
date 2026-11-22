@@ -203,17 +203,27 @@ steps with it. <a href="../guide/chains.html">Weapon lines and chain targets</a>
 <p>After you have added the steps below it with <code>add</code>. At any time after
 <a href="on-register.html"><code>wishfinder_on_register</code></a>, from any thread.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
-<p>When the key is already listed, <code>target</code> only adds the mark.</p>
+<p>When the key is already listed, <code>target</code> only adds the mark. When the same weapon level is listed
+with the other kind (0 forged, 1 upgraded), the target replaces that entry, because the player picked
+this route. If the replaced entry was a target, the steps only its chain needed leave with it.</p>
 <p>Only weapon steps (key kinds 0 and 1 with a weapon type) have a chain. A target with any other key
 is listed and marked, but protects nothing.</p>
 <p>The mark is saved in <code>wishfinder.ini</code> as a <code>target = KEY</code> line.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api -->
-<pre><code class="language-c">/* Lists levels 1 to `top` of one weapon, the last one as the chain target. */
+<pre><code class="language-c">/* Lists one weapon up to level `top`, the last level as the chain target. The line starts at the
+   highest level the Forge list makes (a kind 0 step), or at level 1. */
 bool list_line(uint32_t category, uint16_t number, uint8_t top) {
     WishFinderEntry step;
+    uint8_t from = 1;
+    for (uint8_t level = top; level &gt; 1; --level) {
+        if (g_api-&gt;weapon_step(category, number, level, &amp;step) &amp;&amp; step.key &gt;&gt; 30 == 0) {
+            from = level;
+            break;
+        }
+    }
     bool all = true;
-    for (uint8_t level = 1; level &lt;= top; ++level) {
+    for (uint8_t level = from; level &lt;= top; ++level) {
         if (!g_api-&gt;weapon_step(category, number, level, &amp;step)) return false;
         all = (level == top ? g_api-&gt;target(&amp;step) : g_api-&gt;add(&amp;step)) &amp;&amp; all;
     }

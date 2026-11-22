@@ -1,4 +1,4 @@
-//! Exported C API, version 8; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
+//! Exported C API, version 9; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
@@ -259,7 +259,8 @@ pub unsafe extern "C" fn wishfinder_weapon_step(
     // `level` counts from 1 like the tables; a key and the name call take the game's row byte, which
     // counts from 0. Kind is what prices the step: a create row makes it a craft the Forge screen
     // reports, a process row makes it the upgrade the Upgrade Equipment screen reports, and
-    // `native::finished` clears both for either report.
+    // `native::finished` clears both for either report. A level with both answers the forge, the
+    // shortest way to it.
     let row_level = level - 1;
     let name = native::equipment_name(category as u16, number, row_level).unwrap_or([0; NAME_BYTES]);
     let filled = ApiEntry {
@@ -280,8 +281,9 @@ pub unsafe extern "C" fn wishfinder_weapon_step(
 
 /// The weapon a level-1 step of `category`/`number` derives from, in the same shape the Smithy
 /// reports a weapon: `out` becomes `(parent category) << 16 | (parent number) << 8 | level`, which
-/// hands straight back to `wishfinder_weapon_step`. False when the step is a craft the list prices on
-/// its own, when no table row names the level, or when the table is not loaded.
+/// hands straight back to `wishfinder_weapon_step`. False when the Forge list makes that level (the
+/// shortest route needs no parent, even where the table keeps the derive beside the forge), when no
+/// table row names the level, or when the table is not loaded.
 /// # Safety
 /// `out` points at one writable, 4-aligned `uint32_t`.
 #[unsafe(no_mangle)]
@@ -305,8 +307,10 @@ pub unsafe extern "C" fn wishfinder_weapon_parent(
         return false;
     }
     // SAFETY: published by `settings::update` from bytes leaked for the whole process.
+    let table = unsafe { &*table };
+    let (weapon_table, level) = (category as u16 - 7, level as u16);
     let Some((parent_table, parent_number, parent_level)) =
-        (unsafe { &*table }).parent(category as u16 - 7, number, level as u16)
+        table.parent(weapon_table, number, level).filter(|_| !table.forged(weapon_table, number, level))
     else {
         return false;
     };

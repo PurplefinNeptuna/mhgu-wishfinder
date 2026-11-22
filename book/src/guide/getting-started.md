@@ -64,7 +64,8 @@ works without linking against WishFinder. This book uses the entry names.
 
 | WishFinder | API version | What it has |
 | --- | --- | --- |
-| r70 and later | 8 | Everything in this book, handed over as a table |
+| r142 and later | 9 | The same table; `weapon_step` answers the forge at every level the Forge list makes |
+| r70 to r141 | 8 | Everything in this book, handed over as a table |
 | r18 to r69 | 7 | The same functions, exported by name only; nothing calls `wishfinder_on_register` |
 | r7 to r17 | 1 to 6 | Fewer functions, exported by name only |
 

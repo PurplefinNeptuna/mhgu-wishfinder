@@ -22,7 +22,7 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishFinderEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishfinder_api_version(void); // 8
+uint32_t wishfinder_api_version(void); // 9
 bool wishfinder_add(const WishFinderEntry *entry);
 bool wishfinder_remove(uint32_t key);
 bool wishfinder_sync(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
@@ -76,6 +76,9 @@ typedef struct {
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
 } WishFinderApi;    // 56 bytes on the Switch's 32-bit ARM
 
+// version 9 (r142): the same table; wishfinder_weapon_step answers the forge at every level the
+// Forge list makes, not only at level 1.
+
 // Your plugin defines and exports this. WishFinder calls it.
 void wishfinder_on_register(const WishFinderApi *api);
 ```
@@ -101,8 +104,9 @@ is switched off or is older than r70.
 
 The entry layout hasn't changed since version 1. Older WishFinders still export these functions by
 name, with two differences: version 2 put a level in the node where version 3 keeps two reserved
-bytes, and version 3 keys every weapon step as a craft where version 4 keys each one as the Smithy
-makes it.
+bytes, version 3 keys every weapon step as a craft where version 4 keys each one as the Smithy
+makes it, and before version 9 `wishfinder_weapon_step` answers the upgrade at a level above 1 that
+the Forge list also makes.
 
 ## Two ways to list items
 
@@ -111,7 +115,9 @@ asks your mod to add or remove an item, as with a button in a crafting screen. T
 what the right stick does in the smithy: the item joins the player's own list, is saved
 in `wishfinder.ini`, has a Remove button in the panel, and leaves the list when the player
 crafts it, as long as its key is the smithy's (see "Keys"). Adding a key already listed
-changes nothing, and so does removing one that isn't. Removing a step a chain target needs is
+changes nothing, and so does removing one that isn't. A weapon level is listed once, by one route:
+adding a weapon step whose level is listed with the other kind (0 forged, 1 upgraded) changes
+nothing either, so a line queued after another builds on the route already listed. Removing a step a chain target needs is
 refused, and removing a chain target takes its chain (see "Chain targets"). The player's own list holds 64
 items. `wishfinder_add` answers false when the list has no room, counting what is already queued this update; one update carries a whole list of requests, and each call's answer is the only report, so check it.
 
@@ -132,11 +138,18 @@ list has `key`; with your tag it asks about your synced entries.
 
 **`wishfinder_target(entry)`** adds `entry` to the player's list like `wishfinder_add` when it is not
 listed yet, and marks it as a chain target. Use it for the last step of a weapon line the player
-asked for, after adding the steps below it. Its chain is every step on the way to it, worked out
-from WishFinder's weapon table: the same weapon number at lower levels, and, where its level 1 is a
-derive, the parent weapon up to the level the derive starts from, as far back as the derives go
-(six parents at most). Only weapon step keys (kind 0 or 1, a weapon category) have a chain, and the
-kinds are not compared, so a step saved with an older key still counts.
+asked for, after adding the steps below it. A target whose level is listed with the other kind
+replaces that entry, since the player picked this route; when the replaced entry was a target, the
+steps only its chain needed leave with it. Its chain is every step on the way to it by the shortest
+route, worked out from WishFinder's weapon table. A target keyed kind 0 at a level the Forge list
+makes is forged directly and has no chain. Any other weapon target is an upgrade: its chain is the
+same weapon from the level below it down to the nearest level the Forge list makes, where the chain
+starts; with none on the way, down to level 1 and on into the weapon its level 1 derives from, from
+the derive's level down by the same rule, as far back as the derives go (six parents at most). So
+Bone Bludgeon 1 keyed kind 1 chains Bone Hammer 1 and 2, keyed kind 0 nothing, and Bone Bludgeon 3
+chains Bone Bludgeon 1 and 2. Only weapon step keys (kind 0 or 1, a weapon category) have a chain,
+and only the target's kind is read: a step's kind is not compared, so a step saved with an older
+key still counts.
 
 While the target is listed, the player cannot remove a listed step of its chain: the panel shows no
 Remove button for it, the right stick on the Smithy plays the deny tone, and `wishfinder_remove`
@@ -183,17 +196,25 @@ writable.
 hand, never the wishfinder. 0 is also the answer when the equipment box cannot be read, so
 treat it as "nothing owned".
 
-**One step: `wishfinder_weapon_step`.** Fills one `WishFinderEntry` with what the Smithy's weapon
-list charges to reach one level of one weapon number. `level` counts from 1, as the tables and the player do. `key` holds the step's own kind and the game's 0-based row level, `level - 1`:
-kind 0 where the create file prices that level (the Forge Weapons screen makes it, and its finish
-reports exactly that key), kind 1 for a process step, whether the upgrade above the previous level
-or the derive of another weapon (the Upgrade Equipment screen makes those, and its finish reports
-kind 1 with the same row level). A step made on either screen also clears the other kind's twin at
-the same level, so a list saved by an older WishFinder still empties. The
-four slots hold exactly what the game's tables list for that level: the create row at a level 1 the create file prices, the process row at every other level that has one, sorted by item ID, with the
-unused slots zeroed and counts never above 255. A step the game charges nothing for comes back with four empty slots. False means the tables
+**One step: `wishfinder_weapon_step`.** Fills one `WishFinderEntry` with the shortest way the
+Smithy makes one level of one weapon number. `level` counts from 1, as the tables and the player do. `key` holds the step's own kind and the game's 0-based row level, `level - 1`:
+kind 0 where the create file prices that level (the Forge Weapons screen makes it directly, and its
+finish reports exactly that key), otherwise kind 1, the process step: the upgrade above the previous
+level or the derive of another weapon (the Upgrade Equipment screen makes those, and its finish
+reports kind 1 with the same row level). A level the game prices both ways answers the forge: level 1
+of 253 weapons that can also be derived (Bone Bludgeon 1, or from Bone Hammer 2), and 127 levels
+above 1 (Great Nova's forge makes Super Nova 5, which also upgrades from Great Nova 4). An upgrade
+also clears the kind 0 twin at the same level, so a list saved by an older WishFinder, which keyed
+every step kind 0, still empties; a forge clears only its own kind 0 key. The four slots hold exactly what the game's tables list for that row,
+sorted by item ID, with the unused slots zeroed and counts never above 255. A step the game charges nothing for comes back with four empty slots. False means the tables
 carry no row for that level, `category`/`number`/`level` is not a weapon step, or the entry
 pointer is unaligned or not writable.
+
+**Walking a line down.** A chain takes the shortest route below the level the player picked: on each
+weapon, start at the highest level still needed that `wishfinder_weapon_step` answers with kind 0,
+and go below it only when there is none. Before version 9 that can only be level 1; from version 9 it
+can be any level. To list the upgrade of a level the Forge list also makes (the player chose it on
+your screen), build that entry yourself: key kind 1, the upgrade materials, and the steps below it.
 
 The game's rows also have three piece slots, and they are left out on purpose: they hold
 Ore Scrap (2158), Bone Scrap (2164) and Velociprey Scrap+ (2187), which the Smithy screen
@@ -203,7 +224,8 @@ does not list either. A level with no row is a refusal, never a free craft.
 create file does not price is a derive: it comes out of another weapon at some level. `out`
 becomes `(parent category << 16) | (parent number << 8) | parent level`, which hands straight
 back to `wishfinder_weapon_step` and `wishfinder_weapon_owned`. The parent is the shortest derive the
-game lists for that number. False when that step is a craft the list prices on its own, when the
+game lists for that number. False when the Forge list makes that level 1 (even where it can also be
+derived, as the shortest route needs no parent), when the
 tables name no level, or when the parent pointer is unaligned or not writable.
 
 **The Smithy's own tone: `wishfinder_smithy_sound`.** `0` accept, `1` cancel, `2` deny: the

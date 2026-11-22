@@ -1,8 +1,16 @@
-# Testing WishFinder r141
+# Testing WishFinder r142
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r141 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r142 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+
+## Forge or upgrade (Bone Bludgeon 1 and Super Nova 5 can each be forged or upgraded)
+
+1. R3 on Super Nova 5 in the Forge list: `Craft: Super Nova lv5`, Purecrystal 3, Commendation G 5, Eltalite Ore 5, Thunder Sac 6.
+2. R3 on Bone Bludgeon 1 in Upgrade Equipment on a Bone Hammer 2: `Upgrade: Bone Bludgeon lv1`, Iron Ore 2, Mystery Bone 2,
+   Jumbo Bone 1; its wishlist page row is that upgrade, and making it takes it off the list.
+3. With KatSmithy on API version 9, Super Nova 7 queues Super Nova 5 (forge), 6 and 7; Super Nova 5 as an upgrade and then 7
+   lists level 5 once. Tell us what an older KatSmithy queues for Super Nova 7.
 
 ## The rare pickup jingle
 
@@ -16,16 +24,7 @@ Picking up a material the list still needs plays `item_gets02` in place of `item
    plays, and `wishfinder.ini` has `jingle = off` under `[Pickup]`. Turn it back on.
 
 In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_gets02) in place of item_gets` is each
-swap. The gather-sound log still runs: `WishFinder add: ... wishlisted true|false` is each item added, and
-`WishFinder call: ... function 0x4ef090 ... args [x, N, ...]` each jingle request, N after any swap (2 `item_gets`,
-3 `item_gets02`). `WishFinder slot: ... realtime ... bank 0xd0 ... word 0x1` is the jingle playing. `WishFinder sound:
-last 300 updates: X events of other owners, Y dropped` comes every 10 seconds; Y above 0 means lines were lost.
-
-## Beside MHGU Definitive Edition 3.0.0
-
-r134 is accepted on Eden beside Definitive Edition 3.0.0. Check once that r141 starts as before: the log has `WishFinder
-r141 loaded`, no `WishFinder: MHGU 1.4.0 code mismatch at a required function` line, and `WishFinder quest table built:
-1902 quest files` the first time (or `read from the save` after that).
+swap, and no other WishFinder line is about sounds.
 
 ## Purple-lib: Mod Options and the Help topic
 
@@ -124,9 +123,10 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled beside `wishfinder`, start the game. The log has no
-   `WishFinder: MHGU 1.4.0 code mismatch at a required function` line. Put an item on the list in the smithy: the pin
-   shows on its icon. Open the quest counter: a quest that gives a missing material has its icon.
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r142 loaded`,
+   `WishFinder quest table built: 1902 quest files` the first time (or `read from the save`) and no `code mismatch` line.
+   An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
+   step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
 2. **Without it.** Disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 
 ## The quest table
@@ -168,7 +168,7 @@ The quest table is built from the game's files the first time, then read from th
 With `level = info` set as above:
 
 1. **Weapon table.** Load a save and enter the village or hub. Within two seconds the log should show
-   `WishFinder weapon table built from the loaded smithy tables: 16698 rows` on an unmodded game, and
+   `WishFinder weapon table built from the loaded smithy tables: 17078 rows` on an unmodded game, and
    a higher number with MHGU Definitive Edition 3.0.0. It shows once per session.
 2. **Definitive Edition gear.** With Definitive Edition enabled, R3 on one of its weapons or armor
    pieces in the Smithy lists it with all its materials, its own items included (they are item IDs
@@ -307,7 +307,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r90 loaded` | All seventeen hooks installed at start-up. With My Weapon Tree or KatSmithy sixteen do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r142 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
@@ -335,7 +335,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so WishFinder deferred. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. WishFinder should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |
 | `WishFinder smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
-| `WishFinder weapon table built from the game's files: 16698 rows` | The smithy step table, built at every start from `blacksmith.arc` and `resident.arc` (16698 rows on 1.4.0; Definitive Edition's gear comes at the town load). Hidden by the default filter. |
+| `WishFinder weapon table built from the game's files: 17078 rows` | The smithy step table, built at every start from `blacksmith.arc` and `resident.arc` (17078 rows on 1.4.0; Definitive Edition's gear comes at the town load). Hidden by the default filter. |
 | `WishFinder: the game's smithy tables are not in its files` | A table entry or archive is missing; weapon steps wait for a town load. |
 | `WishFinder: cjk-hant.otf missing; the welcome window uses Forge's font` (or `cjk-hans.otf`, `cjk-kore.otf`) | The Chinese or Korean font file is not in `romfs/nativeNX/plugins/wishfinder/`; that text shows as boxes. Logged once. |
 | `WishFinder: the game's English text is Korean; using lang_kor.txt` | A Korean patch is installed: the game's English CommonMsg table holds Hangul, so WishFinder uses Korean. Checked once per launch, the first time the game shows English. Forge's default filter hides this one. |

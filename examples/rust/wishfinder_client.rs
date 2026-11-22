@@ -45,7 +45,7 @@
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
 /// The table version this module is written for. A later WishFinder only adds entries at the end.
-pub const WISHFINDER_API_VERSION: u32 = 8;
+pub const WISHFINDER_API_VERSION: u32 = 9;
 /// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
 pub const OWNER: u32 = u32::from_le_bytes(*b"EXA\0");
 /// The player's own list. A mod never syncs under it.
@@ -299,10 +299,12 @@ const MAX_LEVEL: u8 = 15;
 /// The player's list holds 64 items, so a longer line can't be queued anyway.
 pub const MAX_STEPS: usize = 64;
 
-/// What the player still needs for one weapon, oldest step first: its levels above the one they own
-/// and, when they own none and its first level is derived from another weapon, that weapon's levels
-/// up to the one it's derived from. WishFinder follows derives six deep at most. Fills `out` and
-/// returns how many steps it holds.
+/// What the player still needs for one weapon by the shortest route, oldest step first: its levels
+/// above the one they own, starting at the highest of them the Forge list makes directly (a step
+/// keyed as a craft, kind 0) when there is one. With none, and nothing owned, its first level is
+/// derived from another weapon, so that weapon's levels up to the one it's derived from come first,
+/// by the same rule. WishFinder follows derives six deep at most. Fills `out` and returns how many
+/// steps it holds.
 pub fn weapon_line(mut category: u32, mut number: u16, out: &mut [Entry; MAX_STEPS]) -> usize {
     let Some(api) = api() else { return 0 };
     // Levels `from` to `to` of one weapon, both counted from 1.
@@ -312,11 +314,15 @@ pub fn weapon_line(mut category: u32, mut number: u16, out: &mut [Entry; MAX_STE
     while count < spans.len() && to > 0 {
         // SAFETY: plain values.
         let owned = unsafe { (api.weapon_owned)(category, number) };
-        spans[count] = (category, number, owned + 1, to);
+        // A level the Forge list makes is where the line can start; levels below it are not needed.
+        let forged = (owned + 1..=to)
+            .rev()
+            .find(|&level| weapon_step(api, category, number, level).is_some_and(|step| step.key >> 30 == 0));
+        spans[count] = (category, number, forged.unwrap_or(owned + 1), to);
         count += 1;
         let mut parent = 0u32;
         // SAFETY: one writable word; WishFinder fills it or answers false.
-        if owned > 0 || !unsafe { (api.weapon_parent)(category, number, 1, &mut parent) } {
+        if forged.is_some() || owned > 0 || !unsafe { (api.weapon_parent)(category, number, 1, &mut parent) } {
             break;
         }
         // (category << 16) | (number << 8) | level, ready for weapon_step and weapon_owned.

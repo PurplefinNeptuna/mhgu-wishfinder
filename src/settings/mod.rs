@@ -349,10 +349,7 @@ pub fn update() {
             quiet = false;
             changed |= match request {
                 wishfinder_core::api::Request::Add(entry) => state.store.add(entry),
-                wishfinder_core::api::Request::Target(entry) => {
-                    let added = state.store.add(entry);
-                    state.store.target(entry.key) | added
-                }
+                wishfinder_core::api::Request::Target(entry) => state.store.place_target(&chains, entry),
                 wishfinder_core::api::Request::Remove(key) => state.store.withdraw(&chains, key),
                 wishfinder_core::api::Request::RemoveChain(key) => state.store.withdraw_chain(&chains, key),
             };

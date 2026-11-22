@@ -14,8 +14,11 @@ what the right stick does in the Smithy:
 - it leaves the list by itself when the player makes it, as long as its key is the one the Smithy
   reports (see [Keys](../reference/keys.md)).
 
-Adding a key that is already listed changes nothing, and so does removing one that isn't. The
-player's list holds 64 entries.
+Adding a key that is already listed changes nothing, and so does removing one that isn't. A weapon
+level is listed only once: adding a weapon step whose level is already listed with the other kind
+(0 forged, 1 upgraded) changes nothing either. So when the player has Super Nova 5 listed as an
+upgrade and then asks for Super Nova 7, the forge step for level 5 is skipped and 6 and 7 build on
+the upgrade. The player's list holds 64 entries.
 
 ## A list of your mod's own
 

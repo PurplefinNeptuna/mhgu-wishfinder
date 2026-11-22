@@ -132,10 +132,17 @@ impl Store {
             Toggle::Added
         }
     }
-    /// Adds one of the player's own entries unless its key is listed or the list is full.
+    /// The listed entry for the same weapon level by the other route: kind 0 (forged) for kind 1
+    /// (upgraded) and the reverse. A weapon level is listed once, by one route.
+    pub fn twin(&self, key: u32) -> Option<u32> {
+        let twin = key ^ 1 << 30;
+        (key >> 30 <= 1 && crate::api::weapon_category(key >> 16 & 0xff) && self.contains(twin)).then_some(twin)
+    }
+    /// Adds one of the player's own entries unless its key is listed, its weapon level is listed by
+    /// the other route (the route listed first stays), or the list is full.
     pub fn add(&mut self, mut entry: Entry) -> bool {
         entry.owner = OWN;
-        if self.contains(entry.key) || self.own().count() >= MAX_ENTRIES {
+        if self.contains(entry.key) || self.twin(entry.key).is_some() || self.own().count() >= MAX_ENTRIES {
             return false;
         }
         self.fresh.push(entry.key);
@@ -165,6 +172,22 @@ impl Store {
             None => false,
         }
     }
+    /// Lists `entry` as a chain target, the level the player picked: it takes its weapon level's place
+    /// from an entry listed by the other route, and when that entry was a target, the steps only its
+    /// chain needed leave with it. True when the list changed.
+    pub fn place_target(&mut self, chains: &impl Chains, entry: Entry) -> bool {
+        let replaced = self.twin(entry.key);
+        let was_target = replaced.is_some_and(|twin| self.targets.contains(&twin));
+        if let Some(twin) = replaced {
+            self.remove(twin);
+        }
+        let added = self.add(entry);
+        let marked = self.target(entry.key);
+        if let (Some(twin), true) = (replaced, was_target) {
+            self.drop_steps(chains, twin);
+        }
+        replaced.is_some() | added | marked
+    }
     /// Marks a listed entry as a chain target. False when it is not listed or already one.
     pub fn target(&mut self, key: u32) -> bool {
         if !self.contains(key) || self.targets.contains(&key) {
@@ -186,21 +209,23 @@ impl Store {
         let was_target = self.targets.contains(&key);
         self.remove(key);
         if was_target {
-            let steps: Vec<u32> = self
-                .own()
-                .map(|e| e.key)
-                .filter(|&k| {
-                    chains.reaches(key, k)
-                        && !self.targets.contains(&k)
-                        && !self.own.contains(&k)
-                        && self.needed_by(chains, k).is_none()
-                })
-                .collect();
-            for step in steps {
-                self.remove(step);
-            }
+            self.drop_steps(chains, key);
         }
         true
+    }
+    /// After target `key` left: every step of its chain that is not a target itself, not listed on
+    /// its own and that no other target needs.
+    fn drop_steps(&mut self, chains: &impl Chains, key: u32) {
+        let steps: Vec<u32> = self
+            .own()
+            .map(|e| e.key)
+            .filter(|&k| {
+                chains.reaches(key, k) && !self.targets.contains(&k) && !self.own.contains(&k) && self.needed_by(chains, k).is_none()
+            })
+            .collect();
+        for step in steps {
+            self.remove(step);
+        }
     }
     /// The player taking a whole chain off from one of its entries: the entry's own chain when it is a target, else
     /// the target that needs it, withdrawn with its steps as `withdraw` takes them. False when no chain has it.

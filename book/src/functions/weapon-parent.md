@@ -23,7 +23,8 @@ derive: the player makes it out of another weapon at some level.
 
 - `out` is not aligned to 4 bytes or cannot be written;
 - `category`, `number` or `level` is out of range;
-- the step is a craft the create table prices on its own;
+- the create table prices that level, even when it can also be derived: the shortest route forges
+  it, so it needs no parent;
 - the tables name no parent level, or WishFinder's table is not loaded yet.
 
 ## When to call

@@ -177,7 +177,7 @@
                     <main>
                         <h1 id="c-header"><a class="header" href="#c-header">C header</a></h1>
 <p>Copy <code>wishfinder.h</code> into your plugin. It works from C and C++.</p>
-<pre><code class="language-c">/* WishFinder API version 8, for C++ (and C) Forge plugins.
+<pre><code class="language-c">/* WishFinder API version 9, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * WishFinder lists the materials the player wants and marks the quests that give them. Your
@@ -191,7 +191,7 @@
  *   plugin's forge_onInit, so the plugins' load order does not matter. Keep the table: it stays
  *   valid for as long as the game runs. When it has not been called by your second
  *   forge_onUpdate, WishFinder is not installed, is switched off or is older than r70.
- * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later WishFinder only
+ * - Use the table when its `version` is WISHFINDER_API_VERSION (9) or more. A later WishFinder only
  *   adds entries at the end of the table.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
  *   wishfinder_sync, the name the book uses. protected_ is wishfinder_protected.
@@ -207,7 +207,7 @@
 #include &lt;stdbool.h&gt;
 #endif
 
-#define WISHFINDER_API_VERSION 8u
+#define WISHFINDER_API_VERSION 9u
 
 #ifdef __cplusplus
 extern "C" {

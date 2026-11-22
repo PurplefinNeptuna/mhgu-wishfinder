@@ -1659,5 +1659,15 @@
     "nro_sha256": "db25b3ee4d6f1be7a4ebb5a9615395c8247015236866b7ae330ef3bab860b337",
     "candidate_zip_sha256": "d982f5386b2c4cb6ceaff78082d4646d950f388d3c71a788adf3042b5aa4bbba",
     "api_kit_sha256": "3635b390ded9ad76c51cbe5034c6d00311434cb4dfc50ea9c494b675145f08f2"
+  },
+  "static_r142": {
+    "date": "2026-11-23",
+    "change": "r141 (not run) plus weapon levels priced both ways (work/wishfinder/FORGE_ROUTE_PLAN.md): weapon table version 6, the shortest-route chain rule, one route per listed weapon level (Store::twin, Store::place_target), API version 9; and the gather-sound log removed (eleven hooks, sound_log.rs; 23 hooks remain); manifest.json drops the Skill Simulator conflict (the user: \"also now skill simulator wont conflict\"); README.md names no other mod but the Key Quest Markers minimum (the user: \"our readme should not contain anything about other mods except if its requirement\")",
+    "report": "The tester: \"wishfinder wishlist cant differentiate between crafting or upgrading when wishlisting branch\"; \"upgrade/craft choose node only exist on hovered node, if its in a chain, it should just look at shortest route. e.g if i wishlist bone bludgeon lv3, it should only came from crafting bone bludgeon, only if i wishlist bone bludgeon lv1 i can choose to upgrade chain or direct craft\"; \"also the lv7 question answer from direct craft lv5 ofc\"; \"what happened if i first wishlist upgrade to super nove lv5 (not craft) but then another wishlist to lv7?\"; \"also cleanup logs\"",
+    "runtime_seen": "Forging KatSmithy's Great Nova Lv1 node made Super Nova Lv5 (tester screenshot, Eden): weaponCreateW02 number 5's one create row is level 5 (05 00 05 00; 333x3, 1774x5, 330x5, 464x6)",
+    "table": "weaponPath.bin version 6, 356,452 bytes (a00d48bbb7ebdf2565a31ffba53f2a4d865f87fa67d41bf8832ee9ddaa55f7c6) from generate_weapon_path.py and from core's build_weapon_path over the 1.4.0 RomFS, byte for byte; 1,592 weapon numbers, 11,291 weapon step rows (10,911 + 380), 380 levels with a forge and an upgrade row (253 at level 1, 127 above), 5,787 armor pieces. W02 #38 (Bone Bludgeon) level 1: forge 318x3 424x3, upgrade 318x2 410x2 424x1 from (W02, 25, 2); W02 #5 level 5: forge and upgrade",
+    "tests": "build.sh test passed: 83 core tests (the six chain examples over the hammer lines, the level listed once in both orders and on a route switch, a builder fed Definitive Edition-shaped rows, rows out of order and a parent on a forge refused), the examples test (a line starting at a forge above level 1), tests/weapon_path.py against the game's files, 41 native adapter cases (API version 9, a twin add skipped and an upgrade clearing a kind 0 key, the pickup jingle with no other sound line logged, 23 hooks); with the twin check removed from Store::add the level-once test fails",
+    "verify": "PASSED: weaponPath.bin version 6, 147 signature windows",
+    "not_shown": "No run. Definitive Edition 3.0.0's loaded-table build with table version 6, KatSmithy's chains under API version 9, and the wishlist page's rows for a forge above level 1 and a derive of a forgeable level 1 are untested in game"
   }
 }

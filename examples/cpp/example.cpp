@@ -148,18 +148,26 @@ struct Span {
     uint8_t from, to;
 };
 
-// Collects what the player still needs for the weapon on the settled row: its own levels above the
-// one they own and, when they own none and its first level is derived from another weapon, that
-// weapon's levels up to the one it's derived from. WishFinder follows derives six deep at most.
+// Collects what the player still needs for the weapon on the settled row, by the shortest route: its
+// own levels above the one they own, starting at the highest of them the Forge list makes directly
+// (a step keyed as a craft, kind 0) when there is one. With none, and nothing owned, its first level
+// is derived from another weapon, so that weapon's levels up to the one it's derived from come
+// first, by the same rule. WishFinder follows derives six deep at most.
 void collect_line(uint32_t category, uint16_t number) {
     Span spans[7];
     uint32_t count = 0;
     uint8_t to = top_level(category, number);
     while (count < 7 && to > 0) {
         uint8_t owned = g_api->weapon_owned(category, number);
-        spans[count++] = Span{category, number, (uint8_t)(owned + 1), to};
+        // A level the Forge list makes is where the line can start; levels below it are not needed.
+        uint8_t forged = 0;
+        WishFinderEntry step{};
+        for (uint8_t level = to; level > owned && forged == 0; --level) {
+            if (g_api->weapon_step(category, number, level, &step) && step.key >> 30 == 0) forged = level;
+        }
+        spans[count++] = Span{category, number, (uint8_t)(forged ? forged : owned + 1), to};
         uint32_t parent = 0;
-        if (owned > 0 || !g_api->weapon_parent(category, number, 1, &parent)) break;
+        if (forged || owned > 0 || !g_api->weapon_parent(category, number, 1, &parent)) break;
         // (category << 16) | (number << 8) | level, ready for weapon_step and weapon_owned.
         category = parent >> 16;
         number = (parent >> 8) & 0xff;

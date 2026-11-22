@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """Build weaponPath.bin from a dumped RomFS: the Smithy's own weapon steps.
 
-One row per `(number, level)` per weapon class, holding **that step's** items and nothing else: no
-running sum over the chain and no piece slots. Level 1 of a number that `weaponCreateW<table>.wcd`
-lists (`rWeaponCreateData`, 38 bytes, key `mLevel, mNo`, items at +6 as four {u16 item, u8 count,
-u8 key}, pieces at +26 as three {u16 piece, u16 count}) is **crafted** and takes its create row; every
-other level takes its `weaponProcessW<table>.wpd` row (`rWeaponProcessData`, 32 bytes, key `mNo, mLevel`,
-items at +4 as four {u16 item, u8 count} of three bytes each, u16 mCategory and u16 mRank at +16, pieces
-at +20 as three {u16 piece, u16 count}) as its upgrade or derive step. Both sizes are exact for all 14
-classes, `8 + 38*entries` and `8 + 32*entries`. All 127 create rows above level 1 (table 00 number 8
-'Defender' at level 6) also have a priced process row: the create row is a separate shortcut to that
-level and a chain walking up from level 1 pays the upgrade, so the process row stays. A create row
-counts for a level above 1 only where no process row exists. A level with neither row is absent, which
-the mod reads as a refusal, never a free craft. The row head's level word carries bit 15 for a step a
-create row prices and 0 for a process step, which is what decides whether `wishfinder_weapon_step` keys
-it as a craft or as the upgrade the game's Upgrade Equipment screen reports.
+One row per step per weapon class, holding **that step's** items and nothing else: no running sum
+over the chain and no piece slots. A **forge** row is a `weaponCreateW<table>.wcd` row
+(`rWeaponCreateData`, 38 bytes, key `mLevel, mNo`, items at +6 as four {u16 item, u8 count, u8 key},
+pieces at +26 as three {u16 piece, u16 count}): the Forge list makes that level directly, and `mLevel`
+is that level, not always 1 (table 02 number 5's only create row is level 5: Great Nova's forge makes
+Super Nova Lv5, seen in game). An **upgrade** row is a `weaponProcessW<table>.wpd` row
+(`rWeaponProcessData`, 32 bytes, key `mNo, mLevel`, items at +4 as four {u16 item, u8 count} of three
+bytes each, u16 mCategory and u16 mRank at +16, pieces at +20 as three {u16 piece, u16 count}): the
+Upgrade Equipment screen's step from the level below, or at level 1 the derive from another weapon.
+Both sizes are exact for all 14 classes, `8 + 38*entries` and `8 + 32*entries`. A level both files
+price keeps both rows, the forge first: the 127 create rows above level 1 (table 00 number 8
+'Defender' at level 6 among them) all have a process row at their level, and 253 level-1 create rows
+belong to numbers some weapon also derives into. Level 1's process row of a number the create file
+prices and nothing derives into is dropped: no screen offers it. A level with neither row is absent,
+which the mod reads as a refusal, never a free craft. The row head's level word carries bit 15 on a
+forge row and 0 on an upgrade row, which is what decides whether `wishfinder_weapon_step` keys it as
+a craft or as the upgrade the game's Upgrade Equipment screen reports.
 
-A level-1 row the create file does not price carries the weapon that step derives from, from
+A level-1 upgrade row carries the weapon that step derives from, from
 `weaponNNBaseData.wNNd`
 (`cWeaponNNBaseData` minus its vft pointer: `mIndex u32` then the fields packed, one record per
 number in index order, the record size being `(len - 8) / entries` and varying per class between 32
@@ -50,10 +53,11 @@ from pathlib import Path
 TABLES = ['00', '01', '02', '03', '04', '06', '07', '08', '09', '10', '11', '12', '13', '14']
 MAX_ITEMS = 4  # both rows have four item slots, and a WishFinder entry holds four materials.
 ARMOR_CLASS = 0x100  # class id of armor type t is ARMOR_CLASS + t, clear of the weapon tables 0..14
-VERSION = 5
+VERSION = 6
+FORGE, UPGRADE = 0, 1  # a row's kind, the last part of its key; the forge row sorts first
 
 def steps(table, dir):
-    """Return {(number, level): ({item: count}, (parent_table, parent_number, parent_level))}."""
+    """Return {(number, level, kind): ({item: count}, (parent_table, parent_number, parent_level))}."""
     create = crafts(table, dir)
     path = dir / f'weaponProcessW{table}.wpd'
     if not path.exists():
@@ -74,17 +78,21 @@ def steps(table, dir):
         # unless a create row prices its level. Only a level no file lists is absent.
         if len(step) > MAX_ITEMS:
             raise ValueError(f'{path.name} {number} level {level}: {len(step)} items')
-        out[(number, level)] = (step, 1, (0, 0, 0))
+        out[(number, level, UPGRADE)] = (step, (0, 0, 0))
     for (number, level), step in create.items():
-        if level == 1 or (number, level) not in out:  # a chain reaches a higher level by its upgrade row
-            out[(number, level)] = (step, 0, (0, 0, 0))
+        out[(number, level, FORGE)] = (step, (0, 0, 0))
     for number, parent in parents(table, dir).items():
-        row = out.get((number, 1))
-        if row is None:
+        forged = (number, 1, FORGE) in out
+        if (number, 1, UPGRADE) in out:
+            if parent[0] > 255:  # a parent past one byte: the forge stands alone, as in weapon_build.rs
+                if forged:
+                    continue
+                raise ValueError(f'weapon{table}BaseData: parent number {parent[0]} past one byte')
+            out[(number, 1, UPGRADE)] = (out[(number, 1, UPGRADE)][0], (int(table), parent[0], parent[1]))
+        elif not forged:  # a derive with no process row is priced by its forge alone
             raise ValueError(f'weapon{table}BaseData derives into number {number}, which has no level 1 row')
-        if row[1] == 1:  # only a step the list cannot craft needs a parent built first
-            out[(number, 1)] = (row[0], 1, (int(table), parent[0], parent[1]))
-    return out
+    forged = {number for (number, level, kind) in out if level == 1 and kind == FORGE}
+    return {k: v for k, v in out.items() if not (k[1] == 1 and k[2] == UPGRADE and v[1] == (0, 0, 0) and k[0] in forged)}
 
 
 def crafts(table, dir):
@@ -131,7 +139,7 @@ def parents(table, dir):
     return {target: (number, level) for target, (level, number) in best.items()}
 
 def armor(piece, dir):
-    """{(number, 1): ({item: count}, 0, (0, 0, 0))} of armorCreateA0<piece>: one craft per armor piece."""
+    """{(number, 1, FORGE): ({item: count}, (0, 0, 0))} of armorCreateA0<piece>: one craft per armor piece."""
     path = dir / f'armorCreateA0{piece}.acrd'
     if not path.exists():
         raise ValueError(f'Missing {path.name} in {dir}')
@@ -150,10 +158,10 @@ def armor(piece, dir):
             if item and cnt:
                 step[item] = step.get(item, 0) + cnt
         for number in numbers:
-            if (number, 1) in out:
+            if (number, 1, FORGE) in out:
                 raise ValueError(f'{path.name}: number {number} twice')
             if step:
-                out[(number, 1)] = (step, 0, (0, 0, 0))
+                out[(number, 1, FORGE)] = (step, (0, 0, 0))
     return out
 
 def pack(classes):
@@ -161,9 +169,9 @@ def pack(classes):
     body, index = bytearray(), []
     for table, steps_of_class in classes:
         start, rows = 12 + 16 * len(classes) + len(body), 0
-        for (number, level) in sorted(steps_of_class):
-            items, kind, parent = steps_of_class[(number, level)]  # kind: 0 a create row prices it, 1 a process row
-            body += struct.pack('<HHB', number, level | (0x8000 if kind == 0 else 0), len(items)) + bytes(parent)
+        for (number, level, kind) in sorted(steps_of_class):
+            items, parent = steps_of_class[(number, level, kind)]
+            body += struct.pack('<HHB', number, level | (0x8000 if kind == FORGE else 0), len(items)) + bytes(parent)
             body += b''.join(struct.pack('<HH', item, count) for item, count in sorted(items.items()))
             rows += 1
         index.append((table, rows, start))
