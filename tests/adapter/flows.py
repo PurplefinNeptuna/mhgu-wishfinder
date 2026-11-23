@@ -55,7 +55,7 @@ if bridge:
     def node_read():
         ok=ret_of('wishfinder_smithy_node',NODE)
         return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-    assert ret_of('wishfinder_api_version')==9,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor, v9 forges above level 1'
+    assert ret_of('wishfinder_api_version')==8,'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor, v8 table'
     # The smithy reads log nothing: their diagnostics went with the accepted build.
     assert not [m for m in startup_logs if m.startswith('WishFinder gear')],startup_logs[-4:]
     ok,fields=node_read()
@@ -202,7 +202,7 @@ if mwt and kinsect:
 if mwt:
     # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
     ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-    assert ret_of('wishfinder_api_version')==9,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
+    assert ret_of('wishfinder_api_version')==8,'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4'
     owner=struct.unpack('<I',b'MWT\0')[0];buf=DATA+0x1a0000
     def api(key,items,name):
         items=list(items)+[(0,0)]*(4-len(items))

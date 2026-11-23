@@ -195,7 +195,7 @@ how far the player has upgraded a weapon.</li>
 <p>Start with <a href="#getting-started">Getting started</a>. The functions have a page each, and the
 <a href="#c-plugin">C++ plugin</a> and <a href="#rust-plugin">Rust plugin</a> examples use every one
 of them.</p>
-<p>This book describes API version 9, which WishFinder r142 and later provide. Version 8 (r70) has the same table.</p>
+<p>This book describes API version 8, which WishFinder r70 and later provide.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
 <p>Signatures and examples here are in C. They also compile as C++. The
@@ -256,8 +256,8 @@ works without linking against WishFinder. This book uses the entry names.</p>
 <tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r142 and later</td><td>9</td><td>The same table; <code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
-<tr><td>r70 to r141</td><td>8</td><td>Everything in this book, handed over as a table</td></tr>
+<tr><td>r142 and later</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
+<tr><td>r70 to r141</td><td>8</td><td>Everything in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
 <tr><td>r18 to r69</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
 <tr><td>r7 to r17</td><td>1 to 6</td><td>Fewer functions, exported by name only</td></tr>
 </tbody>
@@ -844,10 +844,11 @@ another weapon. The Upgrade Equipment screen makes it and reports kind 1 with th
 <p>Some levels can be made both ways, and for those <code>weapon_step</code> answers the forge (kind 0). That
 covers level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1 (forged, or
 upgraded from Bone Hammer 2), and 127 levels above 1, such as Super Nova 5 (forged from scratch, or
-upgraded from Great Nova 4). Before API version 9 the forge came back only at level 1. To list the
+upgraded from Great Nova 4). Before r142 the forge came back only at level 1. To list the
 upgrade of such a level, build the entry yourself with key kind 1 and the upgrade’s materials.</p>
-<p>A step made on either screen also clears the other kind’s twin at the same level, so a list saved by
-an older WishFinder still empties. <a href="#keys">Keys</a> has the bit layout.</p>
+<p>An upgrade also clears the kind 0 twin at the same level, so a list saved by an older WishFinder,
+which keyed every step kind 0, still empties. A forge clears only its own kind 0 key: forging a level
+listed as an upgrade leaves the upgrade on the list. <a href="#keys">Keys</a> has the bit layout.</p>
 <h2 id="the-materials"><a class="header" href="#the-materials">The materials</a></h2>
 <p>The four slots hold exactly what the game’s tables list for that step, sorted by item ID: the create
 row for a kind 0 step, the process row for a kind 1 step. Unused slots
@@ -1022,7 +1023,7 @@ functions later. Its size is 56 bytes on the Switch.</p>
 <tr><th>Field</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>version</code></td><td>The installed WishFinder’s API version: 8 from r70, 9 from r142.</td></tr>
+<tr><td><code>version</code></td><td>The installed WishFinder’s API version: 8 from r70.</td></tr>
 <tr><td><code>add</code></td><td><a href="#add">add</a>: put an item on the player’s list.</td></tr>
 <tr><td><code>remove</code></td><td><a href="#remove">remove</a>: take an item off the player’s list.</td></tr>
 <tr><td><code>sync</code></td><td><a href="#sync">sync</a>: replace your mod’s own entries.</td></tr>
@@ -1233,7 +1234,7 @@ inside a hook.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="c-header"><a class="header" href="#c-header">C header</a></h1>
 <p>Copy <code>wishfinder.h</code> into your plugin. It works from C and C++.</p>
-<pre><code class="language-c">/* WishFinder API version 9, for C++ (and C) Forge plugins.
+<pre><code class="language-c">/* WishFinder API version 8, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * WishFinder lists the materials the player wants and marks the quests that give them. Your
@@ -1247,8 +1248,8 @@ inside a hook.</p>
  *   plugin's forge_onInit, so the plugins' load order does not matter. Keep the table: it stays
  *   valid for as long as the game runs. When it has not been called by your second
  *   forge_onUpdate, WishFinder is not installed, is switched off or is older than r70.
- * - Use the table when its `version` is WISHFINDER_API_VERSION (9) or more. A later WishFinder only
- *   adds entries at the end of the table.
+ * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later version only
+ *   adds entries at the end of the table; call only the entries this header names.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
  *   wishfinder_sync, the name the book uses. protected_ is wishfinder_protected.
  * - add, target, remove and sync are queued for WishFinder's next update. True means the request
@@ -1263,7 +1264,7 @@ inside a hook.</p>
 #include &lt;stdbool.h&gt;
 #endif
 
-#define WISHFINDER_API_VERSION 9u
+#define WISHFINDER_API_VERSION 8u
 
 #ifdef __cplusplus
 extern "C" {
@@ -1615,8 +1616,9 @@ the four jobs.</p>
 //! key format.
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
-/// The table version this module is written for. A later WishFinder only adds entries at the end.
-pub const WISHFINDER_API_VERSION: u32 = 9;
+/// The table version this module is written for. A later version only adds entries at the end; call
+/// only the entries this module names.
+pub const WISHFINDER_API_VERSION: u32 = 8;
 /// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
 pub const OWNER: u32 = u32::from_le_bytes(*b"EXA\0");
 /// The player's own list. A mod never syncs under it.

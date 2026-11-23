@@ -1669,5 +1669,25 @@
     "tests": "build.sh test passed: 83 core tests (the six chain examples over the hammer lines, the level listed once in both orders and on a route switch, a builder fed Definitive Edition-shaped rows, rows out of order and a parent on a forge refused), the examples test (a line starting at a forge above level 1), tests/weapon_path.py against the game's files, 41 native adapter cases (API version 9, a twin add skipped and an upgrade clearing a kind 0 key, the pickup jingle with no other sound line logged, 23 hooks); with the twin check removed from Store::add the level-once test fails",
     "verify": "PASSED: weaponPath.bin version 6, 147 signature windows",
     "not_shown": "No run. Definitive Edition 3.0.0's loaded-table build with table version 6, KatSmithy's chains under API version 9, and the wishlist page's rows for a forge above level 1 and a derive of a forgeable level 1 are untested in game"
+  },
+  "runtime_r142_recomp_2026_11_23": {
+    "date": "2026-11-23",
+    "target": "MHGU Recomp 0.18.3 (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro 877d27372d823d4c008fdd07623cb7e65031f49606865c411d0a6dbe03c69475, the r142 candidate; KatSmithy 1.5.0 (katsmithy.nro e6c198034f29da6145ba67fed191c43f3e0f9fb564c62fc99f4a22a89948526b) with 00_KatLib",
+    "report": "The tester: \"it crashed katsmithy, please check\"",
+    "log": "recomplog.txt: 'WishFinder r142 loaded', '[KatSmithy] f=1 WF registered: WishFinder API version 9 (table 0348AC0C), support on', then 'FATAL: BLX to Thumb code at f016b3c4', 'guest: sp=efffda10 lr=00000000 (?+0) pc=f016b2d4', r2 00000009, r3 03480043; katsmithy.nro loaded at f0100000; 'MHGURecomp exited (134).'",
+    "finding": "katsmithy.nro 0x6b3ac..0x6b3c4: r3 = the WishFinder table, ldr r2,[r3]; cmp r2,#8; bls past; ldr r3,[r3,#0x38]; blx r3, with the answer taken as a language 0..6 (eng, fre, ger, ita, spa, chS, chT; its ini: 'Auto: the language WishFinder reports when it is installed'). The table is 56 bytes (0x00..0x34), so +0x38 is the word after it (0x03480043, not code). No other site reads +0x38.",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r142-recomp-2026-11-23.txt (sha256 cf5747bdf75fdb83eba0cdc431147f2f534835fd940870642f1e5d2632e329eb)",
+    "not_shown": "Anything after the crash: the Smithy, chains and lists did not run"
+  },
+  "static_r143": {
+    "date": "2026-11-23",
+    "change": "r142 with wishfinder_api_version() and the table's version back at 8 (core VERSION, both examples, API.md, the book): r142's 9 made KatSmithy 1.5.0 call the word after the 56-byte table (runtime_r142_recomp_2026_11_23). API.md now says the version rises only when an entry is appended and a caller calls only the entries it names; the weapon_step change is dated by release (r142)",
+    "tests": "build.sh test passed: 83 core tests, the examples test, the NRO symbol reader, 41 native adapter cases (wishfinder_api_version 8); book/build.py --sync: 35 C examples, links in 30 pages, wishfinder-api-r143.zip lists 74 files",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "ef6c22ad7c59e9a8365ff53bab44174eb31196d0cda69e1ce7687ad5fdf867e6",
+    "candidate_zip_sha256": "032549a58ac981fa905c5d379c21eb7d9339c1afbf5642ffd6b33f5f406c8093",
+    "api_kit_sha256": "743d0140e655b573e7a1ecddf097174c3f48ba9b407b99ea821d73286fa58071",
+    "not_shown": "That KatSmithy 1.5.0 gets past registration with version 8 is inferred from its code (bls past the call for 8) and from r141 and earlier registering at version 8; its chains with the r142 weapon steps have not run"
   }
 }

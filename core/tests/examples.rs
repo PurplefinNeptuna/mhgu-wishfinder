@@ -270,5 +270,5 @@ fn every_copy_of_the_table_has_the_same_entries() {
     let fields: Vec<&str> = rust.lines().skip(1).filter_map(|l| l.trim().strip_prefix("pub ")?.split(':').next()).collect();
     assert_eq!(fields[0], "version");
     assert_eq!(fields[1..], entries, "wishfinder_client.rs");
-    assert!(file("API.md").contains(&format!("// version {VERSION} (r142)")), "API.md names the version");
+    assert!(file("API.md").contains(&format!("// version {VERSION} (r70)")), "API.md names the version");
 }

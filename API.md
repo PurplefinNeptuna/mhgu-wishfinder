@@ -22,7 +22,7 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishFinderEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishfinder_api_version(void); // 9
+uint32_t wishfinder_api_version(void); // 8
 bool wishfinder_add(const WishFinderEntry *entry);
 bool wishfinder_remove(uint32_t key);
 bool wishfinder_sync(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
@@ -76,8 +76,8 @@ typedef struct {
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
 } WishFinderApi;    // 56 bytes on the Switch's 32-bit ARM
 
-// version 9 (r142): the same table; wishfinder_weapon_step answers the forge at every level the
-// Forge list makes, not only at level 1.
+// r142, still version 8: wishfinder_weapon_step answers the forge at every level the Forge list
+// makes, not only at level 1.
 
 // Your plugin defines and exports this. WishFinder calls it.
 void wishfinder_on_register(const WishFinderApi *api);
@@ -98,14 +98,17 @@ before any `forge_onUpdate`, so whatever your `forge_onInit` set up is ready, an
 matter. Keep the table, or the entries you use. It stays valid for as long as the game runs.
 
 Check `api->version >= 8` before you use it. Version 8 is the first that hands the table over and it
-has every call on this page; later versions only add entries at the end. If your second
+has every call on this page. The version rises only when an entry is appended at the end, and a
+caller calls only the entries this page names: a version above the one you were written for
+promises nothing about a slot you can't name. KatSmithy 1.5.0 calls offset 0x38 when
+the version is above 8, so a version 9 without that entry crashes it. If your second
 `forge_onUpdate` comes and `wishfinder_on_register` hasn't been called, WishFinder isn't installed,
 is switched off or is older than r70.
 
 The entry layout hasn't changed since version 1. Older WishFinders still export these functions by
 name, with two differences: version 2 put a level in the node where version 3 keeps two reserved
 bytes, version 3 keys every weapon step as a craft where version 4 keys each one as the Smithy
-makes it, and before version 9 `wishfinder_weapon_step` answers the upgrade at a level above 1 that
+makes it, and before r142 `wishfinder_weapon_step` answers the upgrade at a level above 1 that
 the Forge list also makes.
 
 ## Two ways to list items
@@ -212,7 +215,7 @@ pointer is unaligned or not writable.
 
 **Walking a line down.** A chain takes the shortest route below the level the player picked: on each
 weapon, start at the highest level still needed that `wishfinder_weapon_step` answers with kind 0,
-and go below it only when there is none. Before version 9 that can only be level 1; from version 9 it
+and go below it only when there is none. Before r142 that can only be level 1; from r142 it
 can be any level. To list the upgrade of a level the Forge list also makes (the player chose it on
 your screen), build that entry yourself: key kind 1, the upgrade materials, and the steps below it.
 

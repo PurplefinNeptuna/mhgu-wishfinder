@@ -9,7 +9,7 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 1. R3 on Super Nova 5 in the Forge list: `Craft: Super Nova lv5`, Purecrystal 3, Commendation G 5, Eltalite Ore 5, Thunder Sac 6.
 2. R3 on Bone Bludgeon 1 in Upgrade Equipment on a Bone Hammer 2: `Upgrade: Bone Bludgeon lv1`, Iron Ore 2, Mystery Bone 2,
    Jumbo Bone 1; its wishlist page row is that upgrade, and making it takes it off the list.
-3. With KatSmithy on API version 9, Super Nova 7 queues Super Nova 5 (forge), 6 and 7; Super Nova 5 as an upgrade and then 7
+3. With KatSmithy, the Smithy opens and Super Nova 7 queues Super Nova 5 (forge), 6 and 7; Super Nova 5 as an upgrade and then 7
    lists level 5 once. Tell us what an older KatSmithy queues for Super Nova 7.
 
 ## The rare pickup jingle

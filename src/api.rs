@@ -1,4 +1,4 @@
-//! Exported C API, version 9; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
+//! Exported C API, version 8; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.

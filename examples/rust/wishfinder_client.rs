@@ -44,8 +44,9 @@
 //! key format.
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
-/// The table version this module is written for. A later WishFinder only adds entries at the end.
-pub const WISHFINDER_API_VERSION: u32 = 9;
+/// The table version this module is written for. A later version only adds entries at the end; call
+/// only the entries this module names.
+pub const WISHFINDER_API_VERSION: u32 = 8;
 /// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
 pub const OWNER: u32 = u32::from_le_bytes(*b"EXA\0");
 /// The player's own list. A mod never syncs under it.

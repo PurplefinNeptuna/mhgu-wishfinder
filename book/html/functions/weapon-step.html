@@ -218,10 +218,11 @@ another weapon. The Upgrade Equipment screen makes it and reports kind 1 with th
 <p>Some levels can be made both ways, and for those <code>weapon_step</code> answers the forge (kind 0). That
 covers level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1 (forged, or
 upgraded from Bone Hammer 2), and 127 levels above 1, such as Super Nova 5 (forged from scratch, or
-upgraded from Great Nova 4). Before API version 9 the forge came back only at level 1. To list the
+upgraded from Great Nova 4). Before r142 the forge came back only at level 1. To list the
 upgrade of such a level, build the entry yourself with key kind 1 and the upgrade’s materials.</p>
-<p>A step made on either screen also clears the other kind’s twin at the same level, so a list saved by
-an older WishFinder still empties. <a href="../reference/keys.html">Keys</a> has the bit layout.</p>
+<p>An upgrade also clears the kind 0 twin at the same level, so a list saved by an older WishFinder,
+which keyed every step kind 0, still empties. A forge clears only its own kind 0 key: forging a level
+listed as an upgrade leaves the upgrade on the list. <a href="../reference/keys.html">Keys</a> has the bit layout.</p>
 <h2 id="the-materials"><a class="header" href="#the-materials">The materials</a></h2>
 <p>The four slots hold exactly what the game’s tables list for that step, sorted by item ID: the create
 row for a kind 0 step, the process row for a kind 1 step. Unused slots

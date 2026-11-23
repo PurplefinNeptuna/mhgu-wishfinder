@@ -45,7 +45,7 @@ The key holds the step's own kind and the game's row level, which is `level - 1`
 Some levels can be made both ways, and for those `weapon_step` answers the forge (kind 0). That
 covers level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1 (forged, or
 upgraded from Bone Hammer 2), and 127 levels above 1, such as Super Nova 5 (forged from scratch, or
-upgraded from Great Nova 4). Before API version 9 the forge came back only at level 1. To list the
+upgraded from Great Nova 4). Before r142 the forge came back only at level 1. To list the
 upgrade of such a level, build the entry yourself with key kind 1 and the upgrade's materials.
 
 An upgrade also clears the kind 0 twin at the same level, so a list saved by an older WishFinder,
