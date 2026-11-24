@@ -1,0 +1,69 @@
+# WishFinder: other mods in its windows
+
+Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-understanding`.
+
+## Other mods in the checked windows
+
+Each of the 147 windows in `src/signatures.rs` is 32 bytes and must match exactly, except for another plugin's Forge hook over the first eight bytes (`window_matches`), and except for the three words MHGU Definitive Edition 3.0.0's IPS (`FB08F1D20FD1204FE7070672777F869B.ips`, 286 records, file offset - 0x100 = main offset) writes inside them (`DE_WORDS` in `core/src/lib.rs`), each accepted only at its place with every other byte unchanged. Only 3.0.0 is supported: 2.0.0 writes `#0xbed` at the smithy picker, so WishFinder stays off beside it (adapter-checked). All three are sites WishFinder calls and does not hook. Its jumps (`add pc, pc, #imm`) land on subsdk1 text when subsdk1 loads at main+0x2715000 (main image 0x2147000, then subsdk0 0x5ce000), on a `b` to a stub that saves r0-r5, r12, lr and d0-d7 and calls a handler with them. The atlas lookup `0xb80fd0` gets `e28ff771` (to +0xabfd8, stub +0x3614, handler +0xd47c): the handler claims only ids whose top 24 bits are 0x4d4800 and whose low byte is below its count, and returns its own 64-byte record for those; for every other id the stub runs the displaced `ldr r3, [r0, #0x64]` and returns to main+0xb80fd4. WishFinder asks for ids 9 and 21, so it gets the game's record, and `gui.rs` still checks the record's id, size and texture word. The item obtained bit `0x19443c` gets `e28ff798` (to +0x7f444, stub +0x4344, handler +0x8ad0): the handler replaces the function, returning bit `id & 31` of word `[this + 0x9c + (id >> 5) * 4]` for ids below 3008, as the game's code does, and a bit of its own for its items above that (to 0xbf6). The smithy picker `0x6fcea8` gets `e3005bf5` at +0x14, `movw r5, #0xbf5` for the game's `#0xbad`: the last item id, 2989 raised to 3061. No other record falls inside a WishFinder window (`0xa4fb10` is just past the 32 bytes of `0xa4faf0`). Read from DE 3.0.0's files, not from a run. A new window needs the same check: parse the IPS and look for a record inside it.
+
+## The smithy's other owners
+
+My Weapon Tree replaces weapon crafting and upgrades and armor crafting, and hooks the
+smithy update `0x6f1ae8` only if that entry still has its original bytes, in its
+`forge_onInit`. KatSmithy takes the same entry later: it reads `katsmithy.ini` and
+registers its probes in its first `forge_onUpdate`, its log calling that frame `f=1`.
+Forge runs the callbacks of every plugin in mod-load order, and `wishfinder` is listed
+before both of them, so any rule as weak as "install at the first update" gets there
+first and owns the guarded site. WishFinder therefore installs the smithy hook when
+`hooks::smithy_covered` reads `0xe51ff004` at `0x6f1ae8`, a Forge hook of someone else:
+that install snapshots their branch, so its trampoline runs their hook before ours. If
+no hook ever appears, because that mod's probe is switched off in its own ini, the hook
+arrives after `SMITHY_WAIT_UPDATES`, 90 updates, a little over three seconds of the
+game's 30 fps. `native::SMITHY_OWNER` names which mod it is, the two never being
+installed together, and `native::our_screen` gates capture and pins by it: My Weapon
+Tree leaves state 5 and state 7 with +0x5c below 7 (armor types; weapons are 7 plus
+their table index, as the saved key `41140052` for a W13 rod shows), KatSmithy leaves
+state 5 and all of state 7. With either or neither, an Insect Glaive's kinsect screens (state 7, +0x5c 0x14,
++0x4a 1: level up and jelly feeding) are never ours, their rows being the kinsect's. My Weapon Tree's wish list layout is in
+`work/wishfinder/PLAN.md`.
+
+KatSmithy has no released source: it ships as `katsmithy.nro` beside KatLib's
+`katlib.nro`, and what it hooks is read from that NRO, from the settings it writes to
+`katsmithy.ini` in the save folder, and from the lines it logs. It replaces the smithy's
+weapon tree and armor forge lists with its own, which is where it draws and steers; the
+weapon upgrade screen stays the game's, its `UPG hook main+0x6f7220` only driving that
+screen's own menus from its node list, so the upgrade screen is WishFinder's with
+KatSmithy installed and is My Weapon Tree's without it. Its smithy-window probe
+registers through KatLib's `katlib_register_hook` at `0x6f1ae8`, WishFinder's smithy site,
+and it refuses a target whose first two words are not `E92D41F0 E24DD018`: its ini writes
+`hook = 0x6F1AE8 smithy_win first=3 rate=1 guard=0xE92D41F0,0xE24DD018`, and its own log
+line for a mismatch ends `NOT hooked`. Where it sets no guard it stacks on whatever is
+there, so only the guarded site blocks it, not Forge. Its other ini probes are `0x6f31d8`
+(`E92D47F0 E24DD010`), `0x55e4f8` (`E92D4830 E24DD010`) and `0x2831e0`
+(`E92D4800 E3A0CC25`); the sites it builds as immediates in `katsmithy.nro` are `0x3de4f8`
+(nav), `0x6f7220`, `0xbc0e98` (preview viewport), `0x86d34c` (pad poll), `0x6f2c90` (the
+Forge category setter) and `0x70301c` (the upgrade pay WishFinder hooks). Its earlier
+`smithyrise.nro` also hooked `0x86e1b4`, `0x86d588`, `0x86d7b4`, `0x86dc98`, `0x1c33c`,
+`0x1c358`, `0xa3da50`, `0xa37988` and `0xa4f420`, so **the set moves between builds** and
+nothing may key off it. None is one of WishFinder's other three sites, so only `0x6f1ae8`
+needs the wait. Its right-stick use is the stick's axis, which rotates the smithy preview
+model, not the click (`rotstick = 1`), so R3 is not a KatSmithy control, and it registers
+no KatLib pad filter (it does not import `katlib_register_pad_filter`), so the menu-pressed
+word at `+0x6bfc` reaches the smithy unmasked. Detection is the same file check as My
+Weapon Tree, `app:/nativeNX/plugins/katsmithy.nro`, whose name has already changed once.
+
+Its tree is drawn through the ImGui foreground draw list with the game's icons registered
+as textures, so its nodes are draw calls and not native GUI rows: WishFinder's smithy pins
+have nothing to attach to there. It exports nothing of its own — its NRO symbol table
+defines only the Forge entry points — and its mutable state is bss (`0x2ba000`), so its selection cannot be read from the file; at run time the bridge reads it from the loaded bss of one pinned build. What it publishes is its log: `FULL sel(id*100+lv)=%d
+'%s' ...` with `id` = the game's weapon number at window `+0x5e` and `lv` = the row level,
+`ARM-WIN W+4=%08X 4C=%u 4D=%u 5C=%08X 5E=%u mode=%d cursor=%u page=%u` (the `5C` low half
+is the category), `DIRECT rows(+2) ... cur=%u page=%u 5E=%u` (the eight row `+2` numbers of
+the game's page) and `RISE mat id=%d '%s' need=%d box=%d pouch=%d ok=%d`. Its ini keeps
+`nav_direct = 1` (it writes the game's page and cursor and checks them with the game's row
+numbers; `0` steps the game cursor with injected presses), `upgrade_direct = 1` (A on a
+level-above-one node runs the game's own upgrade), `hide_locked = 2` (grey `???` nodes) and
+`owned_icons = 1` (the crate icon). It borrows an id for a frame for the preview
+(`DIRECT scratch: ... id 11 := weapon 14`, then `... restored to 11`), so a reader takes the
+node from `forge_onUpdate` and requires the same triple twice. R3 inside its tree is planned
+in `work/wishfinder-katsmithy-bridge/PLAN.md`, with the findings in `FINDINGS.md` beside it.
