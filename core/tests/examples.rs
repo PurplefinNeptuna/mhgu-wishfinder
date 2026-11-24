@@ -1,14 +1,17 @@
-//! The API examples (`examples/`): the Rust client driven through a table built as WishFinder's own
+//! The API examples (`examples/`): the Rust bindings and example driven through a table built as WishFinder's own
 //! `api::Api` over a small fake WishFinder, and every copy of the table against the core's.
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 use wishfinder_core::api::{self, ApiEntry, SmithyNode, VERSION};
 use wishfinder_core::store::key;
 
-#[path = "../../examples/rust/wishfinder_client.rs"]
+#[path = "../../examples/rust/wishfinder.rs"]
 #[allow(dead_code)]
-mod client;
-use client::Toggle;
+mod wishfinder;
+#[path = "../../examples/rust/example.rs"]
+#[allow(dead_code)]
+mod example;
+use example::Toggle;
 
 /// The fake WishFinder: the player's list, what a chain target protects, the Smithy row and what
 /// it was asked.
@@ -23,6 +26,7 @@ struct Fake {
     removes: Vec<u32>,
     syncs: Vec<(u32, Vec<ApiEntry>)>,
     sounds: Vec<u8>,
+    last_add: Option<ApiEntry>,
     refuse_sync: bool,
 }
 static FAKE: Mutex<Option<Fake>> = Mutex::new(None);
@@ -64,8 +68,9 @@ unsafe extern "C" fn weapon_parent(category: u32, number: u16, level: u8, out: *
     true
 }
 unsafe extern "C" fn add(entry: *const ApiEntry) -> bool {
-    let key = unsafe { (*entry).key };
+    let (key, copy) = unsafe { ((*entry).key, *entry) };
     fake(|f| {
+        f.last_add = Some(copy);
         f.adds.push(key);
         f.listed.insert(key);
     });
@@ -122,7 +127,7 @@ unsafe extern "C" fn armor_piece(category: u32, number: u16, out: *mut ApiEntry)
     unsafe { *out = entry(key(0, category as u16, number, 0), 200 + category as u16) };
     true
 }
-fn table(version: u32) -> *const client::Api {
+fn table(version: u32) -> *const wishfinder::Api {
     let table: &'static api::Api = Box::leak(Box::new(api::Api {
         version,
         add,
@@ -146,22 +151,22 @@ fn node(category: u16, number: u16, frame: u16) -> SmithyNode {
 }
 
 #[test]
-fn the_rust_example_does_its_four_jobs_through_the_table() {
-    assert_eq!(size_of::<client::Api>(), size_of::<api::Api>());
-    assert_eq!((size_of::<client::Entry>(), size_of::<client::SmithyNode>()), (size_of::<ApiEntry>(), size_of::<SmithyNode>()));
-    assert_eq!(client::WISHFINDER_API_VERSION, VERSION);
-    let list = [client::Entry::new(1, &[(318, 5), (321, 5)], "Defender"), client::Entry::new(2, &[(323, 3)], "Defender II")];
+fn the_rust_example_does_its_five_jobs_through_the_table() {
+    assert_eq!(size_of::<wishfinder::Api>(), size_of::<api::Api>());
+    assert_eq!((size_of::<wishfinder::Entry>(), size_of::<wishfinder::SmithyNode>()), (size_of::<ApiEntry>(), size_of::<SmithyNode>()));
+    assert_eq!(wishfinder::WISHFINDER_API_VERSION, VERSION);
+    let list = [wishfinder::Entry::new(1, &[(318, 5), (321, 5)], "Defender"), wishfinder::Entry::new(2, &[(323, 3)], "Defender II")];
 
     // Before WishFinder calls, and with an older or a null table, nothing happens.
-    assert!(!client::connected() && !client::keep(&list) && client::toggle_armor_piece().is_none() && client::add_armor_set(1) == 0);
-    unsafe { client::wishfinder_on_register(table(VERSION - 1)) };
-    unsafe { client::wishfinder_on_register(std::ptr::null()) };
-    assert!(!client::connected());
-    unsafe { client::wishfinder_on_register(table(VERSION)) };
-    assert!(client::connected());
+    assert!(!wishfinder::api().is_some() && !example::keep(&list) && example::toggle_armor_piece() == Toggle::Skipped && example::add_armor_set(1) == 0);
+    unsafe { wishfinder::wishfinder_on_register(table(VERSION - 1)) };
+    unsafe { wishfinder::wishfinder_on_register(std::ptr::null()) };
+    assert!(!wishfinder::api().is_some());
+    unsafe { wishfinder::wishfinder_on_register(table(VERSION)) };
+    assert!(wishfinder::api().is_some());
 
     // 1. The mod's own list goes out once, tagged, and reads back as WishFinder reads an entry.
-    assert!(client::keep(&list) && client::keep(&list));
+    assert!(example::keep(&list) && example::keep(&list));
     let syncs = fake(|f| std::mem::take(&mut f.syncs));
     assert_eq!(syncs.len(), 1, "an unchanged list is not sent again");
     assert_eq!((syncs[0].0, syncs[0].1.len()), (u32::from_le_bytes(*b"EXA\0"), 2));
@@ -169,77 +174,92 @@ fn the_rust_example_does_its_four_jobs_through_the_table() {
     let kept = api::to_entry(syncs[0].0, &syncs[0].1[0], 2990);
     assert_eq!((kept.key, kept.name_str(), kept.materials[1].item, kept.materials[1].count), (1, "Defender", 321, 5));
     fake(|f| f.refuse_sync = true);
-    assert!(!client::keep(&list[..1]), "a refused list");
+    assert!(!example::keep(&list[..1]), "a refused list");
     fake(|f| f.refuse_sync = false);
-    assert!(client::keep(&list[..1]), "is sent again");
-    assert!(client::keep(&[]) && fake(|f| f.syncs.last().unwrap().1.is_empty()), "an empty list clears");
+    assert!(example::keep(&list[..1]), "is sent again");
+    assert!(example::keep(&[]) && fake(|f| f.syncs.last().unwrap().1.is_empty()), "an empty list clears");
 
     // 4. A weapon line: number 2's level 2 (it owns level 1), then number 6's levels 1 to 3, the last
     // a chain target. A row seen once has not settled.
     let tower = key(1, 14, 6, 2);
     fake(|f| f.node = Some(node(14, 6, 10)));
-    client::read_node();
-    assert_eq!(client::toggle_weapon_line(), None, "one read is not settled");
-    client::read_node();
-    assert_eq!(client::toggle_weapon_line(), Some(Toggle::Added));
+    example::read_node();
+    assert_eq!(example::toggle_weapon_line(), Toggle::Skipped, "one read is not settled");
+    example::read_node();
+    assert_eq!(example::toggle_weapon_line(), Toggle::Added);
     fake(|f| {
         assert_eq!(f.adds, [key(1, 14, 2, 1), key(1, 14, 6, 0), key(1, 14, 6, 1)], "oldest step first");
         assert!(f.targets.contains(&tower) && f.listed.contains(&tower));
-        assert_eq!(f.sounds.pop(), Some(client::SOUND_ACCEPT));
+        assert_eq!(f.sounds.pop(), Some(wishfinder::SOUND_ACCEPT));
         f.adds.clear();
     });
     // Pressed again, the target goes (WishFinder takes its chain), unless another target needs it.
     fake(|f| {
         f.protected.insert(tower);
     });
-    assert_eq!(client::toggle_weapon_line(), Some(Toggle::Refused));
+    assert_eq!(example::toggle_weapon_line(), Toggle::Refused);
     fake(|f| {
         f.protected.clear();
     });
-    assert_eq!(client::toggle_weapon_line(), Some(Toggle::Removed));
+    assert_eq!(example::toggle_weapon_line(), Toggle::Removed);
     fake(|f| {
         assert_eq!(f.removes, [tower]);
-        assert_eq!(f.sounds, [client::SOUND_DENY, client::SOUND_CANCEL]);
+        assert_eq!(f.sounds, [wishfinder::SOUND_DENY, wishfinder::SOUND_CANCEL]);
         f.removes.clear();
         f.sounds.clear();
     });
     // A row that moved between two reads, and an armor row, are not weapon lines.
     fake(|f| f.node = Some(node(14, 2, 11)));
-    client::read_node();
-    assert_eq!(client::toggle_weapon_line(), None);
+    example::read_node();
+    assert_eq!(example::toggle_weapon_line(), Toggle::Skipped);
     fake(|f| f.node = Some(node(2, 1, 12)));
-    client::read_node();
-    client::read_node();
-    assert_eq!(client::toggle_weapon_line(), None);
-    let mut steps = [client::Entry::EMPTY; client::MAX_STEPS];
-    assert_eq!(client::weapon_line(14, 2, &mut steps), 3, "levels 2 to 4 of a weapon owned at level 1");
-    assert_eq!(client::weapon_line(14, 6, &mut steps), 4, "number 2's levels 1 and 2, then levels 1 to 3");
-    assert_eq!(client::weapon_line(14, 7, &mut steps), 3, "the forge at level 4, then 5 and 6: no derive");
+    example::read_node();
+    example::read_node();
+    assert_eq!(example::toggle_weapon_line(), Toggle::Skipped);
+    let mut steps = [wishfinder::Entry::EMPTY; example::MAX_STEPS];
+    assert_eq!(example::weapon_line(14, 2, 4, &mut steps), 3, "levels 2 to 4 of a weapon owned at level 1");
+    assert_eq!(example::weapon_line(14, 6, 3, &mut steps), 4, "number 2's levels 1 and 2, then levels 1 to 3");
+    assert_eq!(example::weapon_line(14, 7, 6, &mut steps), 3, "the forge at level 4, then 5 and 6: no derive");
     assert_eq!(steps[0].key, key(0, 14, 7, 3), "the line starts with the forge");
+    assert_eq!(example::weapon_line(14, 7, 3, &mut steps), 4, "below the forge: number 2's level 2, then levels 1 to 3");
+    assert_eq!((steps[0].key, steps[3].key), (key(1, 14, 2, 1), key(1, 14, 7, 2)));
+    assert_eq!(example::top_level(14, 7), 6);
 
     // 2. The armor piece under the cursor: added, refused while protected, then removed.
-    assert_eq!(client::toggle_armor_piece(), None, "no armor row");
+    assert_eq!(example::toggle_armor_piece(), Toggle::Skipped, "no armor row");
     let vest = entry(key(0, 2, 1, 0), 202);
     fake(|f| f.piece = Some(vest));
-    assert_eq!(client::toggle_armor_piece(), Some(Toggle::Added));
+    assert_eq!(example::toggle_armor_piece(), Toggle::Added);
     fake(|f| {
         f.protected.insert(vest.key);
     });
-    assert_eq!(client::toggle_armor_piece(), Some(Toggle::Refused));
+    assert_eq!(example::toggle_armor_piece(), Toggle::Refused);
     fake(|f| {
         f.protected.clear();
     });
-    assert_eq!(client::toggle_armor_piece(), Some(Toggle::Removed));
-    fake(|f| assert_eq!(f.sounds, [client::SOUND_ACCEPT, client::SOUND_DENY, client::SOUND_CANCEL]));
+    assert_eq!(example::toggle_armor_piece(), Toggle::Removed);
+    fake(|f| assert_eq!(f.sounds, [wishfinder::SOUND_ACCEPT, wishfinder::SOUND_DENY, wishfinder::SOUND_CANCEL]));
 
     // 3. A set: the four pieces set 1 has, then nothing more once they are listed.
-    assert_eq!(client::add_armor_set(1), 4);
-    assert_eq!(client::add_armor_set(1), 0);
+    assert_eq!(example::add_armor_set(1), 4);
+    assert_eq!(example::add_armor_set(1), 0);
     assert!(fake(|f| f.listed.contains(&key(0, 5, 1, 0)) && !f.listed.contains(&key(0, 3, 1, 0))));
 
-    let long = client::Entry::new(3, &[(1, 1); 6], &"x".repeat(60));
+    // 5. One weapon level as the player picked it. Number 7's level 4 is forged or upgraded; level 5
+    // is only an upgrade.
+    let added = || fake(|f| f.last_add.take().map(|e| (e.key, e.items[0], e.counts[0])));
+    assert!(example::add_weapon_forge(14, 7, 4));
+    assert_eq!(added(), Some((key(0, 14, 7, 3), 104, 1)), "a forge pick keeps weapon_step's forge");
+    assert!(example::add_weapon_upgrade(14, 7, 4, &[500, 0, 0, 0], &[2, 0, 0, 0]));
+    assert_eq!(added(), Some((key(1, 14, 7, 3), 500, 2)), "an upgrade pick takes kind 1 and the screen's materials");
+    assert!(example::add_weapon_upgrade(14, 7, 5, &[500, 0, 0, 0], &[2, 0, 0, 0]));
+    assert_eq!(added(), Some((key(1, 14, 7, 4), 105, 1)), "an upgrade-only level keeps weapon_step's upgrade");
+    assert!(!example::add_weapon_forge(14, 7, 5), "an upgrade-only level can't be forged");
+    assert!(!example::add_weapon_forge(14, 7, 9) && !example::add_weapon_upgrade(14, 7, 9, &[0; 4], &[0; 4]) && added().is_none(), "no such level");
+
+    let long = wishfinder::Entry::new(3, &[(1, 1); 6], &"x".repeat(60));
     assert_eq!((long.name[46], long.name[47], long.counts), (b'x', 0, [1; 4]), "cut at 47 bytes and four materials");
-    assert_eq!(client::key(0, 14, 59, 1), key(0, 14, 59, 1));
+    assert_eq!(wishfinder::key(0, 14, 59, 1), key(0, 14, 59, 1));
 }
 
 /// The table's entries in `api::Api`'s order, in `API.md`'s header, the book's record page, the C header and the Rust example.
@@ -264,11 +284,11 @@ fn every_copy_of_the_table_has_the_same_entries() {
     assert_eq!(c_table(&header), entries, "wishfinder.h");
     assert!(header.contains(&format!("#define WISHFINDER_API_VERSION {VERSION}u")));
     assert!(file("examples/cpp/example.cpp").contains("extern \"C\" void wishfinder_on_register(const WishFinderApi *api)"));
-    let rust = file("examples/rust/wishfinder_client.rs");
+    let rust = file("examples/rust/wishfinder.rs");
     let rust = &rust[rust.find("pub struct Api {").unwrap()..];
     let rust = &rust[..rust.find('}').unwrap()];
     let fields: Vec<&str> = rust.lines().skip(1).filter_map(|l| l.trim().strip_prefix("pub ")?.split(':').next()).collect();
     assert_eq!(fields[0], "version");
-    assert_eq!(fields[1..], entries, "wishfinder_client.rs");
+    assert_eq!(fields[1..], entries, "wishfinder.rs");
     assert!(file("API.md").contains(&format!("// version {VERSION} (r70)")), "API.md names the version");
 }

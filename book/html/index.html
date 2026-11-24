@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>WishFinder - WishFinder</title>
+        <title>Introduction - WishFinder</title>
 
 
         <!-- Custom HTML head -->
@@ -175,25 +175,31 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="wishfinder"><a class="header" href="#wishfinder">WishFinder</a></h1>
-<p>WishFinder is a Forge plugin for Monster Hunter Generations Ultimate (Switch, game version 1.4.0). The
-player marks equipment in the Smithy, and WishFinder keeps a list of what it costs, marks the quests
+                        <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
+<p>WishFinder is a Forge plugin for Monster Hunter Generations Ultimate (Switch, game version 1.4.0).
+The player marks equipment in the Smithy. WishFinder keeps a list of what it costs, marks the quests
 that reward those materials and shows the list in Hunter’s Notes.</p>
-<p>This book is for authors of other Forge plugins. WishFinder hands your plugin a table of functions
-that can:</p>
+<p>This book is for authors of other Forge plugins. Your plugin can:</p>
 <ul>
-<li>put items on the player’s list, or take them off, as if the player had pressed the button in the
-Smithy;</li>
+<li>put items on the player’s list, or take them off, as the right stick does in the Smithy;</li>
 <li>keep a list of your mod’s own beside the player’s, shown with your mod’s tag;</li>
 <li>ask whether something is listed;</li>
 <li>read the Smithy row the player is on, even when another mod draws that screen;</li>
-<li>look up what a weapon level or an armor piece costs, which weapon a weapon is derived from, and
-how far the player has upgraded a weapon.</li>
+<li>look up what a weapon level or armor piece costs, which weapon a weapon comes from, and how far
+the player has upgraded it.</li>
 </ul>
 <p>Quest icons and material totals then count your items like any other.</p>
-<p>Start with <a href="guide/getting-started.html">Getting started</a>. The functions have a page each, and the
-<a href="examples-code/cpp.html">C++ plugin</a> and <a href="examples-code/rust.html">Rust plugin</a> examples use every one
-of them.</p>
+<h2 id="how-this-book-works"><a class="header" href="#how-this-book-works">How this book works</a></h2>
+<ul>
+<li>The Manual teaches one task per chapter. Start with <a href="manual/getting-started.html">Getting started</a>,
+then read the chapter for what you are building. The <a href="manual/faq.html">FAQ</a> answers the common
+questions.</li>
+<li>The API Reference has a page for every function and record: its parameters, its results and when
+it fails.</li>
+<li>Complete examples has the example plugins in full. The manual’s longer code comes from them.</li>
+</ul>
+<p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
+one switch languages, and the book remembers your choice.</p>
 <p>This book describes API version 8, which WishFinder r70 and later provide.</p>
 
                     </main>
@@ -201,7 +207,7 @@ of them.</p>
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
 
-                            <a rel="next prefetch" href="guide/getting-started.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="manual/getting-started.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -212,7 +218,7 @@ of them.</p>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
 
-                    <a rel="next prefetch" href="guide/getting-started.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="manual/getting-started.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -241,6 +247,7 @@ of them.</p>
         <script src="book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="theme/tabs.js"></script>
 
 
 

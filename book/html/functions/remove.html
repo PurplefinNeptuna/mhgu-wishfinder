@@ -176,28 +176,32 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="remove"><a class="header" href="#remove">remove</a></h1>
-<pre><code class="language-c">bool (*remove)(uint32_t key);   /* api-&gt;remove, wishfinder_remove */
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*remove)(uint32_t key);   // api-&gt;remove, wishfinder_remove
 </code></pre>
-<p>Takes one item off the player’s own list, as the player’s own removal does.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn remove(api: &amp;Api, key: u32) -&gt; bool   // wishfinder.rs</code></pre>
+<p>Takes one item off the player’s own list, as the player’s own Remove does.</p>
+<p>Used in: <a href="../manual/list-button.html">A list button</a>, <a href="../manual/weapon-lines.html">Weapon lines</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>key</code></td><td><code>uint32_t</code></td><td>The item’s key. See <a href="../reference/keys.html">Keys</a>.</td></tr>
+<tr><td><code>key</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The item’s key. See <a href="../reference/keys.html">Keys</a>.</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> when WishFinder queued the request for its next update, <code>false</code> when the request queue is
-full (64 requests of <code>add</code>, <code>target</code> and <code>remove</code> together). Try again on a later frame.</p>
-<p><code>true</code> does not mean the item will go. WishFinder decides when it applies the request:</p>
+<p><code>true</code> when WishFinder queued the removal for its next update. <code>false</code> when the request queue is
+full: 64 adds, targets and removes together. Try again on a later update.</p>
+<p>A <code>true</code> doesn’t promise the item goes. WishFinder decides when it applies the removal:</p>
 <ul>
-<li>a key that is not listed changes nothing;</li>
-<li>a step that a chain target still needs stays (see <a href="protected.html"><code>protected_</code></a>);</li>
-<li>a chain target goes with every step of its chain that no other target needs.</li>
+<li>a key that isn’t listed changes nothing;</li>
+<li>a step that a chain target still needs stays, as <a href="protected.html"><code>protected_</code></a> tells you;</li>
+<li>a chain target goes, with every step of its chain that no other target needs.</li>
 </ul>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>At any time after <a href="on-register.html"><code>wishfinder_on_register</code></a>, from any thread.</p>
@@ -206,9 +210,9 @@ full (64 requests of <code>add</code>, <code>target</code> and <code>remove</cod
 <a href="sync.html"><code>sync</code></a>.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api PLAYER -->
-<pre><code class="language-c">/* Removes a key when the player's list has it and no chain target needs it. */
+<pre><code class="language-cpp">// Removes a key when the player's list has it and no chain target needs it.
 bool unlist(uint32_t key) {
-    if (g_api == NULL || !g_api-&gt;search(PLAYER, key)) return false;
+    if (!g_api || !g_api-&gt;search(PLAYER, key)) return false;
     if (g_api-&gt;protected_(key)) {
         g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
         return false;
@@ -216,6 +220,18 @@ bool unlist(uint32_t key) {
     return g_api-&gt;remove(key);
 }
 </code></pre>
+<pre><code class="language-rust">// Removes a key when the player's list has it and no chain target needs it.
+fn unlist(key: u32) -&gt; bool {
+    let Some(api) = api() else { return false };
+    if !search(api, PLAYER, key) {
+        return false;
+    }
+    if protected(api, key) {
+        smithy_sound(api, SOUND_DENY);
+        return false;
+    }
+    remove(api, key)
+}</code></pre>
 
                     </main>
 
@@ -268,6 +284,7 @@ bool unlist(uint32_t key) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

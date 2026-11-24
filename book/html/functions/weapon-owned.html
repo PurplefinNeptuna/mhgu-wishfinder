@@ -176,38 +176,46 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="weapon_owned"><a class="header" href="#weapon_owned">weapon_owned</a></h1>
-<pre><code class="language-c">uint8_t (*weapon_owned)(uint32_t category, uint16_t number);   /* api-&gt;weapon_owned, wishfinder_weapon_owned */
+<!-- check: copy -->
+<pre><code class="language-cpp">uint8_t (*weapon_owned)(uint32_t category, uint16_t number);   // api-&gt;weapon_owned
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn weapon_owned(api: &amp;Api, category: u32, number: u16) -&gt; u8   // wishfinder.rs</code></pre>
 <p>Tells you how far the player has upgraded a weapon.</p>
+<p>Used in: <a href="../manual/weapon-lines.html">Weapon lines</a>, <a href="../manual/smithy-cursor.html">Following the Smithy cursor</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
-<tr><td><code>number</code></td><td><code>uint16_t</code></td><td>The weapon number.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number.</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p>The highest level of that weapon the player owns, as the player sees it (1 for a new weapon), or 0
-when they own none. It is also 0 when <code>category</code> is not a weapon type or the equipment box cannot
-be read, so treat 0 as “nothing owned”.</p>
+<p>The highest level of that weapon the player owns, counted from 1 as the player sees it. 0 when they
+own none. It is also 0 when <code>category</code> isn’t a weapon type or the equipment box can’t be read. So
+treat 0 as “nothing owned”.</p>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>At any time, from any thread. It answers on the spot.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <p>It reads the equipment box and the weapon in hand. It never reads WishFinder’s list.</p>
-<p>The next step the player needs is <code>weapon_owned(...) + 1</code>, which you can pass to
+<p>The next level the player needs is <code>weapon_owned(...) + 1</code>, ready for
 <a href="weapon-step.html"><code>weapon_step</code></a>.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api -->
-<pre><code class="language-c">/* Whether the player already has a weapon at `level` or above. */
+<pre><code class="language-cpp">// Whether the player already has a weapon at `level` or above.
 bool has_level(uint32_t category, uint16_t number, uint8_t level) {
-    return g_api-&gt;weapon_owned(category, number) &gt;= level;
+    return g_api &amp;&amp; g_api-&gt;weapon_owned(category, number) &gt;= level;
 }
 </code></pre>
+<pre><code class="language-rust">// Whether the player already has a weapon at `level` or above.
+fn has_level(category: u32, number: u16, level: u8) -&gt; bool {
+    api().is_some_and(|api| weapon_owned(api, category, number) &gt;= level)
+}</code></pre>
 
                     </main>
 
@@ -260,6 +268,7 @@ bool has_level(uint32_t category, uint16_t number, uint8_t level) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

@@ -9,3 +9,29 @@
 .content pre { margin-block: 0.7em; }
 .content table { margin-block: 0.7em; margin-inline: 0; }
 .content table td, .content table th { padding: 4px 10px; }
+/* The manual shows each task in C++, then Rust: label each block with its language. */
+.content pre:has(> code.language-cpp)::before,
+.content pre:has(> code.language-rust)::before {
+    display: block; font-size: 0.75em; font-weight: 600; opacity: 0.6; margin-block-end: 0.3em;
+}
+.content pre:has(> code.language-cpp)::before { content: "C++"; }
+.content pre:has(> code.language-rust)::before { content: "Rust"; }
+/* C++/Rust tabs (theme/tabs.js). The tab names the language, so the block label goes. */
+.lang-tabs { margin-block: 0.7em; }
+.lang-tabs pre { margin-block: 0; }
+.lang-tab-bar { display: flex; gap: 2px; }
+.lang-tab-bar button {
+    font: inherit; font-size: 0.8em; font-weight: 600; padding: 3px 12px; cursor: pointer;
+    color: var(--fg); background: transparent; border: none; border-block-end: 2px solid transparent;
+    opacity: 0.6;
+}
+.lang-tab-bar button.active { opacity: 1; border-block-end-color: var(--links); }
+.lang-tab-bar button:focus-visible { outline: 2px solid var(--links); }
+.lang-tabs pre.lang-off { display: none; }
+@media screen { .content .lang-tabs pre:has(> code)::before { display: none; } }
+/* Printing shows both languages, each with its label. */
+@media print {
+    .lang-tab-bar { display: none; }
+    .lang-tabs pre.lang-off { display: block; }
+    .lang-tabs pre + pre { margin-block-start: 0.7em; }
+}

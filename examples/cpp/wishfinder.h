@@ -1,23 +1,23 @@
 /* WishFinder API version 8, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
- * WishFinder lists the materials the player wants and marks the quests that give them. Your
- * plugin does not link against it: it exports wishfinder_on_register, which WishFinder calls with
- * a table of its functions (example.cpp shows how), so it still loads and works when WishFinder is
- * not installed.
+ * WishFinder lists the materials the player wants and marks the quests that give them. Your plugin
+ * doesn't link against it. Instead, it exports wishfinder_on_register, and WishFinder calls that
+ * with a table of its functions. example.cpp shows how. Without WishFinder, nothing calls it, and
+ * your plugin loads and works as usual.
  *
- * The rules, in short (the WishFinder book has them in full):
+ * The rules, in short. The WishFinder book has them in full.
  *
- * - wishfinder_on_register is called once, from WishFinder's first forge_onUpdate, after every
- *   plugin's forge_onInit, so the plugins' load order does not matter. Keep the table: it stays
- *   valid for as long as the game runs. When it has not been called by your second
- *   forge_onUpdate, WishFinder is not installed, is switched off or is older than r70.
+ * - WishFinder calls wishfinder_on_register once, from its first forge_onUpdate. Every plugin's
+ *   forge_onInit has run by then, so load order doesn't matter.
+ * - Keep the table: it stays valid for as long as the game runs. If your second forge_onUpdate
+ *   comes without it, WishFinder is missing, switched off or older than r70.
  * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later version only
- *   adds entries at the end of the table; call only the entries this header names.
+ *   adds entries at the end. Call only the entries this header names.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
- *   wishfinder_sync, the name the book uses. protected_ is wishfinder_protected.
+ *   wishfinder_sync. protected_ is wishfinder_protected.
  * - add, target, remove and sync are queued for WishFinder's next update. True means the request
- *   was taken, not that the list changed yet; false means try again on a later frame.
+ *   was taken, not that the list changed yet. False means try again on a later update.
  * - Everything else answers on the spot. Nothing locks or reads files, so any thread may call.
  */
 #ifndef WISHFINDER_H
@@ -55,6 +55,19 @@ typedef struct {
 /* kind 0 craft, 1 upgrade, 2 decoration, 3 kinsect level-up; category the equipment type; level counted from 0. */
 static inline uint32_t wishfinder_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t level) {
     return (uint32_t)(kind & 3) << 30 | (uint32_t)(level & 0x3f) << 24 | (uint32_t)category << 16 | number;
+}
+
+/* Key kinds: the Smithy screen that makes the item, in a key's top two bits. */
+enum {
+    WISHFINDER_KIND_FORGE = 0,
+    WISHFINDER_KIND_UPGRADE = 1,
+    WISHFINDER_KIND_DECORATION = 2,
+    WISHFINDER_KIND_KINSECT = 3,
+};
+
+/* The kind of a key: one of the WISHFINDER_KIND_ values. */
+static inline uint8_t wishfinder_key_kind(uint32_t key) {
+    return (uint8_t)(key >> 30);
 }
 
 /* smithy_sound kinds: the Smithy's own tones. */

@@ -180,23 +180,23 @@
 <pre><code class="language-c">/* WishFinder API version 8, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
- * WishFinder lists the materials the player wants and marks the quests that give them. Your
- * plugin does not link against it: it exports wishfinder_on_register, which WishFinder calls with
- * a table of its functions (example.cpp shows how), so it still loads and works when WishFinder is
- * not installed.
+ * WishFinder lists the materials the player wants and marks the quests that give them. Your plugin
+ * doesn't link against it. Instead, it exports wishfinder_on_register, and WishFinder calls that
+ * with a table of its functions. example.cpp shows how. Without WishFinder, nothing calls it, and
+ * your plugin loads and works as usual.
  *
- * The rules, in short (the WishFinder book has them in full):
+ * The rules, in short. The WishFinder book has them in full.
  *
- * - wishfinder_on_register is called once, from WishFinder's first forge_onUpdate, after every
- *   plugin's forge_onInit, so the plugins' load order does not matter. Keep the table: it stays
- *   valid for as long as the game runs. When it has not been called by your second
- *   forge_onUpdate, WishFinder is not installed, is switched off or is older than r70.
+ * - WishFinder calls wishfinder_on_register once, from its first forge_onUpdate. Every plugin's
+ *   forge_onInit has run by then, so load order doesn't matter.
+ * - Keep the table: it stays valid for as long as the game runs. If your second forge_onUpdate
+ *   comes without it, WishFinder is missing, switched off or older than r70.
  * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later version only
- *   adds entries at the end of the table; call only the entries this header names.
+ *   adds entries at the end. Call only the entries this header names.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
- *   wishfinder_sync, the name the book uses. protected_ is wishfinder_protected.
+ *   wishfinder_sync. protected_ is wishfinder_protected.
  * - add, target, remove and sync are queued for WishFinder's next update. True means the request
- *   was taken, not that the list changed yet; false means try again on a later frame.
+ *   was taken, not that the list changed yet. False means try again on a later update.
  * - Everything else answers on the spot. Nothing locks or reads files, so any thread may call.
  */
 #ifndef WISHFINDER_H
@@ -236,6 +236,19 @@ static inline uint32_t wishfinder_key(uint8_t kind, uint8_t category, uint16_t n
     return (uint32_t)(kind &amp; 3) &lt;&lt; 30 | (uint32_t)(level &amp; 0x3f) &lt;&lt; 24 | (uint32_t)category &lt;&lt; 16 | number;
 }
 
+/* Key kinds: the Smithy screen that makes the item, in a key's top two bits. */
+enum {
+    WISHFINDER_KIND_FORGE = 0,
+    WISHFINDER_KIND_UPGRADE = 1,
+    WISHFINDER_KIND_DECORATION = 2,
+    WISHFINDER_KIND_KINSECT = 3,
+};
+
+/* The kind of a key: one of the WISHFINDER_KIND_ values. */
+static inline uint8_t wishfinder_key_kind(uint32_t key) {
+    return (uint8_t)(key &gt;&gt; 30);
+}
+
 /* smithy_sound kinds: the Smithy's own tones. */
 enum { WISHFINDER_SOUND_ACCEPT = 0, WISHFINDER_SOUND_CANCEL = 1, WISHFINDER_SOUND_DENY = 2 };
 
@@ -270,7 +283,7 @@ void wishfinder_on_register(const WishFinderApi *api);
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../reference/limits.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../reference/versions.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -284,7 +297,7 @@ void wishfinder_on_register(const WishFinderApi *api);
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../reference/limits.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../reference/versions.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
@@ -317,6 +330,7 @@ void wishfinder_on_register(const WishFinderApi *api);
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

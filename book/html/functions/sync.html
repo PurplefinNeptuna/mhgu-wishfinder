@@ -176,49 +176,68 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="sync"><a class="header" href="#sync">sync</a></h1>
-<pre><code class="language-c">bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);   /* api-&gt;sync, wishfinder_sync */
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);   // api-&gt;sync
 </code></pre>
-<p>Replaces everything your mod has listed with <code>entries</code>. Your entries show in WishFinder’s panel with
-your tag and no Remove button, and count toward quests and material totals like the player’s.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn sync(api: &amp;Api, owner: u32, entries: &amp;[Entry]) -&gt; bool   // wishfinder.rs</code></pre>
+<p>Replaces everything your mod has listed with <code>entries</code>. Your items show in WishFinder’s panel with
+your tag and no Remove button. They count toward quests and material totals like the player’s.</p>
+<p>Used in: <a href="../manual/own-list.html">Your mod’s own list</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>owner</code></td><td><code>uint32_t</code></td><td>Your tag: four ASCII bytes read as a little-endian word, never 0. See <a href="../guide/lists.html#owner-tags">Owner tags</a>.</td></tr>
-<tr><td><code>entries</code></td><td><code>const WishFinderEntry *</code></td><td>Your whole list, <code>count</code> records in a row. Ignored when <code>count</code> is 0.</td></tr>
-<tr><td><code>count</code></td><td><code>uint32_t</code></td><td>How many entries, 0 to 64. 0 clears your list.</td></tr>
+<tr><td><code>owner</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Your tag: four ASCII bytes read as a little-endian word, never 0. See <a href="../manual/own-list.html#your-owner-tag">Your owner tag</a>.</td></tr>
+<tr><td><code>entries</code></td><td><code>const WishFinderEntry *</code></td><td><code>&amp;[Entry]</code></td><td>Your whole list.</td></tr>
+<tr><td><code>count</code></td><td><code>uint32_t</code></td><td>(the slice’s length)</td><td>How many entries, 0 to 64. 0 clears your list.</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> when WishFinder queued the list for its next update, <code>false</code> when it was not taken:</p>
+<p><code>true</code> when WishFinder queued the list for its next update. <code>false</code> when it was not taken:</p>
 <ul>
 <li><code>owner</code> is 0;</li>
 <li><code>count</code> is above 64;</li>
-<li><code>count</code> is not 0 and <code>entries</code> is not aligned to 4 bytes or cannot be read in full;</li>
+<li><code>entries</code> is not aligned to 4 bytes, or can’t be read in full;</li>
 <li>two syncs are already waiting for the next update.</li>
 </ul>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
-<p>When your list changes, or once a second with the full list. At any time after
+<p>When your list changes, or every update with the full list. At any time after
 <a href="on-register.html"><code>wishfinder_on_register</code></a>, from any thread.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
-<p>WishFinder copies the entries when you call.</p>
-<p>Your entries are not saved. Send your list again after every start.</p>
-<p>Keys only need to be unique within your own entries. A repeated key is listed once.</p>
-<p>Every mod that syncs shares one limit of 64 entries, kept apart from the player’s 64.</p>
+<p>WishFinder copies the entries during the call. It doesn’t save them, so send your list again after
+every start.</p>
+<p>Keys only need to be unique within your own list. When a key repeats, WishFinder keeps the first.</p>
+<p>Every mod that syncs shares one limit of 64 items, apart from the player’s 64. What would pass it
+is dropped.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api OWNER -->
-<pre><code class="language-c">static WishFinderEntry g_list[2];
-static bool g_list_changed = true;
+<pre><code class="language-cpp">bool g_changed = true;
 
-/* From forge_onUpdate: sends the list until WishFinder takes it. */
-void send_list(void) {
-    if (g_api != NULL &amp;&amp; g_list_changed &amp;&amp; g_api-&gt;sync(OWNER, g_list, 2)) g_list_changed = false;
+// From forge_onUpdate: sends the list until WishFinder takes it. example.cpp's `keep` does the same
+// and notices a changed list by itself.
+void send_list(const WishFinderEntry *list, uint32_t count) {
+    if (g_api &amp;&amp; g_changed &amp;&amp; g_api-&gt;sync(OWNER, list, count)) g_changed = false;
 }
 </code></pre>
+<pre><code class="language-rust">use core::sync::atomic::{AtomicBool, Ordering};
+
+// The tag shown in the panel: four ASCII bytes read as a little-endian word.
+const OWNER: u32 = u32::from_le_bytes(*b"EXA\0");
+static CHANGED: AtomicBool = AtomicBool::new(true);
+
+// From forge_onUpdate: sends the list until WishFinder takes it. example.rs's `keep` does the same
+// and notices a changed list by itself.
+fn send_list(list: &amp;[Entry]) {
+    let Some(api) = api() else { return };
+    if CHANGED.load(Ordering::Relaxed) &amp;&amp; sync(api, OWNER, list) {
+        CHANGED.store(false, Ordering::Relaxed);
+    }
+}</code></pre>
 
                     </main>
 
@@ -271,6 +290,7 @@ void send_list(void) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

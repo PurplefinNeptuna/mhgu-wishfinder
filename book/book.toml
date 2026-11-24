@@ -12,7 +12,7 @@ create-missing = false
 # Opens straight from disk (file://): no server, CDN or online playground.
 mathjax-support = false
 additional-css = ["theme/compact.css"]
-no-section-label = true
+additional-js = ["theme/tabs.js"]
 # Stable asset names, so the archive lists the same files after every build.
 hash-files = false
 

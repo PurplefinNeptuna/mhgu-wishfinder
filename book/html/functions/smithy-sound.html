@@ -176,17 +176,21 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="smithy_sound"><a class="header" href="#smithy_sound">smithy_sound</a></h1>
-<pre><code class="language-c">bool (*smithy_sound)(uint8_t kind);   /* api-&gt;smithy_sound, wishfinder_smithy_sound */
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*smithy_sound)(uint8_t kind);   // api-&gt;smithy_sound, wishfinder_smithy_sound
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn smithy_sound(api: &amp;Api, kind: u8) -&gt; bool   // wishfinder.rs</code></pre>
 <p>Plays one of the Smithy’s own tones, the same three a right-stick press makes there.</p>
+<p>Used in: <a href="../manual/list-button.html">A list button</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>kind</code></td><td><code>uint8_t</code></td><td><code>WISHFINDER_SOUND_ACCEPT</code> (0), <code>WISHFINDER_SOUND_CANCEL</code> (1) or <code>WISHFINDER_SOUND_DENY</code> (2).</td></tr>
+<tr><td><code>kind</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>0 accept, 1 cancel, 2 deny. Named <code>WISHFINDER_SOUND_ACCEPT</code> and so on in C++, <code>SOUND_ACCEPT</code> and so on in Rust.</td></tr>
 </tbody>
 </table>
 </div>
@@ -195,14 +199,21 @@
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>When your mod answers a press the player made in the Smithy, from any thread.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
-<p>WishFinder plays accept when it adds an entry, cancel when it removes one and deny when it refuses.
-Using the same tones keeps your button consistent with the right stick.</p>
+<p>WishFinder plays accept when it adds an item, cancel when it removes one and deny when it refuses.
+The same tones keep your button in line with the right stick.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api -->
-<pre><code class="language-c">void answer(bool ok) {
+<pre><code class="language-cpp">// The Smithy's accept tone for a press that worked, its deny tone for one that didn't.
+void answer(bool ok) {
+    if (!g_api) return;
     g_api-&gt;smithy_sound(ok ? WISHFINDER_SOUND_ACCEPT : WISHFINDER_SOUND_DENY);
 }
 </code></pre>
+<pre><code class="language-rust">// The Smithy's accept tone for a press that worked, its deny tone for one that didn't.
+fn answer(ok: bool) {
+    let Some(api) = api() else { return };
+    smithy_sound(api, if ok { SOUND_ACCEPT } else { SOUND_DENY });
+}</code></pre>
 
                     </main>
 
@@ -255,6 +266,7 @@ Using the same tones keeps your button consistent with the right stick.</p>
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

@@ -176,52 +176,132 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="smithy_entry"><a class="header" href="#smithy_entry">smithy_entry</a></h1>
-<pre><code class="language-c">bool (*smithy_entry)(WishFinderEntry *out);   /* api-&gt;smithy_entry, wishfinder_smithy_entry */
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*smithy_entry)(WishFinderEntry *out);   // api-&gt;smithy_entry, wishfinder_smithy_entry
 </code></pre>
-<p>Fills <code>out</code> with the armor piece on the Smithy row the player is on, from the game’s own row: the
-key the forge reports when the player makes it, the four materials and the piece’s name. Pass the
-result to <a href="add.html"><code>add</code></a> to list the piece.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn smithy_entry(api: &amp;Api) -&gt; Option&lt;Entry&gt;   // wishfinder.rs</code></pre>
+<p>Fills <code>out</code> with the armor piece on the Smithy row the player is on. It reads the game’s own row:
+the key the forge reports for the piece, its four materials and its name.</p>
+<p>Used in: <a href="../manual/list-button.html">A list button</a>, <a href="../manual/armor-sets.html">Armor sets</a>, <a href="../manual/smithy-cursor.html">Following the Smithy cursor</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>The record to fill. See <a href="../records/entry.html">WishFinderEntry</a>.</td></tr>
+<tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>(returned)</td><td>The record to fill. See <a href="../records/entry.html">WishFinderEntry</a>.</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> after filling <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<p><code>true</code> after filling <code>out</code>. In Rust, <code>Some(entry)</code>. <code>false</code> (<code>None</code>), with <code>out</code> untouched, when:</p>
 <ul>
-<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
-<li>the row is a weapon row (another mod may have drawn it, so its bytes need not be the weapon’s);</li>
-<li>the row’s number is not the Smithy window’s own;</li>
+<li><code>out</code> is not aligned to 4 bytes, or can’t be written;</li>
+<li>the row is a weapon row;</li>
+<li>another mod has rewritten the row, so its number isn’t the Smithy window’s own;</li>
 <li><a href="smithy-node.html"><code>smithy_node</code></a> would answer <code>false</code>.</li>
 </ul>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>When the player presses your button on an armor row, from any thread. It answers on the spot.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
-<p>The key is kind 0, the armor type, the armor number and the row’s level byte, as the forge reports
-it. A mod that steers the game’s armor list onto a piece, as KatSmithy’s armor page does, can list
-that piece this way.</p>
-<p>For a piece the cursor is not on, use <a href="armor-piece.html"><code>armor_piece</code></a>.</p>
+<p>The key is kind 0, the armor type, the armor number and the row’s level byte. A mod that steers the
+game’s armor list onto a piece, as KatSmithy’s armor page does, can list that piece this way.</p>
+<p>For a piece the cursor isn’t on, use <a href="armor-piece.html"><code>armor_piece</code></a>.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
+<p>It returns a <code>Toggle</code> and plays the Smithy’s tone through <code>finish</code>, both from the examples:</p>
 <!-- check: uses g_api PLAYER -->
-<pre><code class="language-c">/* Adds or removes the armor piece under the cursor, with the Smithy's tones. */
-void toggle_armor_piece(void) {
-    WishFinderEntry piece;
-    if (!g_api-&gt;smithy_entry(&amp;piece)) return;
-    bool listed = g_api-&gt;search(PLAYER, piece.key);
-    if (listed &amp;&amp; g_api-&gt;protected_(piece.key)) {
+<pre><code class="language-cpp">// What a toggle did. The matching Smithy tone has already played, except for Skipped.
+enum class Toggle {
+    // No WishFinder, or nothing to toggle here.
+    Skipped,
+    Added,
+    Removed,
+    // WishFinder refused, a chain target still needs the item, or there was nothing to add.
+    Refused,
+};
+
+// Plays the Smithy's tone for a toggle's result, and returns the result.
+Toggle finish(Toggle result) {
+    if (!g_api) return result;
+    switch (result) {
+    case Toggle::Added:
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_ACCEPT);
+        break;
+    case Toggle::Removed:
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_CANCEL);
+        break;
+    case Toggle::Refused:
         g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
-        return;
+        break;
+    case Toggle::Skipped:
+        break;
     }
-    bool ok = listed ? g_api-&gt;remove(piece.key) : g_api-&gt;add(&amp;piece);
-    g_api-&gt;smithy_sound(!ok ? WISHFINDER_SOUND_DENY : listed ? WISHFINDER_SOUND_CANCEL : WISHFINDER_SOUND_ACCEPT);
+    return result;
 }
 </code></pre>
+<pre><code class="language-rust">/// What a toggle did. The matching Smithy tone has already played, except for `Skipped`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Toggle {
+    /// No WishFinder, or nothing to toggle here.
+    Skipped,
+    Added,
+    Removed,
+    /// WishFinder refused, a chain target still needs the item, or there was nothing to add.
+    Refused,
+}
+
+/// Plays the Smithy's tone for a toggle's result, and returns the result.
+pub fn finish(result: Toggle) -&gt; Toggle {
+    let Some(api) = api() else { return result };
+    match result {
+        Toggle::Added =&gt; {
+            smithy_sound(api, SOUND_ACCEPT);
+        }
+        Toggle::Removed =&gt; {
+            smithy_sound(api, SOUND_CANCEL);
+        }
+        Toggle::Refused =&gt; {
+            smithy_sound(api, SOUND_DENY);
+        }
+        Toggle::Skipped =&gt; {}
+    }
+    result
+}</code></pre>
+<pre><code class="language-cpp">// Adds the piece under the Smithy's armor-list cursor to the player's list, or removes it when it's
+// already there. The entry carries the Smithy's own key, so crafting the piece takes it off the
+// list. Skipped anywhere but an armor row, or without WishFinder.
+Toggle toggle_armor_piece() {
+    if (!g_api) return Toggle::Skipped;
+    WishFinderEntry piece{};
+    if (!g_api-&gt;smithy_entry(&amp;piece)) return Toggle::Skipped;
+    Toggle result;
+    if (!g_api-&gt;search(PLAYER, piece.key)) {
+        result = g_api-&gt;add(&amp;piece) ? Toggle::Added : Toggle::Refused;
+    } else if (!g_api-&gt;protected_(piece.key) &amp;&amp; g_api-&gt;remove(piece.key)) {
+        result = Toggle::Removed;
+    } else {
+        result = Toggle::Refused;
+    }
+    return finish(result);
+}
+</code></pre>
+<pre><code class="language-rust">/// Adds the piece under the Smithy's armor-list cursor to the player's list, or removes it when it's
+/// already there. The entry carries the Smithy's own key, so crafting the piece takes it off the
+/// list. `Skipped` anywhere but an armor row, or without WishFinder.
+pub fn toggle_armor_piece() -&gt; Toggle {
+    let Some(api) = api() else { return Toggle::Skipped };
+    let Some(piece) = smithy_entry(api) else { return Toggle::Skipped };
+    let result = if !search(api, PLAYER, piece.key) {
+        if add(api, &amp;piece) { Toggle::Added } else { Toggle::Refused }
+    } else if !protected(api, piece.key) &amp;&amp; remove(api, piece.key) {
+        Toggle::Removed
+    } else {
+        Toggle::Refused
+    };
+    finish(result)
+}</code></pre>
 
                     </main>
 
@@ -274,6 +354,7 @@ void toggle_armor_piece(void) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

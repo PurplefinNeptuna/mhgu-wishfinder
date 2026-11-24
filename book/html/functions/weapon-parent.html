@@ -176,51 +176,64 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="weapon_parent"><a class="header" href="#weapon_parent">weapon_parent</a></h1>
-<pre><code class="language-c">bool (*weapon_parent)(uint32_t category, uint16_t number, uint8_t level, uint32_t *out);
-/* api-&gt;weapon_parent, wishfinder_weapon_parent */
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*weapon_parent)(uint32_t category, uint16_t number, uint8_t level, uint32_t *out);   // api-&gt;weapon_parent
 </code></pre>
-<p>Names the weapon a step is derived from. A level-1 step that the create table does not price is a
-derive: the player makes it out of another weapon at some level.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn weapon_parent(api: &amp;Api, category: u32, number: u16, level: u8) -&gt; Option&lt;u32&gt;   // wishfinder.rs</code></pre>
+<p>Names the weapon a level 1 is upgraded from. A level 1 the Forge list doesn’t make is a derive: the
+player makes it from another weapon at some level.</p>
+<p>Used in: <a href="../manual/weapon-lines.html">Weapon lines</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
-<tr><td><code>number</code></td><td><code>uint16_t</code></td><td>The weapon number. Not 0.</td></tr>
-<tr><td><code>level</code></td><td><code>uint8_t</code></td><td>The step’s level, counted from 1. Derives start at level 1.</td></tr>
-<tr><td><code>out</code></td><td><code>uint32_t *</code></td><td>Receives the parent as <code>(category &lt;&lt; 16) | (number &lt;&lt; 8) | level</code>.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number. Not 0.</td></tr>
+<tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level, counted from 1. Derives are at level 1.</td></tr>
+<tr><td><code>out</code></td><td><code>uint32_t *</code></td><td>(returned)</td><td>Receives the parent as <code>category &lt;&lt; 16 | number &lt;&lt; 8 | level</code>.</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> after writing <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<p><code>true</code> after writing <code>out</code>. In Rust, <code>Some(parent)</code>. <code>false</code> (<code>None</code>), with <code>out</code> untouched, when:</p>
 <ul>
-<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
+<li><code>out</code> is not aligned to 4 bytes, or can’t be written;</li>
 <li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
-<li>the create table prices that level, even when it can also be derived: the shortest route forges
-it, so it needs no parent;</li>
-<li>the tables name no parent level, or WishFinder’s table is not loaded yet.</li>
+<li>the Forge list makes that level, even when it can also be derived, since forging needs no parent;</li>
+<li>the tables name no parent, or WishFinder’s table isn’t loaded yet.</li>
 </ul>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>At any time, from any thread. It answers on the spot.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
-<p>The parent’s three parts hand straight back to <a href="weapon-step.html"><code>weapon_step</code></a> and
+<p>The parent’s three parts go straight back into <a href="weapon-step.html"><code>weapon_step</code></a> and
 <a href="weapon-owned.html"><code>weapon_owned</code></a>. Its level counts from 1, like theirs.</p>
-<p>When the game lists more than one derive for a weapon number, WishFinder names the shortest.</p>
+<p>When the game lists more than one derive for a weapon, WishFinder names the shortest.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api -->
-<pre><code class="language-c">/* Follows derives back from level 1 of a weapon to the weapon its line starts with. */
-void line_start(uint32_t *category, uint16_t *number) {
-    uint32_t parent;
-    for (int depth = 0; depth &lt; 6 &amp;&amp; g_api-&gt;weapon_parent(*category, *number, 1, &amp;parent); ++depth) {
-        *category = parent &gt;&gt; 16;
-        *number = (uint16_t)((parent &gt;&gt; 8) &amp; 0xff);
+<pre><code class="language-cpp">// Follows derives back from level 1 of a weapon to the weapon its line starts with. Returns it
+// packed as category &lt;&lt; 16 | number.
+uint32_t line_start(uint32_t category, uint16_t number) {
+    uint32_t parent = 0;
+    for (int depth = 0; depth &lt; 6 &amp;&amp; g_api &amp;&amp; g_api-&gt;weapon_parent(category, number, 1, &amp;parent); ++depth) {
+        category = parent &gt;&gt; 16;
+        number = (uint16_t)((parent &gt;&gt; 8) &amp; 0xff);
     }
+    return category &lt;&lt; 16 | number;
 }
 </code></pre>
+<pre><code class="language-rust">// Follows derives back from level 1 of a weapon to the weapon its line starts with. Returns it
+// packed as category &lt;&lt; 16 | number.
+fn line_start(mut category: u32, mut number: u16) -&gt; u32 {
+    for _ in 0..6 {
+        let Some(parent) = api().and_then(|api| weapon_parent(api, category, number, 1)) else { break };
+        (category, number) = (parent &gt;&gt; 16, ((parent &gt;&gt; 8) &amp; 0xff) as u16);
+    }
+    category &lt;&lt; 16 | number as u32
+}</code></pre>
 
                     </main>
 
@@ -273,6 +286,7 @@ void line_start(uint32_t *category, uint16_t *number) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

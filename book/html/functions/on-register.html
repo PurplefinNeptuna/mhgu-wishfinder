@@ -176,50 +176,66 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="wishfinder_on_register"><a class="header" href="#wishfinder_on_register">wishfinder_on_register</a></h1>
-<pre><code class="language-c">void wishfinder_on_register(const WishFinderApi *api);
+<!-- check: copy -->
+<pre><code class="language-cpp">void wishfinder_on_register(const WishFinderApi *api);
 </code></pre>
-<p>You write and export this function. WishFinder calls it once and hands it the table of its
-functions.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub unsafe extern "C" fn wishfinder_on_register(api: *const Api)   // wishfinder.rs</code></pre>
+<p>You write and export this function. WishFinder calls it once and hands it its table of functions.
+In Rust, <code>wishfinder.rs</code> already has it.</p>
+<p>Used in: <a href="../manual/getting-started.html">Getting started</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>api</code></td><td><code>const WishFinderApi *</code></td><td>WishFinder’s table. See <a href="../records/api.html">WishFinderApi</a>.</td></tr>
+<tr><td><code>api</code></td><td><code>const WishFinderApi *</code></td><td><code>*const Api</code></td><td>WishFinder’s table. See <a href="../records/api.html">WishFinderApi</a>.</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="when-it-is-called"><a class="header" href="#when-it-is-called">When it is called</a></h2>
 <p>Once, from WishFinder’s first <code>forge_onUpdate</code>. Forge runs every plugin’s <code>forge_onInit</code> before any
-<code>forge_onUpdate</code>, so whatever your <code>forge_onInit</code> set up is ready, whatever order the plugins load
-in.</p>
-<p>WishFinder looks the name up in your plugin’s symbol table, so the function must be exported: add
-it to your linker script’s export list beside <code>forge_onInit</code>. In Rust, <code>#[unsafe(no_mangle)] pub extern "C"</code> exports it.</p>
+<code>forge_onUpdate</code>. So whatever your <code>forge_onInit</code> set up is ready, in any load order.</p>
+<p>WishFinder looks the name up in your plugin’s symbol table, so the function must be exported. In
+C++, add it to your export list beside <code>forge_onInit</code>. In Rust, <code>#[unsafe(no_mangle)] pub extern "C"</code> exports it.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
-<p>Keep the pointer, or the entries you use. The table stays valid for as long as the game runs, and
-you can call its functions at any later time.</p>
-<p>Check <code>api-&gt;version</code> before you use the table. Version 8 is the first that WishFinder hands over,
-and it has every function in this book; a later version only adds entries at the end.</p>
-<p>If your second <code>forge_onUpdate</code> arrives and this function has not been called, WishFinder is not
-installed, is switched off or is older than r70. Your mod should then do its job without it.</p>
+<p>Keep the pointer. The table stays valid for as long as the game runs.</p>
+<p>Check <code>version</code> before you use the table. Version 8 is the first that WishFinder hands over, and
+it has every function in this book. A later version only adds entries at the end.</p>
+<p>If your second <code>forge_onUpdate</code> comes and this function hasn’t been called, WishFinder is missing,
+switched off or older than r70.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
-<pre><code class="language-c">#include &lt;stddef.h&gt;
-#include "wishfinder.h"
+<pre><code class="language-cpp">#include "wishfinder.h"
 
-static const WishFinderApi *g_api = NULL;
+const WishFinderApi *g_api = nullptr;
 
-void wishfinder_on_register(const WishFinderApi *api) {
-    if (api != NULL &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) g_api = api;
+// Export this next to forge_onInit.
+extern "C" void wishfinder_on_register(const WishFinderApi *api) {
+    if (api &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) g_api = api;
 }
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">// wishfinder.rs has this already. Copy the file and the function comes with it.
+static API: AtomicPtr&lt;Api&gt; = AtomicPtr::new(core::ptr::null_mut());
+
+/// WishFinder calls this once with its table, which this module keeps.
+/// # Safety
+/// `api` is null or WishFinder's table, which stays valid for as long as the game runs.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishfinder_on_register(api: *const Api) {
+    // SAFETY: the caller's contract.
+    if unsafe { api.as_ref() }.is_some_and(|api| api.version &gt;= WISHFINDER_API_VERSION) {
+        API.store(api.cast_mut(), Ordering::Release);
+    }
+}</code></pre>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../guide/smithy.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../records/api.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -233,7 +249,7 @@ void wishfinder_on_register(const WishFinderApi *api) {
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../guide/smithy.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../records/api.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
@@ -266,6 +282,7 @@ void wishfinder_on_register(const WishFinderApi *api) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

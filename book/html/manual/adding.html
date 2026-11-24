@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Weapon lines and chain targets - WishFinder</title>
+        <title>Adding what the player picked - WishFinder</title>
 
 
         <!-- Custom HTML head -->
@@ -175,52 +175,250 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="weapon-lines-and-chain-targets"><a class="header" href="#weapon-lines-and-chain-targets">Weapon lines and chain targets</a></h1>
-<p>A weapon the player wants is often several steps away: the levels above the one they own, and,
-when they own none of it, the weapon it is derived from. WishFinder lists such a line as separate
-entries and ties them to the last one, the chain target. A line takes the shortest route: it starts
-at the highest level still needed that the Forge list makes directly, so Super Nova 7 is Super Nova
-5 (forged), 6 and 7, and Bone Bludgeon 3 is Bone Bludgeon 1 (forged), 2 and 3.</p>
-<h2 id="listing-a-line"><a class="header" href="#listing-a-line">Listing a line</a></h2>
+                        <h1 id="adding-what-the-player-picked"><a class="header" href="#adding-what-the-player-picked">Adding what the player picked</a></h1>
+<p>Your mod can put a weapon level or an armor piece on the player’s wishlist. It shows in WishFinder’s
+panel and counts toward the quest icons. When the player makes it in the Smithy, it leaves the list
+by itself.</p>
 <ol>
-<li>Find the steps with <a href="../functions/weapon-step.html"><code>weapon_step</code></a>, between the level
-<a href="../functions/weapon-owned.html"><code>weapon_owned</code></a> reports and the one the player wants. Start at
-the highest of them that comes back with key kind 0, a forge; the levels below it aren’t needed.</li>
-<li>When there is no such forge, the player owns none of the weapon and its level 1 is derived from
-another weapon, <a href="../functions/weapon-parent.html"><code>weapon_parent</code></a> names that weapon and level.
-Repeat for it.</li>
-<li>Add every step but the last with <a href="../functions/add.html"><code>add</code></a>, oldest first, so the list reads
-in the order the player makes them.</li>
-<li>Add the last step with <a href="../functions/target.html"><code>target</code></a>.</li>
+<li><a href="#the-shortest-way">The shortest way</a></li>
+<li><a href="#what-the-player-sees">What the player sees</a></li>
+<li><a href="#forge-or-upgrade">Forge or upgrade</a></li>
+<li><a href="#one-armor-piece">One armor piece</a></li>
+<li><a href="#when-it-doesnt-work">When it doesn’t work</a></li>
 </ol>
-<p>The <a href="../examples-code/cpp.html">C++ plugin</a> does this in <code>toggle_weapon_line</code>.</p>
-<h2 id="what-a-chain-target-does"><a class="header" href="#what-a-chain-target-does">What a chain target does</a></h2>
-<p>The chain is every step on the way to the target by the shortest route, worked out from
-WishFinder’s weapon table. A target with key kind 0 at a level the Forge list makes is forged
-directly and has no chain. Any other weapon target is an upgrade, and its chain is the same weapon
-from the level below it down to the nearest level the Forge list makes. With no such level on the
-way, the chain goes down to level 1 and then into the weapon its level 1 is derived from, from the
-derive’s level down by the same rule, as far back as the derives go (six parents at most).</p>
-<p>So the kind you give the target decides a level that can be made both ways. Bone Bludgeon 1 as a
-kind 1 target chains Bone Hammer 1 and 2; as a kind 0 target it chains nothing. Only weapon steps
-(key kinds 0 and 1 with a weapon type) have a chain. Only the target’s kind is read, so a step saved
-with an older key still counts.</p>
-<p>While the target is listed, the player cannot remove a step of its chain. WishFinder’s panel shows
-no Remove button for it, the right stick in the Smithy plays the deny tone, and <code>remove</code> leaves it.
-Removing the target, by any of those means, also removes every step of its chain that no other
-target still needs. A target inside another target’s chain is protected like any other step.</p>
-<p>Making an item in the Smithy still clears it from the list, step or target.</p>
-<p>The marks are saved in <code>wishfinder.ini</code> as <code>target = KEY</code> lines. An older WishFinder skips them.</p>
+<h2 id="the-shortest-way"><a class="header" href="#the-shortest-way">The shortest way</a></h2>
+<p>It takes three steps:</p>
+<ol>
+<li>WishFinder hands your plugin its table of functions once, through <code>wishfinder_on_register</code>.</li>
+<li><code>weapon_step</code> fills an entry for one weapon level: its key, its materials and its name.</li>
+<li><code>add</code> puts that entry on the player’s list.</li>
+</ol>
+<p>This adds Bone Bludgeon 1. Hammers are equipment type 9, and Bone Bludgeon is hammer number 38.</p>
+<pre><code class="language-cpp">// wishfinder.h comes with this book's examples.
+#include "wishfinder.h"
+
+// WishFinder's table. It stays null when WishFinder is missing or older than r70.
+const WishFinderApi *g_api = nullptr;
+
+// Export this next to forge_onInit. WishFinder calls it once, on its first update.
+extern "C" void wishfinder_on_register(const WishFinderApi *api) {
+    if (api &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) g_api = api;
+}
+
+bool add_bone_bludgeon_1() {
+    if (!g_api) return false;
+    WishFinderEntry entry{};
+    // Hammer (type 9), weapon 38, level 1.
+    if (!g_api-&gt;weapon_step(9, 38, 1, &amp;entry)) return false;
+    return g_api-&gt;add(&amp;entry);
+}
+</code></pre>
+<pre><code class="language-rust">// wishfinder.rs comes with this book's examples. It exports wishfinder_on_register and keeps
+// the table for you.
+use crate::wishfinder::*;
+
+fn add_bone_bludgeon_1() -&gt; bool {
+    let Some(api) = api() else { return false };
+    // Hammer (type 9), weapon 38, level 1.
+    let Some(entry) = weapon_step(api, 9, 38, 1) else { return false };
+    add(api, &amp;entry)
+}</code></pre>
+<p>The three numbers come from the game:</p>
+<ul>
+<li>Type is the equipment type the game stores in the equipment box. Weapons are 7 to 21, one per
+weapon class.</li>
+<li>Number is the weapon’s number in the game’s Smithy tables and equipment box.</li>
+<li>Level counts from 1, as the player sees it.</li>
+</ul>
+<blockquote class="blockquote-tag blockquote-tag-note">
+<p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+<p><code>add</code> returns <code>true</code> once WishFinder has queued the item. The item shows up at WishFinder’s next
+update, not during your call.</p>
+</blockquote>
+<h2 id="what-the-player-sees"><a class="header" href="#what-the-player-sees">What the player sees</a></h2>
+<p>After the next update, WishFinder’s panel shows this line:</p>
+<pre><code class="language-text">Craft: Bone Bludgeon lv1
+</code></pre>
+<p>Quests that reward its materials get an icon. When the player forges Bone Bludgeon in the Smithy,
+the line goes away.</p>
+<p>The panel says “Craft” because <code>weapon_step</code> returned the forge: the Forge Weapons screen makes it.
+That comes from the entry’s key, which the next section explains.</p>
+<h2 id="forge-or-upgrade"><a class="header" href="#forge-or-upgrade">Forge or upgrade</a></h2>
+<p>Every entry has a key. It names the item and the Smithy screen that makes it. When the player
+finishes an item on that screen, WishFinder takes the matching key off the list.</p>
+<p>The top two bits of the key are its kind:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Kind</th><th>The player makes it on</th><th>The panel shows</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>Forge Weapons or Forge Armor</td><td><code>Craft:</code></td></tr>
+<tr><td>1</td><td>Upgrade Equipment</td><td><code>Upgrade:</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>weapon_step</code> sets the right kind for most levels, because most levels are made only one way. Some
+can be made both ways. You can forge Bone Bludgeon 1 from materials, or upgrade Bone Hammer 2 into
+it. The two cost different materials:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>The player picks</th><th>Key</th><th>Materials</th></tr>
+</thead>
+<tbody>
+<tr><td>Forge</td><td><code>0x00090026</code></td><td>Iron Ore x3, Jumbo Bone x3</td></tr>
+<tr><td>Upgrade from Bone Hammer 2</td><td><code>0x40090026</code></td><td>Iron Ore x2, Mystery Bone x2, Jumbo Bone x1</td></tr>
+</tbody>
+</table>
+</div>
+<p>For a level like this, <code>weapon_step</code> always returns the forge. If the player picked the upgrade,
+change the kind to 1. Then copy the upgrade’s materials from your own screen. No WishFinder function
+returns them.</p>
+<p>The example plugins have one function for each pick, <code>add_weapon_forge</code> and <code>add_weapon_upgrade</code>:</p>
+<pre><code class="language-cpp">// Adds one weapon level as a forge, the way the player picked it on your screen. `level` counts from
+// 1, as the player sees it. False when the Forge list doesn't make that level, or the tables have
+// no such level.
+bool add_weapon_forge(uint32_t category, uint16_t number, uint8_t level) {
+    if (!g_api) return false;
+    WishFinderEntry entry{};
+    if (!g_api-&gt;weapon_step(category, number, level, &amp;entry)) return false;
+    // weapon_step answers the forge whenever there is one, so an upgrade here means no forge.
+    if (wishfinder_key_kind(entry.key) != WISHFINDER_KIND_FORGE) return false;
+    return g_api-&gt;add(&amp;entry);
+}
+
+// Adds one weapon level as an upgrade, the way the player picked it on your screen. `items` and
+// `counts` are the upgrade's materials from your screen, 0 for an empty slot.
+bool add_weapon_upgrade(uint32_t category, uint16_t number, uint8_t level, const uint16_t (&amp;items)[4],
+                        const uint8_t (&amp;counts)[4]) {
+    if (!g_api) return false;
+    WishFinderEntry entry{};
+    if (!g_api-&gt;weapon_step(category, number, level, &amp;entry)) return false;
+    // weapon_step gave the forge, so this level is made both ways. Make it the upgrade instead.
+    // When the level is only an upgrade, weapon_step's own materials are already the right ones.
+    if (wishfinder_key_kind(entry.key) == WISHFINDER_KIND_FORGE) {
+        // The key's level counts from 0.
+        entry.key = wishfinder_key(WISHFINDER_KIND_UPGRADE, (uint8_t)category, number, level - 1);
+        for (int slot = 0; slot &lt; 4; ++slot) {
+            entry.items[slot] = items[slot];
+            entry.counts[slot] = counts[slot];
+        }
+    }
+    return g_api-&gt;add(&amp;entry);
+}
+</code></pre>
+<pre><code class="language-rust">/// Adds one weapon level as a forge, the way the player picked it on your screen. `level` counts from
+/// 1, as the player sees it. False when the Forge list doesn't make that level, or the tables have
+/// no such level.
+pub fn add_weapon_forge(category: u32, number: u16, level: u8) -&gt; bool {
+    let Some(api) = api() else { return false };
+    let Some(entry) = weapon_step(api, category, number, level) else { return false };
+    // weapon_step answers the forge whenever there is one, so an upgrade here means no forge.
+    if key_kind(entry.key) != KIND_FORGE {
+        return false;
+    }
+    add(api, &amp;entry)
+}
+
+/// Adds one weapon level as an upgrade, the way the player picked it on your screen. `items` and
+/// `counts` are the upgrade's materials from your screen, 0 for an empty slot.
+pub fn add_weapon_upgrade(category: u32, number: u16, level: u8, items: &amp;[u16; 4], counts: &amp;[u8; 4]) -&gt; bool {
+    let Some(api) = api() else { return false };
+    let Some(mut entry) = weapon_step(api, category, number, level) else { return false };
+    // weapon_step gave the forge, so this level is made both ways. Make it the upgrade instead.
+    // When the level is only an upgrade, weapon_step's own materials are already the right ones.
+    if key_kind(entry.key) == KIND_FORGE {
+        // The key's level counts from 0.
+        entry.key = key(KIND_UPGRADE, category as u8, number, level - 1);
+        entry.items = *items;
+        entry.counts = *counts;
+    }
+    add(api, &amp;entry)
+}</code></pre>
+<p>A forge button and an upgrade button on your screen then call it like this. The item IDs are Iron
+Ore (318), Mystery Bone (410) and Jumbo Bone (424).</p>
+<pre><code class="language-cpp">bool on_forge_pressed() {
+    return add_weapon_forge(9, 38, 1);
+}
+
+bool on_upgrade_pressed() {
+    return add_weapon_upgrade(9, 38, 1, {318, 410, 424, 0}, {2, 2, 1, 0});
+}
+</code></pre>
+<pre><code class="language-rust">fn on_forge_pressed() -&gt; bool {
+    add_weapon_forge(9, 38, 1)
+}
+
+fn on_upgrade_pressed() -&gt; bool {
+    add_weapon_upgrade(9, 38, 1, &amp;[318, 410, 424, 0], &amp;[2, 2, 1, 0])
+}</code></pre>
+<blockquote class="blockquote-tag blockquote-tag-warning">
+<p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>Warning</p>
+<p>Give the item the kind of the screen the player will make it on. With the wrong kind, the item
+stays on the list after the player makes it.</p>
+</blockquote>
+<p>The player’s pick covers only that one level. If you also list the levels on the way to it, add
+each one as <code>weapon_step</code> returns it. Chapter 4, Weapon lines, covers that.</p>
+<h2 id="one-armor-piece"><a class="header" href="#one-armor-piece">One armor piece</a></h2>
+<p><code>armor_piece</code> fills the entry for one armor piece. Armor types are 1 head, 2 chest, 3 arms, 4 waist
+and 5 legs. All pieces of a set share one number. Leather Headgear is the head piece of set 1.</p>
+<pre><code class="language-cpp">bool add_leather_headgear() {
+    if (!g_api) return false;
+    WishFinderEntry piece{};
+    // Head (type 1), set 1.
+    if (!g_api-&gt;armor_piece(1, 1, &amp;piece)) return false;
+    return g_api-&gt;add(&amp;piece);
+}
+</code></pre>
+<pre><code class="language-rust">fn add_leather_headgear() -&gt; bool {
+    let Some(api) = api() else { return false };
+    // Head (type 1), set 1.
+    let Some(piece) = armor_piece(api, 1, 1) else { return false };
+    add(api, &amp;piece)
+}</code></pre>
+<p>The panel shows <code>Craft: Leather Headgear</code>. Armor is made on Forge Armor, so its key is kind 0. The
+panel shows no level for armor.</p>
+<h2 id="when-it-doesnt-work"><a class="header" href="#when-it-doesnt-work">When it doesn’t work</a></h2>
+<p><code>add</code> returns <code>false</code> when WishFinder did not take the item:</p>
+<ul>
+<li>The player’s list is full. It holds 64 items, and adds queued this update count.</li>
+<li>WishFinder’s queue is full. Up to 64 adds, removes and targets can wait for one update. Try again
+on the next one.</li>
+<li>The entry is not aligned to 4 bytes, or cannot be read.</li>
+</ul>
+<p>A <code>true</code> can still change nothing:</p>
+<ul>
+<li>The same key is already on the list.</li>
+<li>The same weapon level is on the list with the other kind. Remove that one first if the player
+changed their mind.</li>
+</ul>
+<p>To check the result, call <code>search</code> on a later update. Its owner 0 means the player’s own list:</p>
+<pre><code class="language-cpp">bool is_listed(uint32_t key) {
+    return g_api &amp;&amp; g_api-&gt;search(0, key);
+}
+</code></pre>
+<pre><code class="language-rust">fn is_listed(key: u32) -&gt; bool {
+    api().is_some_and(|api| search(api, PLAYER, key))
+}</code></pre>
+<blockquote class="blockquote-tag blockquote-tag-tip">
+<p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"></path></svg>Tip</p>
+<p>If the item stays listed after the player makes it, check its kind first. Then check the level.
+The key stores the level counted from 0, so level 1 is 0.</p>
+</blockquote>
+<p>Reference: <a href="../functions/weapon-step.html"><code>weapon_step</code></a>, <a href="../functions/armor-piece.html"><code>armor_piece</code></a>,
+<a href="../functions/add.html"><code>add</code></a>, <a href="../functions/search.html"><code>search</code></a>, <a href="../reference/keys.html">Keys</a>,
+<a href="../reference/equipment-types.html">Equipment types</a></p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../guide/lists.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../manual/wishlist.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../guide/smithy.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../manual/list-button.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -230,11 +428,11 @@ target still needs. A target inside another target’s chain is protected like a
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../guide/lists.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../manual/wishlist.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../guide/smithy.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../manual/list-button.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -263,6 +461,7 @@ target still needs. A target inside another target’s chain is protected like a
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

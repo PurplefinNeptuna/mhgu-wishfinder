@@ -110,7 +110,9 @@ def test():
     env.update(WISHFINDER_NRO=str(staged),WISHFINDER_SYMBOLS=str(listing))
     # The Rust API example goes into a forge-rs plugin, so it must build without std.
     nostd=WORK_ROOT/'example-no-std';nostd.mkdir(parents=True,exist_ok=True)
-    (nostd/'lib.rs').write_text('#![no_std]\n#[path = "'+str(MOD/'examples/rust/wishfinder_client.rs')+'"]\npub mod wishfinder_client;\n')
+    # The bindings and the example, laid out as a plugin's lib.rs declares them.
+    lib='#![no_std]\n'+''.join('#[path = "%s"]\npub mod %s;\n'%(MOD/'examples/rust'/(name+'.rs'),name) for name in ('wishfinder','example'))
+    (nostd/'lib.rs').write_text(lib)
     run([rust/'rustc','--edition','2024','--crate-type','rlib','-D','warnings','--out-dir',nostd,nostd/'lib.rs'],cwd=MOD.parent,env=env)
     for manifest in ['core/Cargo.toml']:
         run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/manifest,

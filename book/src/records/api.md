@@ -1,6 +1,6 @@
 # WishFinderApi
 
-```c
+```cpp
 typedef struct {
     uint32_t version;
     bool (*add)(const WishFinderEntry *entry);
@@ -19,31 +19,59 @@ typedef struct {
 } WishFinderApi;
 ```
 
-The table of WishFinder's functions that [`wishfinder_on_register`](../functions/on-register.md)
-receives. It stays valid for as long as the game runs, so you can keep the pointer and call its
-functions later. Its size is 56 bytes on the Switch.
+<!-- check: copy -->
+```rust
+#[repr(C)]
+pub struct Api {
+    pub version: u32,
+    pub add: unsafe extern "C" fn(*const Entry) -> bool,
+    pub remove: unsafe extern "C" fn(u32) -> bool,
+    pub sync: unsafe extern "C" fn(u32, *const Entry, u32) -> bool,
+    pub search: unsafe extern "C" fn(u32, u32) -> bool,
+    pub smithy_node: unsafe extern "C" fn(*mut SmithyNode) -> bool,
+    pub weapon_owned: unsafe extern "C" fn(u32, u16) -> u8,
+    pub weapon_step: unsafe extern "C" fn(u32, u16, u8, *mut Entry) -> bool,
+    pub weapon_parent: unsafe extern "C" fn(u32, u16, u8, *mut u32) -> bool,
+    pub smithy_sound: unsafe extern "C" fn(u8) -> bool,
+    pub target: unsafe extern "C" fn(*const Entry) -> bool,
+    pub protected: unsafe extern "C" fn(u32) -> bool,
+    pub smithy_entry: unsafe extern "C" fn(*mut Entry) -> bool,
+    pub armor_piece: unsafe extern "C" fn(u32, u16, *mut Entry) -> bool,
+}
+```
 
-| Field | Description |
-| --- | --- |
-| `version` | The installed WishFinder's API version: 8 from r70. |
-| `add` | [add](../functions/add.md): put an item on the player's list. |
-| `remove` | [remove](../functions/remove.md): take an item off the player's list. |
-| `sync` | [sync](../functions/sync.md): replace your mod's own entries. |
-| `search` | [search](../functions/search.md): is a key listed? |
-| `smithy_node` | [smithy_node](../functions/smithy-node.md): the Smithy row the player is on. |
-| `weapon_owned` | [weapon_owned](../functions/weapon-owned.md): the highest level of a weapon the player owns. |
-| `weapon_step` | [weapon_step](../functions/weapon-step.md): what one weapon level costs. |
-| `weapon_parent` | [weapon_parent](../functions/weapon-parent.md): the weapon a step is derived from. |
-| `smithy_sound` | [smithy_sound](../functions/smithy-sound.md): the Smithy's accept, cancel and deny tones. |
-| `target` | [target](../functions/target.md): list a weapon step as a chain target. |
-| `protected_` | [protected_](../functions/protected.md): does a chain target keep this key? |
-| `smithy_entry` | [smithy_entry](../functions/smithy-entry.md): the armor piece on the Smithy row. |
-| `armor_piece` | [armor_piece](../functions/armor-piece.md): what any armor piece costs. |
+The table of functions WishFinder hands your plugin through
+[`wishfinder_on_register`](../functions/on-register.md). It stays valid for as long as the game
+runs, so keep the pointer. It is 56 bytes on the Switch.
 
-Each entry is also a function exported by WishFinder, named `wishfinder_` followed by the entry's
-name: `api->add` is `wishfinder_add`. `protected_` is `wishfinder_protected`, and `version` is what
-`wishfinder_api_version` returns. Call them through the table, which works without linking against
-WishFinder.
+In Rust, call the safe functions in `wishfinder.rs` instead of the fields: `add(api, &entry)` calls
+`api.add`. Functions that fill a record return it as an `Option` there.
 
-A later API version only adds entries at the end of the table, so the entries above keep their
-places.
+## Functions
+
+| Function | C++ returns | Rust returns | What it does |
+| --- | --- | --- | --- |
+| [`add`](../functions/add.md) | `bool` | `bool` | Queues an item for the player's list. |
+| [`remove`](../functions/remove.md) | `bool` | `bool` | Queues an item's removal from the player's list. |
+| [`target`](../functions/target.md) | `bool` | `bool` | Queues a weapon step as a chain target. |
+| [`sync`](../functions/sync.md) | `bool` | `bool` | Queues your mod's whole list, replacing the last one. |
+| [`search`](../functions/search.md) | `bool` | `bool` | Whether a key is listed. |
+| [`protected_`](../functions/protected.md) | `bool` | `bool` | Whether a chain target keeps a key on the list. |
+| [`smithy_node`](../functions/smithy-node.md) | `bool` | `Option<SmithyNode>` | The Smithy row the player is on. |
+| [`smithy_entry`](../functions/smithy-entry.md) | `bool` | `Option<Entry>` | The armor piece on that row. |
+| [`smithy_sound`](../functions/smithy-sound.md) | `bool` | `bool` | Plays the Smithy's accept, cancel or deny tone. |
+| [`weapon_step`](../functions/weapon-step.md) | `bool` | `Option<Entry>` | One weapon level: its key, materials and name. |
+| [`weapon_parent`](../functions/weapon-parent.md) | `bool` | `Option<u32>` | The weapon a level 1 is upgraded from. |
+| [`weapon_owned`](../functions/weapon-owned.md) | `uint8_t` | `u8` | The highest level of a weapon the player owns. |
+| [`armor_piece`](../functions/armor-piece.md) | `bool` | `Option<Entry>` | Any armor piece: its key, materials and name. |
+
+`version` is the installed WishFinder's API version: 8 from r70 on.
+
+## Names
+
+Each entry is also a function WishFinder exports, named `wishfinder_` and the entry's name:
+`api->add` is `wishfinder_add`. `protected_` is `wishfinder_protected`, because `protected` is a C++
+keyword. `version` is what `wishfinder_api_version` returns. Call them through the table, which
+works without linking against WishFinder.
+
+A later API version only adds entries at the end of the table, so these keep their places.

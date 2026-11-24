@@ -1,6 +1,6 @@
 # WishFinderEntry
 
-```c
+```cpp
 typedef struct {
     uint32_t key;
     uint16_t items[4];
@@ -9,21 +9,31 @@ typedef struct {
 } WishFinderEntry;
 ```
 
-One item on the list: its key, up to four materials and the name shown for it. It is 64 bytes,
-aligned to 4.
+<!-- check: copy -->
+```rust
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub key: u32,
+    pub items: [u16; 4],
+    pub counts: [u8; 4],
+    pub name: [u8; 48],
+}
+```
 
-| Field | Description |
-| --- | --- |
-| `key` | What the item is. A key the Smithy would report makes the item leave the player's list when it is made. See [Keys](../reference/keys.md). |
-| `items` | Game item IDs of up to four materials, 0 for an empty slot. |
-| `counts` | How many of each material. |
-| `name` | The name shown in the list, UTF-8, NUL-terminated or cut at 47 bytes. |
+One item on the list: its key, up to four materials and the name WishFinder's panel shows. It is
+64 bytes, aligned to 4. Its layout hasn't changed since API version 1.
 
-When WishFinder takes an entry, a material with item ID 0, an ID above the game's last item or a
-count of 0 becomes an empty slot.
+| Field | C++ | Rust | Description |
+| --- | --- | --- | --- |
+| `key` | `uint32_t` | `u32` | What the item is. See [Keys](../reference/keys.md). |
+| `items` | `uint16_t[4]` | `[u16; 4]` | Game item IDs of up to four materials, 0 for an empty slot. |
+| `counts` | `uint8_t[4]` | `[u8; 4]` | How many of each material. |
+| `name` | `char[48]` | `[u8; 48]` | The name, UTF-8, ending in a 0 byte or cut at 47 bytes. |
 
-The functions that fill an entry ([`weapon_step`](../functions/weapon-step.md),
-[`armor_piece`](../functions/armor-piece.md), [`smithy_entry`](../functions/smithy-entry.md)) write
-all 64 bytes, so you need not clear the record first.
+WishFinder empties a material slot when it takes the entry if the item ID is 0, the ID is above the
+game's last item, or the count is 0.
 
-The layout has not changed since API version 1.
+`weapon_step`, `armor_piece` and `smithy_entry` write all 64 bytes, so you needn't clear the record
+first. In Rust, `Entry::new(key, &[(item, count)], name)` builds one, and `Entry::EMPTY` is a blank
+one.

@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>The player&#x27;s list and yours - WishFinder</title>
+        <title>The wishlist - WishFinder</title>
 
 
         <!-- Custom HTML head -->
@@ -175,54 +175,124 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="the-players-list-and-yours"><a class="header" href="#the-players-list-and-yours">The player’s list and yours</a></h1>
-<p>WishFinder keeps two kinds of entries, and you choose between them by what the item is to the
-player.</p>
-<h2 id="the-players-own-list"><a class="header" href="#the-players-own-list">The player’s own list</a></h2>
-<p>Use <a href="../functions/add.html"><code>add</code></a> and <a href="../functions/remove.html"><code>remove</code></a> when the player asks your
-mod to list or unlist something, for example with a button on a crafting screen of yours. They do
-what the right stick does in the Smithy:</p>
+                        <h1 id="the-wishlist"><a class="header" href="#the-wishlist">The wishlist</a></h1>
+<p>WishFinder keeps one list of what the player wants to make. Quest icons and material totals count
+every item on it. This chapter covers what an item is and who can change it.</p>
+<ol>
+<li><a href="#an-entry">An entry</a></li>
+<li><a href="#the-key">The key</a></li>
+<li><a href="#the-players-list-and-yours">The player’s list and yours</a></li>
+<li><a href="#calls-that-queue-and-calls-that-answer">Calls that queue and calls that answer</a></li>
+<li><a href="#limits">Limits</a></li>
+</ol>
+<h2 id="an-entry"><a class="header" href="#an-entry">An entry</a></h2>
+<p>Each item on the list is one <code>WishFinderEntry</code> (<code>Entry</code> in Rust). It holds:</p>
 <ul>
-<li>the item joins the player’s own list and is saved in <code>wishfinder.ini</code>;</li>
-<li>the player can remove it again from WishFinder’s panel and from Hunter’s Notes;</li>
-<li>it leaves the list by itself when the player makes it, as long as its key is the one the Smithy
-reports (see <a href="../reference/keys.html">Keys</a>).</li>
+<li>a key, which says what the item is;</li>
+<li>up to four materials, as game item IDs and counts;</li>
+<li>the name WishFinder’s panel shows.</li>
 </ul>
-<p>Adding a key that is already listed changes nothing, and so does removing one that isn’t. A weapon
-level is listed only once: adding a weapon step whose level is already listed with the other kind
-(0 forged, 1 upgraded) changes nothing either. So when the player has Super Nova 5 listed as an
-upgrade and then asks for Super Nova 7, the forge step for level 5 is skipped and 6 and 7 build on
-the upgrade. The player’s list holds 64 entries.</p>
-<h2 id="a-list-of-your-mods-own"><a class="header" href="#a-list-of-your-mods-own">A list of your mod’s own</a></h2>
-<p>Use <a href="../functions/sync.html"><code>sync</code></a> when your mod keeps a list and WishFinder should mirror it. Each
-call replaces everything your mod listed before. Your entries:</p>
-<ul>
-<li>show in the panel as <code>[TAG] Craft: name</code>, where <code>TAG</code> is your owner tag, with no Remove button;</li>
-<li>are not saved, so send your list again after every start;</li>
-<li>change only when your mod sends a new list.</li>
-</ul>
-<p>Every mod that syncs shares one limit of 64 entries, apart from the player’s 64.</p>
-<h2 id="asking"><a class="header" href="#asking">Asking</a></h2>
-<p><a href="../functions/search.html"><code>search</code></a> tells you whether a key is listed: owner 0 asks about the
-player’s list, your tag about your synced entries. <a href="../functions/protected.html"><code>protected_</code></a> tells
-you whether the player’s list keeps a key for a chain target (see
-<a href="chains.html">Weapon lines and chain targets</a>).</p>
-<h2 id="owner-tags"><a class="header" href="#owner-tags">Owner tags</a></h2>
-<p>An owner tag is four ASCII bytes read as a little-endian <code>uint32_t</code>, so <code>'M' | 'W' &lt;&lt; 8 | 'T' &lt;&lt; 16</code>
-is <code>MWT</code>. WishFinder shows its printable bytes up to the first zero. Tag 0 is the player’s own list,
-so <code>sync</code> refuses it.</p>
-<pre><code class="language-c">static const uint32_t OWNER = 'E' | 'X' &lt;&lt; 8 | 'A' &lt;&lt; 16;   /* shown as [EXA] */
+<p>Three functions fill entries for you. <code>weapon_step</code> fills a weapon level, <code>armor_piece</code> an armor
+piece, and <code>smithy_entry</code> the piece under the Smithy’s cursor. You can also build one by hand:</p>
+<pre><code class="language-cpp">// Bone Bludgeon 1, forged: Iron Ore (318) x3 and Jumbo Bone (424) x3.
+WishFinderEntry bone_bludgeon_forge() {
+    uint32_t key = wishfinder_key(WISHFINDER_KIND_FORGE, 9, 38, 0);
+    return WishFinderEntry{key, {318, 424, 0, 0}, {3, 3, 0, 0}, "Bone Bludgeon"};
+}
 </code></pre>
+<pre><code class="language-rust">// Bone Bludgeon 1, forged: Iron Ore (318) x3 and Jumbo Bone (424) x3.
+fn bone_bludgeon_forge() -&gt; Entry {
+    Entry::new(key(KIND_FORGE, 9, 38, 0), &amp;[(318, 3), (424, 3)], "Bone Bludgeon")
+}</code></pre>
+<p>A material with item ID 0 or count 0 is an empty slot. A name is cut at 47 bytes.</p>
+<h2 id="the-key"><a class="header" href="#the-key">The key</a></h2>
+<p>The key names the item and the Smithy screen that makes it. When the player makes the item on that
+screen, WishFinder takes the matching key off the player’s list. It packs four numbers:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Part</th><th>Bits</th><th>For Bone Bludgeon 1, forged</th></tr>
+</thead>
+<tbody>
+<tr><td>kind: 0 forge, 1 upgrade, 2 decoration, 3 kinsect level-up</td><td>30 to 31</td><td>0</td></tr>
+<tr><td>level, counted from 0</td><td>24 to 29</td><td>0</td></tr>
+<tr><td>equipment type</td><td>16 to 23</td><td>9 (hammer)</td></tr>
+<tr><td>number</td><td>0 to 15</td><td>38</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>wishfinder_key(kind, type, number, level)</code> in C++ and <code>key(...)</code> in Rust build it.
+<code>wishfinder_key_kind(key)</code> and <code>key_kind(key)</code> read the kind back. The kinds have names:
+<code>WISHFINDER_KIND_FORGE</code> and <code>KIND_FORGE</code> are 0, the <code>UPGRADE</code> names are 1. A key that
+matches nothing the Smithy reports still lists and still counts toward quests. It just stays on the
+list after the player makes the item.</p>
+<blockquote class="blockquote-tag blockquote-tag-note">
+<p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+<p>The level in a key counts from 0. Everywhere else in the API, levels count from 1, as the player
+sees them.</p>
+</blockquote>
+<p><a href="adding.html">Adding what the player picked</a> shows when to use kind 0 and kind 1, and
+<a href="../reference/keys.html">Keys</a> lists every screen’s key.</p>
+<h2 id="the-players-list-and-yours"><a class="header" href="#the-players-list-and-yours">The player’s list and yours</a></h2>
+<p>WishFinder holds two kinds of entries. Pick by what the item is to the player:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>The player’s list</th><th>Your mod’s list</th></tr>
+</thead>
+<tbody>
+<tr><td>Changed with</td><td><code>add</code>, <code>remove</code>, <code>target</code></td><td><code>sync</code></td></tr>
+<tr><td>Use it when</td><td>the player asks your mod to list something</td><td>your mod keeps a list of its own</td></tr>
+<tr><td>The panel shows</td><td><code>Craft: name</code>, with a Remove button</td><td><code>[TAG] Craft: name</code>, no Remove button</td></tr>
+<tr><td>Saved</td><td>in <code>wishfinder.ini</code></td><td>no, send it after every start</td></tr>
+<tr><td>Leaves when made</td><td>yes, if its key is the Smithy’s</td><td>no, it changes only when you sync</td></tr>
+<tr><td>Holds</td><td>64 items</td><td>64 items, shared by every mod that syncs</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>search(0, key)</code> asks the player’s list. <code>search(tag, key)</code> asks the entries your mod synced under
+its tag. <a href="list-button.html">A list button</a> covers the player’s list, and <a href="own-list.html">Your mod’s own
+list</a> covers yours.</p>
+<h2 id="calls-that-queue-and-calls-that-answer"><a class="header" href="#calls-that-queue-and-calls-that-answer">Calls that queue and calls that answer</a></h2>
+<p><code>add</code>, <code>remove</code>, <code>target</code> and <code>sync</code> change the list. They queue the change for WishFinder’s next
+update and return at once:</p>
+<ul>
+<li><code>true</code> means WishFinder queued it. The list changes at its next update.</li>
+<li><code>false</code> means it was not taken. Try again on a later update.</li>
+</ul>
+<p>Every other call answers on the spot. <code>search</code> and <code>protected_</code> read the list as WishFinder’s last
+update left it. So they show your queued change from the next update on.</p>
+<blockquote class="blockquote-tag blockquote-tag-tip">
+<p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"></path></svg>Tip</p>
+<p>Every call is safe from any thread, including from inside a hook. None of them lock, wait or
+read files.</p>
+</blockquote>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>What</th><th>Limit</th></tr>
+</thead>
+<tbody>
+<tr><td>The player’s list</td><td>64 items, adds queued this update included</td></tr>
+<tr><td>Synced items, all mods together</td><td>64</td></tr>
+<tr><td>Changes waiting for the next update</td><td>64 adds, removes and targets, and 2 syncs</td></tr>
+<tr><td>Materials in one entry</td><td>4, each count up to 255</td></tr>
+</tbody>
+</table>
+</div>
+<p>Reference: <a href="../records/entry.html"><code>WishFinderEntry</code></a>, <a href="../reference/keys.html">Keys</a>,
+<a href="../reference/threads.html">Queued and immediate calls</a>, <a href="../reference/limits.html">Limits</a></p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../guide/getting-started.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../manual/faq.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../guide/chains.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../manual/adding.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -232,11 +302,11 @@ so <code>sync</code> refuses it.</p>
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../guide/getting-started.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../manual/faq.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../guide/chains.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../manual/adding.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -265,6 +335,7 @@ so <code>sync</code> refuses it.</p>
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

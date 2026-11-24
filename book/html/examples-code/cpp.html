@@ -179,242 +179,344 @@
 <p>A plugin that uses every function in the table. It keeps two items of its own on the list with
 <code>sync</code>, adds or removes the armor piece under the Smithy’s cursor, adds a whole armor set, and
 queues what the player still needs for the weapon under the cursor, including the weapons it is
-derived from, with the last step as a chain target. Pressed again, it takes the line off.</p>
+derived from, with the last step as a chain target. Pressed again, it takes the line off. Last, it adds one
+weapon level forged or upgraded, as the player picked it on the mod’s own screen.</p>
 <p>It builds like the C++ plugin template (<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard
 library). WishFinder’s <code>verify</code> compiles it for the Switch with the template’s flags and checks that
 it defines <code>wishfinder_on_register</code> and imports nothing.</p>
 <pre><code class="language-cpp">// WishFinder example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
-// This plugin uses every call in WishFinder's table. It does four things:
+// It uses every call in WishFinder's table, for the same five jobs as the Rust example. Each
+// function here has the same name, inputs and result as its Rust twin in example.rs.
 //
-// - Keeps two items of its own on the player's WishFinder, tagged [EXA] in the panel (sync).
-// - In the Smithy's armor list, adds or removes the piece under the cursor (smithy_entry, search,
-//   protected_, add, remove, smithy_sound).
-// - Adds every piece of an armor set the player doesn't have listed yet (armor_piece).
-// - In the Smithy's weapon list, queues what the player still needs to reach the end of the weapon
-//   under the cursor, including the weapons it is derived from, and marks the last step as a chain
-//   target (smithy_node, weapon_owned, weapon_step, weapon_parent, target).
+// - keep holds a list of the mod's own on the player's WishFinder, tagged [EXA] (sync).
+// - toggle_armor_piece adds or removes the armor piece under the Smithy's cursor (smithy_entry,
+//   search, protected_, add, remove, smithy_sound).
+// - add_armor_set adds every piece of an armor set that isn't listed yet (armor_piece).
+// - toggle_line lists what the player still needs to reach a weapon level. That includes the
+//   weapons it is derived from, and the last step becomes a chain target (weapon_owned,
+//   weapon_step, weapon_parent, target). toggle_weapon_line does it for the weapon under the cursor
+//   (smithy_node).
+// - add_weapon_forge and add_weapon_upgrade add one weapon level the way the player picked it on
+//   the mod's own screen (weapon_step, add).
 //
-// It still loads and works when WishFinder isn't installed: every function checks for the table
-// first. It builds like the C++ plugin template (g++ -std=c++17, no exceptions, no RTTI, no
-// standard library). Copy the `wishlist` namespace into your plugin.cpp along with
-// wishfinder_on_register and forge_onUpdate at the bottom, and add wishfinder_on_register to the
-// symbols your plugin exports (the template's src/exports.txt, next to forge_onInit).
+// Without WishFinder, every function here does nothing: each checks for the table first. It builds
+// like the C++ plugin template (g++ -std=c++17, no exceptions, no RTTI, no standard library). Copy
+// what you need into your plugin.cpp beside wishfinder.h, with wishfinder_on_register and
+// forge_onUpdate at the bottom. Add wishfinder_on_register to the symbols your plugin exports (the
+// template's src/exports.txt, next to forge_onInit).
 //
-// WishFinder calls wishfinder_on_register once, on its first forge_onUpdate. Forge has run every
-// plugin's forge_onInit by then, so load order doesn't matter. wishfinder.h describes each field,
-// and the WishFinder book (wishfinder-book/index.html in the API kit) has the full rules and the
-// key format.
+// The WishFinder book (wishfinder-book/index.html in the API kit) has the full rules and the key
+// format.
 #include &lt;stdint.h&gt;
 #include "wishfinder.h"
 
-namespace wishlist {
+namespace example {
 
 // WishFinder's table. It stays null when WishFinder is missing or older than r70.
 const WishFinderApi *g_api = nullptr;
 
-// The tag shown in the panel: four ASCII bytes read as a little-endian word. 0 is the player's own
-// list, so a mod never uses it.
-constexpr uint32_t OWNER = 'E' | 'X' &lt;&lt; 8 | 'A' &lt;&lt; 16;
+// The player's own list, as search's owner. A mod never syncs under it.
 constexpr uint32_t PLAYER = 0;
-
-// The standard library isn't linked, so names are copied by hand.
-void set_name(WishFinderEntry &amp;entry, const char *name) {
-    uint32_t i = 0;
-    for (; name[i] != 0 &amp;&amp; i &lt; sizeof entry.name - 1; ++i) entry.name[i] = name[i];
-    for (; i &lt; sizeof entry.name; ++i) entry.name[i] = 0;
-}
+// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
+constexpr uint32_t OWNER = 'E' | 'X' &lt;&lt; 8 | 'A' &lt;&lt; 16;
 
 // ---- 1. A list of the mod's own ----------------------------------------------------------------
 
-WishFinderEntry g_list[2];
-// Set when the list changes; cleared once WishFinder accepts it.
-bool g_list_changed = false;
+// ANCHOR: keep
+// A checksum of the list WishFinder took last, 0 for none.
+uint32_t g_sent = 0;
 
-void build_list() {
-    g_list[0] = WishFinderEntry{};
-    // Any key works here, as long as it's unique within this mod's list.
-    g_list[0].key = 1;
-    g_list[0].items[0] = 318;
-    g_list[0].counts[0] = 5;
-    g_list[0].items[1] = 321;
-    g_list[0].counts[1] = 5;
-    set_name(g_list[0], "Defender");
-    g_list[1] = WishFinderEntry{};
-    g_list[1].key = 2;
-    g_list[1].items[0] = 323;
-    g_list[1].counts[0] = 3;
-    set_name(g_list[1], "Defender II");
-    g_list_changed = true;
+// Keeps `list` as this mod's entries on WishFinder, and returns whether WishFinder has it. It sends
+// the list only when it changed since WishFinder took it last. If WishFinder can't queue it, the
+// next call tries again. WishFinder doesn't save these entries, so call this every update.
+bool keep(const WishFinderEntry *list, uint32_t count) {
+    if (!g_api) return false;
+    // A checksum of the list's bytes (FNV-1a). It is never 0, so an empty list still goes out once.
+    const uint8_t *bytes = reinterpret_cast&lt;const uint8_t *&gt;(list);
+    uint32_t sum = 0x811c9dc5u;
+    for (uint32_t i = 0; i &lt; count * sizeof(WishFinderEntry); ++i) {
+        sum ^= bytes[i];
+        sum *= 0x01000193u;
+    }
+    if (sum == 0) sum = 1;
+    // The same list as last time: WishFinder has it already.
+    if (sum == g_sent) return true;
+    bool taken = g_api-&gt;sync(OWNER, list, count);
+    if (taken) g_sent = sum;
+    return taken;
 }
+// ANCHOR_END: keep
 
-// sync replaces everything this mod listed before. WishFinder doesn't save these entries, so send
-// them again after every start. A false answer means WishFinder couldn't queue the list this
-// frame; the next update tries again.
-void send_list() {
-    if (g_api &amp;&amp; g_list_changed &amp;&amp; g_api-&gt;sync(OWNER, g_list, 2)) g_list_changed = false;
+// ANCHOR: toggle
+// What a toggle did. The matching Smithy tone has already played, except for Skipped.
+enum class Toggle {
+    // No WishFinder, or nothing to toggle here.
+    Skipped,
+    Added,
+    Removed,
+    // WishFinder refused, a chain target still needs the item, or there was nothing to add.
+    Refused,
+};
+
+// Plays the Smithy's tone for a toggle's result, and returns the result.
+Toggle finish(Toggle result) {
+    if (!g_api) return result;
+    switch (result) {
+    case Toggle::Added:
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_ACCEPT);
+        break;
+    case Toggle::Removed:
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_CANCEL);
+        break;
+    case Toggle::Refused:
+        g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
+        break;
+    case Toggle::Skipped:
+        break;
+    }
+    return result;
 }
+// ANCHOR_END: toggle
 
 // ---- 2. The armor piece under the cursor -------------------------------------------------------
 
+// ANCHOR: armor_piece
 // Adds the piece under the Smithy's armor-list cursor to the player's list, or removes it when it's
 // already there. The entry carries the Smithy's own key, so crafting the piece takes it off the
-// list. smithy_entry answers false anywhere but an armor row.
-void toggle_armor_piece() {
-    if (!g_api) return;
+// list. Skipped anywhere but an armor row, or without WishFinder.
+Toggle toggle_armor_piece() {
+    if (!g_api) return Toggle::Skipped;
     WishFinderEntry piece{};
-    if (!g_api-&gt;smithy_entry(&amp;piece)) return;
-    bool listed = g_api-&gt;search(PLAYER, piece.key);
-    // A piece some chain target still needs can't be removed by the player.
-    if (listed &amp;&amp; g_api-&gt;protected_(piece.key)) {
-        g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
-        return;
+    if (!g_api-&gt;smithy_entry(&amp;piece)) return Toggle::Skipped;
+    Toggle result;
+    if (!g_api-&gt;search(PLAYER, piece.key)) {
+        result = g_api-&gt;add(&amp;piece) ? Toggle::Added : Toggle::Refused;
+    } else if (!g_api-&gt;protected_(piece.key) &amp;&amp; g_api-&gt;remove(piece.key)) {
+        result = Toggle::Removed;
+    } else {
+        result = Toggle::Refused;
     }
-    bool ok = listed ? g_api-&gt;remove(piece.key) : g_api-&gt;add(&amp;piece);
-    g_api-&gt;smithy_sound(!ok ? WISHFINDER_SOUND_DENY : listed ? WISHFINDER_SOUND_CANCEL : WISHFINDER_SOUND_ACCEPT);
+    return finish(result);
 }
+// ANCHOR_END: armor_piece
 
 // ---- 3. A whole armor set ----------------------------------------------------------------------
 
+// ANCHOR: armor_set
 // The five pieces of a set share one number across the armor types 1 (head) to 5 (legs). Adds each
-// piece that exists and isn't listed yet. Returns how many WishFinder queued.
+// piece that exists and isn't listed yet, and returns how many WishFinder queued.
 uint32_t add_armor_set(uint16_t set) {
     if (!g_api) return 0;
     uint32_t added = 0;
     for (uint32_t type = 1; type &lt;= 5; ++type) {
         WishFinderEntry piece{};
-        // A set without a piece of this type answers false.
-        if (!g_api-&gt;armor_piece(type, set, &amp;piece) || g_api-&gt;search(PLAYER, piece.key)) continue;
-        if (g_api-&gt;add(&amp;piece)) ++added;
+        // A set with no piece of this type answers false.
+        if (!g_api-&gt;armor_piece(type, set, &amp;piece)) continue;
+        if (!g_api-&gt;search(PLAYER, piece.key) &amp;&amp; g_api-&gt;add(&amp;piece)) ++added;
     }
     return added;
 }
+// ANCHOR_END: armor_set
 
-// ---- 4. A weapon's upgrade line ----------------------------------------------------------------
+// ---- 4. A weapon line --------------------------------------------------------------------------
 
-// Read once per update. A row counts as settled when two reads in a row are the same, which keeps a
-// mod that rewrites the list for a frame from steering a press.
+// ANCHOR: read_node
+// The row read last update. A row counts as settled when two reads in a row agree. So a mod that
+// rewrites the list for one frame can't steer a press. Only forge_onUpdate writes these.
 WishFinderSmithyNode g_node{};
-bool g_node_settled = false;
+bool g_have_node = false;
+bool g_settled = false;
 
-bool same_node(const WishFinderSmithyNode &amp;a, const WishFinderSmithyNode &amp;b) {
-    return a.state == b.state &amp;&amp; a.category == b.category &amp;&amp; a.number == b.number &amp;&amp; a.frame == b.frame;
-}
-
+// Call once per update.
 void read_node() {
     WishFinderSmithyNode now{};
     bool ok = g_api &amp;&amp; g_api-&gt;smithy_node(&amp;now);
-    g_node_settled = ok &amp;&amp; same_node(now, g_node);
-    g_node = ok ? now : WishFinderSmithyNode{};
+    g_settled = ok &amp;&amp; g_have_node &amp;&amp; now.state == g_node.state &amp;&amp; now.category == g_node.category
+        &amp;&amp; now.number == g_node.number &amp;&amp; now.frame == g_node.frame;
+    g_node = now;
+    g_have_node = ok;
 }
+// ANCHOR_END: read_node
 
 bool is_weapon(uint32_t category) {
     return category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12;
 }
 
-// The weapon tables count levels from 1. A line ends at the first level with no step.
+// The weapon tables count levels from 1, and a line ends at the first level with no step.
 constexpr uint8_t MAX_LEVEL = 15;
+
+// The highest level the tables have for a weapon, 0 when they have none.
 uint8_t top_level(uint32_t category, uint16_t number) {
-    uint8_t level = 0;
+    if (!g_api) return 0;
     WishFinderEntry step{};
+    uint8_t level = 0;
     while (level &lt; MAX_LEVEL &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
     return level;
 }
 
-// Steps to queue, oldest first. The player's list holds 64 items, so more can't be queued anyway.
-WishFinderEntry g_steps[64];
-uint32_t g_step_count = 0;
+// ANCHOR: line
+// The player's list holds 64 items, so a longer line can't be queued anyway.
+constexpr uint32_t MAX_STEPS = 64;
+// WishFinder follows derives back six weapons at most, so a line spans seven weapons at most.
+constexpr uint32_t MAX_WEAPONS = 7;
 
-// Levels `from` to `to` of one weapon, both counted from 1.
-struct Span {
-    uint32_t category;
-    uint16_t number;
-    uint8_t from, to;
-};
+// The highest level from `to` down to just above `owned` that the Forge list makes. 0 for none.
+uint8_t highest_forge(uint32_t category, uint16_t number, uint8_t owned, uint8_t to) {
+    WishFinderEntry step{};
+    for (uint8_t level = to; level &gt; owned; --level) {
+        if (!g_api-&gt;weapon_step(category, number, level, &amp;step)) continue;
+        if (wishfinder_key_kind(step.key) == WISHFINDER_KIND_FORGE) return level;
+    }
+    return 0;
+}
 
-// Collects what the player still needs for the weapon on the settled row, by the shortest route: its
-// own levels above the one they own, starting at the highest of them the Forge list makes directly
-// (a step keyed as a craft, kind 0) when there is one. With none, and nothing owned, its first level
-// is derived from another weapon, so that weapon's levels up to the one it's derived from come
-// first, by the same rule. WishFinder follows derives six deep at most.
-void collect_line(uint32_t category, uint16_t number) {
-    Span spans[7];
-    uint32_t count = 0;
-    uint8_t to = top_level(category, number);
-    while (count &lt; 7 &amp;&amp; to &gt; 0) {
+// Fills `out` with what the player still needs to reach level `to`, by the shortest route, oldest
+// step first. Returns how many steps it holds.
+uint32_t weapon_line(uint32_t category, uint16_t number, uint8_t to, WishFinderEntry (&amp;out)[MAX_STEPS]) {
+    if (!g_api) return 0;
+    // The levels `from` to `to` of one weapon that the player needs, both counted from 1.
+    struct Span {
+        uint32_t category;
+        uint16_t number;
+        uint8_t from, to;
+    };
+    Span spans[MAX_WEAPONS];
+    uint32_t weapons = 0;
+    // Walk back from the weapon the player wants, through the weapons it is derived from.
+    while (weapons &lt; MAX_WEAPONS &amp;&amp; to &gt; 0) {
         uint8_t owned = g_api-&gt;weapon_owned(category, number);
-        // A level the Forge list makes is where the line can start; levels below it are not needed.
-        uint8_t forged = 0;
-        WishFinderEntry step{};
-        // The top two key bits are the kind: 0 when the Forge list makes this level, 1 for an upgrade.
-        for (uint8_t level = to; level &gt; owned &amp;&amp; forged == 0; --level) {
-            if (g_api-&gt;weapon_step(category, number, level, &amp;step) &amp;&amp; step.key &gt;&gt; 30 == 0) forged = level;
-        }
-        spans[count++] = Span{category, number, (uint8_t)(forged ? forged : owned + 1), to};
+        uint8_t forge = highest_forge(category, number, owned, to);
+        uint8_t from = forge != 0 ? forge : owned + 1;
+        spans[weapons] = Span{category, number, from, to};
+        ++weapons;
+        // A level the Forge list makes, or one the player owns, is where the line starts.
+        if (forge != 0 || owned &gt; 0) break;
+        // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
         uint32_t parent = 0;
-        if (forged || owned &gt; 0 || !g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
-        // (category &lt;&lt; 16) | (number &lt;&lt; 8) | level, ready for weapon_step and weapon_owned.
+        if (!g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
         category = parent &gt;&gt; 16;
         number = (parent &gt;&gt; 8) &amp; 0xff;
         to = parent &amp; 0xff;
     }
-    // The oldest weapon's steps go first, so the list reads in the order the player crafts.
-    g_step_count = 0;
-    for (uint32_t i = count; i-- &gt; 0;) {
-        for (uint32_t level = spans[i].from; level &lt;= spans[i].to &amp;&amp; g_step_count &lt; 64; ++level) {
-            if (g_api-&gt;weapon_step(spans[i].category, spans[i].number, level, &amp;g_steps[g_step_count])) ++g_step_count;
+    // The oldest weapon's steps go first, so the list reads in the order the player makes them.
+    uint32_t filled = 0;
+    for (uint32_t back = weapons; back &gt; 0; --back) {
+        const Span &amp;span = spans[back - 1];
+        for (uint32_t level = span.from; level &lt;= span.to &amp;&amp; filled &lt; MAX_STEPS; ++level) {
+            if (g_api-&gt;weapon_step(span.category, span.number, level, &amp;out[filled])) ++filled;
         }
     }
+    return filled;
 }
+// ANCHOR_END: line
 
-// Queues the line, or takes it off when its last step is already listed. Marking the last step as a
-// chain target means the player can't remove a step in the middle by mistake, and removing the
-// target later takes the whole line with it.
-void toggle_weapon_line() {
-    if (!g_api || !g_node_settled || !is_weapon(g_node.category) || g_node.number == 0) return;
-    collect_line(g_node.category, g_node.number);
-    if (g_step_count == 0) {
-        // Owned up to the top already, or the tables have no steps for it.
-        g_api-&gt;smithy_sound(WISHFINDER_SOUND_DENY);
-        return;
-    }
-    const WishFinderEntry &amp;last = g_steps[g_step_count - 1];
+// ANCHOR: toggle_line
+// Lists the line to level `to` of one weapon, with its last step as the chain target. When that
+// target is already listed, it takes the line off instead. Plays the Smithy's tone for the result.
+// Skipped without WishFinder.
+Toggle toggle_line(uint32_t category, uint16_t number, uint8_t to) {
+    if (!g_api) return Toggle::Skipped;
+    WishFinderEntry steps[MAX_STEPS];
+    uint32_t count = weapon_line(category, number, to, steps);
+    // The player owns that level already, or the tables have no such level.
+    if (count == 0) return finish(Toggle::Refused);
+    const WishFinderEntry &amp;last = steps[count - 1];
     if (g_api-&gt;search(PLAYER, last.key)) {
-        // Another target that needs this step keeps it.
+        // A step another target still needs can't be removed.
         bool removed = !g_api-&gt;protected_(last.key) &amp;&amp; g_api-&gt;remove(last.key);
-        g_api-&gt;smithy_sound(removed ? WISHFINDER_SOUND_CANCEL : WISHFINDER_SOUND_DENY);
-        return;
+        return finish(removed ? Toggle::Removed : Toggle::Refused);
     }
+    // Every call goes out even after a refusal, so as much of the line as fits gets listed.
     bool all = true;
-    for (uint32_t i = 0; i + 1 &lt; g_step_count; ++i) {
-        if (!g_api-&gt;search(PLAYER, g_steps[i].key) &amp;&amp; !g_api-&gt;add(&amp;g_steps[i])) all = false;
+    for (uint32_t i = 0; i + 1 &lt; count; ++i) {
+        if (!g_api-&gt;search(PLAYER, steps[i].key) &amp;&amp; !g_api-&gt;add(&amp;steps[i])) all = false;
     }
     if (!g_api-&gt;target(&amp;last)) all = false;
-    // A false answer usually means the list is full; the deny tone tells the player.
-    g_api-&gt;smithy_sound(all ? WISHFINDER_SOUND_ACCEPT : WISHFINDER_SOUND_DENY);
+    // A refusal usually means the list is full. The deny tone tells the player.
+    return finish(all ? Toggle::Added : Toggle::Refused);
+}
+// ANCHOR_END: toggle_line
+
+// The same for the weapon on the settled Smithy row, up to its top level. Skipped when the row
+// isn't a settled weapon row, or without WishFinder.
+Toggle toggle_weapon_line() {
+    if (!g_api || !g_settled || !is_weapon(g_node.category) || g_node.number == 0) return Toggle::Skipped;
+    return toggle_line(g_node.category, g_node.number, top_level(g_node.category, g_node.number));
 }
 
-// End of namespace wishlist.
+// ---- 5. One weapon level, forged or upgraded --------------------------------------------------
+
+// ANCHOR: add_weapon_level
+// Adds one weapon level as a forge, the way the player picked it on your screen. `level` counts from
+// 1, as the player sees it. False when the Forge list doesn't make that level, or the tables have
+// no such level.
+bool add_weapon_forge(uint32_t category, uint16_t number, uint8_t level) {
+    if (!g_api) return false;
+    WishFinderEntry entry{};
+    if (!g_api-&gt;weapon_step(category, number, level, &amp;entry)) return false;
+    // weapon_step answers the forge whenever there is one, so an upgrade here means no forge.
+    if (wishfinder_key_kind(entry.key) != WISHFINDER_KIND_FORGE) return false;
+    return g_api-&gt;add(&amp;entry);
+}
+
+// Adds one weapon level as an upgrade, the way the player picked it on your screen. `items` and
+// `counts` are the upgrade's materials from your screen, 0 for an empty slot.
+bool add_weapon_upgrade(uint32_t category, uint16_t number, uint8_t level, const uint16_t (&amp;items)[4],
+                        const uint8_t (&amp;counts)[4]) {
+    if (!g_api) return false;
+    WishFinderEntry entry{};
+    if (!g_api-&gt;weapon_step(category, number, level, &amp;entry)) return false;
+    // weapon_step gave the forge, so this level is made both ways. Make it the upgrade instead.
+    // When the level is only an upgrade, weapon_step's own materials are already the right ones.
+    if (wishfinder_key_kind(entry.key) == WISHFINDER_KIND_FORGE) {
+        // The key's level counts from 0.
+        entry.key = wishfinder_key(WISHFINDER_KIND_UPGRADE, (uint8_t)category, number, level - 1);
+        for (int slot = 0; slot &lt; 4; ++slot) {
+            entry.items[slot] = items[slot];
+            entry.counts[slot] = counts[slot];
+        }
+    }
+    return g_api-&gt;add(&amp;entry);
+}
+// ANCHOR_END: add_weapon_level
+
+// End of namespace example.
 }
 
 // ---- What the plugin exports (the template's plugin.cpp has the rest) ---------------------------
 
 // WishFinder finds this function by name in your plugin's symbol table and calls it once.
 extern "C" void wishfinder_on_register(const WishFinderApi *api) {
-    if (api &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) wishlist::g_api = api;
+    if (api &amp;&amp; api-&gt;version &gt;= WISHFINDER_API_VERSION) example::g_api = api;
+}
+
+// The standard library isn't linked, so names are copied by hand.
+static void set_name(WishFinderEntry &amp;entry, const char *name) {
+    uint32_t i = 0;
+    for (; name[i] != 0 &amp;&amp; i &lt; sizeof entry.name - 1; ++i) entry.name[i] = name[i];
+    for (; i &lt; sizeof entry.name; ++i) entry.name[i] = 0;
 }
 
 extern "C" void forge_onUpdate(float) {
-    if (!wishlist::g_api) return;
-    if (!wishlist::g_list[0].key) wishlist::build_list();
-    wishlist::send_list();
-    wishlist::read_node();
-    // Bind these to buttons of your own (forge_input_isPressed in forge/input.h) while the player is
-    // in the Smithy:
-    //   wishlist::toggle_armor_piece();
-    //   wishlist::add_armor_set(1);
-    //   wishlist::toggle_weapon_line();
+    // Any key works in a mod's own list, as long as it's unique within it.
+    static WishFinderEntry list[2] = {{1, {318, 321, 0, 0}, {5, 5, 0, 0}, {}}, {2, {323, 0, 0, 0}, {3, 0, 0, 0}, {}}};
+    if (list[0].name[0] == 0) {
+        set_name(list[0], "Defender");
+        set_name(list[1], "Defender II");
+    }
+    // Sends the list only when it changed since WishFinder last took it.
+    example::keep(list, 2);
+    // Once per update, so a button press can tell whether the Smithy row has settled.
+    example::read_node();
+    // On buttons of your own while the player is in the Smithy:
+    //   example::toggle_armor_piece();
+    //   example::add_armor_set(1);
+    //   example::toggle_weapon_line();
+    // And from your own screen's buttons:
+    //   example::toggle_line(9, 5, 7);
+    //   example::add_weapon_forge(9, 38, 1);
 }
 </code></pre>
 
@@ -426,7 +528,7 @@ extern "C" void forge_onUpdate(float) {
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../examples-code/rust.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../examples-code/rust-bindings.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -440,7 +542,7 @@ extern "C" void forge_onUpdate(float) {
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../examples-code/rust.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../examples-code/rust-bindings.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -469,6 +571,7 @@ extern "C" void forge_onUpdate(float) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

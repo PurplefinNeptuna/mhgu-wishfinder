@@ -313,7 +313,7 @@ quests; it just won't leave the list by itself when crafted.
 ## Examples
 
 The API kit, `wishfinder-api-rN.zip`, has two examples beside this file. Both use every call in the
-table to do the same four things:
+table to do the same five things:
 
 - keep two items of the mod's own on the player's WishFinder, tagged `[EXA]` (`sync`);
 - add or remove the armor piece under the Smithy's cursor, with the Smithy's tones
@@ -321,7 +321,9 @@ table to do the same four things:
 - add every piece of an armor set that isn't listed yet (`armor_piece`);
 - queue what the player still needs to finish the weapon under the cursor, including the weapons
   it's derived from, and make the last step a chain target (`smithy_node`, `weapon_owned`,
-  `weapon_step`, `weapon_parent`, `target`). Pressed again, it takes the line off.
+  `weapon_step`, `weapon_parent`, `target`). Pressed again, it takes the line off;
+- add one weapon level the way the player picked it on the mod's own screen, forged or upgraded
+  (`weapon_step`, `add`).
 
 [`examples/cpp/example.cpp`](examples/cpp/example.cpp) is for C++, with the header
 [`examples/cpp/wishfinder.h`](examples/cpp/wishfinder.h), which C can use too. It's written like the
@@ -329,10 +331,12 @@ workspace's C++ plugin template (`g++ -std=c++17`, no exceptions, no RTTI, no st
 WishFinder's `verify` compiles it for the Switch with the template's flags and checks that it
 defines `wishfinder_on_register` and imports nothing.
 
-[`examples/rust/wishfinder_client.rs`](examples/rust/wishfinder_client.rs) is for forge-rs. Copy it
-into your plugin's `src/`; the comment at its top shows a `forge_onUpdate` that uses it. It builds
-without `std`. WishFinder's host tests hand it a table built the way WishFinder builds its own, over
-a small fake WishFinder, and check each of the four jobs.
+For forge-rs, [`examples/rust/wishfinder.rs`](examples/rust/wishfinder.rs) is the Rust side of the
+header: the records, the table, `wishfinder_on_register` and a safe function for every call. Copy it
+into your plugin's `src/`. [`examples/rust/example.rs`](examples/rust/example.rs) does the five jobs
+with it; the comment at its top shows a `forge_onUpdate` that uses it. Both build without `std`.
+WishFinder's host tests hand them a table built the way WishFinder builds its own, over a small
+fake WishFinder, and check each of the five jobs.
 
 `wishfinder-mwt-bridge` in WishFinder's source uses the API: it keeps My Weapon Tree's goals on
 the list with `sync`, keeps its copy of the table in `core/src/lib.rs` and exports

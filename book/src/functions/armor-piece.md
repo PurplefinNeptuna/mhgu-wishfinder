@@ -1,28 +1,35 @@
 # armor_piece
 
-```c
-bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
-/* api->armor_piece, wishfinder_armor_piece */
+<!-- check: copy -->
+```cpp
+bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);   // api->armor_piece
 ```
 
-Fills `out` with the craft of any armor piece, from WishFinder's copy of the game's armor tables:
-its key, its four materials and its name. Pass the result to [`add`](add.md).
+<!-- check: copy -->
+```rust
+pub fn armor_piece(api: &Api, category: u32, number: u16) -> Option<Entry>   // wishfinder.rs
+```
+
+Fills `out` with the craft of any armor piece: its key, its four materials and its name. WishFinder
+reads it from its own copy of the game's armor tables.
+
+Used in: [Adding what the player picked](../manual/adding.md), [Armor sets](../manual/armor-sets.md).
 
 ## Parameters
 
-| Name | Type | Description |
-| --- | --- | --- |
-| `category` | `uint32_t` | The armor type, 1 to 5: head, chest, arms, waist, legs. |
-| `number` | `uint16_t` | The armor number. Not 0. |
-| `out` | `WishFinderEntry *` | The record to fill. See [WishFinderEntry](../records/entry.md). |
+| Name | C++ | Rust | Description |
+| --- | --- | --- | --- |
+| `category` | `uint32_t` | `u32` | The armor type: 1 head, 2 chest, 3 arms, 4 waist, 5 legs. |
+| `number` | `uint16_t` | `u16` | The armor set's number. Not 0. |
+| `out` | `WishFinderEntry *` | (returned) | The record to fill. See [WishFinderEntry](../records/entry.md). |
 
 ## Returns
 
-`true` after filling `out`. `false`, with `out` untouched, when:
+`true` after filling `out`. In Rust, `Some(entry)`. `false` (`None`), with `out` untouched, when:
 
-- `out` is not aligned to 4 bytes or cannot be written;
+- `out` is not aligned to 4 bytes, or can't be written;
 - `category` is not 1 to 5, or `number` is 0;
-- the tables have no such piece, or WishFinder's table is not loaded yet.
+- the set has no piece of that type, or WishFinder's table isn't loaded yet.
 
 ## When to call
 
@@ -31,23 +38,18 @@ At any time, from any thread. It answers on the spot.
 ## Notes
 
 The key is kind 0 at row level 0, the key the forge reports when the player makes the piece. For
-Leather Headgear that is `00010001`.
+Leather Headgear that is `0x00010001`.
 
-The pieces of one set share a number across the five armor types, so asking each type with the
-set's number gives the set. A set without a piece of some type answers `false` for that type.
+All pieces of a set share one number across the five armor types. A blademaster set and its gunner
+twin can share one recipe, and then both numbers give the same materials.
 
 ## Example
 
 <!-- check: uses g_api PLAYER -->
-```c
-/* Adds every piece of a set that is not listed yet; returns how many were queued. */
-uint32_t add_armor_set(uint16_t set) {
-    uint32_t added = 0;
-    for (uint32_t type = 1; type <= 5; ++type) {
-        WishFinderEntry piece;
-        if (!g_api->armor_piece(type, set, &piece) || g_api->search(PLAYER, piece.key)) continue;
-        if (g_api->add(&piece)) ++added;
-    }
-    return added;
-}
+```cpp
+{{#include ../../../examples/cpp/example.cpp:armor_set}}
+```
+
+```rust
+{{#include ../../../examples/rust/example.rs:armor_set}}
 ```

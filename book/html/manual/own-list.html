@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Reading the Smithy - WishFinder</title>
+        <title>Your mod&#x27;s own list - WishFinder</title>
 
 
         <!-- Custom HTML head -->
@@ -175,49 +175,138 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="reading-the-smithy"><a class="header" href="#reading-the-smithy">Reading the Smithy</a></h1>
-<p>The Smithy’s weapon and armor lists are often drawn by other mods (KatSmithy, for one), so the rows
-on screen are not always the game’s. WishFinder reads the game’s own Smithy object instead, from
-the same hook that takes the right stick, and answers through three functions:</p>
-<ul>
-<li><a href="../functions/smithy-node.html"><code>smithy_node</code></a>: which row the player is on, as an equipment type
-and number;</li>
-<li><a href="../functions/smithy-entry.html"><code>smithy_entry</code></a>: the armor piece on that row, ready for <code>add</code>;</li>
-<li><a href="../functions/smithy-sound.html"><code>smithy_sound</code></a>: the Smithy’s own accept, cancel and deny tones,
-so your button sounds like the right stick.</li>
-</ul>
-<h2 id="waiting-for-the-row-to-settle"><a class="header" href="#waiting-for-the-row-to-settle">Waiting for the row to settle</a></h2>
-<p>A mod that redraws the list can change the row for a frame. Read <code>smithy_node</code> once per update and
-act only when two reads in a row agree, <code>frame</code> included:</p>
-<pre><code class="language-c">static WishFinderSmithyNode g_last;
-static bool g_settled;
+                        <h1 id="your-mods-own-list"><a class="header" href="#your-mods-own-list">Your mod’s own list</a></h1>
+<p>Your mod may keep a list of its own, such as a build planner’s goals. WishFinder can show it beside
+the player’s list. Quest icons and material totals count it. Only your mod can change it.</p>
+<ol>
+<li><a href="#your-owner-tag">Your owner tag</a></li>
+<li><a href="#sending-the-list">Sending the list</a></li>
+<li><a href="#what-the-player-sees">What the player sees</a></li>
+<li><a href="#keys-in-your-list">Keys in your list</a></li>
+<li><a href="#limits">Limits</a></li>
+</ol>
+<h2 id="your-owner-tag"><a class="header" href="#your-owner-tag">Your owner tag</a></h2>
+<p>Your entries go under an owner tag: up to four ASCII bytes read as a little-endian number.
+WishFinder’s panel shows the tag before each of your items.</p>
+<!-- check: uses g_api -->
+<pre><code class="language-cpp">// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
+constexpr uint32_t OWNER = 'E' | 'X' &lt;&lt; 8 | 'A' &lt;&lt; 16;
+</code></pre>
+<pre><code class="language-rust">use core::sync::atomic::{AtomicU32, Ordering};
 
-/* All zero: what g_last holds when there is no answer. */
-static WishFinderSmithyNode NONE;
+// The tag shown in WishFinder's panel: four ASCII bytes read as a little-endian word.
+const OWNER: u32 = u32::from_le_bytes(*b"EXA\0");</code></pre>
+<p>Tag 0 is the player’s own list, so <code>sync</code> refuses it. The panel shows the tag’s printable bytes, up
+to the first one that isn’t.</p>
+<h2 id="sending-the-list"><a class="header" href="#sending-the-list">Sending the list</a></h2>
+<p><code>sync(tag, list, count)</code> replaces everything you listed before with <code>list</code>. A count of 0 clears it.
+WishFinder doesn’t save these entries, so send the list again after every start.</p>
+<p>The example plugins wrap this in <code>keep</code>. It remembers a checksum of the list WishFinder took last.
+So you can call it every update, and it only sends a changed list:</p>
+<pre><code class="language-cpp">// A checksum of the list WishFinder took last, 0 for none.
+uint32_t g_sent = 0;
 
-void read_node(const WishFinderApi *api) {
-    WishFinderSmithyNode now;
-    bool ok = api-&gt;smithy_node(&amp;now);
-    g_settled = ok &amp;&amp; now.state == g_last.state &amp;&amp; now.category == g_last.category
-        &amp;&amp; now.number == g_last.number &amp;&amp; now.frame == g_last.frame;
-    g_last = ok ? now : NONE;
+// Keeps `list` as this mod's entries on WishFinder, and returns whether WishFinder has it. It sends
+// the list only when it changed since WishFinder took it last. If WishFinder can't queue it, the
+// next call tries again. WishFinder doesn't save these entries, so call this every update.
+bool keep(const WishFinderEntry *list, uint32_t count) {
+    if (!g_api) return false;
+    // A checksum of the list's bytes (FNV-1a). It is never 0, so an empty list still goes out once.
+    const uint8_t *bytes = reinterpret_cast&lt;const uint8_t *&gt;(list);
+    uint32_t sum = 0x811c9dc5u;
+    for (uint32_t i = 0; i &lt; count * sizeof(WishFinderEntry); ++i) {
+        sum ^= bytes[i];
+        sum *= 0x01000193u;
+    }
+    if (sum == 0) sum = 1;
+    // The same list as last time: WishFinder has it already.
+    if (sum == g_sent) return true;
+    bool taken = g_api-&gt;sync(OWNER, list, count);
+    if (taken) g_sent = sum;
+    return taken;
 }
 </code></pre>
-<h2 id="no-level-on-the-weapon-list"><a class="header" href="#no-level-on-the-weapon-list">No level on the weapon list</a></h2>
-<p>The game carries no selected level on the Smithy’s weapon list. It holds the equipment type and the
-weapon number, and the rows are display slots another mod can rewrite, so their level byte may
-belong to a row built for something else. That is why <code>smithy_node</code> has no level. Take levels from
-the tables with <a href="../functions/weapon-step.html"><code>weapon_step</code></a>, or ask the player.</p>
+<pre><code class="language-rust">/// A checksum of the list WishFinder took last, 0 for none.
+static SENT: AtomicU32 = AtomicU32::new(0);
+
+/// Keeps `list` as this mod's entries on WishFinder, and returns whether WishFinder has it. It sends
+/// the list only when it changed since WishFinder took it last. If WishFinder can't queue it, the
+/// next call tries again. WishFinder doesn't save these entries, so call this every update.
+pub fn keep(list: &amp;[Entry]) -&gt; bool {
+    let Some(api) = api() else { return false };
+    // A checksum of the list's bytes (FNV-1a). It is never 0, so an empty list still goes out once.
+    // SAFETY: `Entry` is 64 bytes with no padding, so the list is `64 * len` readable bytes.
+    let bytes = unsafe { core::slice::from_raw_parts(list.as_ptr().cast::&lt;u8&gt;(), list.len() * 64) };
+    let mut sum = 0x811c_9dc5u32;
+    for &amp;byte in bytes {
+        sum ^= byte as u32;
+        sum = sum.wrapping_mul(0x0100_0193);
+    }
+    if sum == 0 {
+        sum = 1;
+    }
+    // The same list as last time: WishFinder has it already.
+    if sum == SENT.load(Ordering::Relaxed) {
+        return true;
+    }
+    let taken = sync(api, OWNER, list);
+    if taken {
+        SENT.store(sum, Ordering::Relaxed);
+    }
+    taken
+}</code></pre>
+<p>Call it from <code>forge_onUpdate</code> with your list as it is now:</p>
+<pre><code class="language-cpp">WishFinderEntry g_goals[2] = {
+    {1, {318, 321, 0, 0}, {5, 5, 0, 0}, "Defender"},
+    {2, {323, 0, 0, 0}, {3, 0, 0, 0}, "Defender II"},
+};
+
+extern "C" void forge_onUpdate(float) {
+    keep(g_goals, 2);
+}
+</code></pre>
+<pre><code class="language-rust">#[unsafe(no_mangle)]
+#[allow(non_snake_case)]
+pub extern "C" fn forge_onUpdate(_delta: f32) {
+    let goals = [
+        Entry::new(1, &amp;[(318, 5), (321, 5)], "Defender"),
+        Entry::new(2, &amp;[(323, 3)], "Defender II"),
+    ];
+    keep(&amp;goals);
+}</code></pre>
+<blockquote class="blockquote-tag blockquote-tag-note">
+<p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+<p><code>sync</code> only queues the list, like <code>add</code>. A <code>false</code> means WishFinder couldn’t queue it this
+update. <code>keep</code> sends it again on the next call.</p>
+</blockquote>
+<h2 id="what-the-player-sees"><a class="header" href="#what-the-player-sees">What the player sees</a></h2>
+<p>WishFinder’s panel shows each of your items with your tag:</p>
+<pre><code class="language-text">[EXA] Craft: Defender
+[EXA] Craft: Defender II
+</code></pre>
+<p>The word after the tag comes from the key’s kind, as it does for the player’s own items. Your items
+have no Remove button. They stay on the list until your mod sends a list without them, even after
+the player makes them in the Smithy.</p>
+<p>To check your list, call <code>search</code> with your tag: <code>search(OWNER, 1)</code> is true while key 1 is listed.</p>
+<h2 id="keys-in-your-list"><a class="header" href="#keys-in-your-list">Keys in your list</a></h2>
+<p>Any key works, as long as it is unique within your own list. If your list has a key twice, WishFinder
+keeps the first. Another mod’s keys and the player’s keys don’t clash with yours.</p>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<p>Every mod that syncs shares one limit of 64 items, apart from the player’s own 64. When a list would
+pass it, WishFinder keeps the items that fit and drops the rest. Up to 2 syncs can wait for one
+update.</p>
+<p>Reference: <a href="../functions/sync.html"><code>sync</code></a>, <a href="../functions/search.html"><code>search</code></a>,
+<a href="../reference/limits.html">Limits</a></p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../guide/chains.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../manual/list-button.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../functions/on-register.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../manual/weapon-lines.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -227,11 +316,11 @@ the tables with <a href="../functions/weapon-step.html"><code>weapon_step</code>
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../guide/chains.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../manual/list-button.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../functions/on-register.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../manual/weapon-lines.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -260,6 +349,7 @@ the tables with <a href="../functions/weapon-step.html"><code>weapon_step</code>
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

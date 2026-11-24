@@ -176,73 +176,76 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="weapon_step"><a class="header" href="#weapon_step">weapon_step</a></h1>
-<pre><code class="language-c">bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinderEntry *out);
-/* api-&gt;weapon_step, wishfinder_weapon_step */
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinderEntry *out);   // api-&gt;weapon_step
 </code></pre>
-<p>Fills <code>out</code> with the shortest way the Smithy makes one level of one weapon: the step’s key, its
-materials and the weapon’s name at that level. Pass the result to <a href="add.html"><code>add</code></a> or
-<a href="target.html"><code>target</code></a>.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn weapon_step(api: &amp;Api, category: u32, number: u16, level: u8) -&gt; Option&lt;Entry&gt;   // wishfinder.rs</code></pre>
+<p>Fills <code>out</code> with the shortest way the Smithy makes one level of one weapon. That is the step’s key,
+its materials and the weapon’s name at that level.</p>
+<p>Used in: <a href="../manual/adding.html">Adding what the player picked</a>, <a href="../manual/weapon-lines.html">Weapon lines</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td>The weapon’s equipment type, 7 to 21 but not 12. See <a href="../reference/equipment-types.html">Equipment types</a>.</td></tr>
-<tr><td><code>number</code></td><td><code>uint16_t</code></td><td>The weapon number, as the game’s tables and equipment box have it. Not 0.</td></tr>
-<tr><td><code>level</code></td><td><code>uint8_t</code></td><td>The level to reach, counted from 1 as the tables and the player count. Not 0.</td></tr>
-<tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>The record to fill. See <a href="../records/entry.html">WishFinderEntry</a>.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12. See <a href="../reference/equipment-types.html">Equipment types</a>.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number, as the game’s tables and equipment box have it. Not 0.</td></tr>
+<tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level to reach, counted from 1. Not 0.</td></tr>
+<tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>(returned)</td><td>The record to fill. See <a href="../records/entry.html">WishFinderEntry</a>.</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> after filling <code>out</code>. <code>false</code>, with <code>out</code> untouched, when:</p>
+<p><code>true</code> after filling <code>out</code>. In Rust, <code>Some(entry)</code>. <code>false</code> (<code>None</code>), with <code>out</code> untouched, when:</p>
 <ul>
-<li><code>out</code> is not aligned to 4 bytes or cannot be written;</li>
+<li><code>out</code> is not aligned to 4 bytes, or can’t be written;</li>
 <li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
-<li>the game’s tables have no row for that level, or WishFinder’s table is not loaded yet.</li>
+<li>the game’s tables have no row for that level, or WishFinder’s table isn’t loaded yet.</li>
 </ul>
-<p>A level with no row is a refusal, never a free step. Walking up from level 1 until the answer is
+<p>A level with no row is a refusal, never a free step. Counting up from level 1 until the answer is
 <code>false</code> gives a weapon’s top level.</p>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>At any time, from any thread. It answers on the spot from WishFinder’s copy of the game’s tables.</p>
 <h2 id="the-key"><a class="header" href="#the-key">The key</a></h2>
-<p>The key holds the step’s own kind and the game’s row level, which is <code>level - 1</code>:</p>
+<p>The key holds the step’s kind and its level counted from 0, which is <code>level - 1</code>:</p>
 <ul>
-<li>kind 0 when the weapon’s create table prices that level. The Forge Weapons screen makes it
-directly, and its finish reports exactly that key.</li>
-<li>kind 1 otherwise, for a process step: the upgrade from the level below, or the derive from
-another weapon. The Upgrade Equipment screen makes it and reports kind 1 with the same row level.</li>
+<li>Kind 0 when the Forge list makes that level. The Forge Weapons screen makes it, and reports that
+key when it does.</li>
+<li>Kind 1 otherwise: the upgrade from the level below, or the derive from another weapon. Upgrade
+Equipment makes it, and reports kind 1 at the same level.</li>
 </ul>
-<p>Some levels can be made both ways, and for those <code>weapon_step</code> answers the forge (kind 0). That
-covers level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1 (forged, or
-upgraded from Bone Hammer 2), and 127 levels above 1, such as Super Nova 5 (forged from scratch, or
-upgraded from Great Nova 4). Before r142 the forge came back only at level 1. No call returns
-the upgrade’s materials for such a level. To list the upgrade, fill the entry yourself with key
-kind 1 and the materials from your own tables. <a href="../reference/keys.html#kind-0-or-kind-1">Kind 0 or kind 1</a>
-has the Bone Bludgeon 1 entry written out both ways.</p>
-<p>An upgrade also clears the kind 0 twin at the same level, so a list saved by an older WishFinder,
-which keyed every step kind 0, still empties. A forge clears only its own kind 0 key: forging a level
-listed as an upgrade leaves the upgrade on the list. <a href="../reference/keys.html">Keys</a> has the bit layout.</p>
+<p>Some levels can be made both ways, and for those <code>weapon_step</code> gives the forge. In the 1.4.0 tables,
+that is level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1. It is also 127
+levels above 1, such as Super Nova 5, which Great Nova 4 upgrades into. Before r142, the forge came
+back only at level 1.</p>
+<p>No function gives the upgrade’s materials for such a level. <a href="../manual/adding.html#forge-or-upgrade">Forge or
+upgrade</a> shows how to list the upgrade, and
+<a href="../reference/keys.html">Keys</a> what each finish clears.</p>
 <h2 id="the-materials"><a class="header" href="#the-materials">The materials</a></h2>
-<p>The four slots hold exactly what the game’s tables list for that step, sorted by item ID: the create
-row for a kind 0 step, the process row for a kind 1 step. Unused slots
-are zero and counts never go above 255. A step the game charges nothing for comes back with four
-empty slots.</p>
-<p>The game’s rows also have three piece slots, which WishFinder leaves out on purpose: they hold Ore
-Scrap (2158), Bone Scrap (2164) and Velociprey Scrap+ (2187), which the Smithy screen does not list
-either.</p>
+<p>The four slots hold what the game’s tables list for that step, sorted by item ID. A kind 0 step
+gives the forge’s materials, a kind 1 step the upgrade’s. Unused slots are 0, and counts never go
+above 255. A step the game charges nothing for comes back with four empty slots.</p>
+<p>The game’s rows also have three piece slots, which WishFinder leaves out. They hold Ore Scrap
+(2158), Bone Scrap (2164) and Velociprey Scrap+ (2187), which the Smithy screen doesn’t list either.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api -->
-<pre><code class="language-c">/* The highest level the tables have for a weapon, 0 when they have none. */
+<pre><code class="language-cpp">// The highest level the tables have for a weapon, 0 when they have none.
 uint8_t top_level(uint32_t category, uint16_t number) {
-    WishFinderEntry step;
+    if (!g_api) return 0;
+    WishFinderEntry step{};
     uint8_t level = 0;
     while (level &lt; 15 &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
     return level;
 }
 </code></pre>
+<pre><code class="language-rust">// The highest level the tables have for a weapon, 0 when they have none.
+fn top_level(category: u32, number: u16) -&gt; u8 {
+    let Some(api) = api() else { return 0 };
+    (1..=15).take_while(|&amp;level| weapon_step(api, category, number, level).is_some()).count() as u8
+}</code></pre>
 
                     </main>
 
@@ -295,6 +298,7 @@ uint8_t top_level(uint32_t category, uint16_t number) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 
