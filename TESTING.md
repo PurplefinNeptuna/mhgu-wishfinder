@@ -22,7 +22,7 @@ Picking up a material the list still needs plays `item_gets02` in place of `item
    what you got, in order, and which jingle each one played.
 3. Turn **Mod Options > WishFinder > Rare pickup jingle** off and gather the listed material again: the usual jingle
    plays, and `wishfinder.ini` has `jingle = off` under `[Pickup]`. Turn it back on.
-4. With a full pouch, pick up the listed material: `item_gets02` plays as the swap prompt opens. An unlisted item plays `item_non`. If you swap, tell us whether the ready popup showed.
+4. With a full pouch, pick up the listed material: `item_gets02` plays as the swap prompt opens. An unlisted item plays `item_non`. Swap one out: if that completes an item, the ready popup shows.
 
 In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_gets02) in place of the game's` is each swap, and no other WishFinder line is about sounds.
 

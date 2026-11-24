@@ -1693,9 +1693,9 @@
   "runtime_r145_recomp_2026_11_24": {
     "date": "2026-11-24",
     "target": "MHGU Recomp 0.19.2 (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro 166bd38ba8c299a9e033a21cb3f1981c91759376cdc3534a6cabc9a2f29afbbe, the r145 candidate; KatSmithy 1.5.0 (katsmithy.nro e6c198034f29da6145ba67fed191c43f3e0f9fb564c62fc99f4a22a89948526b) with 00_KatLib; no Free Transmog",
-    "report": "The tester: \"working well in recomp\"; \"if my pouch if full and i got wishlisted materials, i still get item_non jingle instead of item_gets02\"; \"if my pouch is full, i got prompt to swap any item from inside pouch, so in a way i still on hold of the wishlisted items\"; \"also now its confirmed carving play the jingle\"",
+    "report": "The tester: \"working well in recomp\"; \"if my pouch if full and i got wishlisted materials, i still get item_non jingle instead of item_gets02\"; \"if my pouch is full, i got prompt to swap any item from inside pouch, so in a way i still on hold of the wishlisted items\"; \"also now its confirmed carving play the jingle\"; \"it happened previously, i swap the item, so wishlisted materials goes in, and i still get the popup which is right\"",
     "log": "recomplog.txt: 'WishFinder r145 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', '[KatSmithy] f=1 WF registered: WishFinder API version 8 (table 0348BDF4), support on', four 'WishFinder pickup: item 421 is on the wishlist; rare jingle (item_gets02) in place of item_gets'; no WishFinder warning or error; at exit a Steam networking assert minidump, then 'MHGURecomp exited (0).'",
-    "finding": "A wishlisted pickup into a full pouch plays item_non: 0x2e04d4 plays n 1 for slot 0x364 results 3 and 5, and in a quest 0x19c2a0 returns 5 for a full pouch after 0x670500(item, amount), the swap prompt the tester describes. r145 swapped only n 2.",
+    "finding": "A wishlisted pickup into a full pouch plays item_non: 0x2e04d4 plays n 1 for slot 0x364 results 3 and 5, and in a quest 0x19c2a0 returns 5 for a full pouch after 0x670500(item, amount), the swap prompt the tester describes. r145 swapped only n 2. After the swap the material went in and the in-quest ready popup showed, which only the 0x19b7fc hook (pickup_add, PICKED) feeds, so the swapped-in add passes 0x19b7fc.",
     "files": "recomplog.txt copied to work/wishfinder/runs/r145-recomp-2026-11-24.txt (sha256 31e2b9d37103705343e8b92107c20aef1b124a2d3028c194782c69b7c4ea778d)",
     "not_shown": "Which of the run's pickups were carves (the log line does not name the action); the in-quest ready popup and the sixth smithy row are not named in the report"
   },
@@ -1707,6 +1707,6 @@
     "runtime": "NOT RUN",
     "nro_sha256": "ae0d5a429dda8506d13a8901b55294f2e39de4316f07fdc26f593d71e8abaf32",
     "candidate_zip_sha256": "3265b5e57ac2a1e6f7e16609e0d706ba06234aaa050f4fcade7e5afb48c25244",
-    "not_shown": "That 0x670500 is the swap prompt is the tester's description of the screen, not read; whether the item added after a swap passes 0x19b7fc (so the in-quest ready popup sees it) is unread"
+    "not_shown": "That 0x670500 is the swap prompt is the tester's description of the screen, not read; whether the swapped-in add plays a jingle of its own is unread"
   }
 }
