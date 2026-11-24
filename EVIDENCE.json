@@ -1708,5 +1708,12 @@
     "nro_sha256": "ae0d5a429dda8506d13a8901b55294f2e39de4316f07fdc26f593d71e8abaf32",
     "candidate_zip_sha256": "3265b5e57ac2a1e6f7e16609e0d706ba06234aaa050f4fcade7e5afb48c25244",
     "not_shown": "That 0x670500 is the swap prompt is the tester's description of the screen, not read; whether the swapped-in add plays a jingle of its own is unread"
+  },
+  "runtime_r146_recomp_2026_11_24": {
+    "date": "2026-11-24",
+    "target": "MHGU Recomp 0.19.2 (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro ae0d5a429dda8506d13a8901b55294f2e39de4316f07fdc26f593d71e8abaf32, the r146 candidate; KatSmithy 1.5.0 (katsmithy.nro e6c198034f29da6145ba67fed191c43f3e0f9fb564c62fc99f4a22a89948526b) with 00_KatLib",
+    "report": "The tester: \"its working, promote to ready to distribute\"",
+    "log": "recomplog.txt, read at 18:21 with the game still running in an online session: 'WishFinder r146 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', '[KatSmithy] f=1 WF registered: WishFinder API version 8 (table 0348BDF4), support on', 'WishFinder quest table read from the save', 'WishFinder: materials window made'; no WishFinder warning or error, and no 'WishFinder pickup' line",
+    "not_shown": "Which features the report covers; a jingle swap in this log, the full-pouch case included"
   }
 }

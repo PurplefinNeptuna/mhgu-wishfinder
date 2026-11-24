@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "runtime_platform": "switch",
   "reason": "r146 is r145 (accepted on MHGU Recomp) with the rare pickup jingle also in place of item_non, which a wishlisted pickup into a full pouch plays as the game offers to swap a pouch item. r145 is r144 made to sit beside Free Transmog 1.7.3: with free_transmog.nro installed the smithy hook waits for its guarded hook and chains onto it, and when another plugin holds the smithy menu's fifth row the Wishlist row is the sixth. r144 is r143 (not run) with the ready popup in a quest: a wishlisted pickup that completes an own entry (not a chain step) shows that entry's ready line at once, through the same popup and wording. r143 is r142 (crashed KatSmithy in MHGU Recomp) with the API version back at 8: KatSmithy calls a table slot past the end when the version is above 8. r142 is r141 (not run) with weapon steps priced both ways (work/wishfinder/FORGE_ROUTE_PLAN.md). The weapon table (version 6, built at start from the game's files and at town load from the loaded tables, Definitive Edition's included) keeps a level's forge row and its upgrade row where the game prices both: level 1 of 253 weapons that can be forged or derived (Bone Bludgeon 1, or from Bone Hammer 2) and 127 forges above level 1 (Great Nova's forge makes Super Nova 5). A chain target takes the shortest route below it: a kind-0 target at a level the Forge list makes has no steps, an upgrade target's chain stops at the nearest forgeable level below it. API version 8, same table: from r142 wishfinder_weapon_step answers the forge at every level the Forge list makes; wishfinder_weapon_parent is unchanged. A weapon level is listed once: an add for a level listed by the other route changes nothing, and a target replaces it. The gather-sound log (test scaffolding: eleven hooks and its log lines) is gone; 23 hooks remain. r141's changes, unrun: the rare pickup jingle (item_gets02 for a wishlisted pickup, [Pickup] jingle = on|off) and stages 101 to 104 given the gathering and fishing of stages 1 to 4 (quest cache version 8).",
   "publication": {
@@ -11,8 +11,8 @@
   },
   "version": "r146",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r146-candidate.zip",
-  "runtime_test": "r146 has not run. r145 is accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (EVIDENCE.json runtime_r145_recomp_2026_11_24). r144 and r143 have not run. r142 crashed MHGU Recomp beside KatSmithy (EVIDENCE.json runtime_r142_recomp_2026_11_23). r141 has not run (r140 was built and never run). r139 ran in MHGU Recomp (EVIDENCE.json runtime_r139_recomp_2026_11_21: every gather queued realtime jingle request 1 on sSoundControl +0xd0 two updates after its add). r135 has not run (promoted on its static checks). r134 is accepted on Eden beside MHGU Definitive Edition 3.0.0 (EVIDENCE.json runtime_r134_eden_2026_11_21).",
+  "archive": "wishfinder-r146.zip",
+  "runtime_test": "r146 ran on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0; the tester: \"its working, promote to ready to distribute\" (EVIDENCE.json runtime_r146_recomp_2026_11_24). r145 is accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (EVIDENCE.json runtime_r145_recomp_2026_11_24). r144 and r143 have not run. r142 crashed MHGU Recomp beside KatSmithy (EVIDENCE.json runtime_r142_recomp_2026_11_23). r141 has not run (r140 was built and never run). r139 ran in MHGU Recomp (EVIDENCE.json runtime_r139_recomp_2026_11_21: every gather queued realtime jingle request 1 on sSoundControl +0xd0 two updates after its add). r135 has not run (promoted on its static checks). r134 is accepted on Eden beside MHGU Definitive Edition 3.0.0 (EVIDENCE.json runtime_r134_eden_2026_11_21).",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -221,7 +221,7 @@
   "payloads": {
     "manifest.json": {
       "source": "build/wishfinder/candidates/r146/package/manifest.json",
-      "sha256": "2f0cdcd8cf8b8f1de30202a06a4f794002225f58a1a60c6218330047116b10bd"
+      "sha256": "18990dbb038bf9055b6ef869312151b437829e2d7efbab2701642f45e7f18f91"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
       "source": "build/wishfinder/candidates/r146/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
@@ -269,9 +269,11 @@
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
       "source": "build/wishfinder/candidates/r146/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": "db25b3ee4d6f1be7a4ebb5a9615395c8247015236866b7ae330ef3bab860b337"
+      "sha256": "ae0d5a429dda8506d13a8901b55294f2e39de4316f07fdc26f593d71e8abaf32"
     }
   },
-  "candidate": "build/wishfinder/candidates/r146/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-24",
+    "basis": "The user approved this on 2026-11-24: \"its working, promote to ready to distribute\", after running r146 on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (installed NRO ae0d5a42..., the r146 build; EVIDENCE.json runtime_r146_recomp_2026_11_24). r145 is accepted on the same setup, with the full-pouch swap prompt and the ready popup after a swap described by the tester. It does not show: a logged r146 jingle swap (the log read while the game was still running had no WishFinder pickup line), Eden, Ryubing, Switch hardware, or Free Transmog beside it."
+  }
 }
