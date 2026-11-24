@@ -1,6 +1,6 @@
-# Testing WishFinder r142
+# Testing WishFinder r144
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r142 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r144 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -123,7 +123,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r142 loaded`,
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r144 loaded`,
    `WishFinder quest table built: 1902 quest files` the first time (or `read from the save`) and no `code mismatch` line.
    An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
    step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
@@ -178,7 +178,7 @@ With `level = info` set as above:
 
 ## Ready popups
 
-The popup shows only after loading a save and after a quest. It is on unless you turn it off.
+The popup shows after loading a save, after a quest, and in a quest when a pickup completes an item. It is on unless you turn it off.
 
 1. **On by default.** Load a save with items you can make now, without changing any setting: the popup shows. Then open **Plugin UI > WishFinder** in Forge's overlay,
    untick "Popup when an entry can be made", press Save & apply, and do a quest: no WishFinder popup. Tick it again
@@ -190,8 +190,8 @@ The popup shows only after loading a save and after a quest. It is on unless you
    after any of the game's own popups. Items you can't make yet don't appear.
 3. **Chains.** With a weapon line queued from KatSmithy's tree (a target and the levels below it), only the target
    gets a line, and only when you can make the whole chain; the levels below it never do.
-4. **Back from a quest.** Return to the village or hub: the same lines show again, every time. Moving between
-   areas of the village or hub, or between the village and the hub, shows nothing.
+4. **Back from a quest.** Return to the village or hub: the same lines show again, every time. Moving between areas of the village or hub, or between the village and the hub, shows nothing.
+5. **In a quest.** Pick up the last material an item on your list needs: `NAME is ready to craft.` shows once, after the game's pickup popup (for a chain, only the target). More of it shows nothing.
 
 ## Hunter's Notes
 
@@ -307,7 +307,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r142 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r144 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

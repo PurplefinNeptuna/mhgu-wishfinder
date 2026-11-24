@@ -18,7 +18,7 @@ Recommended:
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r143.zip`.
+2. Extract `wishfinder-r144.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -95,7 +95,9 @@ you accepted or, during a quest, the one you're on.
 When you load your save and each time you come back from a quest, a popup lists every item on your
 list that you can craft or upgrade now, such as "**Giant's Tower lv5** is ready to craft." An upgrade is named by the level it reaches,
 so this line means you can upgrade to Giant's Tower lv5. One popup holds up to six items. A weapon
-line queued as a chain shows only its last level, once you can make the whole line. To turn the popup
+line queued as a chain shows only its last level, once you can make the whole line. In a quest, the popup
+also appears as soon as something you pick up completes the materials for an item, and that item shows
+again in the popup after the quest. To turn the popup
 off, untick **Popup when an entry can be made** in **Plugin UI > WishFinder** and press **Save & apply**.
 
 When you pick up a material your list still needs, the rare item jingle plays instead of the usual
@@ -143,7 +145,7 @@ before. The right stick on the upgrade screen can't remove them either.
 | Gathering | On, `40C8D8` | Icons for gathering, and their colour. |
 | Fishing | On, `5080FF` | Icons for fishing, and their colour. |
 | Gathering: secret area | On, `FFC800` | Icons for gathering only in a secret area, and their colour. |
-| Popup when an entry can be made | On | The ready-to-craft popup after loading a save and after quests. |
+| Popup when an entry can be made | On | The ready-to-craft popup after loading a save, after quests, and in a quest when a pickup completes an item. |
 | Welcome window after loading a save | On | The welcome window at the first arrival after each game start. |
 | Rare jingle for wishlisted pickups | On | The rare item jingle when you pick up a material the list still needs. |
 

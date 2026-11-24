@@ -26,6 +26,10 @@ pub fn pickup_add(pouch: u32, item: u32, amount: u32) {
     let item = item & 0xffff;
     let (owned, needed) = quest_page::need(item as u16);
     let listed = (amount as i32) > 0 && needed != 0 && owned < needed;
+    if listed {
+        // The count before the add, read here because an add the pouch refuses (full) changes nothing.
+        let _ = PICKED.push((item as u16, super::owned(item as u16)));
+    }
     WISHLISTED.store(if listed { item } else { 0 }, Ordering::Relaxed);
 }
 

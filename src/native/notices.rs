@@ -27,6 +27,9 @@ pub(super) const NOTICE_BYTES: usize = ROW_NAME_BYTES + 96;
 pub(super) static TOWN_UPDATES: AtomicU32 = AtomicU32::new(0);
 pub(super) static NOTICE_COUNT: AtomicU32 = AtomicU32::new(0);
 pub(super) static NOTICE_NEXT: AtomicU32 = AtomicU32::new(0);
+/// Wishlisted pickups since the last update, each item with its pouch-plus-box count before the add, from the
+/// pouch-add hook (`pickup_add`).
+pub(super) static PICKED: Mailbox<(u16, u32), 8> = Mailbox::new();
 pub(super) static mut NOTICE_TEXT: [[u8; NOTICE_BYTES]; MAX_ENTRIES] = [[0; NOTICE_BYTES]; MAX_ENTRIES];
 /// The main hunter's add-item, main-relative: which kind of hunter it is.
 pub(super) fn hunter_kind() -> Option<u32> {
@@ -66,8 +69,17 @@ pub fn notices_update() {
     }
     let kind = hunter_kind();
     if kind == Some(QUEST_ADD_ITEM) {
-        NOTICE_ARMED.store(true, Ordering::Relaxed);
+        TOWN_UPDATES.store(0, Ordering::Relaxed);
+        // The first quest update after an arrival drops the lines that arrival left.
+        if !NOTICE_ARMED.swap(true, Ordering::Relaxed) {
+            NOTICE_NEXT.store(NOTICE_COUNT.load(Ordering::Relaxed), Ordering::Relaxed);
+        }
+        quest_notices();
+        show_notices();
+        return;
     }
+    // Pickups outside a quest are the arrival's business.
+    while PICKED.pop().is_some() {}
     if kind != Some(TOWN_ADD_ITEM) {
         TOWN_UPDATES.store(0, Ordering::Relaxed);
         // Lines not yet taken when the hunter leaves are dropped, not carried into a quest.
@@ -124,9 +136,52 @@ pub fn notices_update() {
         }
     }
     // The popup waits for the welcome window, which sits over the same place.
-    if WELCOME_OPEN.load(Ordering::Acquire) {
+    if !WELCOME_OPEN.load(Ordering::Acquire) {
+        show_notices();
+    }
+}
+
+/// In a quest: every own entry that is not a chain's step and that this update's wishlisted pickups made craftable
+/// (it can be made now, and could not with the counts those items had before their first add) gets a popup line,
+/// after any lines still queued.
+fn quest_notices() {
+    let mut picked = [(0u16, 0u32); 8];
+    let mut used = 0;
+    while let Some((item, count)) = PICKED.pop() {
+        // A second add of the same item keeps the first count, the one before this update's adds.
+        if used < picked.len() && !picked[..used].iter().any(|t| t.0 == item) {
+            picked[used] = (item, count);
+            used += 1;
+        }
+    }
+    if used == 0 || !POPUP.load(Ordering::Acquire) {
         return;
     }
+    let before = |item: u16| picked[..used].iter().find(|t| t.0 == item).map_or_else(|| owned(item), |t| t.1);
+    if NOTICE_NEXT.load(Ordering::Relaxed) >= NOTICE_COUNT.load(Ordering::Relaxed) {
+        NOTICE_COUNT.store(0, Ordering::Relaxed);
+        NOTICE_NEXT.store(0, Ordering::Relaxed);
+    }
+    let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
+    let mut n = NOTICE_COUNT.load(Ordering::Relaxed) as usize;
+    for i in 0..(KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES) {
+        if n >= MAX_ENTRIES {
+            break;
+        }
+        if PROTECTED[i].load(Ordering::Relaxed) || !craftable(i) || craftable_with(i, before) {
+            continue;
+        }
+        let Some((_, _, _, name)) = list_row(0, i) else {
+            continue;
+        };
+        notice_text(&mut texts[n], &name, KEYS[i].load(Ordering::Relaxed));
+        n += 1;
+    }
+    NOTICE_COUNT.store(n as u32, Ordering::Relaxed);
+}
+
+/// Hands the queued lines to the centre popup, up to `POPUP_LINES` in one group per update.
+fn show_notices() {
     let (mut next, count) = (NOTICE_NEXT.load(Ordering::Relaxed), NOTICE_COUNT.load(Ordering::Relaxed));
     if next < count {
         call0(0x65dce4);

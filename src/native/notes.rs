@@ -152,6 +152,10 @@ pub(super) fn owned(item: u16) -> u32 {
 /// Whether entry `i` can be made now: pouch plus box covers its materials together with those of every
 /// listed step its chain has to make first (a chain's later step is made after its earlier ones).
 pub(super) fn craftable(i: usize) -> bool {
+    craftable_with(i, owned)
+}
+/// `craftable` with `have` giving each material's count in place of `owned`.
+pub(super) fn craftable_with(i: usize, have: impl Fn(u16) -> u32) -> bool {
     let before = (KEY_BEFORE[i][1].load(Ordering::Relaxed) as u64) << 32 | KEY_BEFORE[i][0].load(Ordering::Relaxed) as u64;
     let mut totals = [(0u16, 0u32); MAX_ENTRIES * 4];
     let mut used = 0;
@@ -172,7 +176,7 @@ pub(super) fn craftable(i: usize) -> bool {
             }
         }
     }
-    totals[..used].iter().all(|&(item, count)| owned(item) >= count)
+    totals[..used].iter().all(|&(item, count)| have(item) >= count)
 }
 /// Row `i` of the current list: its item for the icon (0 for equipment, which has no item icon), the
 /// count shown, the count needed (0: no colour rule) and its name.

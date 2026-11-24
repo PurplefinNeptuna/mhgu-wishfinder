@@ -373,6 +373,18 @@ if flow=='notices':
     # Leaving before the game takes the lines drops them.
     word(PLAYER_BASE,QUEST_VT);tick();word(PLAYER_BASE,TOWN_VT);popups.clear();popup_refuse[0]=1000;tick(90);word(PLAYER_BASE,QUEST_VT);popup_refuse[0]=0;tick(3)
     assert popups==[],'no lines carried into a quest'
+    # In a quest, a wishlisted pickup that completes an entry shows that entry at once, never its chain's step;
+    # one that completes nothing shows nothing.
+    box[318]=4;box[413]=2;tick(60);popups.clear();groups.clear()
+    pick=lambda item:call(MODULE+names['wl_pouch_add'],POUCH,item,1,7)
+    # The hook reads the count before the add, so each pick comes before the box changes.
+    pick(413);box[413]=3;tick();assert popups==[want[2]],'the step completes its target, which shows alone'
+    pick(341);box[341]=2;tick();assert popups==[want[2]],'Crisis Jwl 1 was ready already'
+    pick(318);tick();assert popups==[want[2]],'a full pouch adds nothing'
+    pick(318);box[318]=5;tick();assert popups==[want[2],want[1]] and groups==[(0,1),(1,1)],(popups,groups)
+    tick(60);assert len(popups)==2,'once per pickup'
+    # Outside a quest a pickup shows nothing until the next arrival.
+    word(PLAYER_BASE,TOWN_VT);box[318]=4;tick(60);pick(318);box[318]=5;popups.clear();tick(5);assert popups==[],popups
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'arrival_lines':len(want)})
 if flow=='pickup jingle':
     # The rare pickup jingle: a plain pickup jingle (2) right after an add the list still needs becomes item_gets02 (3),
