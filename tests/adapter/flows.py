@@ -407,11 +407,13 @@ if flow=='pickup jingle':
         return calls[0][2][1]
     add();assert jingle(2)==3 and jingle(2)==2,'swapped once'
     add(999);assert jingle(2)==2,'unlisted'
-    add();assert jingle(4)==4 and jingle(2)==2,'only the plain pickup jingle'
+    add();assert jingle(4)==4 and jingle(2)==2,'not the shard or carry jingles'
+    add();assert jingle(1)==3,'a full pouch: the swap prompt still offers it'
+    add(999);assert jingle(1)==1,'unlisted, full pouch'
     add();tick();assert jingle(2)==2,'a note no jingle followed in its own update is dropped'
     tick(300)
     swaps=[m for m in startup_logs[mark:] if m.startswith('WishFinder pickup:')]
-    assert swaps==['WishFinder pickup: item 1300 is on the wishlist; rare jingle (item_gets02) in place of item_gets'],swaps
+    assert swaps==['WishFinder pickup: item 1300 is on the wishlist; rare jingle (item_gets02) in place of the game\'s']*2,swaps
     assert not [m for m in startup_logs[mark:] if m.startswith(('WishFinder sound','WishFinder add:','WishFinder call:','WishFinder slot:'))],startup_logs[-4:]
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'swaps':len(swaps)})
 if flow=='reload':

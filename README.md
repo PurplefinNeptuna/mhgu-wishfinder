@@ -20,7 +20,7 @@ With Free Transmog 1.7.3 installed, the smithy menu's Wishlist row is the one be
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r145.zip`.
+2. Extract `wishfinder-r146.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -103,7 +103,8 @@ again in the popup after the quest. To turn the popup
 off, untick **Popup when an entry can be made** in **Plugin UI > WishFinder** and press **Save & apply**.
 
 When you pick up a material your list still needs, the rare item jingle plays instead of the usual
-one, so you can tell by ear. To keep the usual jingle, untick **Rare jingle for wishlisted pickups** in
+one, so you can tell by ear. It also plays when your pouch is full and the game offers to swap an
+item out for it. To keep the usual jingle, untick **Rare jingle for wishlisted pickups** in
 **Plugin UI > WishFinder** and press **Save & apply**.
 
 The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during

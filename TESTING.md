@@ -1,6 +1,6 @@
-# Testing WishFinder r145
+# Testing WishFinder r146
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r145 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r146 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -14,7 +14,7 @@ The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log 
 
 ## The rare pickup jingle
 
-Picking up a material the list still needs plays `item_gets02` in place of `item_gets`. MHGU Recomp is enough.
+Picking up a material the list still needs plays `item_gets02` in place of `item_gets`, or of `item_non` when the pouch is full. MHGU Recomp is enough.
 
 1. Put something on the list that needs Yukumo Hardwood. The first start rebuilds the quest table (a progress bar).
    Village 7-star **Harvest Tour: Misty Peaks** now shows a gathering pin, and its quest page lists Yukumo Hardwood.
@@ -22,9 +22,9 @@ Picking up a material the list still needs plays `item_gets02` in place of `item
    what you got, in order, and which jingle each one played.
 3. Turn **Mod Options > WishFinder > Rare pickup jingle** off and gather the listed material again: the usual jingle
    plays, and `wishfinder.ini` has `jingle = off` under `[Pickup]`. Turn it back on.
+4. With a full pouch, pick up the listed material: `item_gets02` plays as the swap prompt opens. An unlisted item plays `item_non`. If you swap, tell us whether the ready popup showed.
 
-In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_gets02) in place of item_gets` is each
-swap, and no other WishFinder line is about sounds.
+In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_gets02) in place of the game's` is each swap, and no other WishFinder line is about sounds.
 
 ## Purple-lib: Mod Options and the Help topic
 
@@ -123,7 +123,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r145 loaded`,
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r146 loaded`,
    `WishFinder quest table built: 1902 quest files` the first time (or `read from the save`) and no `code mismatch` line.
    An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
    step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
@@ -307,7 +307,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r145 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r146 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
