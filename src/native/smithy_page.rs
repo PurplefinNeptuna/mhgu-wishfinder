@@ -89,14 +89,15 @@ pub(super) fn page_open(this: u32) {
     call2(0x65e794, 2, 0x21);
     sound(SOUND_ACCEPT);
 }
-/// Back to the top menu with the cursor on the fifth row, as B from a submenu leaves it (the labels are still
+/// Back to the top menu with the cursor on WishFinder's row, as B from a submenu leaves it (the labels are still
 /// the top menu's: the page never changed them).
 pub(super) fn page_close(this: u32) {
     call1(0x6f4dc4, this);
     let _ = write_word(this + 4, 1);
     let cursor = this + TOP_CURSOR;
-    call4(0x54edec, cursor, MENU_ROW + 1, 1, 0);
-    let _ = write_byte(cursor + 0xd, MENU_ROW as u8) && write_byte(this + 0x4c, MENU_ROW as u8);
+    let row = MENU_AT.load(Ordering::Relaxed);
+    call4(0x54edec, cursor, row + 1, 1, 0);
+    let _ = write_byte(cursor + 0xd, row as u8) && write_byte(this + 0x4c, row as u8);
     MENU_HELP.store(false, Ordering::Relaxed);
     call2(0x65e794, 2, 0x21);
     sound(SOUND_CANCEL);

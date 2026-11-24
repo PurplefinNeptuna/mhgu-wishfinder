@@ -67,3 +67,13 @@ level-above-one node runs the game's own upgrade), `hide_locked = 2` (grey `???`
 (`DIRECT scratch: ... id 11 := weapon 14`, then `... restored to 11`), so a reader takes the
 node from `forge_onUpdate` and requires the same triple twice. R3 inside its tree is planned
 in `work/wishfinder-katsmithy-bridge/PLAN.md`, with the findings in `FINDINGS.md` beside it.
+
+Free Transmog 1.7.3 (`free_transmog.nro`, Rust on forge-rs 1.5.0, Recomp build) owns no smithy lists. Its
+`forge_onInit` (NRO `0xf5c0`) checks the first words of every site it uses, `0x6f1ae8` among them (`E92D41F0`,
+guard `0x4c34`), and on any mismatch installs nothing at all and logs `[free_transmog] unsupported or modified
+equipment model functions`. So WishFinder waits for it as for the other two (`FREE_TRANSMOG_FILE`) and chains on at
+the first update. Its smithy detour (`0x15130`) opens its own screen on A at top-menu index 4 before the original,
+and after it (`0x4c98`) sets the cursor to 5 rows, one page, writes its label to row 4 and stores halfword 9 at
+`+0x2d14`, every update in state 1. WishFinder's row is then the sixth (`native::MENU_AT`). It shares no other
+site with WishFinder's hooks. Its guard on `0x6f1ae8` also meets KatSmithy's and My Weapon Tree's, whichever
+installs first keeping the site (inference from the guard bytes, not run).

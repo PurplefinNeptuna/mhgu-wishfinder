@@ -89,7 +89,7 @@ class Finished(BaseException):
 PARTS=('setup','fakes','start','flows','pins','quest_page','quest_info','smithy_page','picker','smithy_lists','notes','decorations','upgrade','remove','cleanup')
 CODE=[compile(p.read_text(),str(p),'exec') for p in (Path(__file__).resolve().parent/'adapter'/f'{n}.py' for n in PARTS)]
 def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,primary_count=63,gui_identity=5,
-              table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,probe=True,
+              table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,transmog=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,steps_ok=True,definitive=False,
               quest_build=False,free_space=32<<20,item_count=None,kinsect=False,smithy=False,overlay=False,korean=False,old_root=False,stale_root=False,welcome_saved=None):
     global CASES,WELCOME_FILE
@@ -309,6 +309,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),
           test_case('KatSmithy installed: hook chained, crafting left to it, upgrades ours',kat=True,log_level=1),
           test_case('KatSmithy probe off in its ini: the smithy hook arrives after the wait',kat=True,probe=False,log_level=1),
+          test_case('Free Transmog installed: its smithy hook first, ours chained after it',transmog=True,log_level=1),
          test_case('Kat bridge API: node, one step per entry, level owned and tones',kat=True,bridge=True,
                    owned=[(14,2,6),(14,12,6)],log_level=1),
          test_case('Kat bridge API: an empty equipment box falls back to the weapon in hand',kat=True,bridge=True,log_level=1),

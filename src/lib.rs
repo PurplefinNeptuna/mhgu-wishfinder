@@ -29,6 +29,9 @@ const MWT_FILE: &str = "app:/nativeNX/plugins/my_weapon_tree.nro";
 /// through KatLib, refusing a site whose first two words are not the game's own.
 /// My Weapon Tree and KatSmithy conflict with each other, so only one is ever present.
 const KATSMITHY_FILE: &str = "app:/nativeNX/plugins/katsmithy.nro";
+/// Free Transmog hooks the smithy update in its `forge_onInit` only if the first word is still the game's,
+/// and installs none of its hooks otherwise, so WishFinder waits for it too. It owns no smithy lists.
+const FREE_TRANSMOG_FILE: &str = "app:/nativeNX/plugins/free_transmog.nro";
 // forge-rs exposes only the six-byte version prefix. The matching native loader
 // also owns name[64] at offset 6 and hides empty names in its Loaded Plugins list.
 #[repr(C)]
@@ -78,7 +81,8 @@ pub extern "C" fn forge_onInit() {
         native::OWNER_NONE
     };
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
-    let smithy_theirs = owner != native::OWNER_NONE;
+    let transmog = forge::fs::file_exists(FREE_TRANSMOG_FILE);
+    let smithy_theirs = owner != native::OWNER_NONE || transmog;
     let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
@@ -90,6 +94,9 @@ pub extern "C" fn forge_onInit() {
             }
             if kat {
                 log::info!("WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades");
+            }
+            if transmog {
+                log::info!("WishFinder: Free Transmog found; WishFinder hooks the smithy after it");
             }
         }
         Err(reason) => log::error!("WishFinder: {reason}"),

@@ -3,16 +3,16 @@
   "mod": "wishfinder",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r144 is r143 (not run) with the ready popup in a quest: a wishlisted pickup that completes an own entry (not a chain step) shows that entry's ready line at once, through the same popup and wording. r143 is r142 (crashed KatSmithy in MHGU Recomp) with the API version back at 8: KatSmithy calls a table slot past the end when the version is above 8. r142 is r141 (not run) with weapon steps priced both ways (work/wishfinder/FORGE_ROUTE_PLAN.md). The weapon table (version 6, built at start from the game's files and at town load from the loaded tables, Definitive Edition's included) keeps a level's forge row and its upgrade row where the game prices both: level 1 of 253 weapons that can be forged or derived (Bone Bludgeon 1, or from Bone Hammer 2) and 127 forges above level 1 (Great Nova's forge makes Super Nova 5). A chain target takes the shortest route below it: a kind-0 target at a level the Forge list makes has no steps, an upgrade target's chain stops at the nearest forgeable level below it. API version 8, same table: from r142 wishfinder_weapon_step answers the forge at every level the Forge list makes; wishfinder_weapon_parent is unchanged. A weapon level is listed once: an add for a level listed by the other route changes nothing, and a target replaces it. The gather-sound log (test scaffolding: eleven hooks and its log lines) is gone; 23 hooks remain. r141's changes, unrun: the rare pickup jingle (item_gets02 for a wishlisted pickup, [Pickup] jingle = on|off) and stages 101 to 104 given the gathering and fishing of stages 1 to 4 (quest cache version 8).",
+  "reason": "r145 is r144 (not run) made to sit beside Free Transmog 1.7.3: with free_transmog.nro installed the smithy hook waits for its guarded hook and chains onto it, and when another plugin holds the smithy menu's fifth row the Wishlist row is the sixth. r144 is r143 (not run) with the ready popup in a quest: a wishlisted pickup that completes an own entry (not a chain step) shows that entry's ready line at once, through the same popup and wording. r143 is r142 (crashed KatSmithy in MHGU Recomp) with the API version back at 8: KatSmithy calls a table slot past the end when the version is above 8. r142 is r141 (not run) with weapon steps priced both ways (work/wishfinder/FORGE_ROUTE_PLAN.md). The weapon table (version 6, built at start from the game's files and at town load from the loaded tables, Definitive Edition's included) keeps a level's forge row and its upgrade row where the game prices both: level 1 of 253 weapons that can be forged or derived (Bone Bludgeon 1, or from Bone Hammer 2) and 127 forges above level 1 (Great Nova's forge makes Super Nova 5). A chain target takes the shortest route below it: a kind-0 target at a level the Forge list makes has no steps, an upgrade target's chain stops at the nearest forgeable level below it. API version 8, same table: from r142 wishfinder_weapon_step answers the forge at every level the Forge list makes; wishfinder_weapon_parent is unchanged. A weapon level is listed once: an add for a level listed by the other route changes nothing, and a target replaces it. The gather-sound log (test scaffolding: eleven hooks and its log lines) is gone; 23 hooks remain. r141's changes, unrun: the rare pickup jingle (item_gets02 for a wishlisted pickup, [Pickup] jingle = on|off) and stages 101 to 104 given the gathering and fishing of stages 1 to 4 (quest cache version 8).",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r144",
+  "version": "r145",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r144-candidate.zip",
-  "runtime_test": "r144 and r143 have not run. r142 crashed MHGU Recomp beside KatSmithy (EVIDENCE.json runtime_r142_recomp_2026_11_23). r141 has not run (r140 was built and never run). r139 ran in MHGU Recomp (EVIDENCE.json runtime_r139_recomp_2026_11_21: every gather queued realtime jingle request 1 on sSoundControl +0xd0 two updates after its add). r135 has not run (promoted on its static checks). r134 is accepted on Eden beside MHGU Definitive Edition 3.0.0 (EVIDENCE.json runtime_r134_eden_2026_11_21).",
+  "archive": "wishfinder-r145-candidate.zip",
+  "runtime_test": "r145, r144 and r143 have not run. r142 crashed MHGU Recomp beside KatSmithy (EVIDENCE.json runtime_r142_recomp_2026_11_23). r141 has not run (r140 was built and never run). r139 ran in MHGU Recomp (EVIDENCE.json runtime_r139_recomp_2026_11_21: every gather queued realtime jingle request 1 on sSoundControl +0xd0 two updates after its add). r135 has not run (promoted on its static checks). r134 is accepted on Eden beside MHGU Definitive Edition 3.0.0 (EVIDENCE.json runtime_r134_eden_2026_11_21).",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -141,7 +141,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r144.zip": {
+    "wishfinder-api-r145.zip": {
       "wishfinder-book/.nojekyll": "mods/wishfinder/book/html/.nojekyll",
       "wishfinder-book/404.html": "mods/wishfinder/book/html/404.html",
       "wishfinder-book/ayu-highlight.css": "mods/wishfinder/book/html/ayu-highlight.css",
@@ -220,58 +220,58 @@
   },
   "payloads": {
     "manifest.json": {
-      "source": "build/wishfinder/candidates/r144/package/manifest.json",
+      "source": "build/wishfinder/candidates/r145/package/manifest.json",
       "sha256": "2f0cdcd8cf8b8f1de30202a06a4f794002225f58a1a60c6218330047116b10bd"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
       "sha256": "344e1770d2573fa7d3e5144ebe008309e278774b33b30f3cf191b80bdd7f0953"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
       "sha256": "6b61c02ae978726737a24a94e0ee311bc5353990b45ffc373cdb452caec8867e"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
       "sha256": "1657594eafb729404b1cdb3a725bf471fd8d3c798b9c7afe520437964e75e3b6"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
       "sha256": "16a963c8ec51aec632558be0cdb9f06ef8c075d591f33a33c9b1e67d4a0c34e1"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
       "sha256": "870d017155cba17206ff981b2ac8744c95ea872328f02ca31e7863d24f3502e0"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
       "sha256": "cd57233c20855bce324ebd18a5a986e8395da87d8321e6f530df728f81e36c06"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
       "sha256": "a2b664e5b0a9a304f52d0244c8f4e3a6a935a070f5ecfbafdfbe9710cafc77b6"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
       "sha256": "c9e27878df6a13124d658f2db0380cc89b2deab05e2d5eadccd489f8cf06c35b"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
       "sha256": "35218be216d5d58cb3a738cfa37c7138121ae949c51c1fa84611f8a08aa5225b"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
       "sha256": "500123f658c829a9e6b6b8803be1cf10567d99f98fc1f06b0591bc114312faa6"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
       "sha256": "c704cba09496addba1c00f80d1643debd92b440d4a98052483820a668756fef2"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r144/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "source": "build/wishfinder/candidates/r145/package/romfs/nativeNX/plugins/wishfinder.nro",
       "sha256": "db25b3ee4d6f1be7a4ebb5a9615395c8247015236866b7ae330ef3bab860b337"
     }
   },
-  "candidate": "build/wishfinder/candidates/r144/delivery",
+  "candidate": "build/wishfinder/candidates/r145/delivery",
   "candidate_builder": "scripts/build.py"
 }

@@ -81,18 +81,19 @@ if fail_hook:
     assert any('restored originals' in message for message in startup_logs),startup_logs
     for offset in [0x616cb0,0x6f1ae8,0x6fbcfc,0x6fdf14,0x7918d8,0x6793d0,0x792490,0x6786d0,0x790414,0x677ee0,0x5bb5ac,0x66fd7c,0x79119c,0x6783bc,0x782af8,0xbaade4,0x70301c,0x58b908]:assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
     CASES+=1;raise Finished({'case':label,'startup_rollback':True})
-assert hook_count==(22 if mwt or kat else 23) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
+assert hook_count==(22 if mwt or kat or transmog else 23) and bytes(u.mem_read(MODULE+names['wl_active'],1))==b'\x01',startup_logs
 found=[]
 if mwt:found.append('WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades')
 if kat:found.append('WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades')
+if transmog:found.append('WishFinder: Free Transmog found; WishFinder hooks the smithy after it')
 assert startup_logs==((['WishFinder '+VERSION+' loaded']+found) if log_level<=1 else []),startup_logs
 foreign_smithy=ENGINE+0xa00
-if (mwt or kat) and probe:
+if (mwt or kat or transmog) and probe:
     # The smithy's own mod takes that entry: My Weapon Tree at start-up, KatSmithy when it
     # reads its ini in its first forge_onUpdate, which in Forge's order runs after ours.
     word(GAME+0x6f1ae8,0xe51ff004);word(GAME+0x6f1ae8+4,foreign_smithy)
 for offset,address in [(0x616cb0,'wl_row'),(0x6f1ae8,'wl_smithy'),(0x6fbcfc,'wl_equipment_done'),(0x6fdf14,'wl_decoration_done'),(0x7918d8,'wl_notes_fill_lobby'),(0x6793d0,'wl_notes_fill_quest'),(0x792490,'wl_notes_count_lobby'),(0x6786d0,'wl_notes_count_quest'),(0x790414,'wl_notes_page_lobby'),(0x677ee0,'wl_notes_page_quest'),(0x5bb5ac,'wl_notes_pouch'),(0x66fd7c,'wl_notes_help'),(0x79119c,'wl_notes_close_lobby'),(0x6783bc,'wl_notes_close_quest'),(0x782af8,'wl_list'),(0xbaade4,'wl_pad'),(0x70301c,'wl_upgrade'),(0x58b908,'wl_shop_list'),(0x19b7fc,'wl_pouch_add'),(0x4ef090,'wl_call_realtime_jingle')]:
-    if (mwt or kat) and address=='wl_smithy':
+    if (mwt or kat or transmog) and address=='wl_smithy':
         # Their hook, or the game's own bytes where that mod's probe is switched off.
         expected=struct.pack('<II',0xe51ff004,foreign_smithy) if probe else native_image[offset:offset+8]
         assert bytes(u.mem_read(GAME+offset,8))==expected;continue

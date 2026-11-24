@@ -104,7 +104,13 @@ pub fn smithy_guide(this: u32) {
 pub(super) const MENU_LABELS: u32 = 0x2d14;
 pub(super) const TOP_CURSOR: u32 = 0x1f64;
 pub(super) const MENU_ROW: u32 = 4;
-/// Whether WishFinder's help line is up for the fifth row; the game shows its own on every cursor move.
+/// The row WishFinder's entry is on: `MENU_ROW`, or the next one when another plugin's label already holds
+/// `MENU_ROW` in a five-row menu. Free Transmog does that after every smithy update (5 rows, its label in row 4,
+/// style byte 9), so with it the entry is the sixth row; `shop_top.gui` has seven panels.
+pub(super) static MENU_AT: AtomicU32 = AtomicU32::new(MENU_ROW);
+/// The label text WishFinder last wrote, which tells its row from another plugin's.
+static MENU_LABEL: AtomicU32 = AtomicU32::new(0);
+/// Whether WishFinder's help line is up for its row; the game shows its own on every cursor move.
 pub(super) static MENU_HELP: AtomicBool = AtomicBool::new(false);
 /// Called after the smithy's update: WishFinder's page while it is open, else the fifth top row, its help
 /// line, and A on it, which opens the page.
@@ -118,21 +124,30 @@ pub fn smithy_menu(this: u32) {
     let top = SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_MWT
         && memory::word(this) == Some(base() + SMITHY_VTABLE)
         && byte(this + 4) == Some(1)
-        && byte(this + MENU_LABELS) == Some(7)
+        && matches!(byte(this + MENU_LABELS), Some(7 | 9))
         && memory::half(this + MENU_LABELS + 2) == Some(0);
     if !top {
         MENU_HELP.store(false, Ordering::Relaxed);
         return;
     }
     let cursor = this + TOP_CURSOR;
-    if memory::half(cursor + 0x14) == Some(MENU_ROW as u16) {
+    let rows = memory::half(cursor + 0x14).map_or(0, u32::from);
+    let ours = Some(MENU_LABEL.load(Ordering::Relaxed));
+    let text = |row: u32| memory::word(this + MENU_LABELS + 8 + row * 8);
+    let next = MENU_ROW + 1;
+    let row = if (rows == next + 1 && text(next) == ours) || (rows == next && text(MENU_ROW) != ours) { next } else { MENU_ROW };
+    MENU_AT.store(row, Ordering::Relaxed);
+    if rows == row {
         // Keep the player's row (`keep` 1); the label is a plain char*, as the game's message texts are.
-        call4(0x54edec, cursor, MENU_ROW + 1, 1, 1);
-        let entry = this + MENU_LABELS + 4 + MENU_ROW * 8;
-        let _ = write_word(entry, 1) && write_word(entry + 4, words().label.as_ptr() as u32);
+        call4(0x54edec, cursor, row + 1, 1, 1);
+        let entry = this + MENU_LABELS + 4 + row * 8;
+        let label = words().label.as_ptr() as u32;
+        if write_word(entry, 1) && write_word(entry + 4, label) {
+            MENU_LABEL.store(label, Ordering::Relaxed);
+        }
         MENU_HELP.store(false, Ordering::Relaxed);
     }
-    if byte(cursor + 0xd) != Some(MENU_ROW as u8) {
+    if byte(cursor + 0xd) != Some(row as u8) {
         MENU_HELP.store(false, Ordering::Relaxed);
         return;
     }
@@ -140,7 +155,7 @@ pub fn smithy_menu(this: u32) {
     if !MENU_HELP.swap(true, Ordering::Relaxed) {
         help_line(words().smithy_help);
     }
-    if memory::word(this + 0x6c).is_some_and(|pressed| pressed & A != 0) && byte(this + 0x4c) == Some(MENU_ROW as u8) {
+    if memory::word(this + 0x6c).is_some_and(|pressed| pressed & A != 0) && byte(this + 0x4c) == Some(row as u8) {
         page_open(this);
     }
 }

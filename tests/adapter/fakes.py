@@ -151,8 +151,8 @@ def trace(cpu,address,size,_):
     if imported in ['igSetCurrentContext','igSetAllocatorFunctions']:ret(cpu);return
     if imported=='forge_fs_fileExists':
         path=text(cpu,r[0])
-        assert path in ['app:/nativeNX/plugins/my_weapon_tree.nro','app:/nativeNX/plugins/katsmithy.nro']
-        ret(cpu,int(mwt if 'my_weapon_tree' in path else kat));return
+        assert path in ['app:/nativeNX/plugins/my_weapon_tree.nro','app:/nativeNX/plugins/katsmithy.nro','app:/nativeNX/plugins/free_transmog.nro']
+        ret(cpu,int(mwt if 'my_weapon_tree' in path else kat if 'katsmithy' in path else transmog));return
     if imported=='igTreeNode_Str':
         assert text(cpu,r[0])=='WishFinder###wishfinder'
         tree_balance+=int(panel_open);ret(cpu,int(panel_open));return

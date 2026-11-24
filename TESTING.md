@@ -1,6 +1,6 @@
-# Testing WishFinder r144
+# Testing WishFinder r145
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r144 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r145 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -123,7 +123,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r144 loaded`,
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r145 loaded`,
    `WishFinder quest table built: 1902 quest files` the first time (or `read from the save`) and no `code mismatch` line.
    An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
    step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
@@ -265,8 +265,7 @@ These run anywhere, KatSmithy or not.
 My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
 
 12. **My Weapon Tree, its screens.** Install My Weapon Tree 0.59 beside it. Its weapon tree and armor
-    forge should work as without WishFinder, including steering the game's list. R3 there
-    does only what My Weapon Tree does.
+    forge should work as without WishFinder, including steering the game's list. R3 there does only what My Weapon Tree does.
 13. **My Weapon Tree, ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds
     and removes, with a pin on the row.
 14. **KatSmithy, its screens.** Install KatSmithy with KatLib, and WishFinder, and open the
@@ -283,6 +282,7 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
     `hook = 0x6F1AE8 smithy_win …` line. KatSmithy should work, and WishFinder's smithy
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
+17. **Free Transmog 1.7.3.** Install it without KatSmithy or My Weapon Tree and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
 
 ## What WishFinder reads for KatSmithy
 
@@ -307,7 +307,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r144 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r145 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

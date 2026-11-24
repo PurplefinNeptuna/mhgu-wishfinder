@@ -20,6 +20,12 @@ if smithy:
     tick(3);assert held[0]==released[0]==2*len(SMITHY_RESOURCES),'built once, no reference kept'
     CASES+=1;raise Finished({'case':label,'smithy_tables':len(SMITHY_RESOURCES)})
 pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in created]
+if transmog:
+    # Free Transmog hooks the smithy update in its forge_onInit only over the game's own bytes, so WishFinder
+    # waits and chains onto it at the first update: their hook runs first.
+    assert hook_count==23 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,MODULE+names['wl_smithy'])
+    assert bytes(u.mem_read(ENGINE+0x800+22*16,8))==struct.pack('<II',0xe51ff004,foreign_smithy),'their hook must run first'
+    CASES+=1;raise Finished({'case':label,'transmog':True})
 if mwt or kat:
     if probe:
         # WishFinder installs last, and its trampoline runs their hook before ours.

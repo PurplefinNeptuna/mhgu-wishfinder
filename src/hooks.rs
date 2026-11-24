@@ -3,7 +3,7 @@
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! WishFinder's page instead of the original for the row WishFinder added, and only that row.
 //! All install at `forge_onInit`, before the game runs, except the smithy update when My
-//! Weapon Tree or KatSmithy is installed.
+//! Weapon Tree, KatSmithy or Free Transmog is installed.
 //! Each of those mods hooks that entry itself and refuses a site whose first bytes are
 //! not the game's own, so WishFinder installs last: at the first update where
 //! `smithy_covered` shows the site taken, and after `SMITHY_WAIT_UPDATES` if it never

@@ -15,10 +15,12 @@ Recommended:
 - Purple-lib r19 or later.
 - KatSmithy 8f93b or later.
 
+With Free Transmog 1.7.3 installed, the smithy menu's Wishlist row is the one below Free Transmog's.
+
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r144.zip`.
+2. Extract `wishfinder-r145.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
