@@ -217,7 +217,10 @@ pointer is unaligned or not writable.
 weapon, start at the highest level still needed that `wishfinder_weapon_step` answers with kind 0,
 and go below it only when there is none. Before r142 that can only be level 1; from r142 it
 can be any level. To list the upgrade of a level the Forge list also makes (the player chose it on
-your screen), build that entry yourself: key kind 1, the upgrade materials, and the steps below it.
+your screen), build that entry yourself: key kind 1, the upgrade materials from your own screen's recipe
+(no call returns them for such a level), and the steps below it. Bone Bludgeon 1 (type 9, number 38) is
+`0x00090026` forged and `0x40090026` upgraded from Bone Hammer 2; the book's Keys page writes out both
+entries.
 
 The game's rows also have three piece slots, and they are left out on purpose: they hold
 Ore Scrap (2158), Bone Scrap (2164) and Velociprey Scrap+ (2187), which the Smithy screen

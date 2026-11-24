@@ -40,6 +40,11 @@ Adding a key that is already on the player's list changes nothing.
 Materials with item ID 0, an ID above the game's last item or a count of 0 become empty slots. A
 name is cut at 47 bytes.
 
+The key's kind is the screen the player makes the item on: 0 for Forge Weapons or Forge Armor, 1 for
+Upgrade Equipment. Making the item there takes it off the list. For a weapon level made both ways,
+the player's choice decides. [Kind 0 or kind 1](../reference/keys.md#kind-0-or-kind-1) has both keys
+of one weapon written out.
+
 To list an item the way the Smithy would, take the entry from
 [`weapon_step`](weapon-step.md), [`armor_piece`](armor-piece.md) or
 [`smithy_entry`](smithy-entry.md) instead of building the key yourself.

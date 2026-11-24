@@ -210,6 +210,10 @@ hook.</p>
 <p>Adding a key that is already on the player’s list changes nothing.</p>
 <p>Materials with item ID 0, an ID above the game’s last item or a count of 0 become empty slots. A
 name is cut at 47 bytes.</p>
+<p>The key’s kind is the screen the player makes the item on: 0 for Forge Weapons or Forge Armor, 1 for
+Upgrade Equipment. Making the item there takes it off the list. For a weapon level made both ways,
+the player’s choice decides. <a href="../reference/keys.html#kind-0-or-kind-1">Kind 0 or kind 1</a> has both keys
+of one weapon written out.</p>
 <p>To list an item the way the Smithy would, take the entry from
 <a href="weapon-step.html"><code>weapon_step</code></a>, <a href="armor-piece.html"><code>armor_piece</code></a> or
 <a href="smithy-entry.html"><code>smithy_entry</code></a> instead of building the key yourself.</p>

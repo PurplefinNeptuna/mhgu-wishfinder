@@ -200,6 +200,62 @@ when the player makes the item, so the item leaves the list by itself. Build one
 <p>Usually you don’t build keys yourself: <a href="../functions/weapon-step.html"><code>weapon_step</code></a>,
 <a href="../functions/armor-piece.html"><code>armor_piece</code></a> and <a href="../functions/smithy-entry.html"><code>smithy_entry</code></a> fill
 entries with the Smithy’s own keys.</p>
+<h2 id="kind-0-or-kind-1"><a class="header" href="#kind-0-or-kind-1">Kind 0 or kind 1</a></h2>
+<p>The kind is the Smithy screen the player makes the item on. That screen’s finish is what takes the
+item off the player’s list, so a key with the wrong kind stays listed after the player makes it.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Kind</th><th>The player makes it on</th><th>WishFinder’s panel shows</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>Forge Weapons or Forge Armor, from materials alone</td><td><code>Craft: Bone Bludgeon lv1</code></td></tr>
+<tr><td>1</td><td>Upgrade Equipment, from a weapon or armor piece the player owns</td><td><code>Upgrade: Bone Bludgeon lv1</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Most weapon levels have one answer. Level 1 of a weapon you can forge is kind 0, and an upgrade from
+the level below is kind 1. Some levels can be made both ways, and then the player’s choice decides
+the kind. Bone Bludgeon 1 is one of them. It is hammer type 9, weapon number 38, row level 0:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>The player picks</th><th>Key</th><th>Materials</th></tr>
+</thead>
+<tbody>
+<tr><td>Forge it</td><td><code>0x00090026</code> = <code>wishfinder_key(0, 9, 38, 0)</code></td><td>Iron Ore (318) x3, Jumbo Bone (424) x3</td></tr>
+<tr><td>Upgrade Bone Hammer 2 into it</td><td><code>0x40090026</code> = <code>wishfinder_key(1, 9, 38, 0)</code></td><td>Iron Ore (318) x2, Mystery Bone (410) x2, Jumbo Bone (424) x1</td></tr>
+</tbody>
+</table>
+</div>
+<p>The level in a key counts from 0, so the player’s level 3 is row level 2. Bone Bludgeon 3, upgraded
+from level 2, is <code>wishfinder_key(1, 9, 38, 2)</code> = <code>0x42090026</code>.</p>
+<p>This builds both entries with nothing but the header. A screen of yours that offers forge and
+upgrade adds the one the player picked:</p>
+<!-- check: uses g_api -->
+<pre><code class="language-c">/* Bone Bludgeon 1 (hammer type 9, weapon 38, row level 0), made either way. */
+bool list_bone_bludgeon(bool player_picked_upgrade) {
+    WishFinderEntry forge = {
+        wishfinder_key(0, 9, 38, 0), {318, 424, 0, 0}, {3, 3, 0, 0}, "Bone Bludgeon"};
+    WishFinderEntry upgrade = {
+        wishfinder_key(1, 9, 38, 0), {318, 410, 424, 0}, {2, 2, 1, 0}, "Bone Bludgeon"};
+    return g_api-&gt;add(player_picked_upgrade ? &amp;upgrade : &amp;forge);
+}
+
+/* Reading a key back: the kind is the top two bits. */
+bool is_upgrade(uint32_t key) { return key &gt;&gt; 30 == 1; }
+</code></pre>
+<p>For a level like this, <a href="../functions/weapon-step.html"><code>weapon_step</code></a> always fills the forge, kind 0.
+No call returns the upgrade’s materials when the level can also be forged, so the upgrade entry
+takes them from your own screen’s recipe, as above. The player’s choice covers only the node they
+picked. The steps on the way to it come from <code>weapon_step</code> as it answers them.</p>
+<p>For weapons, the two kinds of one level interact:</p>
+<ul>
+<li>A forge clears only the kind 0 key at that level.</li>
+<li>An upgrade clears the kind 1 key and the kind 0 key at that level.</li>
+<li>The player’s list holds a weapon level once. If one kind is listed already, <code>add</code> with the other
+kind changes nothing, and <a href="../functions/target.html"><code>target</code></a> replaces the listed one.</li>
+</ul>
 <h2 id="what-the-smithy-reports"><a class="header" href="#what-the-smithy-reports">What the Smithy reports</a></h2>
 <p>WishFinder builds a key from the Smithy’s own fields when a craft finishes: the screen’s category at
 <code>uUIBlackSmith</code> +0x5c and the row’s number and level.</p>

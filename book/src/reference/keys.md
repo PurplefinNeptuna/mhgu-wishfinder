@@ -22,6 +22,58 @@ Usually you don't build keys yourself: [`weapon_step`](../functions/weapon-step.
 [`armor_piece`](../functions/armor-piece.md) and [`smithy_entry`](../functions/smithy-entry.md) fill
 entries with the Smithy's own keys.
 
+## Kind 0 or kind 1
+
+The kind is the Smithy screen the player makes the item on. That screen's finish is what takes the
+item off the player's list, so a key with the wrong kind stays listed after the player makes it.
+
+| Kind | The player makes it on | WishFinder's panel shows |
+| --- | --- | --- |
+| 0 | Forge Weapons or Forge Armor, from materials alone | `Craft: Bone Bludgeon lv1` |
+| 1 | Upgrade Equipment, from a weapon or armor piece the player owns | `Upgrade: Bone Bludgeon lv1` |
+
+Most weapon levels have one answer. Level 1 of a weapon you can forge is kind 0, and an upgrade from
+the level below is kind 1. Some levels can be made both ways, and then the player's choice decides
+the kind. Bone Bludgeon 1 is one of them. It is hammer type 9, weapon number 38, row level 0:
+
+| The player picks | Key | Materials |
+| --- | --- | --- |
+| Forge it | `0x00090026` = `wishfinder_key(0, 9, 38, 0)` | Iron Ore (318) x3, Jumbo Bone (424) x3 |
+| Upgrade Bone Hammer 2 into it | `0x40090026` = `wishfinder_key(1, 9, 38, 0)` | Iron Ore (318) x2, Mystery Bone (410) x2, Jumbo Bone (424) x1 |
+
+The level in a key counts from 0, so the player's level 3 is row level 2. Bone Bludgeon 3, upgraded
+from level 2, is `wishfinder_key(1, 9, 38, 2)` = `0x42090026`.
+
+This builds both entries with nothing but the header. A screen of yours that offers forge and
+upgrade adds the one the player picked:
+
+<!-- check: uses g_api -->
+```c
+/* Bone Bludgeon 1 (hammer type 9, weapon 38, row level 0), made either way. */
+bool list_bone_bludgeon(bool player_picked_upgrade) {
+    WishFinderEntry forge = {
+        wishfinder_key(0, 9, 38, 0), {318, 424, 0, 0}, {3, 3, 0, 0}, "Bone Bludgeon"};
+    WishFinderEntry upgrade = {
+        wishfinder_key(1, 9, 38, 0), {318, 410, 424, 0}, {2, 2, 1, 0}, "Bone Bludgeon"};
+    return g_api->add(player_picked_upgrade ? &upgrade : &forge);
+}
+
+/* Reading a key back: the kind is the top two bits. */
+bool is_upgrade(uint32_t key) { return key >> 30 == 1; }
+```
+
+For a level like this, [`weapon_step`](../functions/weapon-step.md) always fills the forge, kind 0.
+No call returns the upgrade's materials when the level can also be forged, so the upgrade entry
+takes them from your own screen's recipe, as above. The player's choice covers only the node they
+picked. The steps on the way to it come from `weapon_step` as it answers them.
+
+For weapons, the two kinds of one level interact:
+
+- A forge clears only the kind 0 key at that level.
+- An upgrade clears the kind 1 key and the kind 0 key at that level.
+- The player's list holds a weapon level once. If one kind is listed already, `add` with the other
+  kind changes nothing, and [`target`](../functions/target.md) replaces the listed one.
+
 ## What the Smithy reports
 
 WishFinder builds a key from the Smithy's own fields when a craft finishes: the screen's category at

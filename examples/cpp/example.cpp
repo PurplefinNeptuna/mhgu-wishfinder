@@ -162,6 +162,7 @@ void collect_line(uint32_t category, uint16_t number) {
         // A level the Forge list makes is where the line can start; levels below it are not needed.
         uint8_t forged = 0;
         WishFinderEntry step{};
+        // The top two key bits are the kind: 0 when the Forge list makes this level, 1 for an upgrade.
         for (uint8_t level = to; level > owned && forged == 0; --level) {
             if (g_api->weapon_step(category, number, level, &step) && step.key >> 30 == 0) forged = level;
         }
