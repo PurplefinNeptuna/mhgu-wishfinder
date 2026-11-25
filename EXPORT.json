@@ -208,6 +208,7 @@
     "research/sysroot-Cargo.lock",
     "rust-toolchain.toml",
     "scripts/build.py",
+    "scripts/candidate_guard.py",
     "scripts/cjk_fonts.py",
     "scripts/export_source.py",
     "scripts/fetch_vendor.py",
