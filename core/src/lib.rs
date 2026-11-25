@@ -19,22 +19,35 @@ pub mod weapon_build;
 pub mod weapon_path;
 pub mod wrap;
 
-/// The words MHGU Definitive Edition 3.0.0's IPS writes inside WishFinder's windows, as
+/// The words MHGU Definitive Edition 3.0.0's and 3.1.0's IPS write inside WishFinder's windows, as
 /// (window, byte offset in it, word). Each is safe for what WishFinder does there:
-/// - Atlas lookup 0xb80fd0: `add pc, pc, #0x1c40000` to subsdk1 +0xabfd8, stub +0x3614,
-///   handler +0xd47c, which answers ids 0x4d4800xx from its own table; for every other id the
-///   stub runs the game's code, so WishFinder's ids 9 and 21 get the game's answer.
-/// - Item obtained bit 0x19443c (called, not hooked): `add pc, pc, #0x2600000` to subsdk1
-///   +0x7f444, stub +0x4344, handler +0x8ad0, which returns the bit at [this+0x9c] for item ids
-///   below 3008, as the game's code does, and its own bit for its items above that.
+/// - Atlas lookup 0xb80fd0: `add pc, pc, #0x1c40000` to subsdk1 +0xabfd8, stub +0x3614 (3.1.0:
+///   +0x3a64), handler +0xd47c (3.1.0: +0xdbbc, the same code), which answers ids 0x4d4800xx from its
+///   own table; for every other id the stub runs the game's code, so WishFinder's ids 9 and 21 get
+///   the game's answer.
+/// - Item obtained bit 0x19443c (called, not hooked): 3.0.0's `add pc, pc, #0x2600000` to subsdk1
+///   +0x7f444, stub +0x4344, handler +0x8ad0; 3.1.0's `add pc, pc, #0x2640000` to +0xbf444, stub
+///   +0x47dc, handler +0x9148, the same code. It returns the bit at [this+0x9c] for item ids below
+///   3008, as the game's code does, and its own bit for its items above that.
 /// - Smithy picker 0x6fcea8 (called, not hooked): `movw r5, #0xbf5` at +0x14 for the game's
-///   `#0xbad`, the last item id raised from 2989 to its 3061.
+///   `#0xbad`, the last item id raised from 2989 to its 3061 (both versions).
 /// Other Definitive Edition versions write other words, so WishFinder does not start beside them.
-pub const DE_WORDS: [(u32, usize, u32); 3] = [
+pub const DE_WORDS: [(u32, usize, u32); 4] = [
     (0x00b8_0fd0, 0, 0xe28f_f771),
     (0x0019_443c, 0, 0xe28f_f798),
+    (0x0019_443c, 0, 0xe28f_f799),
     (0x006f_cea8, 0x14, 0xe300_5bf5),
 ];
+
+/// Quests one star board holds, from the board getter's stride word at main+0x3bc9c8,
+/// `movge r0, #stride` (bytes per board, a u32 per quest): 396 in the game (99 quests), 1020 with
+/// Definitive Edition 3.1.0 (255). None when the word is not a `mov r0, #imm`.
+pub fn board_capacity(word: u32) -> Option<u32> {
+    if word & 0x0fff_f000 != 0x03a0_0000 {
+        return None;
+    }
+    Some((word & 0xff).rotate_right((word >> 8 & 0xf) * 2) / 4)
+}
 
 /// Window check at main+`offset`: exact bytes, or another plugin's Forge hook over the first
 /// eight (`ldr pc,[pc,#-4]` plus its literal), or one of Definitive Edition's `DE_WORDS` in
@@ -66,6 +79,14 @@ mod tests {
         let mut later = hooked;
         later[8] ^= 1;
         assert!(!window_matches(0, &later, &original));
+    }
+    #[test]
+    fn board_capacity_from_the_stride_word() {
+        // The game's word and Definitive Edition 3.1.0's, read from main and its IPS.
+        assert_eq!(board_capacity(0xa3a0_0f63), Some(99));
+        assert_eq!(board_capacity(0xa3a0_0fff), Some(255));
+        assert_eq!(board_capacity(0xa3a0_1f63), None);
+        assert_eq!(board_capacity(0xe51f_f004), None);
     }
     #[test]
     fn definitive_edition_words_only_in_their_windows() {

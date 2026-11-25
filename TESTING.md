@@ -1,6 +1,6 @@
-# Testing WishFinder r146
+# Testing WishFinder r147
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r146 installed (the bridges' own `TESTING.md` files
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r147 installed (the bridges' own `TESTING.md` files
 have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
 The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
@@ -123,11 +123,11 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.0.0 enabled, start the game. The log has `WishFinder r146 loaded`,
-   `WishFinder quest table built: 1902 quest files` the first time (or `read from the save`) and no `code mismatch` line.
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.1.0 enabled, start the game. The log has `WishFinder r147 loaded`,
+   `WishFinder quest table built: 1905 quest files` the first time (or `read from the save`) and no `code mismatch` line.
    An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
    step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
-2. **Without it.** Disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
+2. **G-rank Crimson Fatalis and without it.** With its gear listed, its quests 11497 to 11499 show what it carves or breaks. Then disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 
 ## The quest table
 
@@ -144,8 +144,8 @@ The quest table is built from the game's files the first time, then read from th
    icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
    should now hold `WishFinder/wishfinder_quests.bin`, 506,784 bytes. A table saved by r92 or earlier is built again once.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and the icons show at once.
-3. **With MHGU Definitive Edition 3.0.0.** Enable it and start: the table is built again, from
-   1902 quest files, and the saved file becomes 523,061 bytes. With a Stygian Zinogre weapon on the list,
+3. **With MHGU Definitive Edition 3.1.0.** Enable it and start: the table is built again, from
+   1905 quest files, and the saved file grows. With a Stygian Zinogre weapon on the list,
    its G rank quests also pin Stygian materials that only a break or a capture gives.
    With one of its weapons on the list (Brimstren Drakebone needs Stygian Zinogre parts), its
    quests for that monster show the carve icon, and no Zinogre-only icon. Gogmazios' Battlequarters
@@ -169,7 +169,7 @@ With `level = info` set as above:
 
 1. **Weapon table.** Load a save and enter the village or hub. Within two seconds the log should show
    `WishFinder weapon table built from the loaded smithy tables: 17078 rows` on an unmodded game, and
-   a higher number with MHGU Definitive Edition 3.0.0. It shows once per session.
+   a higher number with MHGU Definitive Edition 3.1.0. It shows once per session.
 2. **Definitive Edition gear.** With Definitive Edition enabled, R3 on one of its weapons or armor
    pieces in the Smithy lists it with all its materials, its own items included (they are item IDs
    2991 and up). In **Plugin UI > WishFinder** its materials show as owned/needed like any other.
@@ -307,7 +307,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r146 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r147 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

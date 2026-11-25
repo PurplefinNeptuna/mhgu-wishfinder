@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r146 is the READY_TO_DISTRIBUTE release at `build/wishfinder/releases/r146/`, accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (`EVIDENCE.json` runtime_r146_recomp_2026_11_24, runtime_r145_recomp_2026_11_24): r135 plus the rare pickup jingle, also at a full pouch's swap prompt (section [Rare pickup jingle](docs/worked/wishfinder-guide.md#rare-pickup-jingle)), the ready popup in a quest, room for Free Transmog 1.7.3 at the smithy, stages 101 to 104 read as stages 1 to 4, weapon levels priced both ways (section [Game knowledge for KatSmithy](docs/worked/wishfinder-api.md#game-knowledge-for-katsmithy)) and API version 8. r134, the last build accepted on Eden, ran beside MHGU Definitive Edition 3.0.0 only (section [Other mods in the checked windows](docs/worked/wishfinder-other-mods.md#other-mods-in-the-checked-windows)). Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r147 is a DEVELOPMENT candidate that has not run: r146 made to start beside MHGU Definitive Edition 3.1.0. It accepts 3.1.0's word at `0x19443c`, adds its three G-rank Crimson Fatalis quests to the stand-in table (quest cache version 9) and reads star boards of up to 255 quests (section [Other mods in the checked windows](docs/worked/wishfinder-other-mods.md#other-mods-in-the-checked-windows)). r146 is the last accepted build, on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (`EVIDENCE.json` runtime_r146_recomp_2026_11_24); its ZIP stays at `build/wishfinder/candidates/r146/`. r134, the last build accepted on Eden, ran beside Definitive Edition 3.0.0 only. Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -68,7 +68,7 @@ its header says version 6 so a wrong table is refused.
 | `core/src/store.rs` | The list, keys, summed needs |
 | `core/src/quests.rs` | Quest table reader and source order; a quest's material list |
 | `core/src/quest_page.rs` | The quest pages' text: lines, page split, the NUL-terminated writer |
-| `core/src/definitive_edition.rs` | MHGU Definitive Edition 3.0.0's stand-in quests and areas, read by both quest builders |
+| `core/src/definitive_edition.rs` | MHGU Definitive Edition 3.1.0's stand-in quests and areas, read by both quest builders |
 | `core/src/quest_build.rs` | The quest table from the game's files, as `generate_quests.py` builds it; fingerprint and saved-file format |
 | `core/src/quest_record.rs` | One quest's record: its reward rules over the reward files, its facts and its bytes |
 | `core/examples/build_quests.rs` | Host run of that builder over a dump, compared with `quests.bin` |

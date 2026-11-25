@@ -29,7 +29,7 @@ DE_DIR='mhgu_de'
 # rStageAreaInfo: per area, points of a kind; kinds 10 and 11 are fishing spots (24 of the fish table's 25
 # map-area pairs have one, no other area does).
 TYPE_SIS,FISHING_SPOTS=0x065375d5,(10,11)
-# MHGU Definitive Edition 3.0.0's stand-in quests, from core/src/definitive_edition.rs (the plugin's copy).
+# MHGU Definitive Edition 3.1.0's stand-in quests, from core/src/definitive_edition.rs (the plugin's copy).
 DEFINITIVE={int(q):([(int(a,16),int(b,16)) for a,b in re.findall(r'\(0x([0-9a-f]+), 0x([0-9a-f]+)\)',swaps)],
                     (int(stage),int(folder)) if stage else None)
             for q,swaps,stage,folder in re.findall(r'^    \((\d+), &\[(.*?)\], (?:None|Some\(\((\d+), (\d+)\)\))\),',

@@ -50,7 +50,9 @@ pub(super) const SLOT_LISTS: u32 = 0x1650a2f;
 pub(super) const STAR_CODES: u32 = 0x162cdc5;
 /// Star code -> urgent pool index (`0x783b48`).
 pub(super) const URGENT_POOLS: u32 = 0x1650aa0;
-pub(super) const LIST_GET: u32 = 0x3bc96c; // (selector, list) -> u32 quest IDs, at most 99
+pub(super) const LIST_GET: u32 = 0x3bc96c; // (selector, list) -> u32 quest IDs, at most `board_capacity`
+/// `movge r0, #stride` in `LIST_GET`: bytes per board, so it bounds a board's count.
+pub(super) const BOARD_STRIDE: u32 = 0x3bc9c8;
 pub(super) const LIST_COUNT: u32 = 0x3bc9f8; // (selector, list) -> u16 count
 pub(super) const AVAILABLE: u32 = 0x54af8c; // (quest, category, info) -> 1 when the counter would list it
 pub(super) const RANK_STARS: u32 = 0x78484c; // (counter, star code, u8 rows[8]) -> star slots written
@@ -169,7 +171,8 @@ impl Page<'_> {
         }
     }
     fn ids(&self, at: u32, count: u32, check: bool, found: &mut u32) {
-        if count > 99 || !memory::readable(at, count as usize * 4) {
+        let capacity = memory::word(base() + BOARD_STRIDE).and_then(wishfinder_core::board_capacity).unwrap_or(0);
+        if count > capacity || !memory::readable(at, count as usize * 4) {
             return;
         }
         for i in 0..count {

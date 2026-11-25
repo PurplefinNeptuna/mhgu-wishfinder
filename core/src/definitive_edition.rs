@@ -1,6 +1,6 @@
-//! MHGU Definitive Edition 3.0.0's quests, which name a stand-in boss the mod swaps for its own monster when
+//! MHGU Definitive Edition 3.1.0's quests, which name a stand-in boss the mod swaps for its own monster when
 //! the quest spawns, and for some monsters run on an area of its own in place of a game stage. Taken from
-//! that mod's `allocations.toml` (github.com/Scrimas/MHGU-Definitive-Edition, tag v3.0.0, commit cf91bd5): per
+//! that mod's `allocations.toml` (github.com/Scrimas/MHGU-Definitive-Edition, tag v3.1.0, commit bd3785d): per
 //! monster `em_id`, `standin_id`, `standin_alt = [stand-in, quests...]`, `quests` and `stage_alias = [stage,
 //! folder]`; a `<name>_tail` monster's stand-in swaps in the same quests, and a `guest_in` monster's in those
 //! quests too. A `[[map]]`'s quests (Heaven's Mount's Harvest Tours) swap nothing and run on its area: stage
@@ -61,6 +61,9 @@ pub const QUESTS: &[(u32, &[(u16, u16)], Option<(u8, u8)>)] = &[
     (11494, &[(0x18, 0x5a), (0xf, 0x5b)], Some((18, 29))), // dalamadur
     (11495, &[(0x18, 0x15a), (0xf, 0x15b)], Some((18, 29))), // shah_dalamadur
     (11496, &[(0x18, 0x15a), (0xf, 0x15b)], Some((18, 29))), // shah_dalamadur
+    (11497, &[(0x10d, 0x60d)], None), // g_crimson_fatalis
+    (11498, &[(0x10d, 0x60d)], None), // g_crimson_fatalis
+    (11499, &[(0x10d, 0x60d)], None), // g_crimson_fatalis
 ];
 
 /// The swaps and area for `quest`, if the table has it.
