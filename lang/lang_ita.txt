@@ -212,8 +212,8 @@ eng = Opens the welcome window the first time you arrive after loading a save.
 ita = Apre la finestra di benvenuto al primo arrivo dopo aver caricato il salvataggio.
 
 [options.jingle]
-eng = Rare pickup jingle
-ita = Jingle raro di raccolta
+eng = Wishlist pickup sound
+ita = Suono oggetti desiderati
 
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.

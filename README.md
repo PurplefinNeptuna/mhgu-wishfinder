@@ -20,7 +20,7 @@ With Free Transmog 1.7.3 installed, the smithy menu's Wishlist row is the one be
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r148.zip`.
+2. Extract `wishfinder-r149.zip`.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -104,7 +104,7 @@ off, untick **Popup when an entry can be made** in **Plugin UI > WishFinder** an
 
 When you pick up a material your list still needs, the rare item jingle plays instead of the usual
 one, so you can tell by ear. It also plays when your pouch is full and the game offers to swap an
-item out for it. To keep the usual jingle, untick **Rare jingle for wishlisted pickups** in
+item out for it. To keep the usual jingle, untick **Wishlist pickup sound** in
 **Plugin UI > WishFinder** and press **Save & apply**.
 
 The menu's Hunter's Notes has a Wishlist row under Manual, in the village and during
@@ -150,7 +150,7 @@ before. The right stick on the upgrade screen can't remove them either.
 | Gathering: secret area | On, `FFC800` | Icons for gathering only in a secret area, and their colour. |
 | Popup when an entry can be made | On | The ready-to-craft popup after loading a save, after quests, and in a quest when a pickup completes an item. |
 | Welcome window after loading a save | On | The welcome window at the first arrival after each game start. |
-| Rare jingle for wishlisted pickups | On | The rare item jingle when you pick up a material the list still needs. |
+| Wishlist pickup sound | On | The rare item jingle when you pick up a material the list still needs. |
 
 Turning a source off lets the quest fall through to the next source of the same
 icon, or drops that icon if it has none. Edits stay pending until you press **Save & apply**. **Reset

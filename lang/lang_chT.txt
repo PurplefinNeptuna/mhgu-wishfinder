@@ -212,8 +212,8 @@ eng = Opens the welcome window the first time you arrive after loading a save.
 chT = 讀取存檔後第一次抵達時開啟歡迎視窗。
 
 [options.jingle]
-eng = Rare pickup jingle
-chT = 稀有拾取音效
+eng = Wishlist pickup sound
+chT = 願望清單拾取音效
 
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.

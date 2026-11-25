@@ -212,8 +212,8 @@ eng = Opens the welcome window the first time you arrive after loading a save.
 spa = Abre la ventana de bienvenida la primera vez que llegas tras cargar la partida.
 
 [options.jingle]
-eng = Rare pickup jingle
-spa = Melodía rara al recoger
+eng = Wishlist pickup sound
+spa = Sonido de objetos deseados
 
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.

@@ -212,8 +212,8 @@ eng = Opens the welcome window the first time you arrive after loading a save.
 ger = Öffnet das Willkommensfenster, wenn du nach dem Laden des Spielstands zum ersten Mal ankommst.
 
 [options.jingle]
-eng = Rare pickup jingle
-ger = Seltener Fund-Jingle
+eng = Wishlist pickup sound
+ger = Wunschlisten-Fundton
 
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.

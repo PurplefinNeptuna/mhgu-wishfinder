@@ -3,16 +3,16 @@
   "mod": "wishfinder",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r148 is r147 (accepted on Eden beside MHGU Definitive Edition 3.1.0) with every save write under the game's save mutex sSavedata+0xe80 (src/save_lock.rs): the game's SDK refuses a commit while any file on the mount is open for write, so a WishFinder write handle open during a game commit made the game drop that save with \"An unknown error has occurred.\" (work/save-guard/notes.md). The lock is taken with TryLockMutex before the mount and released after the unmount; while the game is saving, the settings retry each second and the rebuilt quest table and welcome pictures wait in a pending list.",
+  "reason": "r149 is r148 (accepted on Eden) with the pickup sound setting renamed \"Wishlist pickup sound\" in Mod Options (every language) and in the Plugin UI panel, at the tester's request; the setting, its help line and the sound are unchanged. r148 is r147 (accepted on Eden beside MHGU Definitive Edition 3.1.0) with every save write under the game's save mutex sSavedata+0xe80 (src/save_lock.rs): the game's SDK refuses a commit while any file on the mount is open for write, so a WishFinder write handle open during a game commit made the game drop that save with \"An unknown error has occurred.\" (work/save-guard/notes.md). The lock is taken with TryLockMutex before the mount and released after the unmount; while the game is saving, the settings retry each second and the rebuilt quest table and welcome pictures wait in a pending list.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r148",
+  "version": "r149",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r148-candidate.zip",
-  "runtime_test": "r148 ran on Eden without MHGU Definitive Edition and the tester accepted it (\"everything is normal\"): wishfinder.ini was saved during the session, so the save lock was taken, and the game saved its own file a minute later (EVIDENCE.json runtime_r148_eden_2026_11_25). r147 ran on Eden beside MHGU Definitive Edition 3.1.0 and the tester accepted it: \"ok, both mods ran well with de in eden\" (EVIDENCE.json runtime_r147_eden_de31_2026_11_25). r146 is accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (EVIDENCE.json runtime_r146_recomp_2026_11_24).",
+  "archive": "wishfinder-r149-candidate.zip",
+  "runtime_test": "r149 has not run; it differs from r148 only in that setting's name. r148 ran on Eden without MHGU Definitive Edition and the tester accepted it (\"everything is normal\"): wishfinder.ini was saved during the session, so the save lock was taken, and the game saved its own file a minute later (EVIDENCE.json runtime_r148_eden_2026_11_25). r147 ran on Eden beside MHGU Definitive Edition 3.1.0 and the tester accepted it: \"ok, both mods ran well with de in eden\" (EVIDENCE.json runtime_r147_eden_de31_2026_11_25). r146 is accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (EVIDENCE.json runtime_r146_recomp_2026_11_24).",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -143,7 +143,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r148.zip": {
+    "wishfinder-api-r149.zip": {
       "wishfinder-book/.nojekyll": "mods/wishfinder/book/html/.nojekyll",
       "wishfinder-book/404.html": "mods/wishfinder/book/html/404.html",
       "wishfinder-book/ayu-highlight.css": "mods/wishfinder/book/html/ayu-highlight.css",
@@ -235,58 +235,58 @@
   },
   "payloads": {
     "manifest.json": {
-      "source": "build/wishfinder/candidates/r148/package/manifest.json",
-      "sha256": "6af6f1e0bdc861a17d87ea00ae83adfef4a77c042e4171c5494e3272ec378d58"
+      "source": "build/wishfinder/candidates/r149/package/manifest.json",
+      "sha256": "581800342129d264c4e2e679fc2b1daafb48aa06c3493b9134c8f98f7352dbf3"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
       "sha256": "344e1770d2573fa7d3e5144ebe008309e278774b33b30f3cf191b80bdd7f0953"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
       "sha256": "6b61c02ae978726737a24a94e0ee311bc5353990b45ffc373cdb452caec8867e"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
       "sha256": "1657594eafb729404b1cdb3a725bf471fd8d3c798b9c7afe520437964e75e3b6"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": "16a963c8ec51aec632558be0cdb9f06ef8c075d591f33a33c9b1e67d4a0c34e1"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "sha256": "b3c4bd24534812b7424d0e8bede16340102d8af798128043572db69c91f42a4b"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": "870d017155cba17206ff981b2ac8744c95ea872328f02ca31e7863d24f3502e0"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "sha256": "5cd6e48f54faf838b5e30719eadd74f7376621275e3616af126b8009a5b633f5"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": "cd57233c20855bce324ebd18a5a986e8395da87d8321e6f530df728f81e36c06"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "sha256": "d00e3420a2ceab7c96f64c18acea79e96c7f934bbbcc839ce9b8d1b5caeb9e1c"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": "a2b664e5b0a9a304f52d0244c8f4e3a6a935a070f5ecfbafdfbe9710cafc77b6"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "sha256": "69b29fe4c198796b1b84df2e0cd759a0c2bb9f6ee3aa35c4cc768749f52a3175"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": "c9e27878df6a13124d658f2db0380cc89b2deab05e2d5eadccd489f8cf06c35b"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "sha256": "54978d40a6f6938db86f65aa8d4f12454dbd86a186a7be95d0d794dee55588d1"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": "35218be216d5d58cb3a738cfa37c7138121ae949c51c1fa84611f8a08aa5225b"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "sha256": "fdc1370a9d06e07eb7228a3e9a5eb030f63c3097ef3b8a7df20439f80bc32b54"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": "500123f658c829a9e6b6b8803be1cf10567d99f98fc1f06b0591bc114312faa6"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "sha256": "2785a56b62965d5c7b1ef189c7cfb1ae27a7c79ca889a8c95382818ad893e376"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": "c704cba09496addba1c00f80d1643debd92b440d4a98052483820a668756fef2"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "sha256": "237606a93d307dbef9e259fe7db339c71c6c05f78fdb7673d7c7b11b8581548a"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r148/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": "f83007783e314475489edddbc9004fa20a8ae7242876ebd505b7e05fa05f434a"
+      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "sha256": "52a2e6b424b7f703512de0753432c9d657cc33dcd307853c6d7270c3ca3106e5"
     }
   },
-  "candidate": "build/wishfinder/candidates/r148/delivery",
+  "candidate": "build/wishfinder/candidates/r149/delivery",
   "candidate_builder": "scripts/build.py"
 }

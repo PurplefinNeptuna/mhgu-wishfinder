@@ -327,7 +327,7 @@ if flow=='welcome':
         rows.append(text(u,name));helps.append(text(u,help_))
     assert rows[2]=='Large monster' and rows[4]=='Intruder monster','the legend without its bracket'
     assert helps[9]=='Opens the welcome window the first time you\r\narrive after loading a save.',helps[9]
-    assert rows[0]=='Guaranteed quest reward' and rows[6:]==['Fishing','Secret area gathering','Ready-to-craft popup','Welcome window','Rare pickup jingle'],rows
+    assert rows[0]=='Guaranteed quest reward' and rows[6:]==['Fishing','Secret area gathering','Ready-to-craft popup','Welcome window','Wishlist pickup sound'],rows
     call(row,0,0,11,out);assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==0,'eleven rows only'
     value=lambda i:(call(get,0,i),u.reg_read(arm.UC_ARM_REG_R0))[1]
     assert (value(2),value(8),value(9),value(10))==(1,1,0,1),'large monster, the popup and the jingle on, the welcome window off'

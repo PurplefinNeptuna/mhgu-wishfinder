@@ -212,8 +212,8 @@ eng = Opens the welcome window the first time you arrive after loading a save.
 kor = 세이브 파일을 불러온 후 처음 도착할 때 환영 창을 엽니다.
 
 [options.jingle]
-eng = Rare pickup jingle
-kor = 희귀 획득 효과음
+eng = Wishlist pickup sound
+kor = 찜 목록 획득 효과음
 
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.

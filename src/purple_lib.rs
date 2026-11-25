@@ -47,7 +47,7 @@ static ENGLISH: Words = Words {
         c"Secret area gathering",
         c"Ready-to-craft popup",
         c"Welcome window",
-        c"Rare pickup jingle",
+        c"Wishlist pickup sound",
     ],
     help: [
         SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP,
