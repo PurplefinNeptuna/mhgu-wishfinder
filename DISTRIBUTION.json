@@ -12,7 +12,7 @@
   "version": "r148",
   "package_name": "wishfinder",
   "archive": "wishfinder-r148-candidate.zip",
-  "runtime_test": "r148 has not run. r147 ran on Eden beside MHGU Definitive Edition 3.1.0 and the tester accepted it: \"ok, both mods ran well with de in eden\" (EVIDENCE.json runtime_r147_eden_de31_2026_11_25). r146 is accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (EVIDENCE.json runtime_r146_recomp_2026_11_24).",
+  "runtime_test": "r148 ran on Eden without MHGU Definitive Edition: wishfinder.ini was saved during the session, so the save lock was taken, and the game saved its own file a minute later (EVIDENCE.json runtime_r148_eden_2026_11_25). r147 ran on Eden beside MHGU Definitive Edition 3.1.0 and the tester accepted it: \"ok, both mods ran well with de in eden\" (EVIDENCE.json runtime_r147_eden_de31_2026_11_25). r146 is accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (EVIDENCE.json runtime_r146_recomp_2026_11_24).",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {

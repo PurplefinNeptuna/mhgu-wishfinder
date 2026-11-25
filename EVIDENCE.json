@@ -1723,5 +1723,15 @@
     "report": "The tester: \"ok, both mods ran well with de in eden\"",
     "log": "eden_log.txt copied to work/wishfinder/runs/r147-eden-de31-2026-11-25.txt: 'WishFinder r147 loaded', 'WishFinder weapon table built from the game's files: 17078 rows', 'WishFinder quest table built: 1905 quest files, 0 skipped, 239 updates', 'WishFinder weapon table built from the loaded smithy tables: 17481 rows', 'WishFinder read 165 downloaded event quests from the save', 'WishFinder: materials window made'; no code mismatch line and no WishFinder warning or error",
     "not_shown": "Which features the report covers: a G-rank Crimson Fatalis quest's materials and a board above 99 quests are not shown"
+  },
+  "runtime_r148_eden_2026_11_25": {
+    "date": "2026-11-25",
+    "status": "RAN",
+    "target": "Eden without MHGU Definitive Edition (no \"Applying IPS patch\" line); installed wishfinder.nro f83007783e314475489edddbc9004fa20a8ae7242876ebd505b7e05fa05f434a, the r148 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r148-eden-2026-11-25.txt",
+    "report": "The tester: \"ok, ran it in eden\"",
+    "log": "'WishFinder r148 loaded' (15.6 s), 'WishFinder quest table read from the save', 'WishFinder read 165 downloaded event quests from the save'; no 'can't find the game's save lock', no 'waited for the game to finish saving' and no save error. Eden's ForceStop at 173.47 s, then three userspace PANIC lines, at shutdown.",
+    "save_files": "WishFinder/wishfinder.ini written at 10:28:01, inside the session (log 10:26:15 to 10:29:08): under r148 only a taken save lock lets that write run, so the sSavedata check and TryLockMutex worked. The game's own system and system_backup were written at 10:29:00 in the same session.",
+    "not_shown": "A WishFinder write meeting a game save (no 'waited' line), what the player saw, and the quest table and welcome writes (both were read from the save)"
   }
 }
