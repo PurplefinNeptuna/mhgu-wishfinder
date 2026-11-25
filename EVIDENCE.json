@@ -1715,5 +1715,13 @@
     "report": "The tester: \"its working, promote to ready to distribute\"",
     "log": "recomplog.txt, read at 18:21 with the game still running in an online session: 'WishFinder r146 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', '[KatSmithy] f=1 WF registered: WishFinder API version 8 (table 0348BDF4), support on', 'WishFinder quest table read from the save', 'WishFinder: materials window made'; no WishFinder warning or error, and no 'WishFinder pickup' line",
     "not_shown": "Which features the report covers; a jingle swap in this log, the full-pouch case included"
+  },
+  "runtime_r147_eden_de31_2026_11_25": {
+    "date": "2026-11-25",
+    "status": "ACCEPTED",
+    "target": "Eden with MHGU Definitive Edition 3.1.0 (MHGUDE: release 3.1.0, IPS eda8245040334edf0e43b21892188b9adc685bc75b2cfbb3f001e8a5377de7f1, subsdk1 022ca7851796022ef36251da300794d7f05fae6bfe0f1a434409995ee6f6e561; 'Applying IPS patch from mod \"MHGUDE\"' in the log); installed wishfinder.nro b1ea1dfcbd075cb9e5b0fb79dd243cbaf1b7d3bc370deeb81af178899984efed, the r147 candidate, beside village-quests-in-hub r7",
+    "report": "The tester: \"ok, both mods ran well with de in eden\"",
+    "log": "eden_log.txt copied to work/wishfinder/runs/r147-eden-de31-2026-11-25.txt: 'WishFinder r147 loaded', 'WishFinder weapon table built from the game's files: 17078 rows', 'WishFinder quest table built: 1905 quest files, 0 skipped, 239 updates', 'WishFinder weapon table built from the loaded smithy tables: 17481 rows', 'WishFinder read 165 downloaded event quests from the save', 'WishFinder: materials window made'; no code mismatch line and no WishFinder warning or error",
+    "not_shown": "Which features the report covers: a G-rank Crimson Fatalis quest's materials and a board above 99 quests are not shown"
   }
 }

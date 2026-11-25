@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r147 is a DEVELOPMENT candidate that has not run: r146 made to start beside MHGU Definitive Edition 3.1.0. It accepts 3.1.0's word at `0x19443c`, adds its three G-rank Crimson Fatalis quests to the stand-in table (quest cache version 9) and reads star boards of up to 255 quests (section [Other mods in the checked windows](docs/worked/wishfinder-other-mods.md#other-mods-in-the-checked-windows)). r146 is the last accepted build, on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (`EVIDENCE.json` runtime_r146_recomp_2026_11_24); its ZIP stays at `build/wishfinder/candidates/r146/`. r134, the last build accepted on Eden, ran beside Definitive Edition 3.0.0 only. Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r147 is a DEVELOPMENT candidate, accepted on Eden beside MHGU Definitive Edition 3.1.0 (`EVIDENCE.json` runtime_r147_eden_de31_2026_11_25). It accepts 3.1.0's word at `0x19443c`, adds its three G-rank Crimson Fatalis quests to the stand-in table (quest cache version 9) and reads star boards of up to 255 quests (section [Other mods in the checked windows](docs/worked/wishfinder-other-mods.md#other-mods-in-the-checked-windows)). r146, accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0, keeps its ZIP at `build/wishfinder/candidates/r146/`; r147 has not run there. Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
