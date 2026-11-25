@@ -1734,5 +1734,14 @@
     "save_files": "WishFinder/wishfinder.ini written at 10:28:01, inside the session (log 10:26:15 to 10:29:08): under r148 only a taken save lock lets that write run, so the sSavedata check and TryLockMutex worked. The game's own system and system_backup were written at 10:29:00 in the same session.",
     "not_shown": "A WishFinder write meeting a game save (no 'waited' line), what the player saw, and the quest table and welcome writes (both were read from the save)",
     "follow_up": "The tester: \"everything is normal\""
+  },
+  "runtime_r149_recomp_2026_11_25": {
+    "date": "2026-11-25",
+    "status": "ACCEPTED",
+    "target": "MHGU Recomp (Linux), game in French; installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro 52a2e6b424b7f703512de0753432c9d657cc33dcd307853c6d7270c3ca3106e5, the r149 candidate, with every romfs payload matching; KatSmithy beside it",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r149-recomp-2026-11-25.txt",
+    "report": "The tester: \"it's working in recomp, tested in french\" and \"promote it\"",
+    "log": "'WishFinder r149 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', '[KatSmithy] f=1 WF registered: WishFinder API version 8', 'WishFinder: settings added to Mod Options'; no WishFinder warning or error. At exit a Steam networking assert ('Trying to close low level socket support, but we still have sockets open!', dump assert_20261125103859_3.dmp), then 'MHGURecomp exited (0).'",
+    "not_shown": "The renamed row in the other six languages, and Eden or Ryubing with r149"
   }
 }

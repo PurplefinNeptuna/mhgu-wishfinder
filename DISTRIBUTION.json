@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "runtime_platform": "switch",
   "reason": "r149 is r148 (accepted on Eden) with the pickup sound setting renamed \"Wishlist pickup sound\" in Mod Options (every language) and in the Plugin UI panel, at the tester's request; the setting, its help line and the sound are unchanged. r148 is r147 (accepted on Eden beside MHGU Definitive Edition 3.1.0) with every save write under the game's save mutex sSavedata+0xe80 (src/save_lock.rs): the game's SDK refuses a commit while any file on the mount is open for write, so a WishFinder write handle open during a game commit made the game drop that save with \"An unknown error has occurred.\" (work/save-guard/notes.md). The lock is taken with TryLockMutex before the mount and released after the unmount; while the game is saving, the settings retry each second and the rebuilt quest table and welcome pictures wait in a pending list.",
   "publication": {
@@ -11,8 +11,8 @@
   },
   "version": "r149",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r149-candidate.zip",
-  "runtime_test": "r149 has not run; it differs from r148 only in that setting's name. r148 ran on Eden without MHGU Definitive Edition and the tester accepted it (\"everything is normal\"): wishfinder.ini was saved during the session, so the save lock was taken, and the game saved its own file a minute later (EVIDENCE.json runtime_r148_eden_2026_11_25). r147 ran on Eden beside MHGU Definitive Edition 3.1.0 and the tester accepted it: \"ok, both mods ran well with de in eden\" (EVIDENCE.json runtime_r147_eden_de31_2026_11_25). r146 is accepted on MHGU Recomp 0.19.2 beside KatSmithy 1.5.0 (EVIDENCE.json runtime_r146_recomp_2026_11_24).",
+  "archive": "wishfinder-r149.zip",
+  "runtime_test": "r149 ran on MHGU Recomp in French beside KatSmithy and the tester accepted it: \"it's working in recomp, tested in french\" (EVIDENCE.json runtime_r149_recomp_2026_11_25). r148, the same build but for the setting's name, is accepted on Eden (EVIDENCE.json runtime_r148_eden_2026_11_25), where it saved under the game's save lock. r147 is accepted on Eden beside MHGU Definitive Edition 3.1.0 (EVIDENCE.json runtime_r147_eden_de31_2026_11_25).",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -287,6 +287,8 @@
       "sha256": "52a2e6b424b7f703512de0753432c9d657cc33dcd307853c6d7270c3ca3106e5"
     }
   },
-  "candidate": "build/wishfinder/candidates/r149/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-25",
+    "basis": "The user approved r149 for distribution on 2026-11-25: \"promote it\", after running it on MHGU Recomp in French (\"it's working in recomp, tested in french\"; installed wishfinder.nro 52a2e6b4..., the r149 build; EVIDENCE.json runtime_r149_recomp_2026_11_25). Runtime evidence beside it: r148 on Eden (the save lock) and r147 on Eden beside Definitive Edition 3.1.0. Not shown: r149 on Eden or Ryubing, the renamed row in the other six languages, a WishFinder write meeting a game save, Switch hardware."
+  }
 }
