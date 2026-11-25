@@ -2,7 +2,7 @@
 # A part of `test_case` in tests/native_adapter.py: it runs in the case's namespace, after the parts before it.
 def trace(cpu,address,size,_):
     global object_attempts,factory_index,hook_count,draw_object,vertex_offset
-    global disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk,welcome_disk,old_cache,welcome_commits
+    global disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk,welcome_disk,old_cache,welcome_commits,locks
     r=[cpu.reg_read(x)for x in REGS[:4]]
     # Purple-lib's table (`purplelib_on_register`): add_help and add_options copy the record; nothing else may be called.
     if address==PURPLE_LIB:help_records.append(bytes(cpu.mem_read(r[0],28)));ret(cpu,1);return
@@ -22,6 +22,10 @@ def trace(cpu,address,size,_):
     imported=import_by_address.get(address)
     if imported in ['nnosInitializeMutex','nnosLockMutex','nnosUnlockMutex','forge_nnosSignalLightEvent']:
         ret(cpu);return
+    # The game's save mutex (sSavedata +0xe80): every write open and commit happens while it is held.
+    if imported=='_ZN2nn2os12TryLockMutexEPNS0_9MutexTypeE':
+        assert r[0]==SAVEDATA+0xe80 and locks==0;locks+=int(not game_saving[0]);ret(cpu,locks);return
+    if imported=='_ZN2nn2os11UnlockMutexEPNS0_9MutexTypeE':assert r[0]==SAVEDATA+0xe80 and locks==1 and mounted==0;locks=0;ret(cpu);return
     if imported=='forge_fs_mountSaveData':
         if fs_ready and fs_fail!='mount':mounted+=1
         ret(cpu,int(fs_ready and fs_fail!='mount'));return
@@ -32,7 +36,7 @@ def trace(cpu,address,size,_):
     if imported=='_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev':word(r[0],0x123);contexts+=1;ret(cpu);return
     if imported=='_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE':assert r[0]==0x123;contexts-=1;ret(cpu);return
     if imported=='_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci':
-        path=text(cpu,r[1])
+        path=text(cpu,r[1]);assert r[2]!=2 or locks,('write open without the save lock',path)
         if path=='savedata:/WishFinder/wishfinder_quests.bin':
             assert mounted>0
             if cache_disk is None:ret(cpu,0x202);return
@@ -106,7 +110,7 @@ def trace(cpu,address,size,_):
         disk=bytes(cpu.mem_read(buffer,length));last_write='ini';ret(cpu);return
     if imported=='_ZN2nn2fs9FlushFileENS0_10FileHandleE':ret(cpu,int(fs_fail=='flush' and not isinstance(handles.get(r[0]),tuple)));return
     if imported=='_ZN2nn2fs14CommitSaveDataEPKc':
-        assert not handles and text(cpu,r[0])=='savedata'
+        assert not handles and text(cpu,r[0])=='savedata' and locks,'commit without the save lock'
         if last_write=='cache':cache_commits+=1;last_write=None;ret(cpu);return
         if last_write=='welcome':welcome_commits+=1;last_write=None;ret(cpu);return
         commits+=1;last_write=None;ret(cpu,int(fs_fail=='commit'));return

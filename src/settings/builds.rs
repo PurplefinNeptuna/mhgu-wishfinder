@@ -130,14 +130,28 @@ pub(super) fn build_quests(state: &mut State) {
                 return;
             }
             log::info!("WishFinder quest table built: {files} quest files, {skipped} skipped, {updates} updates");
-            if let Err(reason) = config::write_saved(&config::QUESTS, &saved) {
-                report(state, reason);
-            }
+            write_or_keep(state, &config::QUESTS, saved);
         }
         Err(error) => {
             state.quests = Quests::Done;
             report(state, error.message());
         }
+    }
+}
+/// Write a rebuilt file now, or keep it for `write_pending` while the game is saving. The quest table's
+/// failures show in the panel; the welcome pictures' only in the log.
+pub(super) fn write_or_keep(state: &mut State, file: &'static config::Saved, bytes: Vec<u8>) {
+    match config::write_saved(file, &bytes) {
+        Ok(()) => {}
+        Err(config::SAVE_BUSY) => state.pending.push((file, bytes)),
+        Err(reason) if file.is(&config::QUESTS) => report(state, reason),
+        Err(reason) => log::error!("WishFinder: {reason}"),
+    }
+}
+/// Once a second, the files `write_or_keep` kept, oldest first; one still blocked stays for the next second.
+pub(super) fn write_pending(state: &mut State) {
+    for (file, bytes) in core::mem::take(&mut state.pending) {
+        write_or_keep(state, file, bytes);
     }
 }
 /// Once a second until built: the Smithy tables load with each town area, so this waits for one.

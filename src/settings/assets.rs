@@ -95,10 +95,8 @@ pub(super) fn read_imitation(state: &mut State) {
             let atlas = imitation::atlas(&mut config::GameFiles::new(&mut []));
             let mut work = vec![0; config::ZLIB_WORK];
             let names = imitation::names(&mut config::GameFiles::new(&mut work), code);
-            if let (Some(f), Ok(atlas), Ok(names)) = (fingerprint, &atlas, &names)
-                && let Err(reason) = config::write_saved(&config::WELCOME, &imitation::cache_bytes(f, atlas, names))
-            {
-                log::error!("WishFinder: {reason}");
+            if let (Some(f), Ok(atlas), Ok(names)) = (fingerprint, &atlas, &names) {
+                write_or_keep(state, &config::WELCOME, imitation::cache_bytes(f, atlas, names));
             }
             (atlas, names)
         }

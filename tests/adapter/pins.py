@@ -38,6 +38,9 @@ if kinsect:
 # A real capture: sound, then saved on the next update, from the row's own fields.
 smithy_row(0x03);call(MODULE+names['wl_smithy'],SMITHY)
 assert sounds==[1] and lookups==[(7,59)];sounds.clear();assert disk==saved
+# While the game is in a save op its mutex is taken: nothing is written, and the next second saves.
+game_saving[0]=True;tick();assert disk==saved and mounted==locks==0,'wrote while the game was saving'
+game_saving[0]=False
 tick()
 listing=b"entry = C0000000"
 assert disk is not None and b" 1300:5 1303:2 537:5 375:1 | Giant's Tower\n" in disk,disk

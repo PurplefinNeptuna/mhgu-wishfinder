@@ -8,6 +8,7 @@
 use alloc::{format, string::String, vec, vec::Vec};
 use core::ffi::{CStr, c_char};
 use wishfinder_core::quest_build::Romfs;
+use crate::save_lock::SaveLock;
 use wishfinder_core::text::{Files, MAX_FILE_BYTES};
 /// WishFinder's files live in their own folder, so the save folder's root holds only the game's and the folder.
 const DIR: &CStr = c"savedata:/WishFinder";
@@ -25,6 +26,12 @@ pub struct Saved {
     open: &'static str,
     write: &'static str,
     commit: &'static str,
+}
+impl Saved {
+    /// Same file: `Saved` values are consts, so their addresses need not match.
+    pub fn is(&self, other: &Saved) -> bool {
+        self.path == other.path
+    }
 }
 /// The quest table built from the game's files (`quest_build::cache_bytes`).
 pub const QUESTS: Saved = Saved {
@@ -156,6 +163,8 @@ impl Drop for Handle {
 }
 pub struct Storage {
     previous: u32,
+    /// The game's save lock, held from `Files::mount` to `Files::unmount`.
+    lock: Option<SaveLock>,
 }
 impl Storage {
     pub fn new() -> Self {
@@ -165,7 +174,7 @@ impl Storage {
         unsafe {
             disable_abort(&mut previous);
         }
-        Self { previous }
+        Self { previous, lock: None }
     }
 }
 impl Drop for Storage {
@@ -441,9 +450,13 @@ pub fn read_event_quests(out: &mut Vec<u32>) -> Result<(), &'static str> {
     forge::fs::savedata::unmount();
     result
 }
+/// `write_saved` found the game saving (or no save lock yet): keep the bytes and try again later.
+pub const SAVE_BUSY: &str = "The game is saving";
 /// Save a rebuilt file in WishFinder's folder, only while the save data keeps CACHE_HEADROOM free.
 pub fn write_saved(file: &Saved, bytes: &[u8]) -> Result<(), &'static str> {
     let _storage = Storage::new();
+    // Declared before the mount, so it drops after the unmount below (and its commit) has run.
+    let _lock = SaveLock::take().ok_or(SAVE_BUSY)?;
     if !forge::fs::savedata::mount() {
         return Err("Could not mount the save data");
     }
@@ -486,11 +499,18 @@ unsafe fn write_saved_mounted(file: &Saved, bytes: &[u8]) -> Result<(), &'static
     }
 }
 impl Files for Storage {
+    /// A game save in progress reads as storage not available yet, which the settings retry.
     fn mount(&mut self) -> bool {
-        forge::fs::savedata::mount()
+        let Some(lock) = SaveLock::take() else { return false };
+        if !forge::fs::savedata::mount() {
+            return false;
+        }
+        self.lock = Some(lock);
+        true
     }
     fn unmount(&mut self) {
         forge::fs::savedata::unmount();
+        self.lock = None;
     }
     fn read(&mut self, out: &mut Vec<u8>) -> Result<bool, &'static str> {
         out.clear();

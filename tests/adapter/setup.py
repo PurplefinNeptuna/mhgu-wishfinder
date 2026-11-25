@@ -146,7 +146,7 @@ if weapon=='missing':files.pop('arc/facility/blacksmith.arc')
 if weapon=='incomplete':
     files['loc/arc/resident.arc']=arc_file([('table\\'+n,0,d) for n,(_,d) in SMITHY_TABLE_FILES.items() if 'BaseData' in n and n!='weapon13BaseData'])
 cache_disk=None if quest_build or table_ok is None else (saved_quests(files,TABLE) if table_ok else b'WLQC'+bytes(16))
-directories={};cache_commits=0;last_write=None;app_reads=[];streams={}
+directories={};cache_commits=0;last_write=None;app_reads=[];streams={};locks=0;game_saving=[False]
 # The Smithy tables the game has loaded: none until a case loads them, as before a town area.
 smithy_loaded=[False];held=[0];released=[0]
 allocations={};freed=[];created=[];drawn=[];object_attempts=0;mapping_allocations=[];styles={};quads=[];fitting=False;fit_factors=[]

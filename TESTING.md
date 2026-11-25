@@ -1,8 +1,6 @@
-# Testing WishFinder r147
+# Testing WishFinder r148
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r147 installed (the bridges' own `TESTING.md` files
-have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words.
-The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r148 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## Forge or upgrade (Bone Bludgeon 1 and Super Nova 5 can each be forged or upgraded)
 
@@ -53,15 +51,15 @@ there would not reach Eden. Afterwards, change a setting on MHGU Recomp and chec
 
 ## The API table
 
-WishFinder now hands its API to the plugins that export `wishfinder_on_register`. Run once with no bridge, then once with the My Weapon Tree bridge beside My Weapon Tree, or with
-KatSmithy 8f93b or later, which registers itself. The log should say
-`WishFinder: wishfinder_on_register called in 0 plugins`, then `... in 1 plugins`, and the bridge or KatSmithy should work as before (the bridge's own `TESTING.md` has its steps).
+WishFinder now hands its API to the plugins that export `wishfinder_on_register`. Run once with no bridge, then once with the My Weapon Tree bridge beside My Weapon Tree, or with KatSmithy 8f93b or later, which registers itself. The log should say `WishFinder: wishfinder_on_register called in 0 plugins`, then `... in 1 plugins`, and the bridge or KatSmithy should work as before (the bridge's own `TESTING.md` has its steps).
 
 ## Closing the welcome window on MHGU Recomp
 
-On MHGU Recomp with the game in Chinese or Korean (MHGU-Korean beside it), load a save, close the welcome window and
-stay in the village for a minute. r71 and earlier crashed there. Expected: the game keeps running and no
-`SIGSEGV` appears in `recomplog.txt`.
+On MHGU Recomp with the game in Chinese or Korean (MHGU-Korean beside it), load a save, close the welcome window and stay in the village for a minute. r71 and earlier crashed there. Expected: the game keeps running and no `SIGSEGV` appears in `recomplog.txt`.
+
+## While the game saves
+
+Change a setting or the list just as the game saves (after a quest, or when you save from the menu). The game never shows "An unknown error has occurred.", and the change is still there after a restart. If the log has `WishFinder waited for the game to finish saving before saving its own files`, the two met and WishFinder waited.
 
 ## Korean
 
@@ -123,7 +121,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.1.0 enabled, start the game. The log has `WishFinder r147 loaded`,
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.1.0 enabled, start the game. The log has `WishFinder r148 loaded`,
    `WishFinder quest table built: 1905 quest files` the first time (or `read from the save`) and no `code mismatch` line.
    An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
    step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
@@ -307,7 +305,9 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r147 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r148 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
+| `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |

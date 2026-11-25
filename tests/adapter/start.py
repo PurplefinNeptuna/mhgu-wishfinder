@@ -42,7 +42,7 @@ if gear:
 else:word(GAME+0x1838bb4,0);word(GAME+0x1838d80,0)
 for i,(kind,level,number) in enumerate(owned):
     half(EQUIP_BOX+0x1c+i*44+4,kind|(level<<5));half(EQUIP_BOX+0x1c+i*44+6,number)
-word(GAME+0x18583a8,ITEMS);word(GAME+0x18583ac,ITEM_TEXT)
+word(GAME+0x2120320,SAVEDATA);word(SAVEDATA,GAME+0x17897f8);word(GAME+0x18583a8,ITEMS);word(GAME+0x18583ac,ITEM_TEXT)
 # The loaded rItemData behind sItem +0x1c, its record count at +0x64 (none: 1.4.0's bound applies).
 if item_count:word(ITEMS+0x1c,ITEM_TABLE);word(ITEM_TABLE+0x64,item_count)
 word(EQUIP_OBJECT,VFT+0xb00);word(VFT+0xb00+0xbc,GAME+0x1090);word(VFT+0xb00+0x20,GAME+0x1098);word(VFT+0xb00+0x158,GAME+0x109c)

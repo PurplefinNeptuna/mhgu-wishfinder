@@ -88,6 +88,8 @@ struct State {
     weapon_files: WeaponFiles,
     feedback: &'static str,
     reported: &'static str,
+    /// Rebuilt files the game's save lock kept back (`config::SAVE_BUSY`), written on a later second.
+    pending: Vec<(&'static config::Saved, Vec<u8>)>,
 }
 struct Shared {
     lock: Mutex,
@@ -125,6 +127,7 @@ pub fn init() {
             weapon_files: WeaponFiles::Start,
             feedback: "",
             reported: "",
+            pending: Vec::new(),
         }),
     });
     publish_settings(&Settings::DEFAULT);
@@ -291,6 +294,7 @@ pub fn update() {
         let tick = state.retry <= 0.0;
         if tick {
             state.retry = RETRY_SECONDS;
+            write_pending(state);
             native::refresh_item_max();
             if !state.loaded {
                 load_list(state);
