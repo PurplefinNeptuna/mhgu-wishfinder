@@ -1,5 +1,15 @@
-use super::*;
-use crate::store::{Chains, key};
+//! The weapon step table reader: chains, upgrade rows, forge steps and refusals of damaged tables.
+use wishfinder_core::text::{self, Settings};
+use wishfinder_core::weapon_path::*;
+use wishfinder_core::store::{Chains, Entry, Material, OWN, key, name_from};
+
+fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
+    let mut out = [Material::default(); 4];
+    for (slot, &(item, count)) in out.iter_mut().zip(materials) {
+        *slot = Material { item, count };
+    }
+    Entry { key, owner: OWN, materials: out, name: name_from(name.as_bytes()), glaive: 0 }
+}
 #[test]
 fn a_chain_reaches_down_its_line_and_into_the_line_it_derives_from() {
     let bytes = table();
@@ -20,7 +30,7 @@ fn a_chain_reaches_down_its_line_and_into_the_line_it_derives_from() {
 /// added, then the last one marked as a target. Each assertion is the behaviour the player should get.
 #[test]
 fn two_chains_sharing_their_first_steps() {
-    use crate::store::{Store, Toggle, entry};
+    use wishfinder_core::store::{Store, Toggle};
     let bytes = table();
     let t = Table::load(&bytes).unwrap();
     let line = |level: u8| key(if level == 0 { 0 } else { 1 }, 14, 1, level);
@@ -82,8 +92,8 @@ fn two_chains_sharing_their_first_steps() {
 
     // A save and reload in between changes nothing.
     let store = fresh();
-    let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets, &store.own);
-    let (_, entries, targets, own) = crate::text::parse(&text);
+    let text = text::format(&Settings::DEFAULT, &store.entries, &store.targets, &store.own);
+    let (_, entries, targets, own) = text::parse(&text);
     let mut store = Store { entries, targets, own, ..Store::default() };
     assert!(!store.withdraw(&t, c));
     assert!(store.withdraw(&t, e));
@@ -102,8 +112,8 @@ fn two_chains_sharing_their_first_steps() {
         queue(&mut store, &[a, b, c, d, e]);
         store.settle(&t);
         assert_eq!(store.own, [c]);
-        let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets, &store.own);
-        let (_, entries, targets, own) = crate::text::parse(&text);
+        let text = text::format(&Settings::DEFAULT, &store.entries, &store.targets, &store.own);
+        let (_, entries, targets, own) = text::parse(&text);
         let mut store = Store { entries, targets, own, ..Store::default() };
         assert!(!store.withdraw(&t, c), "still a step of E while E is listed");
         assert!(store.withdraw(&t, e));
@@ -123,8 +133,8 @@ fn two_chains_sharing_their_first_steps() {
 
     // An older file has no own marks: its steps go with their chain, as before.
     let store = fresh();
-    let text = crate::text::format(&crate::text::Settings::DEFAULT, &store.entries, &store.targets, &[]);
-    let (_, entries, targets, own) = crate::text::parse(&text);
+    let text = text::format(&Settings::DEFAULT, &store.entries, &store.targets, &[]);
+    let (_, entries, targets, own) = text::parse(&text);
     let mut store = Store { entries, targets, own, ..Store::default() };
     assert!(store.withdraw(&t, e) && store.withdraw(&t, g) && listed(&store).is_empty());
 }
@@ -198,7 +208,8 @@ fn a_level_priced_both_ways_has_both_rows() {
     let bytes = hammers();
     let t = Table::load(&bytes).unwrap();
     let forge = t.step(2, 5, 5).unwrap();
-    assert_eq!((forge.items[1], forge.counts[1], forge.crafted), (1774, 5, true), "the forge is the step: Super Nova 5");
+    let forge_step = (forge.items[1], forge.counts[1], forge.crafted);
+    assert_eq!(forge_step, (1774, 5, true), "the forge is the step: Super Nova 5");
     assert_eq!(t.upgrade(2, 5, 5).unwrap().items[0], 332, "the upgrade from Great Nova 4 stays");
     assert!(t.forged(2, 5, 5) && !t.forged(2, 5, 4) && !t.forged(2, 5, 1));
     assert!(t.step(2, 38, 1).unwrap().crafted && !t.upgrade(2, 38, 1).unwrap().crafted);
@@ -329,10 +340,13 @@ fn a_damaged_row_refuses_the_table() {
 /// and a target the player picks takes that level's place.
 #[test]
 fn a_level_is_listed_once_by_the_route_the_player_picked() {
-    use crate::store::{Store, entry};
+    use wishfinder_core::store::Store;
     let bytes = hammers();
     let t = Table::load(&bytes).unwrap();
-    let item = |k: u32| entry(k, &[(1000 + ((k >> 24) as u16 & 0x3f) + 20 * (k as u16) + 500 * (k >> 30) as u16, 1)], "w");
+    let item = |k: u32| {
+        let id = 1000 + ((k >> 24) as u16 & 0x3f) + 20 * (k as u16) + 500 * (k >> 30) as u16;
+        entry(k, &[(id, 1)], "w")
+    };
     let petrified: Vec<u32> = (0..4).map(|l| key(if l == 0 { 0 } else { 1 }, 9, 1, l)).collect();
     let nova = |l: u8| key(1, 9, 5, l);
     let (forge5, upgrade5, six, seven) = (key(0, 9, 5, 4), nova(4), nova(5), nova(6));

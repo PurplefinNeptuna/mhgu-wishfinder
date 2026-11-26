@@ -28,11 +28,11 @@ pub const VERSION: u32 = 6;
 /// The class of armor type `t` (1..5) is `ARMOR_CLASS + t`, clear of the weapon tables 0..14.
 pub const ARMOR_CLASS: u16 = 0x100;
 /// The row head's level word carries this bit on a forge row, a `weaponCreateW*` row.
-const CRAFTED: u16 = 0x8000;
+pub const CRAFTED: u16 = 0x8000;
 /// Levels count from 1 and the tables reach 15, so the level word's high bit is free for `CRAFTED`.
 const MAX_ROW_LEVEL: u16 = 15;
-const HEADER: usize = 12;
-const CLASS: usize = 16;
+pub const HEADER: usize = 12;
+pub const CLASS: usize = 16;
 const MAX_CLASSES: u32 = 64;
 const MAX_ROWS: u32 = 65_536;
 const ROW_HEAD: usize = 8;
@@ -290,7 +290,3 @@ impl crate::store::Chains for Table<'_> {
         false
     }
 }
-
-#[cfg(test)]
-#[path = "weapon_path_tests.rs"]
-mod tests;
