@@ -1,7 +1,7 @@
 //! The weapon step table reader: chains, upgrade rows, forge steps and refusals of damaged tables.
-use wishfinder_core::text::{self, Settings};
+use wishfinder_core::text::{self, List, Settings};
 use wishfinder_core::weapon_path::*;
-use wishfinder_core::store::{Chains, Entry, Material, OWN, key, name_from};
+use wishfinder_core::store::{Chains, Entry, Material, OWN, Store, key, name_from};
 
 fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
     let mut out = [Material::default(); 4];
@@ -9,6 +9,14 @@ fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
         *slot = Material { item, count };
     }
     Entry { key, owner: OWN, materials: out, name: name_from(name.as_bytes()), glaive: 0 }
+}
+
+/// The list round trip through the file, in the second slot.
+fn reload(entries: &[Entry], targets: &[u32], own: &[u32]) -> Store {
+    let list = List { entries: entries.to_vec(), targets: targets.to_vec(), own: own.to_vec() };
+    let (_, lists) = text::parse(&text::format(&Settings::DEFAULT, &[List::default(), list, List::default()]));
+    let [_, List { entries, targets, own }, _] = lists;
+    Store { entries, targets, own, ..Store::default() }
 }
 #[test]
 fn a_chain_reaches_down_its_line_and_into_the_line_it_derives_from() {
@@ -92,9 +100,7 @@ fn two_chains_sharing_their_first_steps() {
 
     // A save and reload in between changes nothing.
     let store = fresh();
-    let text = text::format(&Settings::DEFAULT, &store.entries, &store.targets, &store.own);
-    let (_, entries, targets, own) = text::parse(&text);
-    let mut store = Store { entries, targets, own, ..Store::default() };
+    let mut store = reload(&store.entries, &store.targets, &store.own);
     assert!(!store.withdraw(&t, c));
     assert!(store.withdraw(&t, e));
     assert_eq!(listed(&store), [a, b, c, f, g]);
@@ -112,9 +118,7 @@ fn two_chains_sharing_their_first_steps() {
         queue(&mut store, &[a, b, c, d, e]);
         store.settle(&t);
         assert_eq!(store.own, [c]);
-        let text = text::format(&Settings::DEFAULT, &store.entries, &store.targets, &store.own);
-        let (_, entries, targets, own) = text::parse(&text);
-        let mut store = Store { entries, targets, own, ..Store::default() };
+        let mut store = reload(&store.entries, &store.targets, &store.own);
         assert!(!store.withdraw(&t, c), "still a step of E while E is listed");
         assert!(store.withdraw(&t, e));
         assert_eq!(listed(&store), [c], "the player's own C stays");
@@ -133,9 +137,7 @@ fn two_chains_sharing_their_first_steps() {
 
     // An older file has no own marks: its steps go with their chain, as before.
     let store = fresh();
-    let text = text::format(&Settings::DEFAULT, &store.entries, &store.targets, &[]);
-    let (_, entries, targets, own) = text::parse(&text);
-    let mut store = Store { entries, targets, own, ..Store::default() };
+    let mut store = reload(&store.entries, &store.targets, &[]);
     assert!(store.withdraw(&t, e) && store.withdraw(&t, g) && listed(&store).is_empty());
 }
 /// One class, weapon table 7, with the real shape: number 6 level 1 is a process row that

@@ -233,6 +233,9 @@ def quest_lists(table):
     return out
 assert quest_lists(QUEST_EXPECTED)=={105:lists(a=[537],f=[375]),207:lists(g=[1300],r=[1300],l=[1303,1304],a=[537],f=[375])},'generate_quests.py reads the fixture as designed'
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
+# One list per save slot; the settings it lacks are added at the first save tick.
+SLOTS_FILE=(b"[Hunter 1]\nentry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\n"
+            b"[Hunter 2]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\n[Hunter 3]\n")
 # The Smithy tables in the game's files, in their file layouts: table 7 (category 14) and table 13
 # (category 20) hold the rows the cases stand on, every other class one placeholder row (a class with
 # none is refused). Table 7's BaseData record 1 derives into number 6 at its level 3.
@@ -290,6 +293,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
+         test_case('each save slot keeps its own list',saved=SLOTS_FILE,flow='save slots',log_level=1),
          test_case('an r72 wishfinder.ini at the save root moves into the WishFinder folder',saved=SAVED,flow='reload',old_root=True),
          test_case('a root wishfinder.ini beside the folder is deleted by the next save',saved=SAVED,flow='reload',stale_root=True),
          test_case('secondary table',primary_count=16),test_case('both tables',primary_count=20),

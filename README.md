@@ -158,8 +158,9 @@ defaults** fills in the defaults, and Save & apply then uses them.
 
 ### INI settings
 
-The list and settings are saved in `wishfinder.ini` in MHGU's save folder, so every
-hunter on that save shares one list. The list saves itself when it changes.
+The settings and your lists are saved in `wishfinder.ini` in MHGU's save folder. Each of the
+game's three save slots has its own list, under `[Hunter 1]`, `[Hunter 2]` and `[Hunter 3]`,
+and all three share the settings. A list saves itself when it changes.
 
 ```ini
 [Sources]
@@ -177,9 +178,11 @@ notify = on
 show = on
 [Pickup]
 jingle = on
-[WishFinder]
+[Hunter 1]
 entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
 entry = 40070008 318:5 320:2 321:5 0:0 | Defender
+[Hunter 2]
+[Hunter 3]
 ```
 
 The first key is a craft (kind `0`) at level 1 (`00` means the row's level 0, which the
@@ -193,8 +196,9 @@ A missing or damaged file uses defaults, and any setting the file lacks gets its
 
 Close the emulator before updating or removing the mod. To update, replace its
 `wishfinder` folder with the one from the new ZIP. To remove it, disable the
-package or delete its folder from the emulator's mod directory. Your list stays
-in `wishfinder.ini` until you delete that file. `wishfinder_quests.bin` beside it
+package or delete its folder from the emulator's mod directory. Your lists stay
+in `wishfinder.ini` until you delete that file. If you update from r149 or earlier, each of
+your three save slots starts with a copy of the list you had. `wishfinder_quests.bin` beside it
 holds only the quest data WishFinder read, so you can delete it at any time.
 
 ## Compatibility and known issues

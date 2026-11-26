@@ -21,7 +21,7 @@ use wishfinder_core::{
     quests::{SOURCES, Table},
     weapon_build, weapon_path,
     store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
-    text::{self, Settings},
+    text::{self, List, SLOTS, Settings},
 };
 
 const RETRY_SECONDS: f32 = 1.0;
@@ -58,7 +58,12 @@ enum Smithy {
 }
 
 struct State {
+    /// The shown slot's list, and the plugins' entries.
     store: Store,
+    /// The save slot whose list `store` holds, from 0 (`save_slot`); slot 0 until the game has one.
+    slot: usize,
+    /// The other slots' lists. The shown slot's place is empty: its list is in `store`.
+    parked: [List; SLOTS],
     /// (entry, the chain target that needs it), worked out when the list is published.
     needed: Vec<(u32, u32)>,
     needs: Vec<Need>,
@@ -104,6 +109,8 @@ pub fn init() {
         lock: Mutex::new(),
         value: UnsafeCell::new(State {
             store: Store::default(),
+            slot: 0,
+            parked: Default::default(),
             needed: Vec::new(),
             needs: Vec::new(),
             names: Vec::new(),
@@ -221,15 +228,14 @@ fn report(state: &mut State, message: &'static str) {
 fn load_list(state: &mut State) {
     match text::load(&mut config::Storage::new()) {
         Ok(found) => {
-            if let Some((settings, entries, targets, own, complete)) = found {
+            if let Some((settings, lists, complete)) = found {
                 state.applied = settings;
                 state.draft = settings;
-                state.store.entries = entries;
-                state.store.targets = targets;
-                state.store.own = own;
-                // An older file gains the settings it lacks (such as `[Welcome] show`) on the next save tick.
+                state.parked = lists;
+                // An older file gains the settings and slot headings it lacks on the next save tick.
                 state.dirty |= !complete;
             }
+            show_slot(state, crate::save_slot::current().unwrap_or(0));
             state.loaded = true;
             publish_settings(&state.applied);
             native::SETTINGS_LOADED.store(true, Ordering::Release);
@@ -246,8 +252,25 @@ fn load_list(state: &mut State) {
         }
     }
 }
+/// The player's part of the store: what a slot keeps.
+fn own_list(store: &Store) -> List {
+    List { entries: store.own().copied().collect(), targets: store.targets.clone(), own: store.own.clone() }
+}
+/// Park the shown list and show `slot`'s. The plugins' entries stay, since they come from the plugins' syncs.
+fn show_slot(state: &mut State, slot: usize) {
+    if state.loaded {
+        state.parked[state.slot] = own_list(&state.store);
+    }
+    let List { mut entries, targets, own } = core::mem::take(&mut state.parked[slot]);
+    entries.extend(state.store.entries.iter().filter(|e| e.owner != OWN).copied());
+    state.store = Store { entries, targets, own, ..Store::default() };
+    state.slot = slot;
+    log::info!("WishFinder: using the wishlist of save slot {}", slot + 1);
+}
 fn save(state: &mut State) {
-    let document = text::format(&state.applied, &state.store.entries, &state.store.targets, &state.store.own);
+    let mut lists = state.parked.clone();
+    lists[state.slot] = own_list(&state.store);
+    let document = text::format(&state.applied, &lists);
     match text::save(&mut config::Storage::new(), &document) {
         Ok(()) => state.dirty = false,
         Err(text::UNAVAILABLE) => {}
@@ -341,6 +364,15 @@ pub fn update() {
             state.retry = 0.0;
         }
         let mut changed = core::mem::take(&mut state.list_changed);
+        // A slot change shows that slot's list. The file already holds every slot's list, so nothing is saved.
+        if tick
+            && let Some(slot) = crate::save_slot::current()
+            && slot != state.slot
+        {
+            show_slot(state, slot);
+            publish_list(state);
+            native::refresh_owned();
+        }
         let chains = chains();
         while let Some(entry) = native::CAPTURED.pop() {
             changed |= matches!(state.store.toggle(&chains, entry), Toggle::Added | Toggle::Removed);

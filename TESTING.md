@@ -2,24 +2,28 @@
 
 Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r150 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
+## A wishlist per save slot
+
+You need hunters in two save slots, and the `wishfinder.ini` r149 saved. Keep a copy of that file if you want your list back afterwards.
+
+1. **The old list is in every slot.** Start the game and load slot 1. The log has `WishFinder: using the wishlist of save slot 1` and the Wishlist page shows the list you had. `WishFinder/wishfinder.ini` now has `[Hunter 1]`, `[Hunter 2]` and `[Hunter 3]`, each holding that list.
+2. **Each slot changes on its own.** In slot 1, add an item with R3. Go back to the title screen (or restart the game if you can't) and load slot 2. The log has `WishFinder: using the wishlist of save slot 2`, and the Wishlist page shows the old list without the new item.
+3. **Back to slot 1.** Load slot 1 again: the new item is there. Restart the game and load each slot once more: each keeps its own list.
+4. **The game's own saves.** Save in each slot as you usually do. The game shows no save error, and after a restart each hunter's progress is in its own slot.
+
 ## Forge or upgrade (Bone Bludgeon 1 and Super Nova 5 can each be forged or upgraded)
 
 1. R3 on Super Nova 5 in the Forge list: `Craft: Super Nova lv5`, Purecrystal 3, Commendation G 5, Eltalite Ore 5, Thunder Sac 6.
-2. R3 on Bone Bludgeon 1 in Upgrade Equipment on a Bone Hammer 2: `Upgrade: Bone Bludgeon lv1`, Iron Ore 2, Mystery Bone 2,
-   Jumbo Bone 1; its wishlist page row is that upgrade, and making it takes it off the list.
-3. With KatSmithy, the Smithy opens and Super Nova 7 queues Super Nova 5 (forge), 6 and 7; Super Nova 5 as an upgrade and then 7
-   lists level 5 once. Tell us what an older KatSmithy queues for Super Nova 7.
+2. R3 on Bone Bludgeon 1 in Upgrade Equipment on a Bone Hammer 2: `Upgrade: Bone Bludgeon lv1`, Iron Ore 2, Mystery Bone 2, Jumbo Bone 1; its wishlist page row is that upgrade, and making it takes it off the list.
+3. With KatSmithy, the Smithy opens and Super Nova 7 queues Super Nova 5 (forge), 6 and 7; Super Nova 5 as an upgrade and then 7 lists level 5 once. Tell us what an older KatSmithy queues for Super Nova 7.
 
 ## The rare pickup jingle
 
 Picking up a material the list still needs plays `item_gets02` in place of `item_gets`, or of `item_non` when the pouch is full. MHGU Recomp is enough.
 
-1. Put something on the list that needs Yukumo Hardwood. The first start rebuilds the quest table (a progress bar).
-   Village 7-star **Harvest Tour: Misty Peaks** now shows a gathering pin, and its quest page lists Yukumo Hardwood.
-2. In that quest, gather it and something unlisted, a few seconds apart; mining, a bug and a carve help too. Tell us
-   what you got, in order, and which jingle each one played.
-3. Turn **Mod Options > WishFinder > Wishlist pickup sound** off and gather the listed material again: the usual jingle
-   plays, and `wishfinder.ini` has `jingle = off` under `[Pickup]`. Turn it back on.
+1. Put something on the list that needs Yukumo Hardwood. The first start rebuilds the quest table (a progress bar). Village 7-star **Harvest Tour: Misty Peaks** now shows a gathering pin, and its quest page lists Yukumo Hardwood.
+2. In that quest, gather it and something unlisted, a few seconds apart; mining, a bug and a carve help too. Tell us what you got, in order, and which jingle each one played.
+3. Turn **Mod Options > WishFinder > Wishlist pickup sound** off and gather the listed material again: the usual jingle plays, and `wishfinder.ini` has `jingle = off` under `[Pickup]`. Turn it back on.
 4. With a full pouch, pick up the listed material: `item_gets02` plays as the swap prompt opens. An unlisted item plays `item_non`. Swap one out: if that completes an item, the ready popup shows.
 
 In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_gets02) in place of the game's` is each swap, and no other WishFinder line is about sounds.
@@ -29,11 +33,8 @@ In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_get
 Install Purple-lib r19 or later beside WishFinder. The log should say `WishFinder: settings added to Mod Options` and
 `WishFinder: welcome window topic added to the village and hub Help`.
 
-1. **Mod Options > WishFinder** lists eleven Off/On rows: the eight quest pin sources, named as in the welcome window's
-   legend without its bracket (**Large monster**, **Intruder monster**), then the ready-to-craft popup, the welcome
-   window and the rare pickup jingle. Each row's help shows at the bottom on at most three lines, none past the box.
-2. Turn **Large monster** off and leave the page: the counter's large monster icons go, `WishFinder/wishfinder.ini`
-   has `large_monster = off`, and **Plugin UI > WishFinder** shows it unticked. Turn it back on the same way.
+1. **Mod Options > WishFinder** lists eleven Off/On rows: the eight quest pin sources, named as in the welcome window's legend without its bracket (**Large monster**, **Intruder monster**), then the ready-to-craft popup, the welcome window and the rare pickup jingle. Each row's help shows at the bottom on at most three lines, none past the box.
+2. Turn **Large monster** off and leave the page: the counter's large monster icons go, `WishFinder/wishfinder.ini` has `large_monster = off`, and **Plugin UI > WishFinder** shows it unticked. Turn it back on the same way.
 3. In French and in Chinese or Korean, the row names and Off/On are in that language.
 4. The Help topic still opens the welcome window on its first page, also with the welcome window row Off.
 5. Without Purple-lib, WishFinder works as before and the log has neither line.
@@ -42,8 +43,7 @@ Install Purple-lib r19 or later beside WishFinder. The log should say `WishFinde
 
 On MHGU Recomp, set `[Welcome] show = on` in `WishFinder/wishfinder.ini` and `level = info` in Forge's `config.ini`.
 1. Load and wait for the welcome window. It opens with the pictures and names as before, and `WishFinder/welcome.bin` (about 150 KB) now exists.
-2. Restart with `show = on` again and load: the log says `WishFinder welcome pictures read from the save`, and the
-   window opens without the 2-second pause, with the same pictures and names.
+2. Restart with `show = on` again and load: the log says `WishFinder welcome pictures read from the save`, and the window opens without the 2-second pause, with the same pictures and names.
 3. Change the game's language and open it again: no `read from the save` line, and the names are in the new language.
 
 Do this on Eden first. MHGU Recomp's `run.sh` copies back only files Eden already has, so a folder first made
@@ -66,10 +66,8 @@ Change a setting or the list just as the game saves (after a quest, or when you 
 The request: "1. detect korean, 2. change the mod language to korean (which mean update our cropped cjk fonts)".
 Install MHGU-Korean 1.0.5 (SD or HD) beside WishFinder and leave the game in English, as the patch needs.
 
-1. **Detected.** Start the game and load a save. The log has `WishFinder: the game's English text is Korean; using
-   lang_kor.txt` once.
-2. **The welcome window** is in Korean: titles, text, the legend and the two buttons. The example names in the
-   pictures (weapons, materials, menu rows, quests) are the patch's Korean names. No character shows as a box or is
+1. **Detected.** Start the game and load a save. The log has `WishFinder: the game's English text is Korean; using lang_kor.txt` once.
+2. **The welcome window** is in Korean: titles, text, the legend and the two buttons. The example names in the pictures (weapons, materials, menu rows, quests) are the patch's Korean names. No character shows as a box or is
    missing, and lines break between words, never inside one.
 3. **Hunter's Notes.** The row reads `찜 목록`; its page's titles (`찜 목록`, `필요한 소재`), help lines, the L and R
    guide labels and Remove (`제거`) are in Korean.
@@ -306,6 +304,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | Line | Meaning |
 | --- | --- |
 | `WishFinder r150 loaded` | All twenty-three hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-two do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |

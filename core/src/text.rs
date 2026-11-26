@@ -6,7 +6,20 @@ use crate::{
 use alloc::{string::String, vec::Vec};
 use core::fmt::Write;
 
-pub const MAX_FILE_BYTES: usize = 32 * 1024;
+/// Three full lists and the settings fit in this.
+pub const MAX_FILE_BYTES: usize = 64 * 1024;
+
+/// The game's save slots, each with its own list. The file's `[Hunter 1]` to `[Hunter 3]` count from 1, as the
+/// game's load screen does; a `[List; SLOTS]` index and the game's slot field count from 0.
+pub const SLOTS: usize = 3;
+
+/// One save slot's list: the player's entries, the chain targets among them and the ones listed on their own.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct List {
+    pub entries: Vec<Entry>,
+    pub targets: Vec<u32>,
+    pub own: Vec<u32>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settings {
@@ -53,10 +66,10 @@ const NAMES: [&str; SOURCES] = [
     "secret_gathering",
 ];
 
-/// `targets` are the entries marked as chain targets, one `target = KEY` line each after the entries, and `own`
-/// the entries listed on their own, one `own = KEY` line each; a kinsect level-up's glaive is a `glaive = KEY SLOT`
-/// line (the equipment-box slot). An older WishFinder skips those lines as unknown and keeps the entries.
-pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32], own: &[u32]) -> String {
+/// Each slot's list follows the settings under its `[Hunter N]` heading. `targets` are the entries marked as chain
+/// targets, one `target = KEY` line each after the entries, and `own` the entries listed on their own, one
+/// `own = KEY` line each; a kinsect level-up's glaive is a `glaive = KEY SLOT` line (the equipment-box slot).
+pub fn format(settings: &Settings, lists: &[List; SLOTS]) -> String {
     let mut out = String::from("[Sources]\n");
     for (i, name) in NAMES.iter().enumerate() {
         let on = settings.enabled & (1 << i) != 0;
@@ -70,7 +83,15 @@ pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32], own: &[u3
     let _ = writeln!(out, "[Popup]\nnotify = {}", if settings.popup { "on" } else { "off" });
     let _ = writeln!(out, "[Welcome]\nshow = {}", if settings.welcome { "on" } else { "off" });
     let _ = writeln!(out, "[Pickup]\njingle = {}", if settings.jingle { "on" } else { "off" });
-    out.push_str("[WishFinder]\n");
+    for (slot, list) in lists.iter().enumerate() {
+        let _ = writeln!(out, "[Hunter {}]", slot + 1);
+        format_list(&mut out, list);
+    }
+    out
+}
+
+fn format_list(out: &mut String, list: &List) {
+    let List { entries, targets, own } = list;
     // Plugins' entries come back on their next sync, so only the player's are saved.
     for entry in entries.iter().filter(|e| e.owner == crate::store::OWN) {
         let _ = write!(out, "entry = {:08X}", entry.key);
@@ -88,7 +109,6 @@ pub fn format(settings: &Settings, entries: &[Entry], targets: &[u32], own: &[u3
     for entry in entries.iter().filter(|e| e.owner == crate::store::OWN && e.glaive != 0) {
         let _ = writeln!(out, "glaive = {:08X} {}", entry.key, entry.glaive - 1);
     }
-    out
 }
 
 fn parse_entry(value: &str) -> Option<Entry> {
@@ -112,18 +132,16 @@ fn parse_entry(value: &str) -> Option<Entry> {
     })
 }
 
-/// Unknown or damaged lines are skipped, so one bad line costs only itself.
-/// A target or own mark is kept only when its entry is listed.
-pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
-    let mut settings = Settings::DEFAULT;
-    let mut entries: Vec<Entry> = Vec::new();
-    let mut targets: Vec<u32> = Vec::new();
-    let mut own: Vec<u32> = Vec::new();
-    let mut glaives: Vec<(u32, u16)> = Vec::new();
-    for line in text.lines() {
-        let Some((key, value)) = line.split_once(" = ") else {
-            continue;
-        };
+/// One list's lines as read, before the glaives are applied and the stray marks dropped.
+#[derive(Clone, Default)]
+struct Read {
+    list: List,
+    glaives: Vec<(u32, u16)>,
+}
+impl Read {
+    /// Returns false for a key that is not a list line.
+    fn line(&mut self, key: &str, value: &str) -> bool {
+        let List { entries, targets, own } = &mut self.list;
         if key == "entry" {
             if let Some(entry) = parse_entry(value)
                 && entries.len() < MAX_ENTRIES
@@ -144,14 +162,63 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
                 own.push(key);
             }
         } else if key == "glaive" {
-            // Applied after the loop: the entry's line comes first in the file, but a glaive line keeps its own.
+            // Applied at the end: the entry's line comes first in the file, but a glaive line keeps its own.
             if let Some((entry, slot)) = value.split_once(' ')
                 && let (Ok(entry), Ok(slot)) = (u32::from_str_radix(entry, 16), slot.parse::<u16>())
                 && slot < u16::MAX
             {
-                glaives.push((entry, slot + 1));
+                self.glaives.push((entry, slot + 1));
             }
-        } else if key == "notify" && (value == "on" || value == "off") {
+        } else {
+            return false;
+        }
+        true
+    }
+    /// A target or own mark is kept only when its entry is listed.
+    fn finish(self) -> List {
+        let List { mut entries, mut targets, mut own } = self.list;
+        for (key, glaive) in self.glaives {
+            if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
+                entry.glaive = glaive;
+            }
+        }
+        targets.retain(|target| entries.iter().any(|e| e.key == *target));
+        own.retain(|key| entries.iter().any(|e| e.key == *key));
+        List { entries, targets, own }
+    }
+}
+
+/// The slot index of a `[Hunter N]` heading, N from 1 to `SLOTS`.
+fn hunter_heading(line: &str) -> Option<usize> {
+    let number: usize = line.strip_prefix("[Hunter ")?.strip_suffix(']')?.parse().ok()?;
+    (1..=SLOTS).contains(&number).then(|| number - 1)
+}
+
+/// Unknown or damaged lines are skipped, so one bad line costs only itself. List lines before any `[Hunter N]`
+/// heading are a file from before the slots had their own lists (r149 and earlier): every slot gets that list.
+pub fn parse(text: &str) -> (Settings, [List; SLOTS]) {
+    let mut settings = Settings::DEFAULT;
+    let mut slots: [Read; SLOTS] = Default::default();
+    let mut older = Read::default();
+    let mut slot = None;
+    let mut headed = false;
+    for line in text.lines() {
+        if let Some(heading) = hunter_heading(line) {
+            slot = Some(heading);
+            headed = true;
+            continue;
+        }
+        let Some((key, value)) = line.split_once(" = ") else {
+            continue;
+        };
+        let list = match slot {
+            Some(slot) => &mut slots[slot],
+            None => &mut older,
+        };
+        if list.line(key, value) {
+            continue;
+        }
+        if key == "notify" && (value == "on" || value == "off") {
             settings.popup = value == "on";
         } else if key == "show" && (value == "on" || value == "off") {
             settings.welcome = value == "on";
@@ -171,14 +238,10 @@ pub fn parse(text: &str) -> (Settings, Vec<Entry>, Vec<u32>, Vec<u32>) {
             }
         }
     }
-    for (key, glaive) in glaives {
-        if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
-            entry.glaive = glaive;
-        }
+    if !headed {
+        slots = [older.clone(), older.clone(), older];
     }
-    targets.retain(|target| entries.iter().any(|e| e.key == *target));
-    own.retain(|key| entries.iter().any(|e| e.key == *key));
-    (settings, entries, targets, own)
+    (settings, slots.map(Read::finish))
 }
 
 /// Storage operations, so the save order and its failures are testable off the game.
@@ -198,12 +261,14 @@ impl<F: Files> Drop for Mounted<'_, F> {
 pub const UNAVAILABLE: &str = "Save storage is not available yet";
 
 /// Ok(None) means no file yet. A file that is too large or not text gives defaults.
-/// The settings, entries and targets, and whether every setting had its line (`complete`).
-pub type Loaded = (Settings, Vec<Entry>, Vec<u32>, Vec<u32>, bool);
-/// Every setting `format` writes has a line here: an older file lacks the newer ones (`[Welcome] show`), and the
-/// caller rewrites it so the player sees them.
+/// The settings, each slot's list, and whether the file had every line `format` writes (`complete`).
+pub type Loaded = (Settings, [List; SLOTS], bool);
+/// Every setting `format` writes has a line here, and every slot its heading: an older file lacks the newer
+/// settings (`[Welcome] show`) or the slots' headings, and the caller rewrites it so the player sees them.
 pub fn complete(text: &str) -> bool {
-    NAMES.iter().chain(&["notify", "show", "jingle"]).all(|key| text.lines().any(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with(" = "))))
+    let setting = |key: &&str| text.lines().any(|l| l.strip_prefix(*key).is_some_and(|rest| rest.starts_with(" = ")));
+    let headed = (0..SLOTS).all(|slot| text.lines().any(|l| hunter_heading(l) == Some(slot)));
+    NAMES.iter().chain(&["notify", "show", "jingle"]).all(setting) && headed
 }
 pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
     if !files.mount() {
@@ -216,8 +281,8 @@ pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
     }
     Ok(match core::str::from_utf8(&bytes) {
         Ok(text) => {
-            let (settings, entries, targets, own) = parse(text);
-            Some((settings, entries, targets, own, complete(text)))
+            let (settings, lists) = parse(text);
+            Some((settings, lists, complete(text)))
         }
         Err(_) => None,
     })

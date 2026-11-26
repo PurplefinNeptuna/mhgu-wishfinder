@@ -1,7 +1,7 @@
 # The wishlist
 
-WishFinder keeps one list of what the player wants to make. Quest icons and material totals count
-every item on it. This chapter covers what an item is and who can change it.
+WishFinder keeps a list of what the player wants to make, one for each of the game's three save
+slots. Quest icons and material totals count every item on the loaded slot's list. This chapter covers what an item is and who can change it.
 
 1. [An entry](#an-entry)
 2. [The key](#the-key)
@@ -72,10 +72,12 @@ WishFinder holds two kinds of entries. Pick by what the item is to the player:
 | Use it when | the player asks your mod to list something | your mod keeps a list of its own |
 | The panel shows | `Craft: name`, with a Remove button | `[TAG] Craft: name`, no Remove button |
 | Saved | in `wishfinder.ini` | no, send it after every start |
+| Per save slot | yes, each slot has its own | no, it stays when the player loads another slot |
 | Leaves when made | yes, if its key is the Smithy's | no, it changes only when you sync |
 | Holds | 64 items | 64 items, shared by every mod that syncs |
 
-`search(0, key)` asks the player's list. `search(tag, key)` asks the entries your mod synced under
+`search(0, key)` asks the player's list for the loaded slot. Within a second of the player loading
+another slot, it answers from that slot's list. `search(tag, key)` asks the entries your mod synced under
 its tag. [A list button](list-button.md) covers the player's list, and [Your mod's own
 list](own-list.md) covers yours.
 

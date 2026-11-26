@@ -416,6 +416,42 @@ if flow=='pickup jingle':
     assert swaps==['WishFinder pickup: item 1300 is on the wishlist; rare jingle (item_gets02) in place of the game\'s']*2,swaps
     assert not [m for m in startup_logs[mark:] if m.startswith(('WishFinder sound','WishFinder add:','WishFinder call:','WishFinder slot:'))],startup_logs[-4:]
     word(PLAYER_BASE,0);press(0);CASES+=1;raise Finished({'case':label,'swaps':len(swaps)})
+if flow=='save slots':
+    # Each save slot keeps its own list, and the shown one follows sFestaSaveData +0x40 (from 0).
+    ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
+    listed=lambda key:ret_of('wishfinder_search',0,key)
+    tower,jewel=0x0107003B,0x80060B09
+    assert listed(tower) and not listed(jewel),'slot 1 until the game has its save object'
+    assert b'[Hunter 2]\nentry = 80060B09 ' in disk,'the rewrite that adds the settings keeps slot 2'
+    save_data=GAME+0x2161000
+    word(GAME+0x188c76c,save_data)
+    word(save_data,GAME+0x1754b20)
+    word(save_data+0x40,1)
+    writes=commits
+    tick(2)
+    assert listed(jewel) and not listed(tower),'slot 2 shown'
+    assert commits==writes,'a switch writes nothing'
+    assert 'WishFinder: using the wishlist of save slot 2' in startup_logs,startup_logs[-3:]
+    word(save_data+0x40,3)
+    tick(2)
+    assert listed(jewel),'a value past the slots changes nothing'
+    word(save_data,0)
+    word(save_data+0x40,0)
+    tick(2)
+    assert listed(jewel),'another object changes nothing'
+    word(save_data,GAME+0x1754b20)
+    word(save_data+0x40,2)
+    tick(2)
+    assert not listed(jewel) and not listed(tower),'slot 3 is empty'
+    # A change in slot 2 saves every slot's list, each under its own heading.
+    word(save_data+0x40,1)
+    tick(2)
+    assert ret_of('wishfinder_remove',jewel)
+    tick()
+    tail=b"[Hunter 1]\nentry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\n[Hunter 2]\n[Hunter 3]\n"
+    assert disk.endswith(tail) and commits==writes+1,(disk,commits-writes)
+    CASES+=1
+    raise Finished({'case':label,'slots':3})
 if flow=='reload':
     # A saved list comes back: pins show without any capture this session.
     row7();assert len(created)==2*7,len(created)

@@ -10,6 +10,7 @@ mod memory;
 mod native;
 mod purple_lib;
 mod save_lock;
+mod save_slot;
 mod settings;
 mod signatures;
 mod smithy_tables;
