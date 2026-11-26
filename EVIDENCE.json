@@ -1743,5 +1743,15 @@
     "report": "The tester: \"it's working in recomp, tested in french\" and \"promote it\"",
     "log": "'WishFinder r149 loaded', 'WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades', '[KatSmithy] f=1 WF registered: WishFinder API version 8', 'WishFinder: settings added to Mod Options'; no WishFinder warning or error. At exit a Steam networking assert ('Trying to close low level socket support, but we still have sockets open!', dump assert_20261125103859_3.dmp), then 'MHGURecomp exited (0).'",
     "not_shown": "The renamed row in the other six languages, and Eden or Ryubing with r149"
+  },
+  "runtime_r150_recomp_2026_11_27": {
+    "date": "2026-11-27",
+    "status": "ACCEPTED",
+    "target": "MHGU Recomp (Linux); installed mods/wishfinder/romfs/nativeNX/plugins/wishfinder.nro e9e6687f4a4e0d507ccd10a72b3e27e93e0d7658cbf4648c7ca84ae21fc7eac4, the r150 candidate; KatSmithy beside it",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r150-recomp-2026-11-27.txt",
+    "report": "The tester: \"i forgot to reload save 1 but the wishlist still there, so its working\"",
+    "log": "'WishFinder r150 loaded', 'WishFinder: using the wishlist of save slot 1', then KatSmithy's 'WF R3 tree: queued 1 of 1 missing steps' for 'Fist of Fury' key=00090003, then 'WishFinder: using the wishlist of save slot 3'; no WishFinder warning or error. At exit a breakpad assert dump, then 'MHGURecomp exited (0).'",
+    "save_files": "wishfinder.ini written 04:43 has [Hunter 1], [Hunter 2] and [Hunter 3]. The r149 list is in all three; only [Hunter 1] has 'Fist of Fury' (entry and target). So the add went to slot 1 and loading slot 3 wrote no list into another slot.",
+    "not_shown": "Going back to a slot in the same session (the tester did not reload slot 1), slot 2, a switch mid-play, and Eden or Ryubing with r150"
   }
 }
