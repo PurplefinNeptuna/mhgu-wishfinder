@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r150 is the DEVELOPMENT candidate. It gives each of the game's three save slots its own wishlist, and copies a list r149 saved to all three (section [Save files](docs/worked/wishfinder-api.md#save-files)). It is built and host-tested and has not run in the game. The last accepted build is r149, kept at `build/wishfinder/candidates/r149/`, accepted on MHGU Recomp in French beside KatSmithy (`EVIDENCE.json` runtime_r149_recomp_2026_11_25). Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r150 is the release, READY_TO_DISTRIBUTE at `build/wishfinder/releases/r150/`. It gives each of the game's three save slots its own wishlist, and copies a list r149 saved to all three (section [Save files](docs/worked/wishfinder-api.md#save-files)). It was accepted on MHGU Recomp and Eden (`EVIDENCE.json` runtime_r150_recomp_eden_2026_11_27). Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -170,7 +170,7 @@ Hooks take no locks and do no file I/O. They read the published atomics and push
 - The weapon table from the game's files has run only on the host and in the adapter; its time in the game is unmeasured.
 - The quest table build runs in the game on Eden (1,902 files with Definitive Edition 3.0.0, 238 updates) and on MHGU Recomp (1,854 files without it, 232 updates; `app:/` listing works there), and a save table whose fingerprint differs from the game's files is rebuilt (`EVIDENCE.json`). Unmeasured: its time per update, and any run on Ryubing.
 - Beside KatSmithy, KatSmithy's guarded probes install and its smithy window probe runs through WishFinder's hook (`EVIDENCE.json`). Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
-- The slot read has not run. That `sFestaSaveData +0x40` holds the loaded slot through play, and only changes on the title screen's windows, is read from the bytes alone.
+- The slot read followed every slot loaded on Eden and Recomp. That `sFestaSaveData +0x40` never changes in a menu during play is read from the bytes alone, and Ryubing has not run it.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be WishFinder paths.
 - A listed step leaving the list when it is made has not been seen: the run's craft and two upgrades reported the keys a step
   would hold (`00140012`, `01140012`, and `42140012` for the game's own screen, which also clears the kind 0 key), but that
