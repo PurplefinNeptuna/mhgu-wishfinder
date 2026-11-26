@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "r149 is r148 (accepted on Eden) with the pickup sound setting renamed \"Wishlist pickup sound\" in Mod Options (every language) and in the Plugin UI panel, at the tester's request; the setting, its help line and the sound are unchanged. r148 is r147 (accepted on Eden beside MHGU Definitive Edition 3.1.0) with every save write under the game's save mutex sSavedata+0xe80 (src/save_lock.rs): the game's SDK refuses a commit while any file on the mount is open for write, so a WishFinder write handle open during a game commit made the game drop that save with \"An unknown error has occurred.\" (work/save-guard/notes.md). The lock is taken with TryLockMutex before the mount and released after the unmount; while the game is saving, the settings retry each second and the rebuilt quest table and welcome pictures wait in a pending list.",
+  "reason": "Each of the game's three save slots keeps its own wishlist; a list saved by r149 is copied to all three.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r149",
+  "version": "r150",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r149.zip",
-  "runtime_test": "r149 ran on MHGU Recomp in French beside KatSmithy and the tester accepted it: \"it's working in recomp, tested in french\" (EVIDENCE.json runtime_r149_recomp_2026_11_25). r148, the same build but for the setting's name, is accepted on Eden (EVIDENCE.json runtime_r148_eden_2026_11_25), where it saved under the game's save lock. r147 is accepted on Eden beside MHGU Definitive Edition 3.1.0 (EVIDENCE.json runtime_r147_eden_de31_2026_11_25).",
+  "archive": "wishfinder-r150-candidate.zip",
+  "runtime_test": "r150 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -128,7 +128,7 @@
     "manual": [
       "mods/wishfinder/EVIDENCE.json"
     ],
-    "static_summary": "r148: pinned build, 84 core host tests, the quest-table and native checks, verify, and 42 adapter cases passed; the adapter's fakes give the plugin an sSavedata with its mutex, assert that every write-mode open and every commit happens while it is held, and check that a list change made while the game saves is written a second later. r147: pinned build, 84 core host tests, the adapter and quest-table checks and verify passed; all 147 windows pass on main with DE 3.0.0's and 3.1.0's IPS applied. r71: the C++ example builds for the Switch with the C++ template's flags, imports nothing and defines wishfinder_on_register; the header compiles as C; core/tests/examples.rs drives the Rust example through a table typed as api::Api and checks the table's order in API.md, wishfinder.h and the Rust example. r70: 67 core host tests, the symbol reader over this build's own NRO against nm (every API export at its nm address, no wishfinder_on_register, imports and prefixes refused) and 35 adapter cases passed; verify passed with the same fifteen API exports. r69: 67 core host tests and 35 adapter cases passed; the Korean check reads false on the 1.4.0 RomFS and true on MHGU-Korean 1.0.5 (EVIDENCE.json static_r69). r68: 66 core host tests and 34 adapter cases passed; 537 real branch pairs through the KatSmithy bridge's plan and WishFinder's store, 0 failures (EVIDENCE.json static_r67, static_r68). r56: 51 core host tests and 33 adapter cases passed; the plugin's quest builder gives quests.bin's 480,102 bytes (version 3) from the 1.4.0 RomFS and the generator's 492,571 bytes with Definitive Edition 2.0.0 (EVIDENCE.json static_r56). r55: 48 core host tests and 33 adapter cases passed; the plugin's quest builder gives quests.bin's 397,276 bytes from the 1.4.0 RomFS with captures and part breaks (EVIDENCE.json static_r55). r54: the detour cases and 33 adapter cases passed; the compiled NRO asks igProgressBar for a -FLT_MIN width (fill the content width) at default height. r53: 46 core host tests; the plugin's FromFiles over the 1.4.0 dump's two archives equal to weaponPath.bin (348,220 bytes, 47 entries in 6 steps), the quest builder equal to quests.bin, the detour cases and 33 adapter cases passed; the compiled NRO builds the weapon table from fixture archives, opens no weaponPath.bin, logs one line for a missing archive or entry, and draws one bar at 40 of 69 (3 x 8 of 47 entries and 2 x 8 of 22 quest files). r52: 46 core host tests (a Definitive Edition quest takes its monster and area only with its stand-in), both host builders equal to quests.bin and weaponPath.bin on 1.4.0, and over 1.4.0 plus Definitive Edition 2.0.0 the Rust builder equal to generate_quests.py (393,044 bytes; only its 39 quests change), the detour cases and 33 adapter cases passed. r51: 45 core host tests, both host builders equal to quests.bin and weaponPath.bin, the detour cases and 33 adapter cases passed; the compiled NRO draws the window at (16, 704) with pivot (0, 1) on a 1280x720 viewport, reads 'WishFinder is reading the game's quest files (16 of 22)' with the bar at 16/22 two updates into a 22-file build, and draws nothing once the table is built. r50: 45 core host tests (the weapon builder's rules and refusals; API entries keep an appended item), the host weapon builder over the 1.4.0 dump equal to weaponPath.bin (348,220 bytes) and the quest builder equal to quests.bin, the detour cases and 32 adapter cases passed: the compiled NRO keeps item 3000 with a 3055-record item table and drops it without one; it answers from the shipped table before the Smithy tables load, builds nothing on one read, replaces it after a second agreeing read (22 rows from the fixture tables), names a derive parent and an armor piece from them, and releases every reference it took (2 x 47); with the create record size misread a case fails. r49: 43 core host tests (the builder over a synthetic RomFS, a stopped build, a skipped file, the saved file and its fingerprint), the host builder over the 1.4.0 dump equal to quests.bin (e5d191d5..., 384,108 bytes, 1,854 files, 0 skipped) and over 1.4.0 plus Definitive Edition 2.0.0 equal to generate_quests.py's 393,376 bytes, the detour cases and 29 adapter cases passed; the compiled NRO built the fixture's table, wrote exactly the expected saved file and committed it once, did not save with a full save area, and used a matching saved table without reading quest files; with the cache version changed in the plugin a cached case fails. verify requires the five SDK imports. r48: 39 core host tests (the Definitive Edition word accepted only at main+0xb80fd0 and only with the other 28 bytes unchanged), the detour cases and 27 adapter cases passed; the new adapter case puts e28ff771 at main+0xb80fd0 and the compiled NRO starts, logs 'WishFinder r48 loaded' and pins; with the new clause disabled it logs 'WishFinder: MHGU 1.4.0 code mismatch at a required function' and fails. r47: 38 core host tests, the detour cases and 26 adapter cases passed; the adapter reads the English page as \"Wishlist\" / \"Wishlist Materials\" and the guide as \"Toggle Wishlist\". r46: 38 core host tests, the detour cases and 26 adapter cases passed after the rename; the NRO holds savedata:/wishfinder.ini, app:/nativeNX/plugins/wishfinder/ and exports only wishfinder_* API names (verify's export list). r45: 38 core host tests (an old `ready = off` leaves the popup on, `notify = off` turns it off), 224 detour cases and 26 adapter cases passed; the adapter queues the arrival popup for a list saved without a [Popup] line. r44: 37 core host tests, 224 detour cases and 26 adapter cases passed; the adapter now checks that no arrival, smithy fill, gear, finish key or Hunter's Notes count line is logged. r43: one popup wording per language; adapter: the upgrade lines Defender lv1 and Step lv2 read \"is ready to craft\", in French \"Vous pouvez fabriquer\". r42: 75 signature windows (0x65dce4 and 0x65dd24, the popup group's begin and end); the settings file's [Popup] ready line round-trips; adapter: no popup with the setting off, three lines in one group with it on, eight lines as a group of six and then one of two; both fail when their code is removed. r41: fourteen hooks (the pouch add hook removed), 73 signature windows (0x5ba2b8, 0x545a04 added); adapter: the description window placed at GUI node 0 + node 39 on a refill, failing with the placement removed. r40: fifteen hooks (0x19b7fc pouch add replaces 0x3015e0 and 0x4eef00), 72 signature windows; adapter: sound 43 once for a needed add of 3, none for an unlisted item, another pouch, a removal, an item already covered or an add in town, one log line per add in a quest; fails with the sound removed. The adapter traces only game code, Forge imports and the syscall stubs (13.7 s instead of about 7 minutes). r39: diagnostic log of the quest hunter's adds and of new sSoundControl requests (adapter: one line for a new realtime slot, one for a new request slot, one for a needed add). r38: the arrival popup armed at start-up and by a quest hunter only (adapter: nothing after an area change; fails with the arming removed). r37: sixteen hooks (0x3015e0 add-item, 0x4eef00 pickup jingle) in all GE patterns (256 typed detour cases); 73 signature windows; adapter case 'arrival popups and the pickup jingle': three lines after 90 town updates and none before, chain step left out, French word order, two refusals retried, lines dropped on leaving; jingle kind 0/4/131 to 1 after a needed pickup, unchanged for kind 9, an unlisted item, another hunter, a removal, a stale note and an item already covered. Both rules fail when removed. r36: the smithy label follows the R3 screen test (adapter: shown on decorations under My Weapon Tree and KatSmithy, off KatSmithy's crafting list); the page shows R 'Material' on the entries and L 'Wishlist' on the materials, ZR when swapped. r35: button guide labels through the game's add-entry wrapper 0x65e8cc, whose real bytes (with 0x644c34) run in the adapter: the smithy's right-stick label beside the game's Help on a list R3 uses, added once, freed and laid out again off the list, absent under KatSmithy and kept under My Weapon Tree's decorations; the page's L and R labels (ZL/ZR when swapped), gone in the side menu and with the page; L opens the entries, R the materials, a press on the open list silent. Both fail with their guide call removed. r34: material counts as owned/needed (adapter: 0/1 and 5/2, fails with the text write removed). r33: fourteen hooks, start menu slot 0x78 (lobby 0x79119c, quest 0x6783bc) closes Wishlist's page first (adapter: closes at level 3 only, once, game close always runs; fails with the close disabled). r32: twelve hooks, the submenu help reader 0x66fd7c added (row 6 line, adapter-checked in both menus and in German). r31: pinned toolchain build; weaponPath.bin version 5 (348,220 bytes, 1,592 weapon numbers and 10,911 weapon rows unchanged, 5,787 armor pieces with every series of a craft record, Bnahabra X gunner 799 equal to blademaster 798), 37 core host tests, eleven detours in all GE patterns and 23 native adapter cases passed, the Hunter's Notes page checked in English and German. r18: pinned toolchain build; weaponPath.bin version 5 (276,892 bytes, 1,592 weapon numbers and 10,911 weapon rows unchanged, 2,720 armor pieces, Leather Headgear and Vest checked against the game's forge rows), 37 core host tests, 64 typed detour cases and 23 native adapter cases passed, the bridge case adding wishlist_armor_piece for a set's chest and its refusals; verify passed with 21 exports. r17: pinned toolchain build; 37 core host tests, the quest and weaponPath checks, 64 typed detour cases and 23 native adapter cases passed; the bridge case adds an armor row under KatSmithy giving node type 1 and the entry key 00010494 with the row's materials (an item past the table dropped), and no entry for a row whose number is not the window's or for a weapon row; verify passed with 20 exports. r16: pinned toolchain build; 37 core host tests (the chain walk over a table with a derive, a target keeping and taking its steps, a target inside another chain, target lines saved and dropped when their entry is gone), the quest and weaponPath checks, 64 typed detour cases and 23 native adapter cases passed; the bridge case drives wishlist_target, wishlist_protected, a refused wishlist_remove, a refused Upgrade Equipment R3 with the deny tone, the panel lines '(chain)' and '(needed for Step lv2)', and the target's removal taking its chain; verify passed with 19 API exports and three payload files. r15: pinned toolchain build; 34 core host tests, the quest table and weaponPath.bin checks, 64 typed detour cases and 23 native adapter cases passed, the panel check now also requiring 'Craft: Giant's Tower lv1' for a level 1 craft capture; verify passed with 17 API exports and three payload files. r14: pinned toolchain build; 34 core host tests, the quest table and the shipped weaponPath.bin checks (1592 numbers, 10911 rows, every row's create-price flag matched against the game's own create files, Petrified Blade 1 flagged and its level 2 not, Defender 1 and level 6 not), 64 typed detour cases over four hooks and 23 native adapter cases over real game code passed, including steps keyed kind 1 for process rows and kind 0 for create rows, an upgrade finish clearing both kinds at its row level and no other, and the panel line 'Upgrade: Giant's Tower lv2'; verify passed with 17 API exports and three payload files. r13: pinned toolchain build; 34 core host tests, the quest table and the shipped weaponPath.bin content checks (1592 numbers, 10911 rows, the process row kept above level 1), 64 typed detour cases over four hooks and 23 native adapter cases over real game code passed, including owned levels from 0-based bits, step keys and names at the 0-based row level, an upgrade finish clearing a kind 0 step, a whole list of adds and removes in one update and the refusal past 64 entries; verify passed with 17 API exports and three payload files. r12: pinned toolchain build; 34 core host tests for the version 3 weaponPath reader (rows, parents, half-written parents, truncation), the quest table and the shipped weaponPath.bin content checks (1592 numbers, 10911 rows, free steps, parent targets), 64 typed detour cases over four hooks and 23 native adapter cases over real game code passed, including the node fill with its reserved fields, the gear pointer read through uPlayerBase + 0x13c4, craft-keyed steps at every level and the parent read; verify passed with 17 API exports and three payload files. r11: 34 core host tests, 64 detour cases and 23 adapter cases passed with the version 2 table and API version 2. r10: pinned toolchain build; 29 core host tests, quests.bin checks, 64 detour GE cases and 17 native adapter cases over real game code passed, including the smithy hook chaining onto the other plugin's branch at main+0x6f1ae8, the KatSmithy case adding from the weapon upgrade screen (three entries saved) and the My Weapon Tree case not (two), and the smithy hook installing at the 91st update when the site stays free; verify passed with the five API exports.",
+    "static_summary": "r150: not built yet.",
     "manual_summary": "r72 tester-reported working (\"now wishfinder, and both bridge works on eden and recomp, promote them all\"); r69 tester-accepted with MHGU_Korean on Eden and MHGU Recomp 0.17.2: the welcome window, Wishlist and smithy text in Korean. r68 tester-accepted on MHGU Recomp 0.16.1 beside KatSmithy, in French and English, not itemized. r18/r9 ran once on MHGU Recomp: the full-set cell checks passed, tester-confirmed. r17 NOT RUN. r16 NOT RUN. r15 NOT RUN. r14 NOT RUN. r13 ran once on MHGU Recomp; see runtime_test. r12 NOT RUN. r11 ran on MHGU Recomp 0.15.4 and reported two defects that r12 fixes; see the runtime_test field. r10 ran on MHGU Recomp 0.15.2 beside KatSmithy (installed NRO 3208e3d8…, log copy in work/wishfinder/runs/r10-recomp-2026-11-07.txt): KatSmithy's four guarded probes all reported guard OK and installed, its smithy window probe fired from inside Wishlist's mapping across 49 smithy sessions, and the tester reported \"wishlist r10 works well\", not itemized. r9 was reported working beside KatSmithy: \"good, now it detect katsmithy\", and \"katsmithy didnt touch upgrade screen, only weapon and armor crafting, so you can back to attach r3 wishlist in upgrade menu\", which is what r10 does. r8 ran there and broke KatSmithy's smithy probe. r7 NOT RUN; r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
@@ -143,7 +143,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r149.zip": {
+    "wishfinder-api-r150.zip": {
       "wishfinder-book/.nojekyll": "mods/wishfinder/book/html/.nojekyll",
       "wishfinder-book/404.html": "mods/wishfinder/book/html/404.html",
       "wishfinder-book/ayu-highlight.css": "mods/wishfinder/book/html/ayu-highlight.css",
@@ -235,60 +235,58 @@
   },
   "payloads": {
     "manifest.json": {
-      "source": "build/wishfinder/candidates/r149/package/manifest.json",
-      "sha256": "581800342129d264c4e2e679fc2b1daafb48aa06c3493b9134c8f98f7352dbf3"
+      "source": "build/wishfinder/candidates/r150/package/manifest.json",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
-      "sha256": "344e1770d2573fa7d3e5144ebe008309e278774b33b30f3cf191b80bdd7f0953"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
-      "sha256": "6b61c02ae978726737a24a94e0ee311bc5353990b45ffc373cdb452caec8867e"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
-      "sha256": "1657594eafb729404b1cdb3a725bf471fd8d3c798b9c7afe520437964e75e3b6"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": "b3c4bd24534812b7424d0e8bede16340102d8af798128043572db69c91f42a4b"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": "5cd6e48f54faf838b5e30719eadd74f7376621275e3616af126b8009a5b633f5"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": "d00e3420a2ceab7c96f64c18acea79e96c7f934bbbcc839ce9b8d1b5caeb9e1c"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": "69b29fe4c198796b1b84df2e0cd759a0c2bb9f6ee3aa35c4cc768749f52a3175"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": "54978d40a6f6938db86f65aa8d4f12454dbd86a186a7be95d0d794dee55588d1"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": "fdc1370a9d06e07eb7228a3e9a5eb030f63c3097ef3b8a7df20439f80bc32b54"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": "2785a56b62965d5c7b1ef189c7cfb1ae27a7c79ca889a8c95382818ad893e376"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": "237606a93d307dbef9e259fe7db339c71c6c05f78fdb7673d7c7b11b8581548a"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r149/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": "52a2e6b424b7f703512de0753432c9d657cc33dcd307853c6d7270c3ca3106e5"
+      "source": "build/wishfinder/candidates/r150/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "sha256": ""
     }
   },
-  "approval": {
-    "date": "2026-11-25",
-    "basis": "The user approved r149 for distribution on 2026-11-25: \"promote it\", after running it on MHGU Recomp in French (\"it's working in recomp, tested in french\"; installed wishfinder.nro 52a2e6b4..., the r149 build; EVIDENCE.json runtime_r149_recomp_2026_11_25). Runtime evidence beside it: r148 on Eden (the save lock) and r147 on Eden beside Definitive Edition 3.1.0. Not shown: r149 on Eden or Ryubing, the renamed row in the other six languages, a WishFinder write meeting a game save, Switch hardware."
-  }
+  "candidate": "build/wishfinder/candidates/r150/delivery",
+  "candidate_builder": "scripts/build.py"
 }
