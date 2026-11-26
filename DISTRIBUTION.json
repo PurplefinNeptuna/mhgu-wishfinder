@@ -73,6 +73,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp; My Weapon Tree 0.60 (bridge r9) or KatSmithy with KatLib, never both.",
   "limitations": [
+    "Each save slot's own list follows sFestaSaveData +0x40; that it holds the loaded slot through play is read from the game's code only, and r150 has not run in the game",
     "The quest pages are accepted on Eden and MHGU Recomp in all four places (r131); Ryubing and the languages other than English have not run them, and a long line's clipping is unverified",
     "The welcome window ran on Eden (r62 to r66, r72 in Korean) and MHGU Recomp (r66, r68 accepted in French and English, r69 and r72 in Korean); Ryubing has not run it, the other five languages are host renders only, and touch is not cleared while it is open",
     "Korean is detected from the game files and its font was cut from MHGU-Korean 1.0.5; r69 was accepted with it on Eden and MHGU Recomp; a later patch version that renames an example name can need a new cut",
