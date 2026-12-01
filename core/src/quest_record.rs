@@ -8,12 +8,12 @@ use alloc::{
 };
 
 /// Per source, the items a quest can give; sources 0 and 1 come from `Facts::rewards` instead.
-pub(crate) type Lists = [BTreeSet<u16>; SOURCES];
+pub type Lists = [BTreeSet<u16>; SOURCES];
 
 /// The quest's reward items: guaranteed (source 0), every item a reward can roll (source 1), and each
 /// rollable item's percent per draw.
 #[derive(Clone, Default)]
-pub(crate) struct Rewards {
+pub struct Rewards {
     pub guaranteed: BTreeSet<u16>,
     pub possible: BTreeSet<u16>,
     pub percent: BTreeMap<u16, u8>,
@@ -22,13 +22,13 @@ pub(crate) struct Rewards {
 /// An item's chance per draw from one frame: its weights over the frame's live weights (item 0, which
 /// rolls nothing, counts), rounded, at least 1. Not the chance of the whole reward screen: a frame
 /// draws as many times as its slots.
-pub(crate) fn percent(weight: u32, total: u32) -> u8 {
+pub fn percent(weight: u32, total: u32) -> u8 {
     ((weight * 100 + total / 2) / total.max(1)).clamp(1, 100) as u8
 }
 
 /// The quest's facts, written after its lists.
 #[derive(Clone, Default)]
-pub(crate) struct Facts {
+pub struct Facts {
     pub map: u8,
     pub gather_map: u8,
     pub hagi: u8,
@@ -68,7 +68,7 @@ fn frames(d: &[u8]) -> Option<Vec<(u8, Vec<(u16, u8)>)>> {
 
 /// The rewards of the files the quest's link names for `rem1`, `rem2`, `add1`, `add2` and `sub`
 /// (`rems` by file name). None when a named file is cut short.
-pub(crate) fn rewards(rems: &BTreeMap<&[u8], &[u8]>, names: &BTreeMap<&str, &[u8]>) -> Option<Rewards> {
+pub fn rewards(rems: &BTreeMap<&[u8], &[u8]>, names: &BTreeMap<&str, &[u8]>) -> Option<Rewards> {
     let mut out = Rewards::default();
     for slot in ["rem1", "rem2", "add1", "add2", "sub"] {
         let Some(d) = rems.get(names[slot]).filter(|d| !d.is_empty()) else { continue };
@@ -97,7 +97,7 @@ pub(crate) fn rewards(rems: &BTreeMap<&[u8], &[u8]>, names: &BTreeMap<&str, &[u8
 
 /// The record: every source's u16 count and sorted u16 items, then the facts, then one u8 percent per
 /// source 1 item in its list order.
-pub(crate) fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
+pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
     for (source, items) in lists.iter().enumerate() {
         let items = match source {
             0 => &f.rewards.guaranteed,
@@ -119,41 +119,6 @@ pub(crate) fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
         body.extend_from_slice(&small.to_le_bytes());
     }
     body.extend(f.rewards.possible.iter().map(|item| f.rewards.percent.get(item).copied().unwrap_or(0)));
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A reward file with one frame of `rows` (item, weight) under `flag`.
-    fn rem(flag: u8, rows: &[(u16, u8)]) -> Vec<u8> {
-        let mut d = alloc::vec![0u8; 24];
-        d[8] = flag;
-        d[9] = rows.len() as u8;
-        for &(item, weight) in rows {
-            d.extend_from_slice(&item.to_le_bytes());
-            d.extend_from_slice(&[1, weight]);
-        }
-        d.extend_from_slice(&[0, 0, 0, 255]);
-        d
-    }
-
-    #[test]
-    fn a_reward_percent_is_per_draw_and_the_best_of_its_frames() {
-        let (main, sub) = (rem(2, &[(10, 18), (11, 72), (0, 10), (10, 0)]), rem(2, &[(10, 50), (12, 1), (13, 199)]));
-        let rems: BTreeMap<&[u8], &[u8]> = [(&b"a"[..], &main[..]), (&b"b"[..], &sub[..])].into();
-        let names: BTreeMap<&str, &[u8]> =
-            [("rem1", &b"a"[..]), ("rem2", &b"-"[..]), ("add1", &b"-"[..]), ("add2", &b"-"[..]), ("sub", &b"b"[..])].into();
-        let r = rewards(&rems, &names).unwrap();
-        assert_eq!(r.possible, [10, 11, 12, 13].into());
-        // 18 of 100 in rem1, 50 of 250 in sub: the higher stays. A weight-0 row is not live.
-        assert_eq!((r.percent[&10], r.percent[&11]), (20, 72));
-        assert_eq!((r.percent[&12], r.percent[&13]), (1, 80), "a rounded-down 0.4 still shows 1");
-        assert!(!r.percent.contains_key(&0), "item 0 has no line of its own");
-        let mut body = Vec::new();
-        write(&mut body, &Lists::default(), &Facts { rewards: r, ..Default::default() });
-        assert_eq!(body[body.len() - 4..], [20, 72, 1, 80], "one percent per source 1 item, in list order");
-    }
 }
 
 /// The stage whose gathering and fishing a quest's map uses: quests on stages 101 to 104 are on the four village

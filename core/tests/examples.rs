@@ -5,12 +5,12 @@ use std::sync::Mutex;
 use wishfinder_core::api::{self, ApiEntry, SmithyNode, VERSION};
 use wishfinder_core::store::key;
 
-#[path = "../../examples/rust/wishfinder.rs"]
-#[allow(dead_code)]
-mod wishfinder;
 #[path = "../../examples/rust/example.rs"]
 #[allow(dead_code)]
 mod example;
+#[path = "../../examples/rust/wishfinder.rs"]
+#[allow(dead_code)]
+mod wishfinder;
 use example::Toggle;
 
 /// The fake WishFinder: the player's list, what a chain target protects, the Smithy row and what
@@ -153,12 +153,23 @@ fn node(category: u16, number: u16, frame: u16) -> SmithyNode {
 #[test]
 fn the_rust_example_does_its_five_jobs_through_the_table() {
     assert_eq!(size_of::<wishfinder::Api>(), size_of::<api::Api>());
-    assert_eq!((size_of::<wishfinder::Entry>(), size_of::<wishfinder::SmithyNode>()), (size_of::<ApiEntry>(), size_of::<SmithyNode>()));
+    assert_eq!(
+        (size_of::<wishfinder::Entry>(), size_of::<wishfinder::SmithyNode>()),
+        (size_of::<ApiEntry>(), size_of::<SmithyNode>())
+    );
     assert_eq!(wishfinder::WISHFINDER_API_VERSION, VERSION);
-    let list = [wishfinder::Entry::new(1, &[(318, 5), (321, 5)], "Defender"), wishfinder::Entry::new(2, &[(323, 3)], "Defender II")];
+    let list = [
+        wishfinder::Entry::new(1, &[(318, 5), (321, 5)], "Defender"),
+        wishfinder::Entry::new(2, &[(323, 3)], "Defender II"),
+    ];
 
     // Before WishFinder calls, and with an older or a null table, nothing happens.
-    assert!(!wishfinder::api().is_some() && !example::keep(&list) && example::toggle_armor_piece() == Toggle::Skipped && example::add_armor_set(1) == 0);
+    assert!(
+        !wishfinder::api().is_some()
+            && !example::keep(&list)
+            && example::toggle_armor_piece() == Toggle::Skipped
+            && example::add_armor_set(1) == 0
+    );
     unsafe { wishfinder::wishfinder_on_register(table(VERSION - 1)) };
     unsafe { wishfinder::wishfinder_on_register(std::ptr::null()) };
     assert!(!wishfinder::api().is_some());
@@ -221,7 +232,11 @@ fn the_rust_example_does_its_five_jobs_through_the_table() {
     assert_eq!(example::weapon_line(14, 6, 3, &mut steps), 4, "number 2's levels 1 and 2, then levels 1 to 3");
     assert_eq!(example::weapon_line(14, 7, 6, &mut steps), 3, "the forge at level 4, then 5 and 6: no derive");
     assert_eq!(steps[0].key, key(0, 14, 7, 3), "the line starts with the forge");
-    assert_eq!(example::weapon_line(14, 7, 3, &mut steps), 4, "below the forge: number 2's level 2, then levels 1 to 3");
+    assert_eq!(
+        example::weapon_line(14, 7, 3, &mut steps),
+        4,
+        "below the forge: number 2's level 2, then levels 1 to 3"
+    );
     assert_eq!((steps[0].key, steps[3].key), (key(1, 14, 2, 1), key(1, 14, 7, 2)));
     assert_eq!(example::top_level(14, 7), 6);
 
@@ -255,20 +270,37 @@ fn the_rust_example_does_its_five_jobs_through_the_table() {
     assert!(example::add_weapon_upgrade(14, 7, 5, &[500, 0, 0, 0], &[2, 0, 0, 0]));
     assert_eq!(added(), Some((key(1, 14, 7, 4), 105, 1)), "an upgrade-only level keeps weapon_step's upgrade");
     assert!(!example::add_weapon_forge(14, 7, 5), "an upgrade-only level can't be forged");
-    assert!(!example::add_weapon_forge(14, 7, 9) && !example::add_weapon_upgrade(14, 7, 9, &[0; 4], &[0; 4]) && added().is_none(), "no such level");
+    assert!(
+        !example::add_weapon_forge(14, 7, 9)
+            && !example::add_weapon_upgrade(14, 7, 9, &[0; 4], &[0; 4])
+            && added().is_none(),
+        "no such level"
+    );
 
     let long = wishfinder::Entry::new(3, &[(1, 1); 6], &"x".repeat(60));
     assert_eq!((long.name[46], long.name[47], long.counts), (b'x', 0, [1; 4]), "cut at 47 bytes and four materials");
     assert_eq!(wishfinder::key(0, 14, 59, 1), key(0, 14, 59, 1));
 }
 
-/// The table's entries in `api::Api`'s order, in `API.md`'s header, the book's record page, the C header and the Rust example.
+/// The table's entries in `api::Api`'s order, in `API.md`'s header, the book's record page, the C header and the Rust
+/// example.
 #[test]
 fn every_copy_of_the_table_has_the_same_entries() {
     let file = |path: &str| std::fs::read_to_string(format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     let entries = [
-        "add", "remove", "sync", "search", "smithy_node", "weapon_owned", "weapon_step", "weapon_parent", "smithy_sound",
-        "target", "protected", "smithy_entry", "armor_piece",
+        "add",
+        "remove",
+        "sync",
+        "search",
+        "smithy_node",
+        "weapon_owned",
+        "weapon_step",
+        "weapon_parent",
+        "smithy_sound",
+        "target",
+        "protected",
+        "smithy_entry",
+        "armor_piece",
     ];
     let c_table = |text: &str| {
         let table = &text[..text.find("} WishFinderApi;").unwrap()];
@@ -283,11 +315,14 @@ fn every_copy_of_the_table_has_the_same_entries() {
     let header = file("examples/cpp/wishfinder.h");
     assert_eq!(c_table(&header), entries, "wishfinder.h");
     assert!(header.contains(&format!("#define WISHFINDER_API_VERSION {VERSION}u")));
-    assert!(file("examples/cpp/example.cpp").contains("extern \"C\" void wishfinder_on_register(const WishFinderApi *api)"));
+    assert!(
+        file("examples/cpp/example.cpp").contains("extern \"C\" void wishfinder_on_register(const WishFinderApi *api)")
+    );
     let rust = file("examples/rust/wishfinder.rs");
     let rust = &rust[rust.find("pub struct Api {").unwrap()..];
     let rust = &rust[..rust.find('}').unwrap()];
-    let fields: Vec<&str> = rust.lines().skip(1).filter_map(|l| l.trim().strip_prefix("pub ")?.split(':').next()).collect();
+    let fields: Vec<&str> =
+        rust.lines().skip(1).filter_map(|l| l.trim().strip_prefix("pub ")?.split(':').next()).collect();
     assert_eq!(fields[0], "version");
     assert_eq!(fields[1..], entries, "wishfinder.rs");
     assert!(file("API.md").contains(&format!("// version {VERSION} (r70)")), "API.md names the version");

@@ -229,7 +229,8 @@ impl Page<'_> {
     fn stars(&self, code: u8, found: &mut u32) {
         let mut slots = [0xffu8; 8];
         let n = (call4(RANK_STARS, self.counter, code as u32, slots.as_mut_ptr() as u32, 0) as i8).clamp(0, 8) as usize;
-        let specials = [byte(base() + STAR_CODES + code as u32 * 4 + 2), byte(base() + STAR_CODES + code as u32 * 4 + 3)];
+        let specials =
+            [byte(base() + STAR_CODES + code as u32 * 4 + 2), byte(base() + STAR_CODES + code as u32 * 4 + 3)];
         for row in slots[..n].iter().copied().chain(specials.into_iter().flatten().filter(|&r| r == 15 || r == 16)) {
             self.star_row(code, row, found);
         }

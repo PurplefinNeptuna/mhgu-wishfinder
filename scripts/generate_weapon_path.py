@@ -48,7 +48,8 @@ step, its level-1 craft, flagged as a create row. Number 1 of types 1 and 2 hold
 2026-11-09 MHGURecomp run.
 Field names come from the DTI classes; layouts and the rules are in DEVELOPMENT.md.
 """
-import argparse, struct
+import argparse
+import struct
 from pathlib import Path
 TABLES = ['00', '01', '02', '03', '04', '06', '07', '08', '09', '10', '11', '12', '13', '14']
 MAX_ITEMS = 4  # both rows have four item slots, and a WishFinder entry holds four materials.
@@ -92,7 +93,8 @@ def steps(table, dir):
         elif not forged:  # a derive with no process row is priced by its forge alone
             raise ValueError(f'weapon{table}BaseData derives into number {number}, which has no level 1 row')
     forged = {number for (number, level, kind) in out if level == 1 and kind == FORGE}
-    return {k: v for k, v in out.items() if not (k[1] == 1 and k[2] == UPGRADE and v[1] == (0, 0, 0) and k[0] in forged)}
+    return {k: v for k, v in out.items() if not (k[1] == 1 and k[2] == UPGRADE and v[1] == (0, 0,
+            0) and k[0] in forged)}
 
 
 def crafts(table, dir):

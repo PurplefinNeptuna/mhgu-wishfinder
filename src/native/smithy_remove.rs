@@ -17,7 +17,8 @@ static REMOVING_CHAIN: AtomicBool = AtomicBool::new(false);
 /// its price. The second argument is the message group (`0x55bac0(manager, group, file, message)`): the smithy's
 /// own messages are group 1, where file 1 message 14 reads "HR 3+".
 fn ask(this: u32) {
-    let show: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
+    let show: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
     let text = words().remove_ask[REMOVING_CHAIN.load(Ordering::Relaxed) as usize];
     let choice = byte(this + 0x43).unwrap_or(0) as u32;
     unsafe { show(0x14, 0, 1, 14, choice, 1, text.as_ptr() as u32) };
@@ -42,7 +43,8 @@ pub(super) fn remove_open(this: u32) {
 /// The Yes/No, read as the page's other dialogs (`0x54fd94`: 1 Yes, 2 back, a moved choice redraws).
 pub(super) fn remove_step(this: u32, pressed: u32) {
     let before = byte(this + 0x43);
-    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x54fd94) as usize) };
+    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 =
+        unsafe { core::mem::transmute((base() + 0x54fd94) as usize) };
     match unsafe { choose(this + 0x43, pressed, 0x80, 0x20, 0) } {
         1 => {
             let key = REMOVING.load(Ordering::Relaxed);

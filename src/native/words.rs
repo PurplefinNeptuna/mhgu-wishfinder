@@ -19,7 +19,8 @@ pub(super) struct Words {
     /// The arrival popup's line around an entry's red name, as (before, after). One wording for every entry: an
     /// upgrade is named by the level it reaches, so it reads as making that level (the tester's choice).
     pub(super) notice: (&'static str, &'static str),
-    /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName` 84).
+    /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName`
+    /// 84).
     pub(super) toggle: &'static str,
     /// The help line for WishFinder's row on the smithy's top menu.
     pub(super) smithy_help: &'static str,
@@ -34,8 +35,16 @@ pub(super) struct Words {
     pub(super) sources: [&'static str; SOURCES],
 }
 /// The `lang` keys of `Words::sources`, in source order.
-const SOURCE_KEYS: [&str; SOURCES] =
-    ["quest.reward_sure", "quest.reward", "quest.large", "quest.small", "quest.intruder", "quest.gathering", "quest.fishing", "quest.secret"];
+const SOURCE_KEYS: [&str; SOURCES] = [
+    "quest.reward_sure",
+    "quest.reward",
+    "quest.large",
+    "quest.small",
+    "quest.intruder",
+    "quest.gathering",
+    "quest.fishing",
+    "quest.secret",
+];
 /// The compiled fallback, until the language file is read or when it cannot be.
 pub(super) const ENGLISH: Words = Words {
     label: "Wishlist\0",
@@ -95,7 +104,8 @@ pub(super) fn game_text(value: &str) -> &'static str {
 /// Publish the in-game words from a parsed language file; a key it lacks keeps the English.
 pub fn publish_words(text: &wishfinder_core::lang::Text) {
     let get = |key: &str, english: &'static str| text.get(key).map_or(english, game_text);
-    let plain = |value: &str| -> &'static str { alloc::boxed::Box::leak(alloc::string::String::from(value).into_boxed_str()) };
+    let plain =
+        |value: &str| -> &'static str { alloc::boxed::Box::leak(alloc::string::String::from(value).into_boxed_str()) };
     // The popup's line is one template around `{name}`; its parts go into the line unterminated.
     let notice = text
         .get("popup.line")

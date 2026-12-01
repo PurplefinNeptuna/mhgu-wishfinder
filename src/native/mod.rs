@@ -3,35 +3,35 @@
 //! itself makes on this path, and hand results to `forge_onUpdate` through atomics; no lock,
 //! file access or retained game pointer enters this module.
 mod equipment;
+mod menu_width;
+mod notes;
+mod notes_materials;
+mod notices;
+mod pickup;
+mod quest_info;
+mod quest_page;
+mod quest_pins;
 mod smithy;
 mod smithy_page;
 mod smithy_picker;
 mod smithy_remove;
 mod smithy_upgrade;
-mod quest_pins;
-mod quest_page;
-mod quest_info;
-mod notes;
 mod words;
-mod notes_materials;
-mod notices;
-mod menu_width;
-mod pickup;
 pub use equipment::*;
+use menu_width::*;
+pub use notes::*;
+use notes_materials::*;
+pub use notices::*;
+pub use pickup::*;
+pub use quest_info::*;
+pub use quest_page::*;
+pub use quest_pins::*;
 pub use smithy::*;
 use smithy_page::*;
 use smithy_picker::*;
 use smithy_remove::*;
 pub use smithy_upgrade::*;
-pub use quest_pins::*;
-pub use quest_page::*;
-pub use quest_info::*;
-pub use notes::*;
 pub use words::*;
-use notes_materials::*;
-use menu_width::*;
-pub use notices::*;
-pub use pickup::*;
 
 use crate::{
     gui,
@@ -42,11 +42,11 @@ use wishfinder_core::{
     api::weapon_category,
     mailbox::Mailbox,
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, event_on, shape, source_mask},
-    weapon_path,
     store::{
-        Entry, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material, OWN, key,
-        name_from,
+        Entry, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material,
+        OWN, key, name_from,
     },
+    weapon_path,
 };
 
 const SMITHY_VTABLE: u32 = 0x177d988;
@@ -90,7 +90,8 @@ pub fn refresh_item_max() {
 }
 // The main player's gear pack, found the way the game's `sPlayer::getMainPlayer` (main+0x276278)
 // does; `param + 0x18` holds three 44-byte gear entries, the weapon in hand among them, which
-// `wishfinder_weapon_owned` reads beside the box. Bytes: work/wishfinder-katsmithy-bridge/FINDINGS.md, "The equipment box".
+// `wishfinder_weapon_owned` reads beside the box. Bytes: work/wishfinder-katsmithy-bridge/FINDINGS.md, "The equipment
+// box".
 const SESSION_CELL: u32 = 0x1838bb4; // getMainPlayer's session; its first member holds the index.
 const PLAYER_ARRAY: u32 = 0x1c; // sPlayer member: the player-pointer array getMainPlayer indexes.
 const PLAYER_INDEX: u32 = 0x30; // the session member's player index, read by main+0x3f8398.
@@ -193,22 +194,16 @@ fn byte(address: u32) -> Option<u8> {
     memory::copy(address, &mut out).then_some(out[0])
 }
 pub fn sound(code: u32) {
-    let f: unsafe extern "C" fn(u32, u32) =
-        unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
+    let f: unsafe extern "C" fn(u32, u32) = unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
     unsafe { f(0, code) };
 }
 pub fn listed(entry: u32) -> bool {
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    KEYS[..count]
-        .iter()
-        .any(|k| k.load(Ordering::Relaxed) == entry)
+    KEYS[..count].iter().any(|k| k.load(Ordering::Relaxed) == entry)
 }
 pub fn protected(entry: u32) -> bool {
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    KEYS[..count]
-        .iter()
-        .zip(&PROTECTED)
-        .any(|(k, p)| k.load(Ordering::Relaxed) == entry && p.load(Ordering::Relaxed))
+    KEYS[..count].iter().zip(&PROTECTED).any(|(k, p)| k.load(Ordering::Relaxed) == entry && p.load(Ordering::Relaxed))
 }
 /// Whether a listed entry is in a chain (`CHAINED`): its removal is the whole chain's.
 pub(super) fn chained(entry: u32) -> bool {
@@ -222,20 +217,16 @@ fn write_byte(address: u32, value: u8) -> bool {
     }
 }
 fn write_half(address: u32, value: u16) -> bool {
-    address & 1 == 0
-        && memory::writable(address, 2)
-        && {
-            unsafe { core::ptr::write_volatile(address as *mut u16, value) };
-            true
-        }
+    address & 1 == 0 && memory::writable(address, 2) && {
+        unsafe { core::ptr::write_volatile(address as *mut u16, value) };
+        true
+    }
 }
 fn write_word(address: u32, value: u32) -> bool {
-    address & 3 == 0
-        && memory::writable(address, 4)
-        && {
-            unsafe { core::ptr::write_volatile(address as *mut u32, value) };
-            true
-        }
+    address & 3 == 0 && memory::writable(address, 4) && {
+        unsafe { core::ptr::write_volatile(address as *mut u32, value) };
+        true
+    }
 }
 /// The help bar's text: CommonMsg 14 is "%s", formatted with WishFinder's line, as 0x65e67c does.
 fn help_line(text: &'static str) {
@@ -329,6 +320,7 @@ fn call2(offset: u32, a: u32, b: u32) -> u32 {
     unsafe { f(a, b) }
 }
 fn call4(offset: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
-    let f: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + offset) as usize) };
+    let f: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 =
+        unsafe { core::mem::transmute((base() + offset) as usize) };
     unsafe { f(a, b, c, d) }
 }

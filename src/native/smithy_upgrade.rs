@@ -64,7 +64,11 @@ fn kinsect_sources(id: u16, level: u8, kept: Option<u16>) -> Result<([(u16, bool
     let read = each_box_record(|kind, _, _, record| {
         if kind == 20 && record.get(0x11).copied() == Some(level - 1) && count < found.len() {
             let worn = call2(0x144590, equip_box, index) == 1;
-            let rank = if kept == Some(index as u16) { 0 } else { 1 + (!worn as u8) * 2 + (record.get(0x10).copied() != Some(id as u8)) as u8 };
+            let rank = if kept == Some(index as u16) {
+                0
+            } else {
+                1 + (!worn as u8) * 2 + (record.get(0x10).copied() != Some(id as u8)) as u8
+            };
             found[count] = (index as u16, worn, rank);
             count += 1;
         }
@@ -137,7 +141,9 @@ fn at_box(this: u32, index: u16, kinsect: bool, f: impl FnOnce()) -> bool {
         return false;
     }
     let mut saved = [0u8; BOX_CURSOR_BYTES];
-    let ok = memory::copy(this + BOX_CURSOR, &mut saved) && write_half(this + BOX_CURSOR, 0) && write_half(this + BOX_CURSOR + 2, 0x0101)
+    let ok = memory::copy(this + BOX_CURSOR, &mut saved)
+        && write_half(this + BOX_CURSOR, 0)
+        && write_half(this + BOX_CURSOR + 2, 0x0101)
         && write_half(this + BOX_CURSOR + 4, index);
     let record = cell(EQUIP_BOX_CELL).map(|equip_box| call4(0x143894, equip_box, 0, index as u32, 0)).unwrap_or(0);
     let ok = ok && record != 0;
@@ -175,7 +181,8 @@ fn build_from(this: u32, index: u16, kinsect: bool, number: u16, level: u8) -> (
     });
     let first_level = byte(this + ROWS + 9).unwrap_or(0) as u32;
     let mut block = [0u8; 0x30];
-    let found = found.filter(|_| built).and_then(|r| memory::copy(this + ROWS + r * ROW_BYTES, &mut block).then_some(block));
+    let found =
+        found.filter(|_| built).and_then(|r| memory::copy(this + ROWS + r * ROW_BYTES, &mut block).then_some(block));
     (found, count, first, first_level)
 }
 
@@ -192,7 +199,9 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
     let kinsect = is_kinsect(key);
     let (sources, count) = if kinsect {
         UPGRADE_TRIED[slot].store((number as u32) << 16 | (level as u32 - 1) << 8, Ordering::Relaxed);
-        let kept = page_entry(this, row).map(|i| KEY_GLAIVES[i].load(Ordering::Relaxed)).and_then(|g| (g as u16).checked_sub(1));
+        let kept = page_entry(this, row)
+            .map(|i| KEY_GLAIVES[i].load(Ordering::Relaxed))
+            .and_then(|g| (g as u16).checked_sub(1));
         match kinsect_sources(number, level, kept) {
             Ok(found) => found,
             Err(why) => {

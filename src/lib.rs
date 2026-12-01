@@ -2,9 +2,9 @@
 #![no_std]
 extern crate alloc;
 mod api;
+mod call_hooks;
 mod config;
 mod gui;
-mod call_hooks;
 mod hooks;
 mod memory;
 mod native;
@@ -41,10 +41,7 @@ struct PluginMetadata {
     version: forge::ForgeVersion,
     name: [u8; 64],
 }
-const _: () = assert!(
-    core::mem::size_of::<PluginMetadata>() == 70
-        && core::mem::offset_of!(PluginMetadata, name) == 6
-);
+const _: () = assert!(core::mem::size_of::<PluginMetadata>() == 70 && core::mem::offset_of!(PluginMetadata, name) == 6);
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn forge_onLoad(params: *mut forge::PluginInitParams) {
     if params.is_null() {
@@ -55,14 +52,9 @@ pub unsafe extern "C" fn forge_onLoad(params: *mut forge::PluginInitParams) {
     name[..label.len()].copy_from_slice(label);
     // The pinned Forge loader provides the complete writable 70-byte record.
     unsafe {
-        params.cast::<PluginMetadata>().write(PluginMetadata {
-            version: forge::ForgeVersion {
-                major: 1,
-                minor: 5,
-                patch: 1,
-            },
-            name,
-        });
+        params
+            .cast::<PluginMetadata>()
+            .write(PluginMetadata { version: forge::ForgeVersion { major: 1, minor: 5, patch: 1 }, name });
     }
 }
 #[unsafe(no_mangle)]
@@ -85,14 +77,20 @@ pub extern "C" fn forge_onInit() {
     native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
     let transmog = forge::fs::file_exists(FREE_TRANSMOG_FILE);
     let smithy_theirs = owner != native::OWNER_NONE || transmog;
-    let set: &[usize] = if smithy_theirs { &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] } else { &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] };
+    let set: &[usize] = if smithy_theirs {
+        &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+    } else {
+        &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+    };
     match hooks::prepare().and_then(|()| hooks::install(set)) {
         Ok(owner) => {
             core::mem::forget(owner);
             SMITHY_LATER.store(smithy_theirs, Ordering::Relaxed);
             log::info!(concat!("WishFinder ", env!("WISHFINDER_VERSION"), " loaded"));
             if mwt {
-                log::info!("WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades");
+                log::info!(
+                    "WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades"
+                );
             }
             if kat {
                 log::info!("WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades");
@@ -121,8 +119,7 @@ pub unsafe extern "C" fn purplelib_on_register(api: *const wishfinder_core::purp
 pub extern "C" fn forge_onUpdate(_delta: f32) {
     // Forge passes sMain::mDeltaTime (main+0x68), which counts frames, not seconds.
     if SMITHY_LATER.load(Ordering::Relaxed)
-        && (hooks::smithy_covered()
-            || SMITHY_WAITS.fetch_add(1, Ordering::Relaxed) >= SMITHY_WAIT_UPDATES)
+        && (hooks::smithy_covered() || SMITHY_WAITS.fetch_add(1, Ordering::Relaxed) >= SMITHY_WAIT_UPDATES)
     {
         SMITHY_LATER.store(false, Ordering::Relaxed);
         match hooks::install(&[hooks::SMITHY]) {
@@ -174,10 +171,7 @@ pub unsafe extern "C" fn forge_onImGuiInit(
     }
     unsafe {
         forge::imgui::set_current_context(&mut *ctx.cast());
-        forge::imgui::set_allocator_functions(
-            core::mem::transmute(alloc),
-            core::mem::transmute(free),
-        );
+        forge::imgui::set_allocator_functions(core::mem::transmute(alloc), core::mem::transmute(free));
     }
 }
 #[forge::imgui_render]

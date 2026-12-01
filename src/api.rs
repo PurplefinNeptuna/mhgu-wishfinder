@@ -5,9 +5,12 @@
 use crate::{memory, native};
 use core::sync::atomic::Ordering;
 use wishfinder_core::{
-    weapon_path,
-    api::{Api, ApiEntry, Batch, CLIENT_EXPORT, Request, SmithyNode, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, VERSION, to_entry, valid_owner, weapon_category},
+    api::{
+        Api, ApiEntry, Batch, CLIENT_EXPORT, Request, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, SmithyNode, VERSION,
+        to_entry, valid_owner, weapon_category,
+    },
     store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
+    weapon_path,
 };
 
 #[unsafe(no_mangle)]
@@ -88,7 +91,9 @@ pub unsafe extern "C" fn wishfinder_add(entry: *const ApiEntry) -> bool {
     // SAFETY: the record was checked readable and aligned above.
     let api = unsafe { core::ptr::read_volatile(entry) };
     let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
-    if listed as usize >= MAX_ENTRIES || !native::REQUESTS.push(Request::Add(to_entry(OWN, &api, native::item_max() as u16))) {
+    if listed as usize >= MAX_ENTRIES
+        || !native::REQUESTS.push(Request::Add(to_entry(OWN, &api, native::item_max() as u16)))
+    {
         return false;
     }
     native::ADDS_QUEUED.fetch_add(1, Ordering::Relaxed);
@@ -110,7 +115,9 @@ pub unsafe extern "C" fn wishfinder_target(entry: *const ApiEntry) -> bool {
     let api = unsafe { core::ptr::read_volatile(entry) };
     let fresh = !native::listed(api.key);
     let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
-    if (fresh && listed as usize >= MAX_ENTRIES) || !native::REQUESTS.push(Request::Target(to_entry(OWN, &api, native::item_max() as u16))) {
+    if (fresh && listed as usize >= MAX_ENTRIES)
+        || !native::REQUESTS.push(Request::Target(to_entry(OWN, &api, native::item_max() as u16)))
+    {
         return false;
     }
     if fresh {
@@ -199,7 +206,11 @@ pub unsafe extern "C" fn wishfinder_smithy_entry(entry: *mut ApiEntry) -> bool {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wishfinder_armor_piece(category: u32, number: u16, entry: *mut ApiEntry) -> bool {
     let address = entry as u32;
-    if address & 3 != 0 || !memory::writable(address, size_of::<ApiEntry>()) || !(1..=5).contains(&category) || number == 0 {
+    if address & 3 != 0
+        || !memory::writable(address, size_of::<ApiEntry>())
+        || !(1..=5).contains(&category)
+        || number == 0
+    {
         return false;
     }
     let table = native::WEAPON_TABLE.load(Ordering::Acquire);
@@ -233,12 +244,7 @@ pub extern "C" fn wishfinder_weapon_owned(category: u32, number: u16) -> u8 {
 /// # Safety
 /// `entry` points at one writable, 4-aligned `WishFinderEntry`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishfinder_weapon_step(
-    category: u32,
-    number: u16,
-    level: u8,
-    entry: *mut ApiEntry,
-) -> bool {
+pub unsafe extern "C" fn wishfinder_weapon_step(category: u32, number: u16, level: u8, entry: *mut ApiEntry) -> bool {
     let address = entry as u32;
     if address & 3 != 0
         || !memory::writable(address, size_of::<ApiEntry>())
@@ -264,12 +270,7 @@ pub unsafe extern "C" fn wishfinder_weapon_step(
     let row_level = level - 1;
     let name = native::equipment_name(category as u16, number, row_level).unwrap_or([0; NAME_BYTES]);
     let filled = ApiEntry {
-        key: key(
-            if step.crafted { KIND_CRAFT } else { KIND_UPGRADE },
-            category as u16,
-            number,
-            row_level,
-        ),
+        key: key(if step.crafted { KIND_CRAFT } else { KIND_UPGRADE }, category as u16, number, row_level),
         items: step.items,
         counts: step.counts,
         name,
@@ -287,19 +288,9 @@ pub unsafe extern "C" fn wishfinder_weapon_step(
 /// # Safety
 /// `out` points at one writable, 4-aligned `uint32_t`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wishfinder_weapon_parent(
-    category: u32,
-    number: u16,
-    level: u8,
-    out: *mut u32,
-) -> bool {
+pub unsafe extern "C" fn wishfinder_weapon_parent(category: u32, number: u16, level: u8, out: *mut u32) -> bool {
     let address = out as u32;
-    if address & 3 != 0
-        || !memory::writable(address, 4)
-        || !weapon_category(category)
-        || number == 0
-        || level == 0
-    {
+    if address & 3 != 0 || !memory::writable(address, 4) || !weapon_category(category) || number == 0 || level == 0 {
         return false;
     }
     let table = native::WEAPON_TABLE.load(Ordering::Acquire);

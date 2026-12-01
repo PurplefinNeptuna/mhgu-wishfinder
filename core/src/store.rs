@@ -20,10 +20,7 @@ pub const KIND_KINSECT: u8 = 3;
 /// can compare it against the published list without touching the list itself.
 /// `level` is the smithy row's byte at +9, which counts from 0: the shown level minus one.
 pub const fn key(kind: u8, category: u16, number: u16, level: u8) -> u32 {
-    (kind as u32 & 3) << 30
-        | (level as u32 & 0x3f) << 24
-        | (category as u32 & 0xff) << 16
-        | number as u32
+    (kind as u32 & 3) << 30 | (level as u32 & 0x3f) << 24 | (category as u32 & 0xff) << 16 | number as u32
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -44,11 +41,7 @@ pub struct Entry {
 }
 impl Entry {
     pub fn name_str(&self) -> &str {
-        let len = self
-            .name
-            .iter()
-            .position(|&b| b == 0)
-            .unwrap_or(NAME_BYTES);
+        let len = self.name.iter().position(|&b| b == 0).unwrap_or(NAME_BYTES);
         match core::str::from_utf8(&self.name[..len]) {
             Ok(text) => text,
             // A cut multi-byte character: keep the valid prefix.
@@ -220,7 +213,10 @@ impl Store {
             .own()
             .map(|e| e.key)
             .filter(|&k| {
-                chains.reaches(key, k) && !self.targets.contains(&k) && !self.own.contains(&k) && self.needed_by(chains, k).is_none()
+                chains.reaches(key, k)
+                    && !self.targets.contains(&k)
+                    && !self.own.contains(&k)
+                    && self.needed_by(chains, k).is_none()
             })
             .collect();
         for step in steps {
@@ -266,187 +262,12 @@ impl Store {
             }
             match needs.binary_search_by_key(&material.item, |n| n.item) {
                 Ok(i) => needs[i].count = needs[i].count.saturating_add(material.count as u16),
-                Err(i) if needs.len() < MAX_NEEDS => needs.insert(
-                    i,
-                    Need {
-                        item: material.item,
-                        count: material.count as u16,
-                    },
-                ),
+                Err(i) if needs.len() < MAX_NEEDS => {
+                    needs.insert(i, Need { item: material.item, count: material.count as u16 })
+                }
                 Err(_) => {}
             }
         }
         needs
-    }
-}
-
-#[cfg(test)]
-pub(crate) fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
-    let mut out = [Material::default(); 4];
-    for (slot, &(item, count)) in out.iter_mut().zip(materials) {
-        *slot = Material { item, count };
-    }
-    Entry {
-        key,
-        owner: OWN,
-        materials: out,
-        name: name_from(name.as_bytes()),
-        glaive: 0,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn key_fields_stay_separate() {
-        assert_eq!(key(1, 7, 59, 2), 0x4207_003b);
-        assert_ne!(key(0, 7, 59, 0), key(1, 7, 59, 0));
-        assert_ne!(key(0, 7, 59, 0), key(0, 8, 59, 0));
-        assert_ne!(key(0, 7, 59, 0), key(0, 7, 59, 1));
-    }
-    #[test]
-    fn toggle_adds_removes_and_stops_at_the_limit() {
-        let mut store = Store::default();
-        assert_eq!(store.toggle(&(), entry(1, &[(10, 1)], "a")), Toggle::Added);
-        assert_eq!(store.toggle(&(), entry(1, &[(10, 1)], "a")), Toggle::Removed);
-        for i in 0..MAX_ENTRIES as u32 {
-            assert_eq!(store.toggle(&(), entry(i, &[], "x")), Toggle::Added);
-        }
-        assert_eq!(store.toggle(&(), entry(9999, &[], "y")), Toggle::Full);
-        assert_eq!(store.toggle(&(), entry(0, &[], "x")), Toggle::Removed);
-    }
-    /// Keys 1..=3 lead to 3 and 4 is a step of 3 too; 11 leads to 12; 20 leads to 21 through 3.
-    struct Lines;
-    impl Chains for Lines {
-        fn reaches(&self, target: u32, key: u32) -> bool {
-            match target {
-                3 => matches!(key, 1 | 2 | 4),
-                12 => key == 11,
-                21 => matches!(key, 1 | 2 | 3 | 20),
-                _ => false,
-            }
-        }
-    }
-    #[test]
-    fn a_chain_target_keeps_its_steps_and_takes_them_when_it_goes() {
-        let mut store = Store::default();
-        for key in [1, 2, 3, 4, 11, 12] {
-            assert!(store.add(entry(key, &[], "x")));
-        }
-        assert!(store.target(3) && !store.target(3) && !store.target(99), "listed once, unlisted never");
-        assert!(store.target(12));
-        assert_eq!(store.needed_by(&Lines, 2), Some(3));
-        assert_eq!(store.needed_by(&Lines, 3), None, "a target does not need itself");
-        assert!(!store.withdraw(&Lines, 2), "a step its target still needs");
-        assert_eq!(store.toggle(&Lines, entry(1, &[], "x")), Toggle::Kept);
-        assert!(store.contains(1) && store.contains(2));
-        // Removing the target takes 1, 2 and 4 with it and leaves the other chain alone.
-        assert_eq!(store.toggle(&Lines, entry(3, &[], "x")), Toggle::Removed);
-        let keys: Vec<u32> = store.own().map(|e| e.key).collect();
-        assert_eq!(keys, [11, 12]);
-        assert_eq!(store.targets, [12]);
-        // A finished step leaves whatever needed it; a finished target drops its mark.
-        assert!(store.remove(11) && store.remove(12) && store.targets.is_empty());
-    }
-    #[test]
-    fn a_chain_goes_whole_from_any_of_its_entries() {
-        let mut store = Store::default();
-        for key in [1, 2, 3, 4, 11, 12] {
-            assert!(store.add(entry(key, &[], "x")));
-        }
-        assert!(store.target(3) && store.target(12));
-        // From a step: its target and every step go; the other chain stays.
-        assert!(store.withdraw_chain(&Lines, 2));
-        assert_eq!(store.own().map(|e| e.key).collect::<Vec<u32>>(), [11, 12]);
-        // From the target itself, and nothing for an entry in no chain.
-        assert!(store.withdraw_chain(&Lines, 12) && store.own().next().is_none());
-        assert!(store.add(entry(5, &[], "x")) && !store.withdraw_chain(&Lines, 5) && store.contains(5));
-    }
-    #[test]
-    fn a_target_inside_another_chain_stays_with_its_own_steps() {
-        let mut store = Store::default();
-        for key in [1, 2, 3, 20, 21] {
-            store.add(entry(key, &[], "x"));
-        }
-        store.target(3);
-        store.target(21);
-        assert!(!store.withdraw(&Lines, 3), "3 is a step of 21");
-        assert!(store.withdraw(&Lines, 21));
-        let keys: Vec<u32> = store.own().map(|e| e.key).collect();
-        assert_eq!(keys, [1, 2, 3], "20 goes; 3 is a target and keeps 1 and 2");
-        assert!(!store.withdraw(&Lines, 1) && store.withdraw(&Lines, 3) && store.own().count() == 0);
-        assert!(!store.withdraw(&(), 3), "an unlisted key");
-    }
-    fn owned(owner: u32, key: u32, item: u16) -> Entry {
-        Entry { owner, ..entry(key, &[(item, 1)], "p") }
-    }
-    #[test]
-    fn sync_replaces_one_owners_entries_and_leaves_the_rest() {
-        let mut store = Store::default();
-        store.toggle(&(), entry(5, &[(10, 1)], "mine"));
-        assert!(store.sync(7, &[owned(0, 5, 20), owned(0, 6, 21), owned(0, 6, 22)]));
-        assert_eq!(store.entries.len(), 3, "the repeated key 6 is dropped");
-        assert!(store.entries[1..].iter().all(|e| e.owner == 7));
-        assert!(!store.sync(7, &[owned(0, 5, 20), owned(0, 6, 21)]), "same list, no change");
-        assert!(store.sync(8, &[owned(0, 5, 30)]));
-        assert!(store.sync(7, &[owned(0, 9, 23)]));
-        let keys: Vec<_> = store.entries.iter().map(|e| (e.owner, e.key)).collect();
-        assert_eq!(keys, [(OWN, 5), (8, 5), (7, 9)]);
-        // A plugin's key never toggles or removes the player's entry, nor the reverse.
-        assert_eq!(store.toggle(&(), entry(9, &[], "x")), Toggle::Added);
-        assert!(store.remove(9) && !store.remove(9));
-        assert_eq!(store.entries.iter().filter(|e| e.owner == 7).count(), 1);
-        assert!(!store.sync(OWN, &[owned(0, 1, 1)]), "owner 0 is the player's");
-        assert!(store.sync(7, &[]) && store.entries.len() == 2);
-    }
-    #[test]
-    fn add_never_removes_and_stops_at_the_limit() {
-        let mut store = Store::default();
-        assert!(store.add(owned(7, 1, 10)) && store.entries[0].owner == OWN);
-        assert!(!store.add(entry(1, &[(11, 1)], "again")), "a listed key is left as it is");
-        assert_eq!(store.entries.len(), 1);
-        for i in 2..MAX_ENTRIES as u32 + 1 {
-            assert!(store.add(entry(i, &[], "x")));
-        }
-        assert!(!store.add(entry(999, &[], "y")));
-        assert!(store.remove(1) && store.add(entry(999, &[], "y")));
-    }
-    #[test]
-    fn plugins_share_one_limit_apart_from_the_players() {
-        let mut store = Store::default();
-        for i in 0..MAX_ENTRIES as u32 {
-            store.toggle(&(), entry(i, &[], "x"));
-        }
-        let many: Vec<Entry> = (0..MAX_EXTERNAL as u32 + 9).map(|i| owned(0, i, 1)).collect();
-        assert!(store.sync(1, &many[..40]));
-        assert!(store.sync(2, &many));
-        assert_eq!(store.entries.iter().filter(|e| e.owner == 2).count(), MAX_EXTERNAL - 40);
-        assert_eq!(store.toggle(&(), entry(999, &[], "y")), Toggle::Full);
-        assert_eq!(store.needs(), [Need { item: 1, count: MAX_EXTERNAL as u16 }]);
-    }
-    #[test]
-    fn needs_add_up_across_entries_and_skip_blanks() {
-        let mut store = Store::default();
-        store.toggle(&(), entry(1, &[(1300, 5), (537, 5), (0, 3)], "tower"));
-        store.toggle(&(), entry(2, &[(537, 250), (1303, 0)], "other"));
-        assert_eq!(
-            store.needs(),
-            [
-                Need { item: 537, count: 255 },
-                Need { item: 1300, count: 5 }
-            ]
-        );
-    }
-    #[test]
-    fn names_cut_at_the_buffer_line_breaks_and_broken_characters() {
-        assert_eq!(entry(1, &[], "Giant's Tower").name_str(), "Giant's Tower");
-        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(b"a\nb"), glaive: 0 }.name_str(), "a");
-        let long = [b'x'; 90];
-        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&long), glaive: 0 }.name_str().len(), NAME_BYTES - 1);
-        let mut cut = [b'x'; 60];
-        cut[46] = 0xe3;
-        cut[47] = 0x81;
-        assert_eq!(Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&cut), glaive: 0 }.name_str().len(), 46);
     }
 }

@@ -59,7 +59,10 @@ const POSTED_STRIDE: u32 = 0x2858;
 pub(super) fn quest_materials(quest: u32, found: &mut [QuestMaterial]) -> Option<usize> {
     // SAFETY: the table is leaked at publication and never changes.
     let table = unsafe { TABLE.load(Ordering::Acquire).as_ref() }?;
-    Some(memory::word(quest.wrapping_add(8)).map_or(0, |id| table.materials(id, ENABLED.load(Ordering::Relaxed), wanted, found)))
+    Some(
+        memory::word(quest.wrapping_add(8))
+            .map_or(0, |id| table.materials(id, ENABLED.load(Ordering::Relaxed), wanted, found)),
+    )
 }
 /// Page `page` of the list at `per` lines a page into `out`, or the still-reading or empty line.
 pub(super) fn page_text(out: &mut Writer, found: &[QuestMaterial], count: Option<usize>, page: usize, per: usize) {
@@ -89,7 +92,8 @@ static mut PAGE_TEXT: [u8; PAGE_BYTES] = [0; PAGE_BYTES];
 pub fn counter_detail(list: u32, info: u32, mode: u32) {
     let Some(detail) = memory::word(list.wrapping_add(0x50)).filter(|&d| d != 0) else { return };
     let Some(index) = memory::half(info.wrapping_add(8)).map(|i| i as i16 as i32 as u32) else { return };
-    let Some(data) = memory::word(info.wrapping_add(0x38).wrapping_add(index.wrapping_mul(4))).filter(|&d| d != 0) else {
+    let Some(data) = memory::word(info.wrapping_add(0x38).wrapping_add(index.wrapping_mul(4))).filter(|&d| d != 0)
+    else {
         return;
     };
     // rQuestData::getData(data, 0)
@@ -140,7 +144,8 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
         let mode = memory::word(cursor.wrapping_add(CURSOR_ROW_MODE)).unwrap_or(0);
         call4(SIZE_CURSOR, cursor, rows, mode, 1);
     }
-    let Some(row) = byte(cursor.wrapping_add(CURSOR_ROW)).map(u32::from).filter(|&r| r >= GAME_PAGES && r < rows) else {
+    let Some(row) = byte(cursor.wrapping_add(CURSOR_ROW)).map(u32::from).filter(|&r| r >= GAME_PAGES && r < rows)
+    else {
         if LINES_HIDDEN.load(Ordering::Relaxed) == detail {
             LINES_HIDDEN.store(0, Ordering::Relaxed);
             for instance in LINES {
@@ -178,19 +183,20 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
 /// The item's owned and needed counts from the list's needs (`NEEDS`, `OWNED`), 0 for an item not listed.
 pub(super) fn need(item: u16) -> (u32, u32) {
     let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
-    NEEDS[..count]
-        .iter()
-        .zip(&OWNED)
-        .find(|(need, _)| need.load(Ordering::Relaxed) >> 16 == item as u32)
-        .map_or((0, 0), |(need, owned)| {
+    NEEDS[..count].iter().zip(&OWNED).find(|(need, _)| need.load(Ordering::Relaxed) >> 16 == item as u32).map_or(
+        (0, 0),
+        |(need, owned)| {
             let owned = owned.load(Ordering::Relaxed);
             (if owned == OWNED_UNKNOWN { 0 } else { owned }, need.load(Ordering::Relaxed) & 0xffff)
-        })
+        },
+    )
 }
 
 /// `object`'s virtual at `slot`, with the object as its only argument; nothing when the slot holds no code.
 pub(super) fn virtual_call(object: u32, slot: u32) {
-    let Some(f) = memory::word(object).and_then(|v| memory::word(v.wrapping_add(slot))).filter(|&f| memory::executable(f, 4)) else {
+    let Some(f) =
+        memory::word(object).and_then(|v| memory::word(v.wrapping_add(slot))).filter(|&f| memory::executable(f, 4))
+    else {
         return;
     };
     let f: unsafe extern "C" fn(u32) = unsafe { core::mem::transmute(f as usize) };

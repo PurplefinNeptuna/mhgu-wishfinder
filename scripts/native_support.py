@@ -1,5 +1,7 @@
 """Validate ARM32 NSO exports from copied loader and SDK inputs."""
-import ctypes, ctypes.util, struct
+import ctypes
+import ctypes.util
+import struct
 from mhgu_binary import nso_segments
 def nso_exports(source):
     data = source.read_bytes() if hasattr(source, "read_bytes") else source

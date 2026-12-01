@@ -1,4 +1,5 @@
-//! Twenty-three Forge-owned ordinary trampolines (the last two are `call_hooks`' stubs). Each detour runs code before or after the
+//! Twenty-three Forge-owned ordinary trampolines (the last two are `call_hooks`' stubs). Each detour runs code before
+//! or after the
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! WishFinder's page instead of the original for the row WishFinder added, and only that row.
@@ -63,15 +64,7 @@ const _: () = assert!(
 type RowBuilder = unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32);
 /// main+0x616cb0, seven integer/pointer arguments in r0..r3 and three stack words.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn wl_row(
-    ui: u32,
-    selected: u32,
-    page: u32,
-    new: u32,
-    other: u32,
-    cursor: u32,
-    quests: u32,
-) {
+pub unsafe extern "C" fn wl_row(ui: u32, selected: u32, page: u32, new: u32, other: u32, cursor: u32, quests: u32) {
     let original = wl_row_original.load(Ordering::Acquire);
     if original == 0 {
         return;
@@ -298,19 +291,14 @@ pub(crate) fn rollback(patch: &mut Patch) -> bool {
     }
     let original: [u8; 8] = patch.original_bytes().try_into().unwrap();
     let branch: [u8; 8] = patch.patch_bytes().try_into().unwrap();
-    if !(0..8)
-        .step_by(4)
-        .all(|i| current[i..i + 4] == original[i..i + 4] || current[i..i + 4] == branch[i..i + 4])
-    {
+    if !(0..8).step_by(4).all(|i| current[i..i + 4] == original[i..i + 4] || current[i..i + 4] == branch[i..i + 4]) {
         return false;
     }
     if current != original {
         patch.enable();
         patch.disable();
     }
-    memory::sync_code(patch.addr(), 8)
-        && memory::copy(patch.addr(), &mut current)
-        && current == original
+    memory::sync_code(patch.addr(), 8) && memory::copy(patch.addr(), &mut current) && current == original
 }
 /// Index of the smithy update in the tables below.
 pub const SMITHY: usize = 1;
@@ -441,11 +429,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
     for (n, &i) in set.iter().enumerate() {
         let mut original = core::ptr::null();
         let hook = unsafe {
-            forge::sys::hook::forge_hook_create(
-                targets[i] as *const c_void,
-                detours[i] as *const c_void,
-                &mut original,
-            )
+            forge::sys::hook::forge_hook_create(targets[i] as *const c_void, detours[i] as *const c_void, &mut original)
         };
         let continuation = original as u32;
         let mut code = [0; 16];

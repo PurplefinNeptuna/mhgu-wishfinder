@@ -39,14 +39,7 @@ pub(super) fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
     let category = memory::half(this + 0x5c)?;
     let number = memory::half(row + 2)?;
     let level = if kind == KIND_DECORATION { second_recipe(this, row, number)? as u8 } else { byte(row + 9)? };
-    (number != 0).then_some(Selected {
-        key: key(kind, category, number, level),
-        kind,
-        category,
-        number,
-        level,
-        row,
-    })
+    (number != 0).then_some(Selected { key: key(kind, category, number, level), kind, category, number, level, row })
 }
 /// Whether WishFinder owns this list screen. My Weapon Tree replaces weapon crafting,
 /// weapon upgrades and armor crafting, so it keeps decorations (state 5) and armor
@@ -135,7 +128,11 @@ pub fn smithy_menu(this: u32) {
     let ours = Some(MENU_LABEL.load(Ordering::Relaxed));
     let text = |row: u32| memory::word(this + MENU_LABELS + 8 + row * 8);
     let next = MENU_ROW + 1;
-    let row = if (rows == next + 1 && text(next) == ours) || (rows == next && text(MENU_ROW) != ours) { next } else { MENU_ROW };
+    let row = if (rows == next + 1 && text(next) == ours) || (rows == next && text(MENU_ROW) != ours) {
+        next
+    } else {
+        MENU_ROW
+    };
     MENU_AT.store(row, Ordering::Relaxed);
     if rows == row {
         // Keep the player's row (`keep` 1); the label is a plain char*, as the game's message texts are.
@@ -231,14 +228,9 @@ pub fn smithy(this: u32) {
         equipment_name(row.category, row.number, row.level)
     };
     // A kinsect level-up remembers its glaive: the box slot the screen's box cursor names.
-    let glaive = if row.kind == KIND_KINSECT { box_cursor_index(this).map_or(0, |slot| slot.saturating_add(1)) } else { 0 };
-    let entry = Entry {
-        key: row.key,
-        owner: OWN,
-        materials,
-        name: name.unwrap_or_else(|| name_from(b"?")),
-        glaive,
-    };
+    let glaive =
+        if row.kind == KIND_KINSECT { box_cursor_index(this).map_or(0, |slot| slot.saturating_add(1)) } else { 0 };
+    let entry = Entry { key: row.key, owner: OWN, materials, name: name.unwrap_or_else(|| name_from(b"?")), glaive };
     sound(if !CAPTURED.push(entry) {
         SOUND_DENY
     } else if was_listed {
@@ -252,8 +244,8 @@ pub fn smithy(this: u32) {
 /// pass when the page or list changes and every few frames, which also covers a newly
 /// opened menu showing the same page.
 pub fn smithy_pins(this: u32) {
-    if memory::word(this) != Some(base() + SMITHY_VTABLE) || KEY_COUNT.load(Ordering::Acquire) == 0
-        && SMITHY_SIGNATURE.load(Ordering::Relaxed) == 0
+    if memory::word(this) != Some(base() + SMITHY_VTABLE)
+        || KEY_COUNT.load(Ordering::Acquire) == 0 && SMITHY_SIGNATURE.load(Ordering::Relaxed) == 0
     {
         return;
     }
@@ -282,9 +274,7 @@ pub fn smithy_pins(this: u32) {
         }
     }
     let calls = SMITHY_CALLS.fetch_add(1, Ordering::Relaxed);
-    if SMITHY_SIGNATURE.swap(signature.max(1), Ordering::Relaxed) == signature.max(1)
-        && calls % SMITHY_FULL_PASS != 0
-    {
+    if SMITHY_SIGNATURE.swap(signature.max(1), Ordering::Relaxed) == signature.max(1) && calls % SMITHY_FULL_PASS != 0 {
         return;
     }
     let Some(menu) = memory::word(this + 0x34)

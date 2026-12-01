@@ -34,20 +34,30 @@ class Gui:
         result = {}
         for i in range(first, first+count):
             at = self.word(180)+i*20
-            name = self.text(self.word(at+12)); kind = self.data[at+4]; value = self.word(at+16)
+            name = self.text(self.word(at+12))
+            kind = self.data[at+4]
+            value = self.word(at+16)
             # Native rGUI::setData fixes up section offsets for kinds 1..16,
             # but leaves immediate bool/u32 kinds 17/18 as the value itself.
             if kind in (17,18):
                 result[name] = int(value & 255 != 0) if kind == 17 else value
                 continue
             if kind == 3:
-                pos = self.word(268)+value; size = 1; fmt = "<B"
+                pos = self.word(268)+value
+                size = 1
+                fmt = "<B"
             elif kind in (2,15):
-                pos = self.word(272)+value; size = 4; fmt = "<f"
+                pos = self.word(272)+value
+                size = 4
+                fmt = "<f"
             elif kind == 4:
-                pos = self.word(276)+value; size = 16; fmt = "<4f"
+                pos = self.word(276)+value
+                size = 16
+                fmt = "<4f"
             else:
-                pos = self.word(272)+value; size = 4; fmt = "<I"
+                pos = self.word(272)+value
+                size = 4
+                fmt = "<I"
             require(pos+size <= len(self.data), "GUI property outside file")
             values = struct.unpack_from(fmt, self.data, pos)
             result[name] = values[0] if len(values)==1 else values
@@ -59,13 +69,16 @@ def inspect(source):
     _,entries=read_arc(source)
     matches=[v['data'] for k,v in entries.items() if k[0]=='eng\\GUI\\05_meeting_p\\count\\counter']
     require(len(matches)==1,'Missing or ambiguous English counter')
-    data=matches[0];require(hashlib.sha256(data).hexdigest()==SOURCE_SHA,'Unsupported counter layout')
+    data=matches[0]
+    require(hashlib.sha256(data).hexdigest()==SOURCE_SHA,'Unsupported counter layout')
     gui=Gui(data)
     rows=[row for row in gui.table(40,164,24) if struct.unpack_from('<I',row)[0]==20]
     require(len(rows)==1 and struct.unpack_from('<hhh',rows[0],4)==(12,15,9),'Unexpected native row')
     texture=gui.table(112,232,64)[6]
-    require(struct.unpack_from('<I',texture)[0]==22 and struct.unpack_from('<I',texture,12)[0]==0x02000200,'Wrong lobby texture')
-    require(gui.text(struct.unpack_from('<I',texture,44)[0])=='eng\\GUI\\99_texture\\HD_lobby00_BM_NOMIP','Wrong HD atlas name')
+    require(struct.unpack_from('<I',texture)[0]==22 and struct.unpack_from('<I',texture,12)[0]==0x02000200,
+            'Wrong lobby texture')
+    require(gui.text(struct.unpack_from('<I',texture,44)[0])=='eng\\GUI\\99_texture\\HD_lobby00_BM_NOMIP',
+            'Wrong HD atlas name')
     require(gui.word(68)==63,'Unexpected counter instance count')
     title=gui.table(48,172,36)[34]
     require(struct.unpack_from('<I',title)[0]==6 and struct.unpack_from('<I',title,20)[0]==0x2fb82eae,
@@ -98,7 +111,8 @@ def inspect_theme(source, image):
     first_object = struct.unpack_from('<I', animation, 12)[0]
     obj = gui.table(48, 172, 36)[first_object + binding]
     green = gui.props(struct.unpack_from('<I', obj, 24)[0], obj[4])['Color']
-    require(first_object + binding == 16 and struct.unpack_from('<I', obj)[0] == 12, 'Gathering Message binding differs')
+    require(first_object + binding == 16 and struct.unpack_from('<I', obj)[0] == 12,
+            'Gathering Message binding differs')
     require(green == (0.0, 99.0, 5.0, 255.0), 'Gathering native green differs')
     # GMD's bounded text tail verifies which localized label the table selects;
     # no GMD editor or general round-trip encoder is needed for this read.
@@ -106,13 +120,15 @@ def inspect_theme(source, image):
     text_count, _, text_size = struct.unpack_from('<3I', msg, 24)
     require(msg[:4] == b'GMD\0' and 0 < text_size <= len(msg), 'QuestCounter message bounds differ')
     texts = msg[-text_size:].split(b'\0')
-    require(len(texts) == text_count + 1 and texts[-1] == b'' and texts[message] == b'Gathering', 'Native green no longer belongs to Gathering')
+    require(len(texts) == text_count + 1 and texts[-1] == b'' and texts[message] == b'Gathering',
+            'Native green no longer belongs to Gathering')
     red = None
     for index, name in [(14, 'Mes_content00'), (20, 'Mes_content01')]:
         row = gui.table(68, 188, 36)[index]
         require(gui.text(struct.unpack_from('<I', row, 20)[0]) == name, 'Objective instance identity differs')
         props = gui.props(struct.unpack_from('<I', row, 28)[0], struct.unpack_from('<I', row, 16)[0])
-        require(props['ColorControl'] == 2 and props['Color'] == (163.0, 0.0, 0.0, 255.0), 'Objective native red differs')
+        require(props['ColorControl'] == 2 and props['Color'] == (163.0, 0.0, 0.0, 255.0),
+                'Objective native red differs')
         red = props['Color']
     return {'status': 'PASSED', 'source_gui_sha256': source_sha,
             'key_rgb': '006305', 'urgent_rgb': 'A30000', 'completed_rgb': '808080',

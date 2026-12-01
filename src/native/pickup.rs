@@ -53,6 +53,8 @@ pub fn pickup_jingle(n: u32) -> u32 {
 pub fn pickup_update() {
     WISHLISTED.store(0, Ordering::Relaxed);
     while let Some(item) = SWAPPED.pop() {
-        log::info!("WishFinder pickup: item {item} is on the wishlist; rare jingle (item_gets02) in place of the game's");
+        log::info!(
+            "WishFinder pickup: item {item} is on the wishlist; rare jingle (item_gets02) in place of the game's"
+        );
     }
 }

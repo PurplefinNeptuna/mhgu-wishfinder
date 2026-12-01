@@ -39,7 +39,7 @@ const fn cell(icon: usize) -> Rect {
     rect((icon % 10) * 48, 416 + (icon / 10) * 48, 48, 48)
 }
 /// Per source: (archive entry, base width, pieces). Rectangles measured on the base game's atlases.
-const SOURCES: [(&str, usize, &[(Piece, Rect)]); 3] = [
+pub const SOURCES: [(&str, usize, &[(Piece, Rect)]); 3] = [
     (
         ICON_ATLAS,
         512,
@@ -122,7 +122,12 @@ pub fn names(fs: &mut impl Romfs, code: &str) -> Result<Names, &'static str> {
     let mut found: Vec<Vec<String>> = Vec::new();
     for (table, indices) in TABLES {
         let data = unpack(fs, &archive, &format!("{code}\\table\\{table}_{code}"))?;
-        found.push(indices.iter().map(|&i| gmd_string(&data, i).map(String::from).ok_or("a game text table is not the known layout")).collect::<Result<_, _>>()?);
+        found.push(
+            indices
+                .iter()
+                .map(|&i| gmd_string(&data, i).map(String::from).ok_or("a game text table is not the known layout"))
+                .collect::<Result<_, _>>()?,
+        );
     }
     let quests = QUESTS
         .iter()
@@ -148,7 +153,7 @@ pub struct Atlas {
 }
 
 /// Rows of pieces left to right, a new row when one is full: the pieces' order puts the 48-texel cells first.
-fn pack(sizes: &[(usize, usize)]) -> Option<Vec<Rect>> {
+pub fn pack(sizes: &[(usize, usize)]) -> Option<Vec<Rect>> {
     let (mut x, mut y, mut row) = (0, 0, 0);
     let mut out = Vec::new();
     for &(w, h) in sizes {
@@ -166,18 +171,26 @@ fn pack(sizes: &[(usize, usize)]) -> Option<Vec<Rect>> {
 
 /// Cut every piece from the game's textures, streaming each entry (`Romfs::inflate_each`).
 pub fn atlas(fs: &mut impl Romfs) -> Result<Atlas, &'static str> {
-    let ArcTable::Records(records) = arc_table(fs, TEXTURES) else { return Err("the game's resident archive is missing") };
+    let ArcTable::Records(records) = arc_table(fs, TEXTURES) else {
+        return Err("the game's resident archive is missing");
+    };
     let mut pieces: Vec<(Piece, Rect, Vec<u8>)> = Vec::new();
     for (entry, base, wanted) in SOURCES {
         let record = records.iter().find(|r| r.name == entry.as_bytes()).ok_or("a game texture is missing")?;
         let rects: Vec<Rect> = wanted.iter().map(|&(_, r)| r).collect();
         let mut cut = Cut::new(base, &rects);
-        let read = fs.inflate_each(TEXTURES, record.offset, record.size, record.unpacked, &mut |at, bytes| cut.feed(at, bytes));
-        let out = cut.finish().ok_or(if read { "a game texture is not the known layout" } else { "a game texture did not unpack" })?;
+        let read = fs
+            .inflate_each(TEXTURES, record.offset, record.size, record.unpacked, &mut |at, bytes| cut.feed(at, bytes));
+        let out = cut.finish().ok_or(if read {
+            "a game texture is not the known layout"
+        } else {
+            "a game texture did not unpack"
+        })?;
         pieces.extend(wanted.iter().zip(out).map(|(&(piece, r), pixels)| (piece, r, pixels)));
     }
     pieces.sort_by_key(|(piece, _, _)| *piece as usize);
-    let places = pack(&pieces.iter().map(|(_, r, _)| (r.w, r.h)).collect::<Vec<_>>()).ok_or("the pieces do not fit the atlas")?;
+    let places = pack(&pieces.iter().map(|(_, r, _)| (r.w, r.h)).collect::<Vec<_>>())
+        .ok_or("the pieces do not fit the atlas")?;
     let mut pixels = vec![0u8; ATLAS_WIDTH * ATLAS_HEIGHT * 4];
     for ((_, r, data), place) in pieces.iter().zip(&places) {
         for y in 0..r.h {
@@ -202,7 +215,10 @@ pub fn fingerprint(code: &str, sizes: &[(String, u64)]) -> u64 {
     for (path, size) in sizes {
         f.file(path, *size);
     }
-    f.bytes(format!("{:?}{:?}{:?}{ATLAS_WIDTH}x{ATLAS_HEIGHT}", SOURCES.map(|(e, b, p)| (e, b, p)), TABLES, QUESTS).as_bytes());
+    f.bytes(
+        format!("{:?}{:?}{:?}{ATLAS_WIDTH}x{ATLAS_HEIGHT}", SOURCES.map(|(e, b, p)| (e, b, p)), TABLES, QUESTS)
+            .as_bytes(),
+    );
     f.value()
 }
 /// The saved copy, `savedata:/WishFinder/welcome.bin`: `WFWI`, u64 fingerprint, the atlas's places as u16 x, y, w, h,
@@ -254,56 +270,13 @@ pub fn from_cache(bytes: &[u8], fingerprint: u64) -> Option<(Atlas, Names)> {
     }
     let pixels = r.take(ATLAS_WIDTH * ATLAS_HEIGHT * 4)?.to_vec();
     let mut list = || -> Option<Vec<String>> {
-        (0..r.u16()?).map(|_| { let len = r.u16()?; core::str::from_utf8(r.take(len)?).ok().map(String::from) }).collect()
+        (0..r.u16()?)
+            .map(|_| {
+                let len = r.u16()?;
+                core::str::from_utf8(r.take(len)?).ok().map(String::from)
+            })
+            .collect()
     };
     let names = Names { weapons: list()?, items: list()?, common: list()?, menu: list()?, quests: list()? };
     r.0.is_empty().then_some((Atlas { pixels, places }, names))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn a_saved_copy_reads_back_only_whole_and_for_its_fingerprint() {
-        let places = pack(&[(48, 48); PIECES]).unwrap().try_into().unwrap();
-        let atlas = Atlas { pixels: (0..ATLAS_WIDTH * ATLAS_HEIGHT * 4).map(|i| i as u8).collect(), places };
-        let list = |s: &[&str]| s.iter().map(|s| String::from(*s)).collect::<Vec<_>>();
-        let names = Names { weapons: list(&["Bone Staff", "刀"]), items: list(&[]), common: list(&["%dz"]), menu: list(&["Manual"]), quests: list(&["A", "B"]) };
-        let bytes = cache_bytes(7, &atlas, &names);
-        let (back, back_names) = from_cache(&bytes, 7).unwrap();
-        assert!(back.pixels == atlas.pixels && back.places == atlas.places && back_names == names);
-        assert!(from_cache(&bytes, 8).is_none());
-        assert!(from_cache(&bytes[..bytes.len() - 1], 7).is_none());
-        assert!(from_cache(&[bytes.as_slice(), &[0]].concat(), 7).is_none());
-        let sizes = |n| vec![(String::from("eng/arc/resident_eng.arc"), n)];
-        assert_ne!(fingerprint("eng", &sizes(1)), fingerprint("eng", &sizes(2)));
-        assert_ne!(fingerprint("eng", &sizes(1)), fingerprint("fre", &sizes(1)));
-    }
-    #[test]
-    fn every_piece_fits_the_atlas_once_in_piece_order() {
-        let mut sizes: Vec<(Piece, Rect)> = SOURCES.iter().flat_map(|(_, _, p)| p.iter().copied()).collect();
-        assert_eq!(sizes.len(), PIECES);
-        sizes.sort_by_key(|(p, _)| *p as usize);
-        assert!(sizes.iter().enumerate().all(|(i, (p, _))| *p as usize == i));
-        let places = pack(&sizes.iter().map(|(_, r)| (r.w, r.h)).collect::<Vec<_>>()).unwrap();
-        for (i, a) in places.iter().enumerate() {
-            assert!(a.x + a.w <= ATLAS_WIDTH && a.y + a.h <= ATLAS_HEIGHT);
-            for b in &places[i + 1..] {
-                assert!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, "{a:?} {b:?}");
-            }
-        }
-    }
-    #[test]
-    fn a_gmd_string_by_index() {
-        let mut gmd = vec![0u8; 0x28];
-        gmd[..4].copy_from_slice(b"GMD\0");
-        gmd[0x18..0x1c].copy_from_slice(&3u32.to_le_bytes());
-        let text = "%dz\0Insect Glaive\0刀\0".as_bytes();
-        gmd[0x20..0x24].copy_from_slice(&(text.len() as u32).to_le_bytes());
-        gmd.extend_from_slice(text);
-        assert_eq!(gmd_string(&gmd, 1), Some("Insect Glaive"));
-        assert_eq!(gmd_string(&gmd, 2), Some("刀"));
-        assert_eq!(gmd_string(&gmd, 3), None);
-        assert_eq!(gmd_string(&gmd[1..], 0), None);
-    }
 }

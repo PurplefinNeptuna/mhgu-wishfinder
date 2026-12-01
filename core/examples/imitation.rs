@@ -45,6 +45,9 @@ fn main() {
     println!("atlas {}x{} places {:?}", imitation::ATLAS_WIDTH, imitation::ATLAS_HEIGHT, atlas.places);
     for (code, folder) in CODES.iter().zip(GAME_CODES) {
         let names = imitation::names(&mut fs, folder).expect("names");
-        println!("{code}: {:?} {:?} {:?} {:?} {:?}", names.weapons, names.items, names.common, names.menu, names.quests);
+        println!(
+            "{code}: {:?} {:?} {:?} {:?} {:?}",
+            names.weapons, names.items, names.common, names.menu, names.quests
+        );
     }
 }

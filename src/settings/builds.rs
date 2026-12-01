@@ -116,7 +116,9 @@ pub(super) fn build_quests(state: &mut State) {
     // The last step also writes the table; its monster and map files are cached by then (`Builder::finish`).
     let step = {
         let mut files = config::GameFiles::new(work);
-        builder.step(&mut files, QUEST_FILES_PER_UPDATE).and_then(|done| if done { builder.finish(&mut files).map(Some) } else { Ok(None) })
+        builder
+            .step(&mut files, QUEST_FILES_PER_UPDATE)
+            .and_then(|done| if done { builder.finish(&mut files).map(Some) } else { Ok(None) })
     };
     let (fingerprint, updates) = (*fingerprint, *updates);
     match step {

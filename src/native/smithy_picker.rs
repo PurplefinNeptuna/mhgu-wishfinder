@@ -47,7 +47,8 @@ fn lists_dirty(this: u32) {
 }
 /// The running total and level the picker's header shows (+0x2e6a, +0x2e6c), as each refresh copies them.
 fn keep_total(this: u32) {
-    let _ = write_half(this + 0x2e6a, total(this) as u16) && write_word(this + 0x2e6c, byte(this + 0x4b).unwrap_or(0) as u32);
+    let _ = write_half(this + 0x2e6a, total(this) as u16)
+        && write_word(this + 0x2e6c, byte(this + 0x4b).unwrap_or(0) as u32);
 }
 fn candidate(this: u32) -> u32 {
     let cursor = this + ROW_CURSOR;
@@ -66,7 +67,8 @@ fn header(this: u32) {
 }
 /// The game's own help line from message table 14, `0x65e5bc(4, 1, 14, message, 0, 0)`.
 fn game_line(message: u32) {
-    let line: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
+    let line: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x65e5bc) as usize) };
     unsafe { line(4, 1, 14, message, 0, 0) };
 }
 /// The list's help line: 94 on a candidate the player has, 95 on an empty one.
@@ -81,7 +83,11 @@ pub(super) fn picker_open(this: u32) {
     for cursor in [TOP_CURSOR, PANEL_CURSOR] {
         call2(0x54ecc0, this + cursor, 1);
     }
-    if !(write_word(this + PICKS, 0) && write_word(this + TOTAL, 0) && write_byte(this + 5, PICK_LIST) && write_byte(this + 0x49, 0)) {
+    if !(write_word(this + PICKS, 0)
+        && write_word(this + TOTAL, 0)
+        && write_byte(this + 5, PICK_LIST)
+        && write_byte(this + 0x49, 0))
+    {
         return;
     }
     for slot in [10, 11] {
@@ -203,7 +209,9 @@ fn take(this: u32) {
         sound(SOUND_ACCEPT);
         return;
     }
-    let record = cell(ITEM_CELL).filter(|_| count != 0 && (1..=VANILLA_ITEM_MAX as u16).contains(&item)).map(|items| call2(0x194228, items, item as u32));
+    let record = cell(ITEM_CELL)
+        .filter(|_| count != 0 && (1..=VANILLA_ITEM_MAX as u16).contains(&item))
+        .map(|items| call2(0x194228, items, item as u32));
     let Some(record) = record.filter(|&r| r != 0) else {
         sound(SOUND_DENY);
         return;
@@ -212,8 +220,12 @@ fn take(this: u32) {
     // `0x6f3e7c` `udiv`: the value still missing over the value of one, rounded up.
     let fewest = if one == 0 { 1 } else { (one - 1 + value(this) - total(this)) / one };
     let most = (fewest as i32).min(count as i32);
-    let ok = write_byte(this + 5, PICK_AMOUNT) && write_byte(this + 0x43, 0) && write_word(this + AMOUNT_MOVE, 0)
-        && write_byte(this + 0x3200, 0) && write_half(this + AMOUNT, 1) && write_half(this + AMOUNT_MOST, most as u16)
+    let ok = write_byte(this + 5, PICK_AMOUNT)
+        && write_byte(this + 0x43, 0)
+        && write_word(this + AMOUNT_MOVE, 0)
+        && write_byte(this + 0x3200, 0)
+        && write_half(this + AMOUNT, 1)
+        && write_half(this + AMOUNT_MOST, most as u16)
         && write_word(this + AMOUNT_ONE, one);
     if !ok {
         return;
@@ -232,7 +244,8 @@ fn take(this: u32) {
 /// the total's Yes/No (`0x6f440c`), otherwise the list comes back.
 fn amount_step(this: u32, pressed: u32) {
     let _ = write_word(this + AMOUNT_MOVE, 0);
-    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x54fa74) as usize) };
+    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 =
+        unsafe { core::mem::transmute((base() + 0x54fa74) as usize) };
     let most = memory::half(this + AMOUNT_MOST).unwrap_or(0) as i16 as i32 as u32;
     let repeat = memory::word(this + 0x70).unwrap_or(0);
     match unsafe { choose(this + AMOUNT, most, pressed, repeat, this + AMOUNT_MOVE) } {
@@ -277,7 +290,9 @@ fn back_to_list(this: u32) {
 /// which its table at `0x16500cc` shows as message 96 or 97 of table 14, a Yes/No without the price.
 fn total_open(this: u32) {
     let message = if value(this) < total(this) { 99 } else { 98 };
-    let ok = write_byte(this + 5, PICK_TOTAL) && write_byte(this + 0x43, 0) && write_word(this + 0x80, message)
+    let ok = write_byte(this + 5, PICK_TOTAL)
+        && write_byte(this + 0x43, 0)
+        && write_word(this + 0x80, message)
         && write_word(this + 0xa8, 0x40f0_0000);
     if ok {
         dialog(this, message - 2, false);
@@ -289,7 +304,8 @@ fn total_open(this: u32) {
 /// crafts with the picks.
 fn total_step(this: u32, pressed: u32) {
     let before = byte(this + 0x43);
-    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x54fbb0) as usize) };
+    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 =
+        unsafe { core::mem::transmute((base() + 0x54fbb0) as usize) };
     match unsafe { choose(this + 0x43, pressed, 0x80, 0x20, 0) } {
         2 => {
             let _ = write_byte(this + 5, PICK_LIST);

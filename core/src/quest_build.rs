@@ -18,18 +18,18 @@ use alloc::{
     vec::Vec,
 };
 
-const TYPE_MIB: u32 = 0x1bbf_d18e;
-const TYPE_LINK: u32 = 0x00e0_bb1c;
-const TYPE_REM: u32 = 0x5b3c_302d;
+pub const TYPE_MIB: u32 = 0x1bbf_d18e;
+pub const TYPE_LINK: u32 = 0x00e0_bb1c;
+pub const TYPE_REM: u32 = 0x5b3c_302d;
 const TYPE_ESL: u32 = 0x32ca_92f8;
-const TYPE_HAGI: u32 = 0x33a8_4e14;
-const TYPE_IPL: u32 = 0x25fd_693f;
-const TYPE_FISH: u32 = 0x3e0e_02fc;
+pub const TYPE_HAGI: u32 = 0x33a8_4e14;
+pub const TYPE_IPL: u32 = 0x25fd_693f;
+pub const TYPE_FISH: u32 = 0x3e0e_02fc;
 /// `rBui`: capture and part break rewards, `quest\bui\bui_s0..4`, one 462-byte record per monster variant.
-const TYPE_BUI: u32 = 0x0ab5_4515;
-const BUI_RECORD: usize = 462;
+pub const TYPE_BUI: u32 = 0x0ab5_4515;
+pub const BUI_RECORD: usize = 462;
 /// `rItemPopSet`: which areas place each point of a map's pop lists (`pop_areas`).
-const TYPE_SET: u32 = 0x5277_6ab1;
+pub const TYPE_SET: u32 = 0x5277_6ab1;
 /// Material origin bits. Carve table slots (readers `main+0xaba9c`, `0xac0ec`, `0xabe08`) and bui codes
 /// (writer `main+0x3a6f54`); a break of part n (1..5) is `BREAK << (n - 1)`.
 pub const BODY: u16 = 1;
@@ -42,7 +42,8 @@ pub const BREAK: u16 = 64;
 /// Each map index's secret area (255: none): the start table `main+0x1753b60`'s column-1 entry, for the maps
 /// in `main`'s mask `0x14079fa` (`main+0x3ad988`).
 pub const SECRET_AREA: [u8; 28] = [
-    255, 8, 255, 9, 3, 11, 7, 10, 11, 255, 255, 10, 9, 5, 1, 255, 255, 255, 255, 255, 255, 255, 11, 255, 7, 255, 255, 255,
+    255, 8, 255, 9, 3, 11, 7, 10, 11, 255, 255, 10, 9, 5, 1, 255, 255, 255, 255, 255, 255, 255, 11, 255, 7, 255, 255,
+    255,
 ];
 /// `mStartType` 1: a random start, the only way into a secret area (`main+0x3ad988`).
 const RANDOM_START: u8 = 1;
@@ -51,7 +52,7 @@ const GATHER_FILE: [(u8, &[u8]); 8] =
     [(0, b"easy"), (1, b"low"), (2, b"high"), (3, b"tuto"), (4, b"clct1"), (5, b"clct2"), (6, b"clct3"), (9, b"g")];
 /// `rStageAreaInfo`: per area, typed points; kinds 10 and 11 are fishing spots (24 of the fish table's 25
 /// map-area pairs hold one, no other area does). Points from +0x1c, 28 bytes each, the kind at +16.
-const TYPE_SIS: u32 = 0x0653_75d5;
+pub const TYPE_SIS: u32 = 0x0653_75d5;
 const FISHING_SPOTS: [u16; 2] = [10, 11];
 /// questLink slot names, in file order: 15 slots of 20 bytes after an 8-byte header, the name at +4.
 const LINK: [&str; 15] =
@@ -62,7 +63,7 @@ const FISH_ITEMS: [u16; 20] =
     [362, 363, 364, 365, 366, 375, 367, 368, 369, 370, 371, 372, 373, 374, 2064, 2065, 2066, 2067, 2068, 382];
 /// The largest entry read is the fishing table, 15,008 bytes; anything far past that is not ours.
 const ENTRY_MAX: usize = 1 << 20;
-const ENTRY: usize = 80;
+pub const ENTRY: usize = 80;
 
 pub const QUEST_DIR: &str = "loc/arc/quest";
 pub const ENEMY_DIR: &str = "arc/enemy";
@@ -81,7 +82,14 @@ pub trait Romfs {
     /// Unpack the `packed` bytes at `offset` of `path`, `unpacked` bytes in all, handing each piece to `sink` with
     /// its offset in the unpacked data; `sink` returning false stops it. For an entry too large to hold whole.
     /// The default holds it whole, which host tools can afford; the game's reader streams.
-    fn inflate_each(&mut self, path: &str, offset: u32, packed: usize, unpacked: usize, sink: &mut dyn FnMut(usize, &[u8]) -> bool) -> bool {
+    fn inflate_each(
+        &mut self,
+        path: &str,
+        offset: u32,
+        packed: usize,
+        unpacked: usize,
+        sink: &mut dyn FnMut(usize, &[u8]) -> bool,
+    ) -> bool {
         let mut input = alloc::vec![0u8; packed];
         let mut out = alloc::vec![0u8; unpacked];
         self.read(path, offset, &mut input) && self.inflate(&input, &mut out) && sink(0, &out)
@@ -124,10 +132,10 @@ enum Read {
     Entries(Vec<Entry>),
 }
 
-pub(crate) fn u16_at(d: &[u8], at: usize) -> Option<u16> {
+pub fn u16_at(d: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_le_bytes(d.get(at..at + 2)?.try_into().ok()?))
 }
-fn u32_at(d: &[u8], at: usize) -> Option<u32> {
+pub fn u32_at(d: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(d.get(at..at + 4)?.try_into().ok()?))
 }
 fn until_nul(bytes: &[u8]) -> &[u8] {
@@ -450,10 +458,9 @@ impl Builder {
             Read::Entries(found) => found,
             Read::Absent | Read::Malformed => return Ok(None),
         };
-        let (Some(data), Some(link)) = (
-            found.iter().find(|e| e.kind == TYPE_MIB),
-            found.iter().find(|e| e.kind == TYPE_LINK),
-        ) else {
+        let (Some(data), Some(link)) =
+            (found.iter().find(|e| e.kind == TYPE_MIB), found.iter().find(|e| e.kind == TYPE_LINK))
+        else {
             return Ok(Some(None));
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
@@ -527,7 +534,8 @@ impl Builder {
         if gather_map == quest_record::data_stage(m.map) && secret != 255 {
             // main+0x3ad988: only a random start can begin in the secret area, and nothing else enters it.
             let masks = self.gather_masks(fs, gather_map, m.pick)?;
-            let only: BTreeSet<u16> = lists[5].iter().copied().filter(|i| masks.get(i) == Some(&(1 << secret))).collect();
+            let only: BTreeSet<u16> =
+                lists[5].iter().copied().filter(|i| masks.get(i) == Some(&(1 << secret))).collect();
             lists[5].retain(|i| !only.contains(i));
             if m.start == RANDOM_START {
                 lists[SECRET_GATHERING] = only;
@@ -537,8 +545,14 @@ impl Builder {
             .fish
             .iter()
             .flatten()
-            .filter(|f| f.map == quest_record::data_stage(m.map) && f.level == m.fish && fish_areas.as_ref().is_none_or(|a: &BTreeSet<u8>| a.contains(&f.area)))
-            .flat_map(|Fish { rates, .. }| rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEMS[i]))
+            .filter(|f| {
+                f.map == quest_record::data_stage(m.map)
+                    && f.level == m.fish
+                    && fish_areas.as_ref().is_none_or(|a: &BTreeSet<u8>| a.contains(&f.area))
+            })
+            .flat_map(|Fish { rates, .. }| {
+                rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEMS[i])
+            })
             .collect();
         small.sort();
         let facts = Facts {
@@ -614,12 +628,15 @@ impl Builder {
                 for e in found {
                     let last = e.name.rsplit(|&b| b == b'\\').next().unwrap_or(&e.name);
                     // The area number: the first `a` followed by two digits (`m24a03d-info`).
-                    let Some(area) = last.windows(3).find(|w| w[0] == b'a' && w[1].is_ascii_digit() && w[2].is_ascii_digit())
+                    let Some(area) =
+                        last.windows(3).find(|w| w[0] == b'a' && w[1].is_ascii_digit() && w[2].is_ascii_digit())
                     else {
                         continue;
                     };
                     let count = u32_at(&e.data, 0x18).unwrap_or(0) as usize;
-                    if (0..count).any(|i| u16_at(&e.data, 0x1c + i * 28 + 16).is_some_and(|k| FISHING_SPOTS.contains(&k))) {
+                    if (0..count)
+                        .any(|i| u16_at(&e.data, 0x1c + i * 28 + 16).is_some_and(|k| FISHING_SPOTS.contains(&k)))
+                    {
                         areas.insert((area[1] - b'0') * 10 + (area[2] - b'0'));
                     }
                 }
@@ -695,9 +712,18 @@ impl Builder {
         Ok(&self.gathering[&map])
     }
 
-    fn gather_level(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<Option<(BTreeSet<u16>, Masks)>, Error> {
+    fn gather_level(
+        &mut self,
+        fs: &mut impl Romfs,
+        map: u8,
+        pick: u8,
+    ) -> Result<Option<(BTreeSet<u16>, Masks)>, Error> {
         let Some(&(_, file)) = GATHER_FILE.iter().find(|(level, _)| *level == pick) else { return Ok(None) };
-        Ok(self.gather_tables(fs, map)?.iter().find(|(k, _, _)| k.as_slice() == file).map(|(_, i, m)| (i.clone(), m.clone())))
+        Ok(self
+            .gather_tables(fs, map)?
+            .iter()
+            .find(|(k, _, _)| k.as_slice() == file)
+            .map(|(_, i, m)| (i.clone(), m.clone())))
     }
 
     fn gather(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<BTreeSet<u16>, Error> {
@@ -739,7 +765,8 @@ fn de_package(fs: &mut impl Romfs, path: &str) -> Option<(u16, BTreeMap<u8, Mask
 }
 
 /// One MH4P `BUI` chunk as the game's 462-byte rBui record, as DE's lookup builds it: u32 sections (at most 18),
-/// u32 records (at most 106), u8 codes[n], u8 counts[n], padding to 4 bytes, then the records; anything else is refused.
+/// u32 records (at most 106), u8 codes[n], u8 counts[n], padding to 4 bytes, then the records; anything else is
+/// refused.
 fn de_bui_chunk(monster: u16, c: &[u8]) -> Option<Vec<u8>> {
     let (sections, records) = (u32_at(c, 0)? as usize, u32_at(c, 4)? as usize);
     if sections > 18 || records > 106 {
@@ -865,7 +892,7 @@ fn pop_areas(d: &[u8]) -> Option<Vec<[BTreeSet<u8>; 2]>> {
 /// u16 item}. Code 10..12 is capture, 20..62 a break of part code / 10 - 1, the Hyper value added on top (writer
 /// `main+0x3a6f54`). A section starts after every earlier pair's count + 1 and rolls until rate 255, as the lookup
 /// `main+0x354484` and the roll in `main+0x3828e8` read it; only the first pair of a code is reached.
-fn bui_record(r: &[u8]) -> Masks {
+pub fn bui_record(r: &[u8]) -> Masks {
     let mut items = Masks::new();
     let mut seen = BTreeSet::new();
     let mut position = 0usize;
@@ -960,7 +987,8 @@ impl Fingerprint {
 
 /// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table. The version is part of the
 /// fingerprint and names the build rules, so a table saved under other rules is built again: 2 the Definitive Edition
-/// stand-ins and areas (`definitive_edition`), 3 captures and part breaks (`RESULT_LIST`), 4 the version 3 table (secret
+/// stand-ins and areas (`definitive_edition`), 3 captures and part breaks (`RESULT_LIST`), 4 the version 3 table
+/// (secret
 /// areas, origins), 5 `FISH_ITEMS`, 6 reward percents, 7 and 9 Definitive Edition 3.0.0 and 3.1.0, 8 `data_stage`.
 pub const CACHE_MAGIC: &[u8; 4] = b"WLQC";
 pub const CACHE_VERSION: u32 = 9;
@@ -984,458 +1012,4 @@ pub fn cache_table(bytes: &[u8], fingerprint: u64) -> Option<&[u8]> {
     let saved = u64::from_le_bytes(bytes.get(8..16)?.try_into().ok()?);
     let len = u32_at(bytes, 16)? as usize;
     (saved == fingerprint && bytes.len() == CACHE_HEAD + len).then(|| &bytes[CACHE_HEAD..])
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::quests::{GATHERING, SOURCES, Table};
-
-    /// The built bytes back as quest -> eight item lists, by the format `finish` writes.
-    fn decode(bytes: &[u8]) -> BTreeMap<u32, Vec<Vec<u16>>> {
-        let n = u32_at(bytes, 8).unwrap() as usize;
-        (0..n)
-            .map(|i| {
-                let (q, mut at) = (u32_at(bytes, 24 + i * 8).unwrap(), u32_at(bytes, 28 + i * 8).unwrap() as usize);
-                let lists = (0..SOURCES)
-                    .map(|_| {
-                        let len = u16_at(bytes, at).unwrap() as usize;
-                        let v = (0..len).map(|k| u16_at(bytes, at + 2 + k * 2).unwrap()).collect();
-                        at += 2 + len * 2;
-                        v
-                    })
-                    .collect();
-                (q, lists)
-            })
-            .collect()
-    }
-
-    /// An in-memory RomFS whose "compressed" entries are stored as-is.
-    #[derive(Default)]
-    struct Files(BTreeMap<String, Vec<u8>>, u32);
-    impl Romfs for Files {
-        fn read(&mut self, path: &str, offset: u32, out: &mut [u8]) -> bool {
-            let Some(f) = self.0.get(path) else { return false };
-            let at = offset as usize;
-            match f.get(at..at + out.len()) {
-                Some(s) => {
-                    out.copy_from_slice(s);
-                    true
-                }
-                None => false,
-            }
-        }
-        fn inflate(&mut self, packed: &[u8], out: &mut [u8]) -> bool {
-            self.1 += 1;
-            packed.len() == out.len() && {
-                out.copy_from_slice(packed);
-                true
-            }
-        }
-    }
-    fn arc(entries: &[(&str, u32, Vec<u8>)]) -> Vec<u8> {
-        let mut out = Vec::from(&b"ARC\0"[..]);
-        out.extend_from_slice(&17u16.to_le_bytes());
-        out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
-        out.extend_from_slice(&[0; 4]);
-        let mut offset = 12 + entries.len() * ENTRY;
-        let mut body = Vec::new();
-        for (name, kind, data) in entries {
-            let mut n = [0u8; 64];
-            n[..name.len()].copy_from_slice(name.as_bytes());
-            out.extend_from_slice(&n);
-            out.extend_from_slice(&kind.to_le_bytes());
-            out.extend_from_slice(&(data.len() as u32).to_le_bytes());
-            out.extend_from_slice(&(data.len() as u32 | 0x4000_0000).to_le_bytes());
-            out.extend_from_slice(&(offset as u32).to_le_bytes());
-            offset += data.len();
-            body.extend_from_slice(data);
-        }
-        out.extend_from_slice(&body);
-        out
-    }
-    fn fish() -> Vec<u8> {
-        let mut d = vec![0u8; 8];
-        d[4] = 1;
-        let mut row = [0u8; 24];
-        row[0] = 1; // map
-        row[3] = 0; // level
-        row[4 + 2] = 5; // rate for fish 364
-        d.extend_from_slice(&row);
-        d
-    }
-    fn quest(id: u32, monster: u16) -> Vec<u8> {
-        let mut m = vec![0u8; 213];
-        m[12..16].copy_from_slice(&id.to_le_bytes());
-        m[20] = 1; // map
-        m[46] = 0; // hagi
-        m[47] = 1; // pick: low
-        m[100..102].copy_from_slice(&monster.to_le_bytes());
-        let mut link = vec![0u8; 8 + 15 * 20];
-        let name = b"rem_a";
-        link[8 + 8 * 20 + 4..8 + 8 * 20 + 4 + name.len()].copy_from_slice(name);
-        // One flag-1 frame of two rows: 1300 (weight 50) first, 1301 (weight 0, dead), then the end.
-        let mut rem = vec![0u8; 24 + 16];
-        rem[8] = 1;
-        rem[9] = 3;
-        rem[24..28].copy_from_slice(&[0x14, 0x05, 1, 50]);
-        rem[28..32].copy_from_slice(&[0x15, 0x05, 1, 0]);
-        rem[32..36].copy_from_slice(&[0, 0, 0, 255]);
-        arc(&[("q\\data", TYPE_MIB, m), ("q\\link", TYPE_LINK, link), ("quest\\rem\\rem_a", TYPE_REM, rem)])
-    }
-    /// One body carve list (slot 1) of item 1302, ended at rate 255; every other slot empty.
-    fn hagi() -> Vec<u8> {
-        let mut d = vec![0u8; 26 + 80 * 4];
-        d[4..26].fill(255);
-        d[5] = 0;
-        d[26] = 10;
-        d[28..30].copy_from_slice(&1302u16.to_le_bytes());
-        d[30] = 255;
-        d
-    }
-    fn ipl() -> Vec<u8> {
-        let mut d = vec![0u8; 0x24 + 8 + 8];
-        d[0x10] = 1; // one point in the first list
-        d[0x14] = 8; // first list size
-        d[0x24..0x28].copy_from_slice(&8u32.to_le_bytes());
-        d[0x28] = 2; // two draws
-        d[0x24 + 8] = 30;
-        d[0x24 + 10..0x24 + 12].copy_from_slice(&1303u16.to_le_bytes());
-        d[0x24 + 12] = 255;
-        d
-    }
-    /// One `bui_s0` with a record for em007_00: capture 1400, then a break of 1401 and 1402 at rate 0.
-    fn bui() -> Vec<u8> {
-        let mut r = vec![0u8; BUI_RECORD];
-        r[0] = 7;
-        r[2..6].copy_from_slice(&[10, 1, 20, 2]);
-        let row = |r: &mut Vec<u8>, k: usize, rate: u8, item: u16| {
-            r[38 + k * 4] = rate;
-            r[38 + k * 4 + 1] = 1;
-            r[38 + k * 4 + 2..38 + k * 4 + 4].copy_from_slice(&item.to_le_bytes());
-        };
-        row(&mut r, 0, 100, 1400);
-        row(&mut r, 1, 255, 0);
-        row(&mut r, 2, 60, 1401);
-        row(&mut r, 3, 0, 1402);
-        row(&mut r, 4, 255, 0);
-        let mut d = vec![0u8; 8];
-        d[..4].copy_from_slice(&2.0f32.to_le_bytes());
-        d[4] = 1;
-        d.extend_from_slice(&r);
-        d
-    }
-    fn romfs() -> Files {
-        let mut f = Files::default();
-        f.0.insert(QUEST_LIST.into(), arc(&[("fish", TYPE_FISH, fish())]));
-        f.0.insert(format!("{QUEST_DIR}/q0000101.arc"), quest(101, 7));
-        f.0.insert(format!("{QUEST_DIR}/q0000102.arc"), quest(102, 0));
-        f.0.insert(format!("{ENEMY_DIR}/em007_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, hagi())]));
-        f.0.insert(format!("{MAP_DIR}/m01.arc"), arc(&[("m01\\m01_low", TYPE_IPL, ipl())]));
-        f.0.insert(RESULT_LIST.into(), arc(&[("quest\\bui\\bui_s0", TYPE_BUI, bui())]));
-        f
-    }
-
-    #[test]
-    fn builds_every_source_in_steps() {
-        let mut fs = romfs();
-        let names = ["q0000102.arc", "gq.arc", "q0000101.arc", "q0000101.arc"].map(String::from);
-        let mut b = Builder::new(names);
-        assert_eq!(b.total(), 2, "only q*.arc, once each");
-        assert_eq!(b.step(&mut fs, 1), Ok(false));
-        assert_eq!(b.step(&mut fs, 1), Ok(true));
-        assert_eq!(b.skipped, 0);
-        let bytes = b.finish(&mut fs).unwrap();
-        assert_eq!(Table::parse(&bytes).map(|t| t.len()), Some(2));
-        let t = decode(&bytes);
-        assert_eq!(t[&101], [vec![1300], vec![1300], vec![1302, 1400, 1401], vec![], vec![], vec![1303], vec![364], vec![]]);
-        // em007_00 at rank 0: 1302 a body carve, 1400 the capture, 1401 a break of part 1.
-        let origins = section(&bytes, 20);
-        assert_eq!(origins, [(7u32, 0u8, vec![(1302, BODY), (1400, CAPTURE), (1401, BREAK)])]);
-        assert_eq!(t[&102][2], Vec::<u16>::new(), "no monster, no carves");
-    }
-
-    #[test]
-    fn a_bui_section_starts_after_every_earlier_pair_and_only_its_first_code_is_reached() {
-        let mut r = vec![0u8; BUI_RECORD];
-        // An empty pair before the break still moves its start by one; the second 20 is never looked up.
-        r[2..10].copy_from_slice(&[10, 1, 0, 0, 20, 1, 20, 1]);
-        for (k, rate, item) in [(0, 50u8, 1u16), (1, 255, 0), (2, 0, 9), (3, 40, 2), (4, 255, 0), (5, 30, 3), (6, 255, 0)] {
-            r[38 + k * 4] = rate;
-            r[38 + k * 4 + 2..38 + k * 4 + 4].copy_from_slice(&item.to_le_bytes());
-        }
-        assert_eq!(bui_record(&r).into_iter().collect::<Vec<_>>(), [(1, CAPTURE), (2, BREAK)]);
-    }
-
-    #[test]
-    fn an_intruders_captures_and_breaks_count_as_chance() {
-        let mut fs = romfs();
-        let mut q = quest(104, 0);
-        let mib_at = 12 + 3 * ENTRY;
-        // Slot 3 holds em007; mStrayRand 50 and its slot chance 50 make it an intruder.
-        q[mib_at + 100 + 13 * 2..mib_at + 102 + 13 * 2].copy_from_slice(&7u16.to_le_bytes());
-        q[mib_at + 204] = 50;
-        q[mib_at + 204 + 6] = 50;
-        fs.0.insert(format!("{QUEST_DIR}/q0000104.arc"), q);
-        let mut b = Builder::new([String::from("q0000104.arc")]);
-        assert_eq!(b.step(&mut fs, 1), Ok(true));
-        let t = decode(&b.finish(&mut fs).unwrap());
-        assert_eq!((t[&104][2].clone(), t[&104][4].clone()), (vec![], vec![1302, 1400, 1401]));
-    }
-
-    /// A section's tables back as (key, second key, pairs): the offset word at `head`; gathering skips its
-    /// 28 secret-area bytes, origins have a u16 first key.
-    fn section(bytes: &[u8], head: usize) -> Vec<(u32, u8, Vec<(u16, u16)>)> {
-        let mut at = u32_at(bytes, head).unwrap() as usize + if head == 12 { 28 } else { 0 };
-        let n = u32_at(bytes, at).unwrap() as usize;
-        at += 4;
-        (0..n)
-            .map(|_| {
-                let (key, second) = if head == 20 {
-                    at += 3;
-                    (u16_at(bytes, at - 3).unwrap() as u32, bytes[at - 1])
-                } else {
-                    at += 2;
-                    (bytes[at - 2] as u32, bytes[at - 1])
-                };
-                let count = u16_at(bytes, at).unwrap() as usize;
-                at += 2;
-                let pairs = (0..count).map(|k| (u16_at(bytes, at + k * 4).unwrap(), u16_at(bytes, at + k * 4 + 2).unwrap())).collect();
-                at += count * 4;
-                (key, second, pairs)
-            })
-            .collect()
-    }
-
-    /// A pop list whose first list holds one point per item set, every draw at rate 30.
-    fn pop_list(points: &[&[u16]]) -> Vec<u8> {
-        let table = points.len() * 8;
-        let mut d = vec![0u8; 0x24 + table];
-        d[0x10..0x14].copy_from_slice(&(points.len() as u32).to_le_bytes());
-        let mut draws = Vec::new();
-        for (i, items) in points.iter().enumerate() {
-            let at = 0x24 + i * 8;
-            d[at..at + 4].copy_from_slice(&((table + draws.len()) as u32).to_le_bytes());
-            d[at + 4..at + 8].copy_from_slice(&(items.len() as u32 + 1).to_le_bytes());
-            for item in *items {
-                draws.extend_from_slice(&[30, 1]);
-                draws.extend_from_slice(&item.to_le_bytes());
-            }
-            draws.extend_from_slice(&[255, 0, 0, 0]);
-        }
-        d[0x14..0x18].copy_from_slice(&((table + draws.len()) as u32).to_le_bytes());
-        d.extend(draws);
-        d
-    }
-    /// A pop set of 12 areas placing first-list point `p` in area `a` for each (a, p); sections 2 and 3 empty.
-    fn pop_set(placed: &[(usize, u8)]) -> Vec<u8> {
-        let mut first = vec![0u8; 12 * 8];
-        let mut records = Vec::new();
-        for a in 0..12 {
-            let points: Vec<u8> = placed.iter().filter(|(x, _)| *x == a).map(|(_, p)| *p).collect();
-            first[a * 8..a * 8 + 4].copy_from_slice(&((12 * 8 + records.len()) as u32).to_le_bytes());
-            first[a * 8 + 4..a * 8 + 8].copy_from_slice(&(points.len() as u32).to_le_bytes());
-            for p in points {
-                let mut r = [0u8; 36];
-                r[0] = p;
-                records.extend_from_slice(&r);
-            }
-        }
-        first.extend(records);
-        let x = first.len() as u32;
-        let mut d = vec![0u8; 0x34];
-        d[..4].copy_from_slice(b"IPS\0");
-        d[8] = 12;
-        for (word, value) in [(6, x), (7, x), (9, 96), (10, x + 96)] {
-            d[word * 4..word * 4 + 4].copy_from_slice(&value.to_le_bytes());
-        }
-        d.extend(first);
-        d.extend(vec![0u8; 96 * 2]);
-        d
-    }
-
-    #[test]
-    fn secret_area_gathering_needs_a_random_start_and_the_areas_are_kept() {
-        let mut fs = romfs();
-        // Dunes (map 5): point 0 (1303) in area 1, point 1 (332) only in area 11, its secret area.
-        fs.0.insert(
-            format!("{MAP_DIR}/m05.arc"),
-            arc(&[("m05d\\m05d_low", TYPE_IPL, pop_list(&[&[1303], &[332]])), ("stage\\m05d\\m05d", TYPE_SET, pop_set(&[(1, 0), (11, 1)]))]),
-        );
-        let mib_at = 12 + 3 * ENTRY;
-        let on_dunes = |id: u32, start: u8| {
-            let mut q = quest(id, 0);
-            q[mib_at + 20] = 5;
-            q[mib_at + 21] = start;
-            q
-        };
-        fs.0.insert(format!("{QUEST_DIR}/q0000201.arc"), on_dunes(201, 0));
-        fs.0.insert(format!("{QUEST_DIR}/q0000202.arc"), on_dunes(202, 1));
-        let mut b = Builder::new(["q0000201.arc", "q0000202.arc"].map(String::from));
-        assert_eq!(b.step(&mut fs, 8), Ok(true));
-        let bytes = b.finish(&mut fs).unwrap();
-        let t = decode(&bytes);
-        assert_eq!((t[&201][GATHERING].clone(), t[&201][SECRET_GATHERING].clone()), (vec![1303], vec![]), "a camp start never gets there");
-        assert_eq!((t[&202][GATHERING].clone(), t[&202][SECRET_GATHERING].clone()), (vec![1303], vec![332]));
-        assert_eq!(section(&bytes, 12), [(5, 1, vec![(332, 1 << 11), (1303, 1 << 1)])]);
-        assert_eq!(bytes[u32_at(&bytes, 12).unwrap() as usize + 5], 11, "Dunes' secret area");
-        // The fishing table's row: map 1, area 0, level 0, fish 364.
-        assert_eq!(section(&bytes, 16), [(1, 0, vec![(364, 1)])]);
-    }
-
-    /// An MH4P package for `monster` holding `BUI` chunks of one capture section each: (tag byte, item).
-    fn de_package_file(monster: u16, chunks: &[(u8, u16)]) -> Vec<u8> {
-        let mut d = vec![0u8; 0x20 + chunks.len() * 12];
-        d[..4].copy_from_slice(b"MH4P");
-        d[4] = 1;
-        d[6..8].copy_from_slice(&(chunks.len() as u16).to_le_bytes());
-        d[0x1c..0x20].copy_from_slice(&(monster as u32).to_le_bytes());
-        for (i, (tag, item)) in chunks.iter().enumerate() {
-            let offset = d.len() as u32;
-            // One section (code 10, one record), padded to 4 bytes, then the record and its end.
-            let mut chunk = vec![1, 0, 0, 0, 2, 0, 0, 0, 10, 1, 0, 0, 100, 1];
-            chunk.extend_from_slice(&item.to_le_bytes());
-            chunk.extend_from_slice(&[255, 0, 0, 0]);
-            let at = 0x20 + i * 12;
-            d[at..at + 3].copy_from_slice(b"BUI");
-            d[at + 3] = *tag;
-            d[at + 4..at + 8].copy_from_slice(&offset.to_le_bytes());
-            d[at + 8..at + 12].copy_from_slice(&(chunk.len() as u32).to_le_bytes());
-            d.extend(chunk);
-        }
-        d
-    }
-
-    #[test]
-    fn a_definitive_edition_package_answers_before_the_game_by_rank_then_for_every_rank() {
-        let mut fs = romfs();
-        // em007's package: BUI4 gives 1504, BUI (every rank) gives 1500. The game's bui_s0 record gives 1400/1401.
-        fs.0.insert(format!("{DE_DIR}/em007.bin"), de_package_file(7, &[(b'4', 1504), (b' ', 1500)]));
-        fs.0.insert(format!("{DE_DIR}/notes.txt"), Vec::new());
-        let mut g = quest(301, 7);
-        g[12 + 3 * ENTRY + 46] = 4;
-        fs.0.insert(format!("{QUEST_DIR}/q0000301.arc"), g);
-        let build = |fs: &mut Files, packages: &[&str]| {
-            let mut b = Builder::new(["q0000101.arc", "q0000301.arc"].map(String::from))
-                .with_de_packages(packages.iter().map(|n| String::from(*n)));
-            assert_eq!(b.step(fs, 8), Ok(true));
-            let bytes = b.finish(fs).unwrap();
-            (decode(&bytes), section(&bytes, 20))
-        };
-        let (t, origins) = build(&mut fs, &["em007.bin", "notes.txt"]);
-        assert_eq!(t[&101][2], [1302, 1500], "rank 0 has no BUI0, so BUI answers; the game's record is not read");
-        assert_eq!(t[&301][2], [1504], "rank 4 takes BUI4 (no carve table at rank 4)");
-        assert!(origins.contains(&(7, 0, vec![(1302, BODY), (1500, CAPTURE)])));
-        let (t, _) = build(&mut fs, &[]);
-        assert_eq!(t[&101][2], [1302, 1400, 1401], "without the package, the game's record");
-    }
-
-    #[test]
-    fn an_alias_map_finds_its_pop_set_by_the_lists_own_name() {
-        let mut fs = romfs();
-        // Definitive Edition's m30 keeps the Ruined Pinnacle's names: m24d_low and stage\m24d\m24d.
-        fs.0.insert(
-            format!("{MAP_DIR}/m30.arc"),
-            arc(&[("m24d\\m24d_low", TYPE_IPL, pop_list(&[&[1303]])), ("stage\\m24d\\m24d", TYPE_SET, pop_set(&[(2, 0)]))]),
-        );
-        let mut q = quest(401, 0);
-        q[12 + 3 * ENTRY + 20] = 30;
-        fs.0.insert(format!("{QUEST_DIR}/q0000401.arc"), q);
-        let mut b = Builder::new([String::from("q0000401.arc")]);
-        assert_eq!(b.step(&mut fs, 8), Ok(true));
-        let bytes = b.finish(&mut fs).unwrap();
-        assert_eq!(section(&bytes, 12), [(30, 1, vec![(1303, 1 << 2)])]);
-    }
-
-    /// Area info with one point of `kind` (`rStageAreaInfo` v6: points from +0x1c, kind at +16).
-    fn sis(kind: u16) -> Vec<u8> {
-        let mut d = vec![0u8; 0x1c + 28 + 12];
-        d[..4].copy_from_slice(b"SIS\0");
-        d[0x18] = 1;
-        d[0x1c + 16..0x1c + 18].copy_from_slice(&kind.to_le_bytes());
-        d
-    }
-
-    #[test]
-    fn a_definitive_edition_quest_takes_its_monster_and_area_only_with_its_stand_in() {
-        let mut fs = romfs();
-        // Quest 11491 names Kushala (0x18) on the Fortress (26); the mod spawns Gogmazios (0x59) in its m28.
-        let mut q = quest(11491, 0x18);
-        let mib_at = 12 + 3 * ENTRY;
-        q[mib_at + 20] = 26;
-        fs.0.insert(format!("{QUEST_DIR}/q0011491.arc"), q);
-        let mut gog = hagi();
-        gog[28..30].copy_from_slice(&2977u16.to_le_bytes());
-        fs.0.insert(format!("{ENEMY_DIR}/em089_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, gog)]));
-        fs.0.insert(format!("{ENEMY_DIR}/em024_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, hagi())]));
-        let mut ipl28 = ipl();
-        ipl28[0x24 + 10..0x24 + 12].copy_from_slice(&1716u16.to_le_bytes());
-        fs.0.insert(format!("{MAP_DIR}/m26.arc"), arc(&[("m26\\m26_low", TYPE_IPL, ipl())]));
-        fs.0.insert(
-            format!("{MAP_DIR}/m28.arc"),
-            arc(&[("m26d\\m26d_low", TYPE_IPL, ipl28), ("stage\\m26d\\m26a00d\\m26a00d-info", TYPE_SIS, sis(1))]),
-        );
-        let mut fish = fish();
-        fish[8] = 26; // the fishing row now fishes in the Fortress, area 0
-        fs.0.insert(QUEST_LIST.into(), arc(&[("fish", TYPE_FISH, fish)]));
-        let build = |fs: &mut Files| {
-            let mut b = Builder::new([String::from("q0011491.arc")]);
-            assert_eq!(b.step(fs, 1), Ok(true));
-            decode(&b.finish(fs).unwrap())[&11491].clone()
-        };
-        let swapped = build(&mut fs);
-        assert_eq!(swapped[2], [2977], "Gogmazios' carves, not Kushala's");
-        assert_eq!(swapped[5], [1716], "its own area's gathering");
-        assert_eq!(swapped[6], Vec::<u16>::new(), "no fishing spot in that area");
-        // The same quest naming another boss is not the mod's layout: the game's rules hold.
-        let mut other = quest(11491, 7);
-        other[mib_at + 20] = 26;
-        fs.0.insert(format!("{QUEST_DIR}/q0011491.arc"), other);
-        let plain = build(&mut fs);
-        assert_eq!((plain[2].clone(), plain[5].clone(), plain[6].clone()), (vec![1302, 1400, 1401], vec![1303], vec![364]));
-    }
-
-    #[test]
-    fn a_missing_quest_list_or_a_failed_unpack_stops_the_build() {
-        let mut fs = romfs();
-        fs.0.remove(QUEST_LIST);
-        assert_eq!(Builder::new([String::from("q0000101.arc")]).step(&mut fs, 1), Err(Error::QuestList));
-        struct Broken(Files);
-        impl Romfs for Broken {
-            fn read(&mut self, p: &str, o: u32, out: &mut [u8]) -> bool {
-                self.0.read(p, o, out)
-            }
-            fn inflate(&mut self, _: &[u8], _: &mut [u8]) -> bool {
-                false
-            }
-        }
-        assert_eq!(Builder::new([String::from("q0000101.arc")]).step(&mut Broken(romfs()), 1), Err(Error::Inflate));
-    }
-
-    #[test]
-    fn an_unreadable_quest_is_skipped_and_counted() {
-        let mut fs = romfs();
-        fs.0.insert(format!("{QUEST_DIR}/q0000103.arc"), b"ARC\0\x10\0".to_vec());
-        let mut b = Builder::new(["q0000101.arc", "q0000103.arc"].map(String::from));
-        assert_eq!(b.step(&mut fs, 8), Ok(true));
-        assert_eq!(b.skipped, 1);
-        assert!(decode(&b.finish(&mut fs).unwrap()).contains_key(&101));
-    }
-
-    #[test]
-    fn the_cache_holds_only_its_own_fingerprint_and_length() {
-        let table = Builder::new(core::iter::empty()).finish(&mut romfs()).unwrap();
-        let saved = cache_bytes(7, &table);
-        assert_eq!(cache_table(&saved, 7), Some(&table[..]));
-        assert_eq!(cache_table(&saved, 8), None);
-        assert_eq!(cache_table(&saved[..saved.len() - 1], 7), None);
-        let mut a = Fingerprint::default();
-        a.directory(QUEST_DIR, &mut [("q2.arc".into(), 5), ("q1.arc".into(), 4)]);
-        let mut b = Fingerprint::default();
-        b.directory(QUEST_DIR, &mut [("q1.arc".into(), 4), ("q2.arc".into(), 5)]);
-        assert_eq!(a.value(), b.value(), "listing order does not matter");
-        let mut c = Fingerprint::default();
-        c.directory(QUEST_DIR, &mut [("q1.arc".into(), 4), ("q2.arc".into(), 6)]);
-        assert_ne!(a.value(), c.value(), "a size change does");
-    }
 }

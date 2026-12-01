@@ -1,11 +1,13 @@
 //! The arrival popup, the welcome trigger and the pad clearing while the welcome is open.
 use super::*;
 
-/// Arrival popups, when the player turns them on: once the main hunter has stood in the village or hub for `ARRIVAL_UPDATES`
+/// Arrival popups, when the player turns them on: once the main hunter has stood in the village or hub for
+/// `ARRIVAL_UPDATES`
 /// updates, the first time after the game starts and after each quest (a quest hunter seen since the
 /// last popup), not after a move between areas, every own entry that can be made now and is not
 /// a step some chain target needs gets one line in the game's centre popup, `cUIOInfoWindow`
-/// (UI object 1), up to six lines to a popup. The request is the game's type-2 one, `0x65ddc4(flags 0, DialogMsg 99, text, 0)`:
+/// (UI object 1), up to six lines to a popup. The request is the game's type-2 one, `0x65ddc4(flags 0, DialogMsg 99,
+/// text, 0)`:
 /// message 99 is `<COL FF0000FF>%s</COL>` in every language and `text` is formatted into it when the
 /// line is built, so it lives in a static buffer and closes the colour after the name. A request the
 /// game refuses (-1, as while it loads) is tried again on the next update. Lines share a popup only
@@ -64,7 +66,9 @@ pub fn notices_update() {
     // How the last window closed, logged here because the render thread and the pad hook only set it.
     match WELCOME_CLOSED_BY.swap(0, Ordering::Relaxed) {
         CLOSED_BY_PLAYER => log::info!("WishFinder: welcome window closed by the player"),
-        CLOSED_BY_STALL => log::warn!("WishFinder: welcome window closed: no frame drawn for {STALLED_PAD_FRAMES} pad updates"),
+        CLOSED_BY_STALL => {
+            log::warn!("WishFinder: welcome window closed: no frame drawn for {STALLED_PAD_FRAMES} pad updates")
+        }
         _ => {}
     }
     let kind = hunter_kind();
@@ -96,13 +100,20 @@ pub fn notices_update() {
             RENDER_SEEN.store(frames, Ordering::Relaxed);
         }
         let rendering = frames != RENDER_SEEN.load(Ordering::Relaxed);
-        if stayed + 1 == ARRIVAL_UPDATES && rendering && SETTINGS_LOADED.load(Ordering::Acquire) && crate::welcome::ready() && WELCOME_PENDING.swap(false, Ordering::Relaxed) && WELCOME.load(Ordering::Acquire) {
+        if stayed + 1 == ARRIVAL_UPDATES
+            && rendering
+            && SETTINGS_LOADED.load(Ordering::Acquire)
+            && crate::welcome::ready()
+            && WELCOME_PENDING.swap(false, Ordering::Relaxed)
+            && WELCOME.load(Ordering::Acquire)
+        {
             open_welcome("the arrival");
         }
         if stayed + 1 == ARRIVAL_UPDATES {
             cache_materials_titles();
         }
-        if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire) {
+        if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire)
+        {
             let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
             let mut n = 0;
             for i in 0..(KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES) {

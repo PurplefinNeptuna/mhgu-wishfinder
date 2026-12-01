@@ -18,7 +18,8 @@
 //!
 //! `parse` walks every row once, so a row cut short, a row offset past the end, a row out of order,
 //! a half-written parent and a count that does not fit a material count all fail the whole table
-//! rather than turning into a wrong cost. A row with more than `MAX_ITEMS` items also fails it: an entry cannot hold it.
+//! rather than turning into a wrong cost. A row with more than `MAX_ITEMS` items also fails it: an entry cannot hold
+//! it.
 
 /// Every step row holds at most this many materials.
 pub const MAX_ITEMS: usize = 4;
@@ -154,9 +155,7 @@ impl<'a> Table<'a> {
     }
     /// The step rows of every class, counted from the headers the loader already checked.
     pub fn rows(&self) -> u32 {
-        (0..self.classes)
-            .map(|i| word(self.bytes, HEADER + i * CLASS + 4).unwrap_or(0))
-            .sum()
+        (0..self.classes).map(|i| word(self.bytes, HEADER + i * CLASS + 4).unwrap_or(0)).sum()
     }
     /// The step that reaches `level` of `number` in the class of weapon table `table`, which is
     /// the equipment type minus 7: the forge where the level has one (the shortest way to it),
@@ -207,9 +206,10 @@ impl<'a> Table<'a> {
     }
     /// The first row and the row count of weapon table `table`'s class.
     fn class(&self, table: u16) -> Option<(usize, u32)> {
-        (0..self.classes).map(|i| HEADER + i * CLASS).find(|&at| half(self.bytes, at) == Some(table)).and_then(|at| {
-            Some((word(self.bytes, at + 8)? as usize, word(self.bytes, at + 4)?))
-        })
+        (0..self.classes)
+            .map(|i| HEADER + i * CLASS)
+            .find(|&at| half(self.bytes, at) == Some(table))
+            .and_then(|at| Some((word(self.bytes, at + 8)? as usize, word(self.bytes, at + 4)?)))
     }
     fn parent_at(&self, at: usize) -> Option<(u16, u16, u8)> {
         match self.bytes.get(at + 5..at + 8) {

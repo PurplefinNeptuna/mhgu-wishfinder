@@ -45,7 +45,9 @@ pub(super) fn cache_materials_titles() {
     for (slot, text) in texts.into_iter().enumerate() {
         let out = unsafe { &mut *core::ptr::addr_of_mut!(MATERIALS_TITLE_TEXT[slot]) };
         let mut len = 0;
-        while len < out.len() - 1 && let Some(b) = byte(text + len as u32).filter(|&b| b != 0) {
+        while len < out.len() - 1
+            && let Some(b) = byte(text + len as u32).filter(|&b| b != 0)
+        {
             out[len] = b;
             len += 1;
         }
@@ -117,7 +119,9 @@ pub(super) fn materials_show(entry: Option<usize>) {
     }
     let mut block = [0u32; 21];
     let mut any = false;
-    if let (Some(i), Some(items), Some(text)) = (entry.filter(|&i| i < MAX_ENTRIES), cell(ITEM_CELL), cell(ITEM_TEXT_CELL)) {
+    if let (Some(i), Some(items), Some(text)) =
+        (entry.filter(|&i| i < MAX_ENTRIES), cell(ITEM_CELL), cell(ITEM_TEXT_CELL))
+    {
         for (slot, material) in KEY_ITEMS[i].iter().enumerate() {
             let material = material.load(Ordering::Relaxed);
             let (item, count) = ((material >> 8) as u16, material & 0xff);
@@ -125,7 +129,11 @@ pub(super) fn materials_show(entry: Option<usize>) {
                 continue;
             }
             let record = call2(0x194228, items, item as u32);
-            let (Some(icon), Some(colour), Some(index)) = (byte(record + 0x18), byte(record + 0x19), memory::word(record + 8)) else { continue };
+            let (Some(icon), Some(colour), Some(index)) =
+                (byte(record + 0x18), byte(record + 0x19), memory::word(record + 8))
+            else {
+                continue;
+            };
             let name = call2(0xb84114, text, index.wrapping_mul(2));
             if name == 0 {
                 continue;
@@ -246,7 +254,8 @@ pub(super) fn equipment_description(window: u32, row: usize, key: u32) {
     let _ = write_byte(window + 0x52, 0);
     static EMPTY: [u8; 1] = [0];
     if (key >> 30) as u8 == KIND_KINSECT {
-        // The kinsect's icon, rarity 0 (shown 1), which the smithy also gives a kinsect (`0x6f9278`), and its name as the
+        // The kinsect's icon, rarity 0 (shown 1), which the smithy also gives a kinsect (`0x6f9278`), and its name as
+        // the
         // text, as the smithy's kinsect card shows it; no glaive text.
         kinsect_icon(window, 0, 2, key as u16);
         call4(0x56e530, window, 0, 3, 0);
@@ -280,7 +289,8 @@ pub(super) fn kinsect_icon_id(id: u16) -> u32 {
 }
 pub(super) fn kinsect_icon(object: u32, instance: u32, part: u32, id: u16) {
     let icon = kinsect_icon_id(id);
-    let set: unsafe extern "C" fn(u32, u32, u32, u32, u32) = unsafe { core::mem::transmute((base() + 0x56e6a8) as usize) };
+    let set: unsafe extern "C" fn(u32, u32, u32, u32, u32) =
+        unsafe { core::mem::transmute((base() + 0x56e6a8) as usize) };
     unsafe { set(object, instance, part, 1, icon) };
     call4(0x56e6fc, object, instance, part, call4(0x560d3c, 0, 0, 1, 0));
 }

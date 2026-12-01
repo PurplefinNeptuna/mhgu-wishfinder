@@ -4,7 +4,8 @@
 //! the Plugin UI panel and `wishfinder.ini` stay the only way to change the settings.
 //!
 //! Purple-lib calls `get`, `set`, `closed` and `open` from the game's update, so they touch only atomics: `set` writes
-//! the published setting (`native::ENABLED`, `POPUP`, `WELCOME`, `JINGLE`) and `EDITED`, `closed` sets `SAVE`, and `open` sets
+//! the published setting (`native::ENABLED`, `POPUP`, `WELCOME`, `JINGLE`) and `EDITED`, `closed` sets `SAVE`, and
+//! `open` sets
 //! `native::WELCOME_ASKED`; `settings::update` and `native::notices_update` do the rest.
 use crate::native;
 use alloc::{boxed::Box, ffi::CString};
@@ -50,7 +51,14 @@ static ENGLISH: Words = Words {
         c"Wishlist pickup sound",
     ],
     help: [
-        SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP, SOURCE_HELP,
+        SOURCE_HELP,
+        SOURCE_HELP,
+        SOURCE_HELP,
+        SOURCE_HELP,
+        SOURCE_HELP,
+        SOURCE_HELP,
+        SOURCE_HELP,
+        SOURCE_HELP,
         c"After you load your save and after each quest, a\r\npopup lists what you can craft now.",
         c"Opens the welcome window the first time you\r\narrive after loading a save.",
         c"Plays the rare item jingle when you pick up a\r\nmaterial your wishlist still needs.",
@@ -96,7 +104,9 @@ pub fn publish(text: &wishfinder_core::lang::Text) {
 
 extern "C" fn row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -> bool {
     let words = words();
-    let (Some(name), Some(help)) = (words.names.get(index as usize), words.help.get(index as usize)) else { return false };
+    let (Some(name), Some(help)) = (words.names.get(index as usize), words.help.get(index as usize)) else {
+        return false;
+    };
     if out.is_null() {
         return false;
     }
@@ -183,7 +193,11 @@ pub fn register(purple: &Api) {
     static CALLED: AtomicBool = AtomicBool::new(false);
     // A later Purple-lib still reads the record, by its `size`; an older one lacks this table's end.
     if purple.version < api::API_VERSION {
-        log::warn!("WishFinder: Purple-lib API version {} is older than {}; no Mod Options page or Help topic", purple.version, api::API_VERSION);
+        log::warn!(
+            "WishFinder: Purple-lib API version {} is older than {}; no Mod Options page or Help topic",
+            purple.version,
+            api::API_VERSION
+        );
         return;
     }
     if CALLED.swap(true, Ordering::AcqRel) {

@@ -39,7 +39,8 @@ pub(super) fn node(this: u32, state: u32) {
     for (i, slot) in NODE_ITEMS.iter().enumerate() {
         let at = craft.as_ref().map(|c| c.row + 0x14 + i as u32 * 4);
         let pair = at.and_then(|at| Some((memory::half(at)?, byte(at + 2)?)));
-        let (item, count) = pair.filter(|&(item, count)| item != 0 && item as u32 <= item_max() && count != 0).unwrap_or((0, 0));
+        let (item, count) =
+            pair.filter(|&(item, count)| item != 0 && item as u32 <= item_max() && count != 0).unwrap_or((0, 0));
         slot.store((item as u32) << 8 | count as u32, Ordering::Relaxed);
     }
     NODE_KEY.store(craft.map_or(0, |c| c.key), Ordering::Relaxed);
@@ -122,7 +123,11 @@ pub(super) fn owned_at(category: u32, number: u16, level: u8) -> u32 {
 pub(super) fn kinsect_owned(id: u16, level: u8) -> u32 {
     let mut count = 0;
     each_box_record(|kind, _, _, record| {
-        if kind == 20 && record.get(0x10).copied() == Some(id as u8) && id < 256 && record.get(0x11).copied() == Some(level) {
+        if kind == 20
+            && record.get(0x10).copied() == Some(id as u8)
+            && id < 256
+            && record.get(0x11).copied() == Some(level)
+        {
             count += 1;
         }
     });
@@ -189,12 +194,10 @@ pub fn item_name(item: u16) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> 
     }
     let items = cell(ITEM_CELL)?;
     let text = cell(ITEM_TEXT_CELL)?;
-    let data: unsafe extern "C" fn(u32, u32) -> u32 =
-        unsafe { core::mem::transmute((base() + 0x194228) as usize) };
+    let data: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x194228) as usize) };
     let record = unsafe { data(items, item as u32) };
     let index = memory::word(record.checked_add(8)?)?;
-    let message: unsafe extern "C" fn(u32, u32) -> u32 =
-        unsafe { core::mem::transmute((base() + 0xb84114) as usize) };
+    let message: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0xb84114) as usize) };
     let pointer = unsafe { message(text, index.wrapping_mul(2)) };
     (pointer != 0).then(|| name_at(pointer))
 }
@@ -207,11 +210,7 @@ pub fn kinsect_name(id: u16) -> Option<[u8; wishfinder_core::store::NAME_BYTES]>
     let pointer = call2(0xb84114, cell(KINSECT_TEXT_CELL)?, index);
     (pointer != 0).then(|| name_at(pointer))
 }
-pub fn equipment_name(
-    category: u16,
-    number: u16,
-    level: u8,
-) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> {
+pub fn equipment_name(category: u16, number: u16, level: u8) -> Option<[u8; wishfinder_core::store::NAME_BYTES]> {
     let pointer = equipment_virtual(category, number, 0xbc, level as u32)?;
     (pointer != 0).then(|| name_at(pointer))
 }
@@ -326,18 +325,15 @@ pub fn refresh_owned() {
     let (Some(pouch), Some(storage)) = (cell(POUCH_CELL), cell(BOX_CELL)) else {
         return;
     };
-    let in_pouch: unsafe extern "C" fn(u32, u32) -> i32 =
-        unsafe { core::mem::transmute((base() + 0x19c21c) as usize) };
-    let in_box: unsafe extern "C" fn(u32, u32) -> i32 =
-        unsafe { core::mem::transmute((base() + 0x199048) as usize) };
+    let in_pouch: unsafe extern "C" fn(u32, u32) -> i32 = unsafe { core::mem::transmute((base() + 0x19c21c) as usize) };
+    let in_box: unsafe extern "C" fn(u32, u32) -> i32 = unsafe { core::mem::transmute((base() + 0x199048) as usize) };
     let mut short = [0u32; BIT_WORDS];
     let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
     for (need, owned_out) in NEEDS[..count].iter().zip(&OWNED) {
         let need = need.load(Ordering::Relaxed);
         let item = need >> 16;
         // The plain `add` main+0x54ff64 does; a saturating add would emit QADD, which Ryubing cannot run.
-        let owned =
-            unsafe { in_pouch(pouch, item) }.wrapping_add(unsafe { in_box(storage, item) });
+        let owned = unsafe { in_pouch(pouch, item) }.wrapping_add(unsafe { in_box(storage, item) });
         owned_out.store(owned.max(0) as u32, Ordering::Relaxed);
         if owned < (need & 0xffff) as i32
             && let Some((word, bit)) = bit_index(item as u16)

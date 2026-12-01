@@ -51,5 +51,11 @@ fn main() {
     }
     let table = builder.finish(&mut fs).unwrap_or_else(|e| panic!("{}", e.message()));
     std::fs::write(&output, &table).expect("write output");
-    println!("{} quest files in {} steps, {} skipped, {} bytes", builder.total(), steps + 1, builder.skipped, table.len());
+    println!(
+        "{} quest files in {} steps, {} skipped, {} bytes",
+        builder.total(),
+        steps + 1,
+        builder.skipped,
+        table.len()
+    );
 }

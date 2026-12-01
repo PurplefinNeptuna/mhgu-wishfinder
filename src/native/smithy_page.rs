@@ -16,7 +16,8 @@ pub(super) static PAGE_GENERATION: AtomicU32 = AtomicU32::new(0);
 /// The eight rows' names, which the display records point at.
 pub(super) static mut PAGE_NAMES: [[u8; ROW_NAME_BYTES]; 8] = [[0; ROW_NAME_BYTES]; 8];
 /// Whether entry `i` can be made at the smithy now: no listed step of its chain comes first, and its own materials are
-/// covered. Hunter's Notes' `craftable` also counts a chain's earlier steps as makeable along with it; the page does not,
+/// covered. Hunter's Notes' `craftable` also counts a chain's earlier steps as makeable along with it; the page does
+/// not,
 /// since only the first step has a row the game builds.
 fn makeable_now(i: usize) -> bool {
     KEY_BEFORE[i].iter().all(|word| word.load(Ordering::Relaxed) == 0) && craftable(i)
@@ -47,7 +48,8 @@ pub(super) fn page_type(key: u32) -> u16 {
     } else if (key >> 30) as u8 == KIND_DECORATION {
         6
     } else if (key >> 30) as u8 == KIND_KINSECT {
-        // A kinsect has no equipment type: with 0 the header fill skips its row and the preview draws nothing (`0x6f9b30`),
+        // A kinsect has no equipment type: with 0 the header fill skips its row and the preview draws nothing
+        // (`0x6f9b30`),
         // so no glaive with the kinsect's number shows.
         0
     } else {
@@ -130,7 +132,8 @@ pub(super) fn page_step(this: u32) {
         call4(0x54ee34, cursor, count, 3, 0);
         // Keep the cursor's place where the list still reaches it.
         let at = (page as u32 * ROWS_ON_PAGE + row as u32).min(count - 1);
-        let _ = write_half(cursor + 0x10, (at / ROWS_ON_PAGE) as u16) && write_byte(cursor + 0xd, (at % ROWS_ON_PAGE) as u8);
+        let _ = write_half(cursor + 0x10, (at / ROWS_ON_PAGE) as u16)
+            && write_byte(cursor + 0xd, (at % ROWS_ON_PAGE) as u8);
         page_fill(this);
         return;
     }
@@ -162,13 +165,19 @@ pub(super) fn page_craft_ask(this: u32) {
     let game = PAGE_GAME_ROWS.load(Ordering::Relaxed) & 1 << row != 0;
     let ready = game && memory::half(at) == Some(0);
     let picked = ready && value_row(this, row);
-    let decoration = page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION);
+    let decoration =
+        page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION);
     let category = memory::half(this + 0x5c).unwrap_or(0) as u32;
     // The decoration list (`0x6f5064`) and the upgrade list (`0x7045dc`) ask for no equip warnings.
     let unwarned = decoration || upgrade_row(row);
-    let warnings = if ready && !unwarned { call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0) } else { 0 };
+    let warnings = if ready && !unwarned {
+        call4(0x6fcabc, this, category, memory::half(at + 2).unwrap_or(0) as u32, 0)
+    } else {
+        0
+    };
     // The list's rule (`0x6f31d8`): no bit 2, not 0, and armor warnings (0xc) only stop it from Forge Armor (+0x4c 1).
-    let warned = !unwarned && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
+    let warned =
+        !unwarned && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
     if !ready || warned {
         let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
         let status = memory::half(at).unwrap_or(0) as u32 | (game as u32) << 16;
@@ -220,7 +229,8 @@ pub(super) fn dialog(this: u32, message: u32, priced: bool) {
 pub(super) fn page_dialog(this: u32, pressed: u32) {
     let sub = byte(this + 5).unwrap_or(0);
     let before = byte(this + 0x43);
-    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x54fd94) as usize) };
+    let choose: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 =
+        unsafe { core::mem::transmute((base() + 0x54fd94) as usize) };
     let answer = unsafe { choose(this + 0x43, pressed, 0x80, 0x20, 0) };
     match answer {
         2 => {
@@ -329,8 +339,9 @@ pub(super) fn page_fill(this: u32) {
     for row in 0..ROWS_ON_PAGE {
         let block = &mut blocks[row as usize];
         let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
-        let built = game_upgrade_row(this, key, row)
-            .or_else(|| (key != 0).then(|| game_craft_row(this, key).or_else(|| game_decoration_row(this, key))).flatten());
+        let built = game_upgrade_row(this, key, row).or_else(|| {
+            (key != 0).then(|| game_craft_row(this, key).or_else(|| game_decoration_row(this, key))).flatten()
+        });
         if let Some(found) = built {
             *block = found;
             game |= 1 << row;
@@ -355,7 +366,9 @@ pub(super) fn page_fill(this: u32) {
         }
     }
     // SAFETY: checked writable above; the smithy object outlives this update.
-    unsafe { core::ptr::copy_nonoverlapping(blocks.as_ptr() as *const u8, (this + ROWS) as *mut u8, blocks.len() * 0x30) };
+    unsafe {
+        core::ptr::copy_nonoverlapping(blocks.as_ptr() as *const u8, (this + ROWS) as *mut u8, blocks.len() * 0x30)
+    };
     PAGE_GAME_ROWS.store(game, Ordering::Relaxed);
     page_select(this);
 }
@@ -369,7 +382,8 @@ pub(super) static PAGE_GAME_ROWS: AtomicU32 = AtomicU32::new(0);
 /// (`0x6f9798(window, record, index, piece, 0, level)`) and filled by `0x6f53e4(window, 0, 0)` into row 0, which
 /// zeroes the others and leaves the cursors alone. +0x5c is the type meanwhile; `page_select` sets it after.
 pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
-    let (kind, category, number, level) = ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16, (key >> 24 & 0x3f) as u16);
+    let (kind, category, number, level) =
+        ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16, (key >> 24 & 0x3f) as u16);
     if kind != KIND_CRAFT || !(1..=21).contains(&category) || category == 6 || category == 12 {
         return None;
     }
@@ -386,19 +400,25 @@ pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
         let number_of = memory::word(vft + 0x18).filter(|&f| memory::executable(f, 4))?;
         let get: unsafe extern "C" fn(u32, u32) -> u32 = unsafe { core::mem::transmute(number_of as usize) };
         let record_level = if weapon { memory::half(record + 4)?.wrapping_sub(1) } else { 0 };
-        if let Some(piece) = (0..pieces).find(|&piece| unsafe { get(record, piece) } as u16 == number && record_level == level) {
+        if let Some(piece) =
+            (0..pieces).find(|&piece| unsafe { get(record, piece) } as u16 == number && record_level == level)
+        {
             found = Some((record, index, piece, record_level));
             break;
         }
     }
     let (record, index, piece, record_level) = found?;
     let entry = this + 0xcc;
-    let ok = write_half(entry, index as u16) && write_byte(entry + 2, piece as u8) && write_byte(entry + 3, 0xff)
-        && write_half(entry + 4, record_level) && write_half(this + 0x62, 1);
+    let ok = write_half(entry, index as u16)
+        && write_byte(entry + 2, piece as u8)
+        && write_byte(entry + 3, 0xff)
+        && write_half(entry + 4, record_level)
+        && write_half(this + 0x62, 1);
     if !ok {
         return None;
     }
-    let score: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) -> u32 = unsafe { core::mem::transmute((base() + 0x6f9798) as usize) };
+    let score: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) -> u32 =
+        unsafe { core::mem::transmute((base() + 0x6f9798) as usize) };
     let status = unsafe { score(this, record, index, piece, 0, record_level as u32) };
     write_byte(entry + 3, status as u8).then_some(())?;
     call4(0x6f53e4, this, 0, 0, 0);
@@ -448,8 +468,13 @@ pub(super) fn game_decoration_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
         }
     }
     let entry = this + 0xcc;
-    let ok = write_half(entry, id as u16) && write_byte(entry + 2, 0) && write_byte(entry + 3, 0xff)
-        && write_half(this + 0x62, 1) && write_half(this + 0x68, 0) && write_half(this + 0x6a, 0) && write_byte(this + 0x3c, 1);
+    let ok = write_half(entry, id as u16)
+        && write_byte(entry + 2, 0)
+        && write_byte(entry + 3, 0xff)
+        && write_half(this + 0x62, 1)
+        && write_half(this + 0x68, 0)
+        && write_half(this + 0x6a, 0)
+        && write_byte(this + 0x3c, 1);
     if !ok {
         return None;
     }
@@ -500,7 +525,8 @@ pub(super) fn page_select(this: u32) {
     // The card's owned count (header +6), which `0x6f8648` counts over every level: only the entry's level.
     if key != 0 && !decoration {
         let level = (key >> 24 & 0x3f) as u8;
-        let count = if kinsect { kinsect_owned(key as u16, level) } else { owned_at(key >> 16 & 0xff, key as u16, level + 1) };
+        let count =
+            if kinsect { kinsect_owned(key as u16, level) } else { owned_at(key >> 16 & 0xff, key as u16, level + 1) };
         let count = count.min(999);
         let _ = write_half(this + LIST_BLOCK + 6, count as u16);
     }
@@ -529,9 +555,13 @@ pub(super) fn page_records(this: u32) {
             (call4(0x560d3c, 0, 0, 1, 0), kinsect_icon_id(number) as u8)
         } else if kind == KIND_DECORATION {
             let record = cell(ITEM_CELL).map(|items| call2(0x194228, items, number as u32)).unwrap_or(0);
-            (byte(record + 0x19).map(|c| call4(0x560d3c, 0, c as u32, 1, 0)).unwrap_or(0), byte(record + 0x18).unwrap_or(0))
+            (
+                byte(record + 0x19).map(|c| call4(0x560d3c, 0, c as u32, 1, 0)).unwrap_or(0),
+                byte(record + 0x18).unwrap_or(0),
+            )
         } else {
-            let colour = equipment_virtual(category, number, 0x1c, 0).map(|rarity| call4(0x560ef0, 0, rarity & 0xff, 1, 0));
+            let colour =
+                equipment_virtual(category, number, 0x1c, 0).map(|rarity| call4(0x560ef0, 0, rarity & 0xff, 1, 0));
             (colour.unwrap_or(0), byte(base() + 0x165000c + page_type(key) as u32).unwrap_or(0))
         };
         let name = names[row as usize].as_ptr() as u32;

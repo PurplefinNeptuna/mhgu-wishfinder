@@ -89,7 +89,8 @@ pub fn quest_info(window: u32) {
         call4(SIZE_PAGES, cursor, rows, mode, 0);
     }
     // The page as the draw reads it: the cursor's virtual +0x24.
-    let Some(get) = memory::word(cursor).and_then(|v| memory::word(v.wrapping_add(0x24))).filter(|&f| memory::executable(f, 4))
+    let Some(get) =
+        memory::word(cursor).and_then(|v| memory::word(v.wrapping_add(0x24))).filter(|&f| memory::executable(f, 4))
     else {
         return;
     };

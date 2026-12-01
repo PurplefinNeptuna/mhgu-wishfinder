@@ -7,11 +7,14 @@ number the create file prices dropped only when nothing derives into it. A paren
 upgrade row only, and every derive the game lists has one unless the number has no process row. No row
 lists a Scrap piece, and every row fits a WishFinder entry's four material slots.
 """
-import struct,sys
+import struct
+import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import CONFIG, input_path
-SCRAPS={2158,2164,2187}  # Ore Scrap, Bone Scrap, Velociprey Scrap+ (Item-IDs.md), which sit only in the rows' piece slots: the four item slots of both files hold no ID any piece slot holds.
+# Ore Scrap, Bone Scrap, Velociprey Scrap+ (Item-IDs.md), which sit only in the rows' piece slots:
+# the four item slots of both files hold no ID any piece slot holds.
+SCRAPS={2158,2164,2187}
 F,U='F','U'  # forge row, upgrade row
 data=input_path('weaponPath.bin').read_bytes()
 assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==6
@@ -21,7 +24,9 @@ for i in range(struct.unpack_from('<I',data,8)[0]):
     table,_,count,at=struct.unpack_from('<HHII',data,12+i*16)
     rows,parents,order={},{},[]
     for _ in range(count):
-        number,row_level,n=struct.unpack_from('<HHB',data,at); parent=data[at+5:at+8]; at+=8+4*n
+        number,row_level,n=struct.unpack_from('<HHB',data,at)
+        parent=data[at+5:at+8]
+        at+=8+4*n
         level,kind=row_level&0x7fff,(F if row_level&0x8000 else U)
         assert 0<level<=15,(table,number,row_level)
         order.append((number,level,kind!=F))
@@ -32,17 +37,20 @@ for i in range(struct.unpack_from('<I',data,8)[0]):
             parents[(number,level)]=tuple(parent)
     # The rows of a class are written in (number, level) order, the forge before the upgrade.
     assert order==sorted(order) and len(set(order))==len(order),table
-    classes[table]=rows; parent_rows[table]=parents
+    classes[table]=rows
+    parent_rows[table]=parents
 assert sorted(classes)==[0,1,2,3,4,6,7,8,9,10,11,12,13,14,0x101,0x102,0x103,0x104,0x105],sorted(classes)
 # Armor: one level-1 forge per piece, its armorCreateA0N item slots. Number 1 of types 1 and 2 is
 # Leather Headgear (527 x1, 318 x1) and Leather Vest (519 x1, 407 x1), which the game's own forge rows
 # showed in a MHGURecomp run.
-assert classes[0x101][1]=={1:{F:{527:1,318:1}}} and classes[0x102][1]=={1:{F:{519:1,407:1}}},(classes[0x101][1],classes[0x102][1])
+assert classes[0x101][1]=={1:{F:{527:1,318:1}}} and classes[0x102][1]=={1:{F:{519:1,407:1}}},(classes[0x101][1],
+        classes[0x102][1])
 assert all(list(levels)==[1] and list(levels[1])==[F] for t in range(0x101,0x106) for levels in classes[t].values())
 assert all(len(classes[t])>500 for t in range(0x101,0x106)),[len(classes[t]) for t in range(0x101,0x106)]
 # A craft record lists every series that shares its recipe: Bnahabra X blademaster 798 and its gunner
 # twin 799 (armorSeriesData: Bnahabra Hat X / Headpiece X) both craft from record (798, 799, 0, 0).
-assert all(classes[t][798]==classes[t][799] and classes[t][799] for t in range(0x101,0x106)),[classes[t].get(799) for t in range(0x101,0x106)]
+assert all(classes[t][798]==classes[t][799] and classes[t][799] for t in range(0x101,
+        0x106)),[classes[t].get(799) for t in range(0x101,0x106)]
 weapons={t:v for t,v in classes.items() if t<0x100}
 # Table 07 number 1 level 1 is its .wcd item slots: 318 x3, 319 x2. The two pieces of that row
 # (2158 Ore Scrap) are Scraps, not a hunter cost, and the game's own smithy row leaves them out.
@@ -93,7 +101,8 @@ romfs=Path(CONFIG['romfs'])/'nativeNX'/'table'
 both=both_level_one=0
 for t in TABLES:
     table,rows=int(t),weapons[int(t)]
-    forged=crafts(t,romfs); derived=parents(t,romfs)
+    forged=crafts(t,romfs)
+    derived=parents(t,romfs)
     for (number,level),step in forged.items():
         assert rows[number][level][F]==step,(table,number,level)
     data_p=(romfs/f'weaponProcessW{t}.wpd').read_bytes()
@@ -107,7 +116,8 @@ for t in TABLES:
     for number,levels in rows.items():
         for level,kinds in levels.items():
             if len(kinds)==2:
-                both+=1; both_level_one+=level==1
+                both+=1
+                both_level_one+=level==1
 # The counts the docs give: 380 levels made both ways, 253 of them level 1 and 127 above it.
 assert (both,both_level_one)==(380,253),(both,both_level_one)
 print('weaponPath.bin:',len(data),'bytes,',sum(len(v) for v in weapons.values()),'weapon numbers,',

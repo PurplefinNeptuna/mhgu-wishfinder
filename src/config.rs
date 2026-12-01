@@ -13,7 +13,8 @@ use wishfinder_core::text::{Files, MAX_FILE_BYTES};
 /// WishFinder's files live in their own folder, so the save folder's root holds only the game's and the folder.
 const DIR: &CStr = c"savedata:/WishFinder";
 const PATH: &[u8] = b"savedata:/WishFinder/wishfinder.ini\0";
-/// Where r72 and earlier kept the files: the settings move on the first read, the old table goes when a new one is saved.
+/// Where r72 and earlier kept the files: the settings move on the first read, the old table goes when a new one
+/// is saved.
 const OLD_PATH: &CStr = c"savedata:/wishfinder.ini";
 const OLD_CACHE_PATH: &CStr = c"savedata:/wishfinder_quests.bin";
 pub const TABLE_BYTES_MAX: usize = 4 * 1024 * 1024;
@@ -115,7 +116,9 @@ unsafe extern "C" {
     #[link_name = "nnutilZlib_inflateEnd"]
     fn inflate_end(stream: *mut ZStream) -> i32;
     #[link_name = "_ZN2nn4util14DecompressZlibEPvjPKvjS1_j"]
-    fn decompress_zlib(out: *mut u8, out_len: u32, packed: *const u8, packed_len: u32, work: *mut u8, work_len: u32) -> bool;
+    fn decompress_zlib(
+        out: *mut u8, out_len: u32, packed: *const u8, packed_len: u32, work: *mut u8, work_len: u32,
+    ) -> bool;
     #[link_name = "_ZN2nn2fs23ScopedAutoAbortDisablerC1Ev"]
     fn disable_abort(previous: *mut u32);
     #[link_name = "_ZN2nn2fs25SetCurrentThreadFsContextEPKNS0_9FsContextE"]
@@ -327,7 +330,9 @@ impl Romfs for GameFiles<'_> {
         out.is_empty() || unsafe { read(handle.0, offset as i64, out.as_mut_ptr(), out.len() as u32) == 0 }
     }
     /// Reads and unpacks `STREAM_PIECE` bytes at a time, so a large entry (an 8 MiB atlas) never sits in memory whole.
-    fn inflate_each(&mut self, path: &str, offset: u32, packed: usize, unpacked: usize, sink: &mut dyn FnMut(usize, &[u8]) -> bool) -> bool {
+    fn inflate_each(
+        &mut self, path: &str, offset: u32, packed: usize, unpacked: usize, sink: &mut dyn FnMut(usize, &[u8]) -> bool,
+    ) -> bool {
         let mut input = vec![0u8; STREAM_PIECE];
         let mut out = vec![0u8; STREAM_PIECE];
         let mut stream = ZStream {
@@ -372,7 +377,8 @@ impl Romfs for GameFiles<'_> {
                 }
                 produced += got;
             }
-            // 1 is Z_STREAM_END; anything but 0 (Z_OK) is an error, and Z_OK with nothing left to read is a short entry.
+            // 1 is Z_STREAM_END; anything but 0 (Z_OK) is an error, and Z_OK with nothing left to read is a short
+            // entry.
             if result == 1 {
                 ok = produced == unpacked;
                 break;
@@ -432,7 +438,8 @@ pub fn read_event_quests(out: &mut Vec<u32>) -> Result<(), &'static str> {
             if size(&mut len, handle.0) != 0 || read(handle.0, 0, header.as_mut_ptr(), 0x40) != 0 {
                 return Err("could not read the game's save file");
             }
-            let section = u32::from_le_bytes(header[EVENT_SECTION_WORD..EVENT_SECTION_WORD + 4].try_into().unwrap()) as i64;
+            let word = &header[EVENT_SECTION_WORD..EVENT_SECTION_WORD + 4];
+            let section = u32::from_le_bytes(word.try_into().unwrap()) as i64;
             let first = section + EVENT_SLOTS_AT as i64;
             if first + EVENT_SLOTS as i64 * EVENT_SLOT_BYTES as i64 > len {
                 return Err("the game's save file is not the known layout");
@@ -478,7 +485,9 @@ unsafe fn write_saved_mounted(file: &Saved, bytes: &[u8]) -> Result<(), &'static
         {
             let path = file.path.as_ptr();
             let mut handle = 0;
-            if open(&mut handle, path, 2) != 0 && (create(path, bytes.len() as i64) != 0 || open(&mut handle, path, 2) != 0) {
+            if open(&mut handle, path, 2) != 0
+                && (create(path, bytes.len() as i64) != 0 || open(&mut handle, path, 2) != 0)
+            {
                 return Err(file.open);
             }
             let handle = Handle(handle);

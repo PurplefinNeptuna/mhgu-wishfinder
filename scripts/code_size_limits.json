@@ -1,6 +1,4 @@
 {
-  "core/src/quest_build.rs": 1441,
-  "scripts/mod_distribution.py": 613,
-  "src/gui.rs": 608,
-  "src/welcome.rs": 994
+  "core/src/quest_build.rs": 1015,
+  "src/gui.rs": 608
 }

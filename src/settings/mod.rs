@@ -1,27 +1,23 @@
 //! Forge callbacks own the list, drafts and file I/O under a mutex. Native hooks
 //! never touch this module: they use the atomics and mailboxes in `native`.
+mod assets;
 mod builds;
 mod panel;
-mod assets;
+use assets::*;
 use builds::*;
 pub use panel::*;
-use assets::*;
 
 use crate::{config, native, smithy_tables};
 use alloc::{boxed::Box, format, string::String, vec, vec::Vec};
-use core::{
-    cell::UnsafeCell,
-    ffi::CStr,
-    sync::atomic::Ordering,
-};
+use core::{cell::UnsafeCell, ffi::CStr, sync::atomic::Ordering};
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishfinder_core::{
     api::weapon_category,
     quest_build::{self, Builder, Fingerprint},
     quests::{SOURCES, Table},
-    weapon_build, weapon_path,
     store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
     text::{self, List, SLOTS, Settings},
+    weapon_build, weapon_path,
 };
 
 const RETRY_SECONDS: f32 = 1.0;
@@ -166,11 +162,7 @@ fn publish_list(state: &mut State) {
     native::EXT_COUNT.store(0, Ordering::Release);
     native::NEED_COUNT.store(0, Ordering::Release);
     let chains = chains();
-    state.needed = state
-        .store
-        .own()
-        .filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?)))
-        .collect();
+    state.needed = state.store.own().filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?))).collect();
     for ((((((slot, protected), chained), items), names), glaive), entry) in native::KEYS
         .iter()
         .zip(&native::PROTECTED)
@@ -190,7 +182,8 @@ fn publish_list(state: &mut State) {
         }
         protected.store(state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
         // In a chain: a step a target needs, or a target with a listed step.
-        let target = state.store.targets.contains(&entry.key) && state.store.own().any(|e| e.key != entry.key && chains.reaches(entry.key, e.key));
+        let target = state.store.targets.contains(&entry.key)
+            && state.store.own().any(|e| e.key != entry.key && chains.reaches(entry.key, e.key));
         chained.store(target || state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
     }
     // Each entry's earlier steps: listed entries its chain passes through, which have to be made first.
@@ -300,11 +293,8 @@ pub fn update() {
     with_state(|state| {
         let (now, frequency) = crate::memory::clock();
         let last = core::mem::replace(&mut state.last_tick, now);
-        let elapsed = if last == 0 || frequency <= 0 || now < last {
-            0.0
-        } else {
-            (now - last) as f32 / frequency as f32
-        };
+        let elapsed =
+            if last == 0 || frequency <= 0 || now < last { 0.0 } else { (now - last) as f32 / frequency as f32 };
         // A long stall (loading, a suspended emulator) counts as one second at most.
         let elapsed = if elapsed.is_finite() && elapsed > 0.0 { elapsed.min(1.0) } else { 0.0 };
         state.retry -= elapsed;
@@ -354,7 +344,8 @@ pub fn update() {
                 native::JINGLE.load(Ordering::Acquire),
             );
             for settings in [&mut state.applied, &mut state.draft] {
-                (settings.enabled, settings.popup, settings.welcome, settings.jingle) = (enabled, popup, welcome, jingle);
+                (settings.enabled, settings.popup, settings.welcome, settings.jingle) =
+                    (enabled, popup, welcome, jingle);
             }
             native::GENERATION.fetch_add(1, Ordering::AcqRel);
             state.options_changed = true;

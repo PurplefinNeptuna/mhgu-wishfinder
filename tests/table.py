@@ -3,7 +3,10 @@
 
 It proves the generated table, not what a quest hands out in play.
 """
-import json,re,struct,sys
+import json
+import re
+import struct
+import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import input_path,CONFIG
@@ -12,25 +15,41 @@ data=input_path('quests.bin').read_bytes()
 assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==4
 count,gather_at,fish_at,origin_at=struct.unpack_from('<IIII',data,8)
 assert count==1849,count
-quests={};facts={};percents={}
+quests={}
+facts={}
+percents={}
 for i in range(count):
-    quest,at=struct.unpack_from('<II',data,24+i*8);lists=[]
+    quest,at=struct.unpack_from('<II',data,24+i*8)
+    lists=[]
     for _ in range(8):
-        n=struct.unpack_from('<H',data,at)[0];lists.append(set(struct.unpack_from('<%dH'%n,data,at+2)));at+=2+n*2
+        n=struct.unpack_from('<H',data,at)[0]
+        lists.append(set(struct.unpack_from('<%dH'%n,data,at+2)))
+        at+=2+n*2
     quests[quest]=lists
-    mp,gmp,hagi,pick,fish,start=data[at:at+6];monsters=struct.unpack_from('<5H',data,at+6)
-    facts[quest]=dict(map=mp,gather_map=gmp,hagi=hagi,pick=pick,fish=fish,start=start,monsters=monsters,intruders=data[at+16])
-    at+=18+data[at+17]*2;percents[quest]=dict(zip(sorted(lists[1]),data[at:at+len(lists[1])]))
+    mp,gmp,hagi,pick,fish,start=data[at:at+6]
+    monsters=struct.unpack_from('<5H',data,at+6)
+    facts[quest]=dict(map=mp,gather_map=gmp,hagi=hagi,pick=pick,fish=fish,start=start,monsters=monsters,
+                      intruders=data[at+16])
+    at+=18+data[at+17]*2
+    percents[quest]=dict(zip(sorted(lists[1]),data[at:at+len(lists[1])]))
 assert list(quests)==sorted(quests)
 G,R,L,S,C,A,F,X=range(8)
 def section(at,wide):
-    n=struct.unpack_from('<I',data,at)[0];at+=4;out={}
+    n=struct.unpack_from('<I',data,at)[0]
+    at+=4
+    out={}
     for _ in range(n):
-        key=struct.unpack_from('<HB',data,at) if wide else struct.unpack_from('<BB',data,at);at+=3 if wide else 2
-        k=struct.unpack_from('<H',data,at)[0];at+=2
-        out[key]={struct.unpack_from('<H',data,at+j*4)[0]:struct.unpack_from('<H',data,at+j*4+2)[0] for j in range(k)};at+=k*4
+        key=struct.unpack_from('<HB',data,at) if wide else struct.unpack_from('<BB',data,at)
+        at+=3 if wide else 2
+        k=struct.unpack_from('<H',data,at)[0]
+        at+=2
+        out[key]={struct.unpack_from('<H',data,at+j*4)[0]:struct.unpack_from('<H',data,at+j*4+2)[0] for j in range(k)}
+        at+=k*4
     return out
-secret_area=data[gather_at:gather_at+28];gathering=section(gather_at+28,False);fishing=section(fish_at,False);origins=section(origin_at,True)
+secret_area=data[gather_at:gather_at+28]
+gathering=section(gather_at+28,False)
+fishing=section(fish_at,False)
+origins=section(origin_at,True)
 SCALE,SCALE_PLUS,SHARD=1172,1173,1174
 KELBI_HORN,WANCHOVY,FIRESTONE=None,375,326
 # Stages 101 to 104 gather and fish as stages 1 to 4: village 7-star "Harvest Tour: Misty Peaks" (727, stage 104)
@@ -66,7 +85,8 @@ assert sum(bool(q[X]) for q in quests.values())==470
 assert len(fishing)==64 and sum(375 in t for t in fishing.values())==13
 # Ancient Fish (373): Kiranico's eight spots, high and G rank: Hills BC and 11, Peaks 6 and 7, Island 10,
 # Marshlands 3, Steppe 10, Seaway 2.
-assert {k:v[373] for k,v in fishing.items() if 373 in v}=={(m,lv):a for m,a in ((2,1|1<<11),(4,3<<6),(6,1<<10),(7,1<<3),(11,1<<10),(14,1<<2)) for lv in (2,4)}
+assert {k:v[373] for k,v in fishing.items() if 373 in v}=={(m,lv):a for m,a in ((2,1|1<<11),(4,3<<6),(6,1<<10),(7,1<<3),
+        (11,1<<10),(14,1<<2)) for lv in (2,4)}
 # Rank: the same monster's G-rank material is carved only on mHagiLv 4 quests. Shard
 # appears on 15 quests across Hub G rank, and on no low-rank Village quest.
 assert not any(SHARD in quests[q][L] for q in quests if q<1000),'Shard carved below G'
@@ -101,7 +121,8 @@ assert origins[(1,2)]=={1173:235,1176:353,461:33,1178:129,1180:1,1181:267,1183:3
 assert origins[(1,4)]=={1174:235,1177:353,1179:129,462:33,1181:1,1182:267,1184:34,1235:34,1173:2,1185:362,2129:8,
     1176:64,1233:128}
 # Firecell Stone (335) mining: Volcano (8) low 11, high 2..6 and 8..11, G 1..11; V. Hollow (12) 3, 4, 8, 9.
-def areas(*a):return sum(1<<x for x in a)
+def areas(*a):
+    return sum(1<<x for x in a)
 assert gathering[(8,1)][335]==areas(11) and gathering[(8,2)][335]==areas(2,3,4,5,6,8,9,10,11)
 assert gathering[(8,9)][335]==areas(*range(1,12)) and all(gathering[(12,lv)][335]==areas(3,4,8,9) for lv in (1,2,9))
 # Rewards, every item of every frame: Hub G2 and Village 8* "Fishing's Lure", Hub 5* "Wrath of the Rathian".
@@ -152,4 +173,5 @@ assert {percents[1010156][i] for i in (1496,1517,1521,1522)}=={20} and percents[
 assert percents[1011012][327]==30 and percents[1011012][448]==100 and quests[1011012][F]=={362}
 pairs=sum(len(x) for q in quests.values() for x in q)
 record('table.json',{'status':'PASSED','quests':count,'pairs':pairs,'bytes':len(data)})
-print('PASS: quests.bin structure, rank separation and source coverage:',count,'quests,',pairs,'pairs,',len(data),'bytes')
+print('PASS: quests.bin structure, rank separation and source coverage:',count,'quests,',pairs,'pairs,',len(data),
+      'bytes')

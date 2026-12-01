@@ -59,7 +59,7 @@ at +10, piece slots after them, left out; the u16 at +8 varies and is not a leve
 On 1.4.0 it is 356,452 bytes, 19 classes, 1,592 weapon
 numbers, 11,291 weapon step rows and 5,787 armor pieces, levels to 15, at most four items in a row, and
 its header says version 6 so a wrong table is refused.
-`tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` every create and process row against the game's files, both rows of a level priced both ways (380, 253 of them at level 1), the parents, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels. Each case runs the parts in `tests/adapter/` in order (`PARTS`) in one namespace: setup, the fake game functions (`fakes.py`), start, then one file per area; a part that ends its case raises `Finished` with the result. New checks go in their area's part, and a new area gets its own.
+`tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` every create and process row against the game's files, both rows of a level priced both ways (380, 253 of them at level 1), the parents, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels. Each case runs the parts in `tests/adapter/` in order (`PARTS`) in one namespace: setup, the fake game functions (`fakes.py`, whose `trace` hands each call to `fakes_system.py`, `fakes_gui.py`, `fakes_game.py` and `fakes_screens.py` in turn), start, then one file per area; a part that ends its case raises `Finished` with the result. New checks go in their area's part, and a new area gets its own. The core crate's tests are in `core/tests/`, one file per module (the crate root's window check in `windows.rs`), with shared builders in `core/tests/support/`.
 
 ## Files
 
@@ -99,7 +99,7 @@ its header says version 6 so a wrong table is refused.
 | `src/hooks.rs` | Install, rollback and detours |
 | `src/call_hooks.rs` | Assembly entry stubs for the rare pickup jingle: the pouch add and the realtime jingle request |
 | `src/native/pickup.rs` | The rare pickup jingle |
-| `src/welcome.rs` | The welcome window: its words from the text file, input, the imitation pages (render thread) |
+| `src/welcome/` | The welcome window (render thread): `mod.rs` its words from the text file, input and `render`; `resources.rs` the fonts and icon texture; `canvas.rs` colors, frame and drawing; `pages.rs` the imitation panels and pages |
 | `src/purple_lib.rs`, `core/src/purple_lib.rs` | The optional Mod Options page and the Help topic that opens the welcome window; Purple-lib's records |
 | `core/src/lang.rs` | The text files' format and parser |
 | `core/src/texture.rs` | Cutting pieces from a streamed `rTexture` (RGBA8, BC1, BC3, block-linear, any multiple of the base size) |

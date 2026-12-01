@@ -63,7 +63,8 @@ pub(super) fn read_imitation(state: &mut State) {
         return;
     }
     state.icons_read = opens;
-    let code = wishfinder_core::lang::GAME_CODES[(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(wishfinder_core::lang::KOREAN)];
+    let code = wishfinder_core::lang::GAME_CODES
+        [(native::WELCOME_LANGUAGE.load(Ordering::Relaxed) as usize).min(wishfinder_core::lang::KOREAN)];
     // Cutting the pictures takes about 2 seconds on MHGU Recomp, so a copy is kept in the save, keyed by the
     // language and its source archives' sizes. None when a source cannot be opened: then nothing is saved.
     let fingerprint = imitation::sources(code)
@@ -108,7 +109,9 @@ pub(super) fn read_imitation(state: &mut State) {
             (core::ptr::null_mut(), [wishfinder_core::texture::rect(0, 0, 0, 0); imitation::PIECES])
         }
     };
-    let names = names.map_err(|reason| log::error!("WishFinder: {reason}; the welcome window's pictures go without names")).ok();
+    let names = names
+        .map_err(|reason| log::error!("WishFinder: {reason}; the welcome window's pictures go without names"))
+        .ok();
     let assets = native::Imitation { pixels: core::sync::atomic::AtomicPtr::new(pixels), places, names };
     native::IMITATION.store(Box::into_raw(Box::new(assets)), Ordering::Release);
 }

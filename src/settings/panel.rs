@@ -8,11 +8,7 @@ impl Drop for Tree {
     }
 }
 pub(super) fn rgb(value: u32) -> [f32; 3] {
-    [
-        (value >> 16) as f32 / 255.0,
-        ((value >> 8) & 255) as f32 / 255.0,
-        (value & 255) as f32 / 255.0,
-    ]
+    [(value >> 16) as f32 / 255.0, ((value >> 8) & 255) as f32 / 255.0, (value & 255) as f32 / 255.0]
 }
 pub(super) fn packed(value: [f32; 3]) -> Option<u32> {
     if value.iter().any(|v| !v.is_finite()) {
@@ -71,7 +67,8 @@ pub fn progress() {
     let corner = ImVec2 { x: viewport.WorkPos.x + MARGIN, y: viewport.WorkPos.y + viewport.WorkSize.y - MARGIN };
     ui::set_next_window_pos(corner, ImGuiCond::Always, ImVec2 { x: 0.0, y: 1.0 });
     ui::set_next_window_bg_alpha(0.75);
-    let flags = W::NoDecoration | W::NoInputs | W::AlwaysAutoResize | W::NoSavedSettings | W::NoFocusOnAppearing | W::NoNav;
+    let flags =
+        W::NoDecoration | W::NoInputs | W::AlwaysAutoResize | W::NoSavedSettings | W::NoFocusOnAppearing | W::NoNav;
     if ui::begin(c"##wishfinder-quest-table", None, flags) {
         ui::text(&format!("WishFinder is reading the game's files ({done} of {total})"));
         // -FLT_MIN fills the content width, so the bar ends where the text line does and both sides keep
@@ -130,11 +127,7 @@ pub fn panel() {
         ui::separator();
         ui::text("Materials (owned / needed)");
         for (i, need) in state.needs.iter().enumerate() {
-            let name = state
-                .names
-                .iter()
-                .find(|(item, _)| *item == need.item)
-                .map_or("...", |(_, name)| name.as_str());
+            let name = state.names.iter().find(|(item, _)| *item == need.item).map_or("...", |(_, name)| name.as_str());
             let owned = native::OWNED[i].load(Ordering::Relaxed);
             if owned == native::OWNED_UNKNOWN {
                 ui::text(&format!("{name}: ? / {}", need.count));
@@ -149,11 +142,8 @@ pub fn panel() {
         for (i, (toggle, color)) in SOURCE_LABELS.iter().enumerate() {
             let mut on = draft.enabled & (1 << i) != 0;
             let mut components = rgb(draft.colors[i]);
-            if ui::color_edit3(
-                color,
-                &mut components,
-                Flags::DisplayHex | Flags::Uint8 | Flags::NoInputs,
-            ) && let Some(value) = packed(components)
+            if ui::color_edit3(color, &mut components, Flags::DisplayHex | Flags::Uint8 | Flags::NoInputs)
+                && let Some(value) = packed(components)
             {
                 draft.colors[i] = value;
                 changed = true;

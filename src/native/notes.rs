@@ -29,12 +29,9 @@ pub fn notes_fill(this: u32) {
     if !notes_menu(this) {
         return;
     }
-    let (Some(rows), Some(count), Some(help), Some(helps)) = (
-        memory::word(this + 0xb0),
-        memory::word(this + 0xb4),
-        memory::word(this + 0xc8),
-        memory::word(this + 0xcc),
-    ) else {
+    let (Some(rows), Some(count), Some(help), Some(helps)) =
+        (memory::word(this + 0xb0), memory::word(this + 0xb4), memory::word(this + 0xc8), memory::word(this + 0xcc))
+    else {
         return;
     };
     if rows == 0 || help == 0 || count <= NOTES_ROW || helps <= NOTES_ROW {
@@ -74,8 +71,7 @@ pub fn notes_help(this: u32) {
     if !notes_menu(this) || memory::word(this + 0x48) != Some(1) || notes_entry(this).is_none() {
         return;
     }
-    let (Some(row), Some(page), Some(per)) =
-        (byte(this + 0x109), byte(this + 0x10a), memory::half(this + 0x10c))
+    let (Some(row), Some(page), Some(per)) = (byte(this + 0x109), byte(this + 0x10a), memory::half(this + 0x10c))
     else {
         return;
     };
@@ -156,7 +152,8 @@ pub(super) fn craftable(i: usize) -> bool {
 }
 /// `craftable` with `have` giving each material's count in place of `owned`.
 pub(super) fn craftable_with(i: usize, have: impl Fn(u16) -> u32) -> bool {
-    let before = (KEY_BEFORE[i][1].load(Ordering::Relaxed) as u64) << 32 | KEY_BEFORE[i][0].load(Ordering::Relaxed) as u64;
+    let before =
+        (KEY_BEFORE[i][1].load(Ordering::Relaxed) as u64) << 32 | KEY_BEFORE[i][0].load(Ordering::Relaxed) as u64;
     let mut totals = [(0u16, 0u32); MAX_ENTRIES * 4];
     let mut used = 0;
     for j in (0..MAX_ENTRIES).filter(|&j| j == i || before >> j & 1 != 0) {
@@ -188,14 +185,20 @@ pub(super) fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishf
         }
         let need = NEEDS[i].load(Ordering::Relaxed);
         let item = (need >> 16) as u16;
-        return Some((item, owned(item), need & 0xffff, item_name(item).unwrap_or([0; wishfinder_core::store::NAME_BYTES])));
+        return Some((
+            item,
+            owned(item),
+            need & 0xffff,
+            item_name(item).unwrap_or([0; wishfinder_core::store::NAME_BYTES]),
+        ));
     }
     let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
     if i >= count {
         return None;
     }
     let key = KEYS[i].load(Ordering::Relaxed);
-    let (kind, level, category, number) = ((key >> 30) as u8, (key >> 24 & 0x3f) as u8, (key >> 16 & 0xff) as u16, key as u16);
+    let (kind, level, category, number) =
+        ((key >> 30) as u8, (key >> 24 & 0x3f) as u8, (key >> 16 & 0xff) as u16, key as u16);
     // The name stored with the entry; the game's lookup only when the entry has none.
     let mut name = [0; wishfinder_core::store::NAME_BYTES];
     for (chunk, word) in name.chunks_mut(4).zip(&KEY_NAMES[i]) {
@@ -297,7 +300,11 @@ pub(super) fn fill(pouch: u32, cursor: u32) {
         let gear = unsafe { &mut *core::ptr::addr_of_mut!(ROW_GEAR[row as usize]) };
         gear.0 = [0; 44];
         // A kinsect has no equipment record of its own (it lives on a glaive's): its icon is set by ID after the draw.
-        if list == 0 && entry.is_some() && item == 0 && (KEYS[index].load(Ordering::Relaxed) >> 30) as u8 != KIND_KINSECT {
+        if list == 0
+            && entry.is_some()
+            && item == 0
+            && (KEYS[index].load(Ordering::Relaxed) >> 30) as u8 != KIND_KINSECT
+        {
             let key = KEYS[index].load(Ordering::Relaxed);
             let (level, category, number) = (key >> 24 & 0x3f, key >> 16 & 0x1f, key & 0xffff);
             gear.0[4..6].copy_from_slice(&((category | level << 5) as u16).to_le_bytes());
@@ -393,7 +400,8 @@ pub(super) fn side_menu(menu: u32, pouch: u32, open: bool) {
 pub(super) fn refill(pouch: u32, cursor: u32) {
     let list = NOTES_LIST.load(Ordering::Relaxed);
     let len = list_len(list).max(1);
-    let index = memory::half(cursor + 0x10).unwrap_or(0) as u32 * ROWS_PER_PAGE + byte(cursor + 0xd).unwrap_or(0) as u32;
+    let index =
+        memory::half(cursor + 0x10).unwrap_or(0) as u32 * ROWS_PER_PAGE + byte(cursor + 0xd).unwrap_or(0) as u32;
     call4(0x54ee34, cursor, len, 3, 0);
     let index = index.min(len - 1);
     if memory::writable(cursor + 0xd, 4) {
@@ -466,7 +474,11 @@ pub(super) fn notes_step(this: u32) -> Option<u32> {
             let row = byte(cursor + 0xd).unwrap_or(0) as usize;
             let key = ROW_KEYS.get(row).map(|k| k.load(Ordering::Relaxed)).unwrap_or(0);
             let chain = NOTES_MENU_CHAIN.load(Ordering::Relaxed);
-            let request = if chain { wishfinder_core::api::Request::RemoveChain(key) } else { wishfinder_core::api::Request::Remove(key) };
+            let request = if chain {
+                wishfinder_core::api::Request::RemoveChain(key)
+            } else {
+                wishfinder_core::api::Request::Remove(key)
+            };
             if key == 0 || (!chain && protected(key)) || !REQUESTS.push(request) {
                 sound(SOUND_DENY);
             } else {

@@ -1,8 +1,12 @@
 """Bounded verified NSO/NRO readers; inputs remain external to source exports."""
-import ctypes, ctypes.util, hashlib, struct
+import ctypes
+import ctypes.util
+import hashlib
+import struct
 MAIN_SHA="b3935415499549adaf4c0e89822831daa175cfd456a7990791c79be3997645ef"
 BUILD_ID="fb08f1d20fd1204fe7070672777f869b00000000000000000000000000000000"
-def sha(data): return hashlib.sha256(data).hexdigest()
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
 
 def main_image(data):
     if sha(data) != MAIN_SHA or data[:4] != b"NSO0" or data[0x40:0x60].hex() != BUILD_ID:

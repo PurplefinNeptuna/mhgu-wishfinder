@@ -1,7 +1,10 @@
 //! `nro::nro_symbol`, the reader that finds each plugin's `wishfinder_on_register`, over this build's
 //! own NRO: every API export resolves to its nm address. `build.sh test` sets WISHFINDER_NRO and
 //! WISHFINDER_SYMBOLS.
-use wishfinder_core::{api::CLIENT_EXPORT, nro::{Memory, nro_symbol}};
+use wishfinder_core::{
+    api::CLIENT_EXPORT,
+    nro::{Memory, nro_symbol},
+};
 
 struct Bytes(Vec<u8>);
 impl Memory for Bytes {
@@ -19,7 +22,8 @@ fn the_symbol_reader_finds_exports_in_the_real_nro() {
     };
     let mut memory = Bytes(std::fs::read(nro).unwrap());
     let listing = std::fs::read_to_string(symbols).unwrap();
-    let names = ["wishfinder_api_version", "wishfinder_sync", "wishfinder_add", "wishfinder_armor_piece", "forge_onUpdate"];
+    let names =
+        ["wishfinder_api_version", "wishfinder_sync", "wishfinder_add", "wishfinder_armor_piece", "forge_onUpdate"];
     for name in names {
         let nm = listing
             .lines()

@@ -1,0 +1,39 @@
+//! Builders the tests share: a list entry and a quest table.
+#![allow(dead_code)]
+use wishfinder_core::quests::*;
+use wishfinder_core::store::*;
+
+pub fn sample(records: &[(u32, [&[u16]; SOURCES])]) -> Vec<u8> {
+    let mut out = Vec::new();
+    out.extend_from_slice(MAGIC);
+    out.extend_from_slice(&VERSION.to_le_bytes());
+    out.extend_from_slice(&(records.len() as u32).to_le_bytes());
+    let mut offset = HEADER + records.len() * PAIR;
+    let end =
+        offset + records.iter().map(|(_, lists)| lists.iter().map(|l| 2 + l.len() * 2).sum::<usize>()).sum::<usize>();
+    for _ in 0..3 {
+        out.extend_from_slice(&(end as u32).to_le_bytes());
+    }
+    let mut body = Vec::new();
+    for (id, lists) in records {
+        out.extend_from_slice(&id.to_le_bytes());
+        out.extend_from_slice(&(offset as u32).to_le_bytes());
+        for list in lists {
+            body.extend_from_slice(&(list.len() as u16).to_le_bytes());
+            for item in *list {
+                body.extend_from_slice(&item.to_le_bytes());
+            }
+            offset += 2 + list.len() * 2;
+        }
+    }
+    out.extend(body);
+    out
+}
+
+pub fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
+    let mut out = [Material::default(); 4];
+    for (slot, &(item, count)) in out.iter_mut().zip(materials) {
+        *slot = Material { item, count };
+    }
+    Entry { key, owner: OWN, materials: out, name: name_from(name.as_bytes()), glaive: 0 }
+}
