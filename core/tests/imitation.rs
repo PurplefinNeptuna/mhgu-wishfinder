@@ -1,9 +1,6 @@
 //! Tests for `wishfinder_core::imitation`.
 use wishfinder_core::imitation::*;
-use wishfinder_core::{
-    quest_build::{ArcTable, Fingerprint, Romfs, arc_table, arc_unpack},
-    texture::{Cut, Rect, rect},
-};
+use wishfinder_core::texture::Rect;
 #[test]
 fn a_saved_copy_reads_back_only_whole_and_for_its_fingerprint() {
     let places = pack(&[(48, 48); PIECES]).unwrap().try_into().unwrap();

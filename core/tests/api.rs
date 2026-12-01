@@ -1,6 +1,6 @@
 //! Tests for `wishfinder_core::api`.
 use wishfinder_core::api::*;
-use wishfinder_core::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
+use wishfinder_core::store::Material;
 #[test]
 fn entries_keep_real_items_and_cut_the_name() {
     let mut name = [0u8; 48];

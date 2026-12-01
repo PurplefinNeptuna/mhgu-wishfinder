@@ -100,7 +100,7 @@ pub(super) fn page_close(this: u32) {
     let row = MENU_AT.load(Ordering::Relaxed);
     call4(0x54edec, cursor, row + 1, 1, 0);
     let _ = write_byte(cursor + 0xd, row as u8) && write_byte(this + 0x4c, row as u8);
-    MENU_HELP.store(false, Ordering::Relaxed);
+    MENU_HELP.store(0, Ordering::Relaxed);
     call2(0x65e794, 2, 0x21);
     sound(SOUND_CANCEL);
 }

@@ -16,6 +16,7 @@ Recommended:
 - KatSmithy 8f93b or later.
 
 With Free Transmog 1.7.3 installed, the smithy menu's Wishlist row is the one below Free Transmog's.
+With the Frontier Style weapon mods (`mhgu-sdk.nro`) installed, the Wishlist row is the smithy menu's last row.
 
 ## Installation
 

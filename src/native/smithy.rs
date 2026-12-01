@@ -102,9 +102,20 @@ pub(super) const MENU_ROW: u32 = 4;
 /// style byte 9), so with it the entry is the sixth row; `shop_top.gui` has seven panels.
 pub(super) static MENU_AT: AtomicU32 = AtomicU32::new(MENU_ROW);
 /// The label text WishFinder last wrote, which tells its row from another plugin's.
-static MENU_LABEL: AtomicU32 = AtomicU32::new(0);
-/// Whether WishFinder's help line is up for its row; the game shows its own on every cursor move.
-pub(super) static MENU_HELP: AtomicBool = AtomicBool::new(false);
+pub(super) static MENU_LABEL: AtomicU32 = AtomicU32::new(0);
+/// How many updates in a row WishFinder's help line went up for its row; the game shows its own on every cursor
+/// move.
+pub(super) static MENU_HELP: AtomicU32 = AtomicU32::new(0);
+/// The smithy's top menu, where WishFinder's row goes: state 1, the top label block (style 7, or 9 as Free Transmog
+/// stores it), and not under My Weapon Tree, which draws its own tree over the smithy's list screen when the page
+/// sets an armor or weapon type (seen in play, EVIDENCE.json) and has its own wish list.
+pub(super) fn top_menu(this: u32) -> bool {
+    SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_MWT
+        && memory::word(this) == Some(base() + SMITHY_VTABLE)
+        && byte(this + 4) == Some(1)
+        && matches!(byte(this + MENU_LABELS), Some(7 | 9))
+        && memory::half(this + MENU_LABELS + 2) == Some(0)
+}
 /// Called after the smithy's update: WishFinder's page while it is open, else the fifth top row, its help
 /// line, and A on it, which opens the page.
 pub fn smithy_menu(this: u32) {
@@ -112,15 +123,8 @@ pub fn smithy_menu(this: u32) {
         page_step(this);
         return;
     }
-    // My Weapon Tree draws its own tree over the smithy's list screen when the page sets an armor or weapon type
-    // (seen in play, EVIDENCE.json), and has its own wish list, so with it installed the smithy has no fifth row.
-    let top = SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_MWT
-        && memory::word(this) == Some(base() + SMITHY_VTABLE)
-        && byte(this + 4) == Some(1)
-        && matches!(byte(this + MENU_LABELS), Some(7 | 9))
-        && memory::half(this + MENU_LABELS + 2) == Some(0);
-    if !top {
-        MENU_HELP.store(false, Ordering::Relaxed);
+    if !top_menu(this) {
+        MENU_HELP.store(0, Ordering::Relaxed);
         return;
     }
     let cursor = this + TOP_CURSOR;
@@ -128,13 +132,16 @@ pub fn smithy_menu(this: u32) {
     let ours = Some(MENU_LABEL.load(Ordering::Relaxed));
     let text = |row: u32| memory::word(this + MENU_LABELS + 8 + row * 8);
     let next = MENU_ROW + 1;
-    let row = if (rows == next + 1 && text(next) == ours) || (rows == next && text(MENU_ROW) != ours) {
-        next
-    } else {
-        MENU_ROW
-    };
+    // The game's four rows again beside the MHGU SDK's copy (`smithy_top`): WishFinder's row goes straight to the
+    // sixth, and the cursor moves as the SDK moves it when it adds its row at 3, which six rows keep it from doing.
+    let beside_copy = rows == MENU_ROW && FOREIGN_MENU.load(Ordering::Relaxed);
+    if let Some(at) = byte(cursor + 0xd).filter(|&at| beside_copy && at > 2) {
+        let _ = write_byte(cursor + 0xd, at + 1);
+    }
+    let foreign_fifth = (rows == next + 1 && text(next) == ours) || (rows == next && text(MENU_ROW) != ours);
+    let row = if beside_copy || foreign_fifth { next } else { MENU_ROW };
     MENU_AT.store(row, Ordering::Relaxed);
-    if rows == row {
+    if rows == row || beside_copy {
         // Keep the player's row (`keep` 1); the label is a plain char*, as the game's message texts are.
         call4(0x54edec, cursor, row + 1, 1, 1);
         let entry = this + MENU_LABELS + 4 + row * 8;
@@ -142,14 +149,19 @@ pub fn smithy_menu(this: u32) {
         if write_word(entry, 1) && write_word(entry + 4, label) {
             MENU_LABEL.store(label, Ordering::Relaxed);
         }
-        MENU_HELP.store(false, Ordering::Relaxed);
+        MENU_HELP.store(0, Ordering::Relaxed);
     }
     if byte(cursor + 0xd) != Some(row as u8) {
-        MENU_HELP.store(false, Ordering::Relaxed);
+        MENU_HELP.store(0, Ordering::Relaxed);
         return;
     }
-    // The game's move put its own line up (the help table at 0x16500cc has four rows): replace it once.
-    if !MENU_HELP.swap(true, Ordering::Relaxed) {
+    // The game's move put its own line up (the help table at 0x16500cc has four rows): replace it once. The MHGU
+    // SDK puts the game's fourth line up on a move to any row past its own, after WishFinder when it hooked the
+    // smithy later, so beside its copy of the labels the line goes up on the next update too.
+    let times = if FOREIGN_MENU.load(Ordering::Relaxed) { 2 } else { 1 };
+    let shown = MENU_HELP.load(Ordering::Relaxed);
+    if shown < times {
+        MENU_HELP.store(shown + 1, Ordering::Relaxed);
         help_line(words().smithy_help);
     }
     if memory::word(this + 0x6c).is_some_and(|pressed| pressed & A != 0) && byte(this + 0x4c) == Some(row as u8) {

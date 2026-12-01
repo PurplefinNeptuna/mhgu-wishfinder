@@ -56,20 +56,24 @@ checks=0
 # Every detour, in every GE pattern: its arguments reach the original once, and
 # callee-saved state and the caller's stack survive. active=0 keeps game calls out.
 notes=[('wl_notes_fill_lobby',0,1,False),('wl_notes_fill_quest',1,1,False),('wl_notes_count_lobby',2,2,True),
-       ('wl_notes_count_quest',3,2,True),('wl_notes_page_lobby',4,1,True),('wl_notes_page_quest',5,1,
-               True),('wl_notes_pouch',6,1,False),('wl_notes_help',7,1,False),('wl_notes_close_lobby',8,1,
-                       False),('wl_notes_close_quest',9,1,False)]
-for symbol,original,args,returns in [('wl_row','wl_row_original',7,False),('wl_smithy','wl_smithy_original',1,False),
-                             ('wl_equipment_done','wl_equipment_original',1,False),('wl_decoration_done',
-                                     'wl_decoration_original',1,False),('wl_list','wl_list_original',1,False),('wl_pad',
-                                             'wl_pad_original',1,False),('wl_upgrade','wl_upgrade_original',1,
-                                                     False),('wl_shop_list','wl_shop_list_original',1,False),
-                             ('wl_counter_detail','wl_counter_detail_original',3,False),('wl_board_detail',
-                                     'wl_board_detail_original',2,False),('wl_quest_info','wl_quest_info_original',1,
-                                             False)]+\
-                            [(name,('wl_call_originals',4*i),7,True) for i,name in enumerate(['wl_pouch_add',
-                                    'wl_call_realtime_jingle'])]+\
-                            [(name,('wl_notes_originals',4*i),args,returns) for name,i,args,returns in notes]:
+       ('wl_notes_count_quest',3,2,True),('wl_notes_page_lobby',4,1,True),('wl_notes_page_quest',5,1,True),
+       ('wl_notes_pouch',6,1,False),('wl_notes_help',7,1,False),('wl_notes_close_lobby',8,1,False),
+       ('wl_notes_close_quest',9,1,False)]
+detours=[('wl_row','wl_row_original',7,False),
+         ('wl_smithy','wl_smithy_original',1,False),
+         ('wl_equipment_done','wl_equipment_original',1,False),
+         ('wl_decoration_done','wl_decoration_original',1,False),
+         ('wl_list','wl_list_original',1,False),
+         ('wl_pad','wl_pad_original',1,False),
+         ('wl_upgrade','wl_upgrade_original',1,False),
+         ('wl_shop_list','wl_shop_list_original',1,False),
+         ('wl_counter_detail','wl_counter_detail_original',3,False),
+         ('wl_board_detail','wl_board_detail_original',2,False),
+         ('wl_quest_info','wl_quest_info_original',1,False),
+         ('wl_top_panel','wl_top_panel_original',1,False)]
+call_stubs=[(name,('wl_call_originals',4*i),7,True) for i,name in enumerate(['wl_pouch_add','wl_call_realtime_jingle'])]
+pages=[(name,('wl_notes_originals',4*i),args,returns) for name,i,args,returns in notes]
+for symbol,original,args,returns in detours+call_stubs+pages:
   for ge in range(16):
     u=machine()
     values=[0x11220000+i*257 for i in range(args)]
@@ -163,7 +167,7 @@ for start,end in [(0x616cb0,0x618000),(0x6f1ae8,0x6f2948),(0x6fbcfc,0x6fbf30),(0
         if word&0x0ff00ff0==0x06800fb0 or word&0x0fbf0fff==0x010f0000 or word&0x0fb0fff0==0x0120f000:
             ge_readers.append(hex(at))
 assert not ge_readers,ge_readers
-record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':23,'registered_name':'WishFinder '+VERSION,
+record('arm.json',{'status':'PASSED','typed_detour_cases':checks,'hooks':24,'registered_name':'WishFinder '+VERSION,
                    'metadata_bytes':70,'hook_abi_bytes':24,'minimum_forge_version':'1.5.1',
         'preserved':['r4-r11','d8-d15','sp',
                 'incoming stack words'],'direct_caller_windows':windows,'ge_readers_in_hooked_bodies':ge_readers,

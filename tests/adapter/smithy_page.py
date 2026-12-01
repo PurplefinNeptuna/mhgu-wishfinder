@@ -48,6 +48,51 @@ call(GAME+0x54edec,cursor,4,1,0)
 u.mem_write(cursor+0xd,b'\4')
 call(MODULE+names['wl_smithy'],SMITHY)
 assert rows()==5 and text(u,read(SMITHY+0x2d3c))=='Wishlist',rows()
+# The MHGU SDK's copy: the panel draws from a stack copy of the header and five rows, the SDK's row at 3 and the
+# game's fourth at 4. Inside the panel's body WishFinder's copy adds its row as the sixth; the count goes to six, the
+# real table holds the row too, and the panel's pointer goes back after the body.
+PANEL,SDK_COPY,SDK_LABEL=DATA+0x2f7000,DATA+0x2f7100,DATA+0x2f7200
+u.mem_write(SDK_LABEL,b'Upgrade Frontier\0')
+word(PANEL+0x4c,cursor)
+u.mem_write(SDK_COPY,bytes(u.mem_read(SMITHY+0x2d14,4+3*8)))
+word(SDK_COPY+4+3*8,1)
+word(SDK_COPY+8+3*8,SDK_LABEL)
+u.mem_write(SDK_COPY+4+4*8,bytes(u.mem_read(SMITHY+0x2d18+3*8,8)))
+word(PANEL+0x54,SDK_COPY)
+top_panels.clear()
+call(MODULE+names['wl_top_panel'],PANEL)
+sdk_rows=[(read(SDK_COPY+4+i*8),read(SDK_COPY+8+i*8)) for i in range(5)]
+drawn=top_panels[-1]
+assert len(top_panels)==1 and drawn[:5]==sdk_rows and drawn[5][0]==1 and text(u,drawn[5][1])=='Wishlist',drawn
+assert rows()==6 and read(PANEL+0x54)==SDK_COPY and text(u,read(SMITHY+0x2d44))=='Wishlist','the sixth row'
+call(MODULE+names['wl_smithy'],SMITHY)
+assert rows()==6,'the smithy update keeps it'
+# On it the help line goes up on two updates: the SDK puts the game's back after the first when it runs later.
+help_lines.clear()
+u.mem_write(cursor+0xd,b'\5')
+call(MODULE+names['wl_smithy'],SMITHY)
+call(MODULE+names['wl_smithy'],SMITHY)
+call(MODULE+names['wl_smithy'],SMITHY)
+assert help_lines==['Craft the equipment and decorations on your wishlist.']*2,help_lines
+# B from the game's fourth entry: four rows, the cursor on 3. WishFinder's row goes straight to the sixth and the
+# cursor moves to 4, the game's fourth row in the SDK's copy, as the SDK moves it when it adds its row.
+call(GAME+0x54edec,cursor,4,1,0)
+u.mem_write(cursor+0xd,b'\3')
+call(MODULE+names['wl_smithy'],SMITHY)
+assert rows()==6 and read(cursor+0xd)&255==4 and text(u,read(SMITHY+0x2d44))=='Wishlist',(rows(),read(cursor+0xd))
+call(MODULE+names['wl_top_panel'],PANEL)
+assert top_panels[-1][:5]==sdk_rows and text(u,top_panels[-1][5][1])=='Wishlist',top_panels[-1]
+# The game's own table again (the copy stopped): back to five rows, WishFinder's the fifth.
+word(PANEL+0x54,SMITHY+0x2d14)
+call(MODULE+names['wl_top_panel'],PANEL)
+assert rows()==5 and top_panels[-1][4][0]==1 and text(u,top_panels[-1][4][1])=='Wishlist',top_panels[-1]
+call(MODULE+names['wl_smithy'],SMITHY)
+assert rows()==5 and read(PANEL+0x54)==SMITHY+0x2d14,rows()
+# Another shop's top panel is left alone.
+word(PANEL+0x4c,DATA+0x2f7300)
+word(PANEL+0x54,SDK_COPY)
+call(MODULE+names['wl_top_panel'],PANEL)
+assert read(PANEL+0x54)==SDK_COPY and len(top_panels[-1])==read(DATA+0x2f7300+0xe)&255
 # A there opens WishFinder's page on the smithy's list screen, in a state of its own (one entry listed here).
 u.mem_write(GAME+0x165000c,native_image[0x165000c:0x165000c+24])
 word(GAME+0x1885b58,GEAR)

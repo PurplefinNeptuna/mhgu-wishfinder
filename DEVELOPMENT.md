@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r150 is the release, READY_TO_DISTRIBUTE at `build/wishfinder/releases/r150/`. It gives each of the game's three save slots its own wishlist, and copies a list r149 saved to all three (section [Save files](docs/worked/wishfinder-api.md#save-files)). It was accepted on MHGU Recomp and Eden (`EVIDENCE.json` runtime_r150_recomp_eden_2026_11_27). Twenty-three hooks; it needs Key Quest Markers r20 or later beside it.
+**Current state.** r151 is a DEVELOPMENT candidate, not run. It hooks the shop top panel's body `0x592ffc`, a twenty-fourth hook, so WishFinder's smithy row shows beside the MHGU SDK (the Frontier Style weapons), which draws the top menu from its own copy of the labels; there the row is the sixth (section [The MHGU SDK](docs/worked/wishfinder-other-mods.md#the-mhgu-sdk)). Every source line now meets the line rule, and the core crate's tests are in `core/tests/`. r150, the last accepted build (MHGU Recomp and Eden, `EVIDENCE.json` runtime_r150_recomp_eden_2026_11_27), is archived in `backups/accepted/wishfinder/r150-before-r151/`. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -68,7 +68,7 @@ its header says version 6 so a wrong table is refused.
 | `core/src/store.rs` | The list, keys, summed needs |
 | `core/src/quests.rs` | Quest table reader and source order; a quest's material list |
 | `core/src/quest_page.rs` | The quest pages' text: lines, page split, the NUL-terminated writer |
-| `core/src/definitive_edition.rs` | MHGU Definitive Edition 3.1.0's stand-in quests and areas, read by both quest builders |
+| `core/src/definitive_edition.rs` | MHGU Definitive Edition 3.1.0's stand-in quests and areas, the same in 3.1.1, read by both quest builders |
 | `core/src/quest_build.rs` | The quest table from the game's files, as `generate_quests.py` builds it; fingerprint and saved-file format |
 | `core/src/quest_record.rs` | One quest's record: its reward rules over the reward files, its facts and its bytes |
 | `core/examples/build_quests.rs` | Host run of that builder over a dump, compared with `quests.bin` |
@@ -83,6 +83,7 @@ its header says version 6 so a wrong table is refused.
 | `src/native/mod.rs` | What the hooks do: shared atomics and mailboxes, memory and call helpers, sound, help line, button guide |
 | `src/native/equipment.rs` | Names, owned counts, box records, prices, descriptions, the smithy node for the API |
 | `src/native/smithy.rs` | Smithy R3 toggles, pins, the top menu row, the craft and upgrade reports |
+| `src/native/smithy_top.rs` | The top menu beside a plugin that draws it from its own copy of the labels (the MHGU SDK) |
 | `src/native/smithy_page.rs` | The smithy's Wishlist page: rows, game-built craft rows, craft dialogs |
 | `src/native/smithy_picker.rs` | The value-material picker on that page |
 | `src/native/smithy_remove.rs` | Y on that page: remove an entry or its chain |

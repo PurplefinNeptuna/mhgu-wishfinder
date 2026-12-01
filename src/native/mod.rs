@@ -15,6 +15,7 @@ mod smithy;
 mod smithy_page;
 mod smithy_picker;
 mod smithy_remove;
+mod smithy_top;
 mod smithy_upgrade;
 mod words;
 pub use equipment::*;
@@ -30,6 +31,7 @@ pub use smithy::*;
 use smithy_page::*;
 use smithy_picker::*;
 use smithy_remove::*;
+pub use smithy_top::*;
 pub use smithy_upgrade::*;
 pub use words::*;
 

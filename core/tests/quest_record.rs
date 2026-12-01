@@ -1,7 +1,7 @@
 //! Tests for `wishfinder_core::quest_record`.
 extern crate alloc;
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     vec::Vec,
 };
 use wishfinder_core::quest_record::*;

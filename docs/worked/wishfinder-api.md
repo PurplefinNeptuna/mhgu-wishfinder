@@ -40,6 +40,7 @@ Entry hooks that run code before or after the original and call it once, so each
 | `0x6fbcfc` | Pays and consumes for a confirmed row; called by craft `0x6fb224` and upgrade `0x70301c` | this | Before: finished, from the screen (state 3 craft, 7 upgrade; state 3 inside `0x70301c` is skipped) |
 | `0x70301c` | Upgrades one box record, then pays (`0x6fbcfc` at `0x7035d0`); called by Upgrade Equipment (`0x702de8`) and by KatSmithy's tree with the Forge list's state 3 up | this | Before and after: `upgraded`, from the box record |
 | `0x58b908` | Every shop's list object update (`cUIOFacilityShopMenu`, vtable `0x176e8ac` slot 0x4c runs `0x58b8f0`, which ends in the only branch here) | list object | After: `shop_list`, the page's header and the card's Displaying texts |
+| `0x592ffc` | The body of every shop's top panel update (`cUIOShopTopPanel`), tail-called by `0x592fe0` | panel | Around: on the smithy's top menu, when the panel reads another plugin's copy of the labels (the MHGU SDK's), the body reads WishFinder's copy with its row added; the pointer goes back after it |
 | `0x54d674` | The counter's detail panel dispatcher (village and hub, every frame from the list draw) | list, info, mode | After: the quest pages |
 | `0x780bc4` | `uUIQuestBoard`'s detail draw | board, show | After: the quest pages, when shown |
 | `0x614b14` | `cUIOQuestInfo`'s draw, run each frame by the start menu's Quest Info page runner `0x6728a8` (village, hub and quest menus) | window | After: the quest pages in Quest Info |

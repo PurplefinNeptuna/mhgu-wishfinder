@@ -1,10 +1,10 @@
-//! MHGU Definitive Edition 3.1.0's quests, which name a stand-in boss the mod swaps for its own monster when
-//! the quest spawns, and for some monsters run on an area of its own in place of a game stage. Taken from
-//! that mod's `allocations.toml` (github.com/Scrimas/MHGU-Definitive-Edition, tag v3.1.0, commit bd3785d): per
-//! monster `em_id`, `standin_id`, `standin_alt = [stand-in, quests...]`, `quests` and `stage_alias = [stage,
-//! folder]`; a `<name>_tail` monster's stand-in swaps in the same quests, and a `guest_in` monster's in those
-//! quests too. A `[[map]]`'s quests (Heaven's Mount's Harvest Tours) swap nothing and run on its area: stage
-//! `gu_stage`, folder `folder` of its `package.toml`. `scripts/generate_quests.py` reads this file.
+//! MHGU Definitive Edition 3.1.0's quests (3.1.1 keeps the same `allocations.toml`), which name a stand-in boss
+//! the mod swaps for its own monster when the quest spawns, and for some monsters run on an area of its own in
+//! place of a game stage. Taken from that mod's `allocations.toml` (github.com/Scrimas/MHGU-Definitive-Edition, tag
+//! v3.1.0, commit bd3785d): per monster `em_id`, `standin_id`, `standin_alt = [stand-in, quests...]`, `quests` and
+//! `stage_alias = [stage, folder]`; a `<name>_tail` monster's stand-in swaps in the same quests, and a `guest_in`
+//! monster's in those quests too. A `[[map]]`'s quests (Heaven's Mount's Harvest Tours) swap nothing and run on its
+//! area: stage `gu_stage`, folder `folder` of its `package.toml`. `scripts/generate_quests.py` reads this file.
 //!
 //! An entry applies only when every stand-in it names is one of the quest's boss records, so a quest with
 //! another layout (an unmodded game, another version of that mod) keeps the rules every quest has. An area

@@ -270,6 +270,7 @@
     "src/native/smithy_page.rs",
     "src/native/smithy_picker.rs",
     "src/native/smithy_remove.rs",
+    "src/native/smithy_top.rs",
     "src/native/smithy_upgrade.rs",
     "src/native/words.rs",
     "src/purple_lib.rs",

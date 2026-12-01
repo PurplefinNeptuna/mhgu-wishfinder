@@ -140,7 +140,7 @@ if fail_hook:
         assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
     CASES+=1
     raise Finished({'case':label,'startup_rollback':True})
-assert hook_count==(22 if mwt or kat or transmog else 23) and bytes(u.mem_read(MODULE+names['wl_active'],
+assert hook_count==(23 if mwt or kat or transmog else 24) and bytes(u.mem_read(MODULE+names['wl_active'],
         1))==b'\x01',startup_logs
 found=[]
 if mwt:

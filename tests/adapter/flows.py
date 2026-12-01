@@ -34,27 +34,27 @@ pin_children=lambda:[p for p in allocations if allocations[p]==304 and p in crea
 if transmog:
     # Free Transmog hooks the smithy update in its forge_onInit only over the game's own bytes, so WishFinder
     # waits and chains onto it at the first update: their hook runs first.
-    assert hook_count==23 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
+    assert hook_count==24 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
             MODULE+names['wl_smithy'])
-    assert bytes(u.mem_read(ENGINE+0x800+22*16,8))==struct.pack('<II',0xe51ff004,
+    assert bytes(u.mem_read(ENGINE+0x800+23*16,8))==struct.pack('<II',0xe51ff004,
             foreign_smithy),'their hook must run first'
     CASES+=1
     raise Finished({'case':label,'transmog':True})
 if mwt or kat:
     if probe:
         # WishFinder installs last, and its trampoline runs their hook before ours.
-        assert hook_count==23 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
+        assert hook_count==24 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
                 MODULE+names['wl_smithy'])
-        assert bytes(u.mem_read(ENGINE+0x800+22*16,8))==struct.pack('<II',0xe51ff004,
+        assert bytes(u.mem_read(ENGINE+0x800+23*16,8))==struct.pack('<II',0xe51ff004,
                 foreign_smithy),'their hook must run first'
     else:
         # With that mod's probe off the site stays the game's, so WishFinder takes it once
         # the wait ends: three updates in it is still untouched, and the 91st installs.
-        assert hook_count==22 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
+        assert hook_count==23 and bytes(u.mem_read(GAME+0x6f1ae8,8))==native_image[0x6f1ae8:0x6f1ae8+8]
         tick(87)
-        assert hook_count==22,'the site is not ours before the wait ends'
+        assert hook_count==23,'the site is not ours before the wait ends'
         tick(1)
-        assert hook_count==23 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
+        assert hook_count==24 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
                 MODULE+names['wl_smithy'])
     # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
     cursor=SMITHY+0x1f64

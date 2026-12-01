@@ -1,6 +1,6 @@
 //! Tests for `wishfinder_core::quest_build`.
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     format,
     string::String,
     vec,
@@ -8,7 +8,7 @@ use std::{
 };
 use wishfinder_core::quest_build::*;
 use wishfinder_core::quests::{GATHERING, SOURCES, Table};
-use wishfinder_core::quests::{MAGIC, SECRET_GATHERING, VERSION};
+use wishfinder_core::quests::SECRET_GATHERING;
 
 /// The built bytes back as quest -> eight item lists, by the format `finish` writes.
 fn decode(bytes: &[u8]) -> BTreeMap<u32, Vec<Vec<u16>>> {

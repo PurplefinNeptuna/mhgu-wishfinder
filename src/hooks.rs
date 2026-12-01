@@ -23,7 +23,7 @@ use core::{
 use forge::patch::Patch;
 // Internal detour/state symbols are inspectable in the ELF, not loader callbacks.
 core::arch::global_asm!(
-    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original\n.hidden wl_pad\n.hidden wl_pad_original\n.hidden wl_upgrade\n.hidden wl_upgrade_original\n.hidden wl_shop_list\n.hidden wl_shop_list_original\n.hidden wl_counter_detail\n.hidden wl_counter_detail_original\n.hidden wl_board_detail\n.hidden wl_board_detail_original\n.hidden wl_quest_info\n.hidden wl_quest_info_original"
+    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original\n.hidden wl_pad\n.hidden wl_pad_original\n.hidden wl_upgrade\n.hidden wl_upgrade_original\n.hidden wl_shop_list\n.hidden wl_shop_list_original\n.hidden wl_counter_detail\n.hidden wl_counter_detail_original\n.hidden wl_board_detail\n.hidden wl_board_detail_original\n.hidden wl_quest_info\n.hidden wl_quest_info_original\n.hidden wl_top_panel\n.hidden wl_top_panel_original"
 );
 #[unsafe(no_mangle)]
 pub static wl_row_original: AtomicU32 = AtomicU32::new(0);
@@ -47,6 +47,8 @@ pub static wl_counter_detail_original: AtomicU32 = AtomicU32::new(0);
 pub static wl_board_detail_original: AtomicU32 = AtomicU32::new(0);
 #[unsafe(no_mangle)]
 pub static wl_quest_info_original: AtomicU32 = AtomicU32::new(0);
+#[unsafe(no_mangle)]
+pub static wl_top_panel_original: AtomicU32 = AtomicU32::new(0);
 /// Continuations of the Hunter's Notes sites, in `NOTES_SITES` order.
 #[unsafe(no_mangle)]
 pub static wl_notes_originals: [AtomicU32; 10] = [const { AtomicU32::new(0) }; 10];
@@ -142,6 +144,14 @@ pub unsafe extern "C" fn wl_upgrade(this: u32) {
     if active {
         native::upgraded(before);
     }
+}
+/// main+0x592ffc, the body of every shop's top panel update (`cUIOShopTopPanel`); the panel. On the smithy's top
+/// menu, beside a plugin that draws it from its own copy of the labels, the body reads WishFinder's copy instead.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wl_top_panel(panel: u32) {
+    let labels = if wl_active.load(Ordering::Acquire) { native::top_panel_before(panel) } else { 0 };
+    forward(&wl_top_panel_original, panel);
+    native::top_panel_after(panel, labels);
 }
 /// main+0x58b908, the update of every shop's list object (`cUIOFacilityShopMenu`); the list object.
 #[unsafe(no_mangle)]
@@ -365,6 +375,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         base + 0x614b14,
         base + 0x19b7fc,
         base + 0x4ef090,
+        base + 0x592ffc,
     ];
     let calls = call_hooks::detours();
     let detours = [
@@ -391,6 +402,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         wl_quest_info as *const () as u32,
         calls[0],
         calls[1],
+        wl_top_panel as *const () as u32,
     ];
     let originals = [
         &wl_row_original,
@@ -416,6 +428,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_quest_info_original,
         &wl_call_originals[0],
         &wl_call_originals[1],
+        &wl_top_panel_original,
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

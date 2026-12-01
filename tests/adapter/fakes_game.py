@@ -5,6 +5,13 @@ def fakes_game(cpu,address,size,r,imported):
     global disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk
     global welcome_disk,old_cache,welcome_commits,locks
     site=continuations.get(address)
+    if site==0x592ffc:
+        # The top panel's body: the rows on the page, from the label table the panel points at during the call.
+        table=read(r[0]+0x54)
+        shown=read(read(r[0]+0x4c)+0xe)&255
+        top_panels.append([(read(table+4+i*8),read(table+8+i*8)) for i in range(shown)])
+        ret(cpu)
+        return True
     if site in (0x7918d8,0x6793d0):
         # The fill copies one default over all seven entries, then writes its rows.
         rows=read(r[0]+0xb0)

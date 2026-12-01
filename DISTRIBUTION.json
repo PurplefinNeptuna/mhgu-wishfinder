@@ -79,7 +79,7 @@
     "Korean is detected from the game files and its font was cut from MHGU-Korean 1.0.5; r69 was accepted with it on Eden and MHGU Recomp; a later patch version that renames an example name can need a new cut",
     "Entries listed on their own (own = KEY) survive a chain's removal in the host tests and over the real weapon table with the KatSmithy bridge's own plan; no run has itemized it",
     "Captures, part breaks (with Definitive Edition's mhgu_de packages), secret area gathering and the area and origin sections ran on Eden with and without Definitive Edition 2.0.0; the area and origin sections are not shown in play by anything yet, and MHGU Recomp and Ryubing have not run r56",
-    "Beside MHGU Definitive Edition 3.0.0 only, its three words in the checked windows accepted (not run); any other version, 2.0.0 included, is refused at start-up",
+    "Beside MHGU Definitive Edition 3.0.0, 3.1.0 and 3.1.1 its three words in the checked windows are accepted; any other version, 2.0.0 included, is refused at start-up",
     "The weapon table from the loaded Smithy tables has run on Eden only (17061 rows with Definitive Edition); chains through a bridge on Definitive Edition gear are untested",
     "The quest table build has run in the game on Eden (with Definitive Edition) and MHGU Recomp (without it); Ryubing is untested, and if its app:/ listing fails quest pins are off",
     "A mod's edit to a quest, monster or map file that keeps its size is not noticed until wishfinder_quests.bin is deleted",
@@ -98,8 +98,9 @@
     "The smithy screens beside KatSmithy are set from its NRO, its ini and the tester's reports; r10 ran beside KatSmithy on MHGURecomp with an unitemized report, so R3 on the weapon upgrade screen has no item-by-item confirmation, and the smithy split has never run beside My Weapon Tree",
     "The 90-update path (no hook at the site, probe off in katsmithy.ini) is host-tested only",
     "Weapon levels priced both ways (r142, r143) are host-tested only: the table, the chain rule and the examples; no run has listed a forge above level 1 or a derive of a forgeable level 1, and the loaded-tables build beside Definitive Edition 3.0.0 has not run with table version 6",
-    "Beside MHGU Definitive Edition 3.1.0 only static checks ran: every window on main with its IPS applied, its 51 stand-in quests on its files and its handlers compared with 3.0.0's; no game has run r147 with it",
-    "The save lock rests on static research and the adapter's fakes: no run has read sSavedata or met the game while it was saving"
+    "Beside MHGU Definitive Edition 3.1.0 and 3.1.1 only static checks ran: every window on main with its IPS applied, its 51 stand-in quests on its files (3.1.1 changes eight of them and keeps their maps and bosses) and its handlers compared with 3.0.0's; no game has run r151 with either",
+    "The save lock rests on static research and the adapter's fakes: no run has read sSavedata or met the game while it was saving",
+    "Beside the MHGU SDK (the Frontier Style weapons, build ID 559686b6) the smithy row is the sixth, drawn from WishFinder's copy of the SDK's labels; read from the SDK's code and host-tested, not run"
   ],
   "readme": "mods/wishfinder/README.md",
   "notices": [

@@ -230,6 +230,8 @@ pouch_texts={}
 pouch_colours={}
 described=[]
 help_lines=[]
+# What the smithy's top panel body drew: its rows' {flags, text} from the table the panel pointed at.
+top_panels=[]
 guides=[]
 relaid=[]
 swapped=[0]

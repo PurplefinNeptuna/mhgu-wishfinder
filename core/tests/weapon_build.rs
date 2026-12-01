@@ -1,7 +1,7 @@
 //! Tests for `wishfinder_core::weapon_build`.
 use wishfinder_core::weapon_build::*;
 use wishfinder_core::weapon_path::Table;
-use wishfinder_core::weapon_path::{ARMOR_CLASS, MAGIC, MAX_ITEMS, VERSION};
+use wishfinder_core::weapon_path::MAX_ITEMS;
 
 fn items(list: &[(u16, u8)]) -> [(u16, u8); MAX_ITEMS] {
     let mut out = [(0, 0); MAX_ITEMS];
