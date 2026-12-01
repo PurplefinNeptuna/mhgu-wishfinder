@@ -3,16 +3,16 @@
   "mod": "wishfinder",
   "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "Smithy row beside the MHGU SDK frontier weapons' upgrade row",
+  "reason": "Start-up checks only the build ID and the 8 bytes of each hook site, so it loads beside plugins that hook nearby code (MHGU SDK loaded first)",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r151",
+  "version": "r152",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r151-candidate.zip",
-  "runtime_test": "r151 has not run. See EVIDENCE.json.",
+  "archive": "wishfinder-r152-candidate.zip",
+  "runtime_test": "r152 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -130,7 +130,7 @@
     "manual": [
       "mods/wishfinder/EVIDENCE.json"
     ],
-    "static_summary": "r151: not built yet.",
+    "static_summary": "r152: not built yet.",
     "manual_summary": "r72 tester-reported working (\"now wishfinder, and both bridge works on eden and recomp, promote them all\"); r69 tester-accepted with MHGU_Korean on Eden and MHGU Recomp 0.17.2: the welcome window, Wishlist and smithy text in Korean. r68 tester-accepted on MHGU Recomp 0.16.1 beside KatSmithy, in French and English, not itemized. r18/r9 ran once on MHGU Recomp: the full-set cell checks passed, tester-confirmed. r17 NOT RUN. r16 NOT RUN. r15 NOT RUN. r14 NOT RUN. r13 ran once on MHGU Recomp; see runtime_test. r12 NOT RUN. r11 ran on MHGU Recomp 0.15.4 and reported two defects that r12 fixes; see the runtime_test field. r10 ran on MHGU Recomp 0.15.2 beside KatSmithy (installed NRO 3208e3d8…, log copy in work/wishfinder/runs/r10-recomp-2026-11-07.txt): KatSmithy's four guarded probes all reported guard OK and installed, its smithy window probe fired from inside Wishlist's mapping across 49 smithy sessions, and the tester reported \"wishlist r10 works well\", not itemized. r9 was reported working beside KatSmithy: \"good, now it detect katsmithy\", and \"katsmithy didnt touch upgrade screen, only weapon and armor crafting, so you can back to attach r3 wishlist in upgrade menu\", which is what r10 does. r8 ran there and broke KatSmithy's smithy probe. r7 NOT RUN; r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
@@ -145,7 +145,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r151.zip": {
+    "wishfinder-api-r152.zip": {
       "wishfinder-book/.nojekyll": "mods/wishfinder/book/html/.nojekyll",
       "wishfinder-book/404.html": "mods/wishfinder/book/html/404.html",
       "wishfinder-book/ayu-highlight.css": "mods/wishfinder/book/html/ayu-highlight.css",
@@ -237,58 +237,58 @@
   },
   "payloads": {
     "manifest.json": {
-      "source": "build/wishfinder/candidates/r151/package/manifest.json",
+      "source": "build/wishfinder/candidates/r152/package/manifest.json",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
       "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r151/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder.nro",
       "sha256": ""
     }
   },
-  "candidate": "build/wishfinder/candidates/r151/delivery",
+  "candidate": "build/wishfinder/candidates/r152/delivery",
   "candidate_builder": "scripts/build.py"
 }

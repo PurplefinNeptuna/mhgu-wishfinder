@@ -1,0 +1,209 @@
+//! The game's files as the quest table reads them: ARC entries, quest MIBs and the fishing table.
+use super::*;
+
+/// The game's files, read-only.
+pub trait Romfs {
+    /// Fill all of `out` from `path` at `offset`. False when the file is absent or shorter.
+    fn read(&mut self, path: &str, offset: u32, out: &mut [u8]) -> bool;
+    /// Unpack one zlib stream into exactly `out`. False on any other outcome.
+    fn inflate(&mut self, packed: &[u8], out: &mut [u8]) -> bool;
+    /// Unpack the `packed` bytes at `offset` of `path`, `unpacked` bytes in all, handing each piece to `sink` with
+    /// its offset in the unpacked data; `sink` returning false stops it. For an entry too large to hold whole.
+    /// The default holds it whole, which host tools can afford; the game's reader streams.
+    fn inflate_each(
+        &mut self,
+        path: &str,
+        offset: u32,
+        packed: usize,
+        unpacked: usize,
+        sink: &mut dyn FnMut(usize, &[u8]) -> bool,
+    ) -> bool {
+        let mut input = alloc::vec![0u8; packed];
+        let mut out = alloc::vec![0u8; unpacked];
+        self.read(path, offset, &mut input) && self.inflate(&input, &mut out) && sink(0, &out)
+    }
+}
+
+/// Why a build stopped. The table stays unbuilt; nothing partial is published.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Error {
+    /// `loc/arc/quest.arc` or its fishing table is absent or not the known layout.
+    QuestList,
+    /// A zlib stream did not unpack to its recorded size.
+    Inflate,
+}
+
+impl Error {
+    pub const fn message(self) -> &'static str {
+        match self {
+            Error::QuestList => "the game's quest list file has no readable fishing table",
+            Error::Inflate => "a game file did not unpack",
+        }
+    }
+}
+
+/// `q*.arc`, as the generator's `glob('q*.arc')` picks quest files.
+pub fn quest_file(name: &str) -> bool {
+    name.len() >= 5 && name.starts_with('q') && name.ends_with(".arc")
+}
+
+pub(super) struct Entry {
+    pub(super) name: Vec<u8>,
+    pub(super) kind: u32,
+    pub(super) data: Vec<u8>,
+}
+
+pub(super) enum Read {
+    Absent,
+    /// Not an ARC 17 file, or an entry past the file: the generator stops on these.
+    Malformed,
+    Entries(Vec<Entry>),
+}
+
+pub fn u16_at(d: &[u8], at: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(d.get(at..at + 2)?.try_into().ok()?))
+}
+pub fn u32_at(d: &[u8], at: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(d.get(at..at + 4)?.try_into().ok()?))
+}
+pub(super) fn until_nul(bytes: &[u8]) -> &[u8] {
+    bytes.split(|&b| b == 0).next().unwrap_or(&[])
+}
+
+/// One ARC table record: its name, type, and where its zlib stream lies.
+pub struct ArcRecord {
+    pub name: Vec<u8>,
+    pub kind: u32,
+    pub(crate) size: usize,
+    pub(crate) unpacked: usize,
+    pub(crate) offset: u32,
+}
+
+pub enum ArcTable {
+    Absent,
+    /// Not an ARC 17 file, or a table past the file.
+    Malformed,
+    Records(Vec<ArcRecord>),
+}
+
+/// The ARC table alone, so a large archive costs only its 80 bytes per entry.
+pub fn arc_table(fs: &mut impl Romfs, path: &str) -> ArcTable {
+    let mut head = [0u8; 12];
+    if !fs.read(path, 0, &mut head) {
+        return ArcTable::Absent;
+    }
+    if &head[..4] != b"ARC\0" || u16_at(&head, 4) != Some(17) {
+        return ArcTable::Malformed;
+    }
+    let count = u16_at(&head, 6).unwrap_or(0) as usize;
+    let mut table = vec![0u8; count * ENTRY];
+    if !fs.read(path, 12, &mut table) {
+        return ArcTable::Malformed;
+    }
+    ArcTable::Records(
+        table
+            .chunks_exact(ENTRY)
+            .map(|r| ArcRecord {
+                name: until_nul(&r[..64]).to_vec(),
+                kind: u32_at(r, 64).unwrap_or(0),
+                size: u32_at(r, 68).unwrap_or(0) as usize,
+                unpacked: (u32_at(r, 72).unwrap_or(0) & 0x1fff_ffff) as usize,
+                offset: u32_at(r, 76).unwrap_or(0),
+            })
+            .collect(),
+    )
+}
+
+/// One record's bytes, unpacked. Ok(None) when it lies past the file or is implausibly large.
+pub fn arc_unpack(fs: &mut impl Romfs, path: &str, record: &ArcRecord) -> Result<Option<Vec<u8>>, Error> {
+    if record.size > ENTRY_MAX || record.unpacked > ENTRY_MAX {
+        return Ok(None);
+    }
+    let mut packed = vec![0u8; record.size];
+    if !fs.read(path, record.offset, &mut packed) {
+        return Ok(None);
+    }
+    let mut data = vec![0u8; record.unpacked];
+    if !fs.inflate(&packed, &mut data) {
+        return Err(Error::Inflate);
+    }
+    Ok(Some(data))
+}
+
+/// The ARC table and only the wanted entries, so a large archive stays cheap.
+pub(super) fn entries(fs: &mut impl Romfs, path: &str, wanted: &[u32]) -> Result<Read, Error> {
+    let records = match arc_table(fs, path) {
+        ArcTable::Absent => return Ok(Read::Absent),
+        ArcTable::Malformed => return Ok(Read::Malformed),
+        ArcTable::Records(records) => records,
+    };
+    let mut out = Vec::new();
+    for record in records.into_iter().filter(|r| wanted.contains(&r.kind)) {
+        let Some(data) = arc_unpack(fs, path, &record)? else { return Ok(Read::Malformed) };
+        out.push(Entry { name: record.name, kind: record.kind, data });
+    }
+    Ok(Read::Entries(out))
+}
+
+pub(super) struct Mib {
+    pub(super) quest: u32,
+    pub(super) map: u8,
+    pub(super) hagi: u8,
+    pub(super) pick: u8,
+    pub(super) fish: u8,
+    pub(super) start: u8,
+    pub(super) monsters: [u16; 5],
+    pub(super) intruder: [bool; 5],
+}
+
+/// The quest file's fixed head; offsets as `generate_quests.py` `mib` reads them.
+pub(super) fn mib(d: &[u8]) -> Option<Mib> {
+    let quest = u32_at(d, 12)?;
+    let map = *d.get(20)?;
+    let (hagi, pick, fish) = (*d.get(46)?, *d.get(47)?, *d.get(48)?);
+    // mStartType, runtime +17 (main+0x3ad988 reads it).
+    let start = *d.get(21)?;
+    let mut monsters = [0u16; 5];
+    for (k, m) in monsters.iter_mut().enumerate() {
+        *m = u16_at(d, 100 + 13 * k)?;
+    }
+    // Zako tables, EmSet, BossRush and Appear records end at 165 + 39; then mStrayRand,
+    // mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5.
+    let stray = d.get(204..213)?;
+    let mut intruder = [false; 5];
+    for k in 0..3 {
+        // Slots 3..5 form a pool main+0x3ab588 weights by mStrayRand_3..5; main+0x3aca9c lets an
+        // intruder come when rand % 100 < mStrayRand. A pool of one at 100 and 100 always comes.
+        let (rand, chance) = (stray[0], stray[6 + k]);
+        intruder[2 + k] = rand > 0 && chance > 0 && !(rand == 100 && chance == 100);
+    }
+    Some(Mib { quest, map, hagi, pick, fish, start, monsters, intruder })
+}
+
+/// Item -> area mask, or item -> origin bits.
+pub(super) type Masks = BTreeMap<u16, u16>;
+
+
+/// One fishing table row: the map and area it fishes in, its level and 20 rates.
+pub(super) struct Fish {
+    pub(super) map: u8,
+    pub(super) area: u8,
+    pub(super) level: u8,
+    pub(super) rates: [u8; 20],
+}
+
+/// `loc/arc/quest.arc`'s fishing table: f32, u32 count, count 24-byte rows {u8 map, u8 area, u8 kind,
+/// u8 level, 20 rates}; a rate above 0 gives fish item `FISH_ITEMS[index]`.
+pub(super) fn fish_table(fs: &mut impl Romfs) -> Result<Vec<Fish>, Error> {
+    let Read::Entries(found) = entries(fs, QUEST_LIST, &[TYPE_FISH])? else { return Err(Error::QuestList) };
+    let fish = found.first().ok_or(Error::QuestList)?;
+    let d = &fish.data;
+    let count = u32_at(d, 4).ok_or(Error::QuestList)? as usize;
+    if d.len() != 8 + count * 24 {
+        return Err(Error::QuestList);
+    }
+    Ok(d[8..]
+        .chunks_exact(24)
+        .map(|r| Fish { map: r[0], area: r[1], level: r[3], rates: r[4..24].try_into().unwrap() })
+        .collect())
+}
