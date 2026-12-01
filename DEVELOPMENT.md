@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r151 is a DEVELOPMENT candidate, not run. It hooks the shop top panel's body `0x592ffc`, a twenty-fourth hook, so WishFinder's smithy row shows beside the MHGU SDK (the Frontier Style weapons), which draws the top menu from its own copy of the labels; there the row is the sixth (section [The MHGU SDK](docs/worked/wishfinder-other-mods.md#the-mhgu-sdk)). Every source line now meets the line rule, and the core crate's tests are in `core/tests/`. r150, the last accepted build (MHGU Recomp and Eden, `EVIDENCE.json` runtime_r150_recomp_eden_2026_11_27), is archived in `backups/accepted/wishfinder/r150-before-r151/`. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r152 is a DEVELOPMENT candidate, not run. At start it compares only the build ID, the 8 bytes at each hook site and the smithy picker word, so it starts beside plugins that hook code it only calls, such as the MHGU SDK of the Frontier Style weapons ([Start-up checks](docs/worked/wishfinder-other-mods.md#start-up-checks)). Its twenty-fourth hook, the shop top panel body `0x592ffc`, shows the smithy row beside the SDK as the sixth row ([The MHGU SDK](docs/worked/wishfinder-other-mods.md#the-mhgu-sdk)). r150, the last accepted build (MHGU Recomp and Eden, `EVIDENCE.json` runtime_r150_recomp_eden_2026_11_27), is archived in `backups/accepted/wishfinder/r150-before-r151/`. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -16,7 +16,7 @@
 
 ## How it works
 
-Design, hooks and native detail are in `docs/worked/`: [WishFinder: the Hunter's Notes page](docs/worked/wishfinder-notes.md), [WishFinder: the smithy page](docs/worked/wishfinder-smithy.md), [WishFinder: quest rows and pages](docs/worked/wishfinder-quests.md), [WishFinder: button guide, popups and jingle](docs/worked/wishfinder-guide.md), [WishFinder: welcome window](docs/worked/wishfinder-welcome.md), [WishFinder: API, save files and hooks](docs/worked/wishfinder-api.md), [WishFinder: weapon and quest tables](docs/worked/wishfinder-tables.md), [WishFinder: other mods in its windows](docs/worked/wishfinder-other-mods.md).
+Design, hooks and native detail are in `docs/worked/`: [WishFinder: the Hunter's Notes page](docs/worked/wishfinder-notes.md), [WishFinder: the smithy page](docs/worked/wishfinder-smithy.md), [WishFinder: quest rows and pages](docs/worked/wishfinder-quests.md), [WishFinder: button guide, popups and jingle](docs/worked/wishfinder-guide.md), [WishFinder: welcome window](docs/worked/wishfinder-welcome.md), [WishFinder: API, save files and hooks](docs/worked/wishfinder-api.md), [WishFinder: weapon and quest tables](docs/worked/wishfinder-tables.md), [WishFinder: other mods and its start-up checks](docs/worked/wishfinder-other-mods.md).
 
 ## Build and validate
 

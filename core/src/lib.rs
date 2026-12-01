@@ -19,25 +19,13 @@ pub mod weapon_build;
 pub mod weapon_path;
 pub mod wrap;
 
-/// The words MHGU Definitive Edition 3.0.0's and 3.1.0's IPS write inside WishFinder's windows, as
-/// (window, byte offset in it, word). Each is safe for what WishFinder does there:
-/// - Atlas lookup 0xb80fd0: `add pc, pc, #0x1c40000` to subsdk1 +0xabfd8, stub +0x3614 (3.1.0:
-///   +0x3a64), handler +0xd47c (3.1.0: +0xdbbc, the same code), which answers ids 0x4d4800xx from its
-///   own table; for every other id the stub runs the game's code, so WishFinder's ids 9 and 21 get
-///   the game's answer.
-/// - Item obtained bit 0x19443c (called, not hooked): 3.0.0's `add pc, pc, #0x2600000` to subsdk1
-///   +0x7f444, stub +0x4344, handler +0x8ad0; 3.1.0's `add pc, pc, #0x2640000` to +0xbf444, stub
-///   +0x47dc, handler +0x9148, the same code. It returns the bit at [this+0x9c] for item ids below
-///   3008, as the game's code does, and its own bit for its items above that.
-/// - Smithy picker 0x6fcea8 (called, not hooked): `movw r5, #0xbf5` at +0x14 for the game's
-///   `#0xbad`, the last item id raised from 2989 to its 3061 (both versions).
-/// Other Definitive Edition versions write other words, so WishFinder does not start beside them.
-pub const DE_WORDS: [(u32, usize, u32); 4] = [
-    (0x00b8_0fd0, 0, 0xe28f_f771),
-    (0x0019_443c, 0, 0xe28f_f798),
-    (0x0019_443c, 0, 0xe28f_f799),
-    (0x006f_cea8, 0x14, 0xe300_5bf5),
-];
+/// The smithy picker's last item id, `movw r5, #id` at main+0x6fcebc (0x6fcea8 + 0x14), which WishFinder calls: the
+/// game's 2989 (`#0xbad`) or MHGU Definitive Edition 3.x's 3061 (`#0xbf5`), read from 3.0.0's, 3.1.0's and 3.1.1's IPS.
+/// Definitive Edition 2.0.0 writes `#0xbed`, so WishFinder does not start beside it.
+pub const PICKER_LAST_ITEM: u32 = 0x6fcebc;
+pub fn picker_word_ok(word: u32) -> bool {
+    word == 0xe300_5bad || word == 0xe300_5bf5
+}
 
 /// Quests one star board holds, from the board getter's stride word at main+0x3bc9c8,
 /// `movge r0, #stride` (bytes per board, a u32 per quest): 396 in the game (99 quests), 1020 with
@@ -49,15 +37,8 @@ pub fn board_capacity(word: u32) -> Option<u32> {
     Some((word & 0xff).rotate_right((word >> 8 & 0xf) * 2) / 4)
 }
 
-/// Window check at main+`offset`: exact bytes, or another plugin's Forge hook over the first
-/// eight (`ldr pc,[pc,#-4]` plus its literal), or one of Definitive Edition's `DE_WORDS` in
-/// its own window. Every other byte must match.
-pub fn window_matches(offset: u32, actual: &[u8; 32], expected: &[u8; 32]) -> bool {
-    actual == expected
-        || (actual[..4] == 0xe51f_f004u32.to_le_bytes() && actual[8..] == expected[8..])
-        || DE_WORDS.iter().any(|&(site, at, word)| {
-            let mut patched = *expected;
-            patched[at..at + 4].copy_from_slice(&word.to_le_bytes());
-            offset == site && *actual == patched
-        })
+/// A hook site's 8 bytes as they may legitimately be found: the game's own, or for a `chains` site, another plugin's
+/// Forge hook (`ldr pc,[pc,#-4]` plus its literal), which Forge moves into WishFinder's trampoline as it stands.
+pub fn site_matches(actual: &[u8; 8], expected: &[u8], chains: bool) -> bool {
+    actual[..] == *expected || chains && actual[..4] == 0xe51f_f004u32.to_le_bytes()
 }

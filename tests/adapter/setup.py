@@ -38,6 +38,10 @@ for raw in re.findall(r'\(\s*0x([0-9a-f]+)',(MOD/'src/signatures.rs').read_text(
 if definitive:
     for site,at,word in [(0xb80fd0,0,0xe28ff771),(0x19443c,0,0xe28ff798),(0x6fcea8,0x14,0xe3005bf5)]:
         u.mem_write(GAME+site+at,struct.pack('<I',word))
+# The MHGU SDK's Forge hooks on code WishFinder only calls: 0x56e810 sits 8 bytes into the 0x56e808 window.
+if sdk:
+    for site in (0x56e810,0x54f260):
+        u.mem_write(GAME+site,struct.pack('<II',0xe51ff004,ENGINE+0xa40))
 imports={}
 next_import=ENGINE+0x300
 for name,e,*_ in nro.symbols:

@@ -1,19 +1,20 @@
-//! Tests for `wishfinder_core`.
+//! Tests for `wishfinder_core`: what start-up compares.
 use wishfinder_core::*;
 #[test]
-fn window_accepts_only_a_foreign_hook() {
-    let original = [7u8; 32];
-    assert!(window_matches(0, &original, &original));
+fn a_site_accepts_a_foreign_hook_only_when_it_chains() {
+    let original = [7u8; 8];
+    assert!(site_matches(&original, &original, true) && site_matches(&original, &original, false));
     let mut hooked = original;
     hooked[..4].copy_from_slice(&0xe51f_f004u32.to_le_bytes());
-    hooked[4..8].copy_from_slice(&0x0320_1000u32.to_le_bytes());
-    assert!(window_matches(0, &hooked, &original));
+    hooked[4..].copy_from_slice(&0x0320_1000u32.to_le_bytes());
+    assert!(site_matches(&hooked, &original, true));
+    assert!(!site_matches(&hooked, &original, false), "a detour that skips the original stays exact");
     let mut stray = original;
     stray[0] ^= 1;
-    assert!(!window_matches(0, &stray, &original));
-    let mut later = hooked;
-    later[8] ^= 1;
-    assert!(!window_matches(0, &later, &original));
+    assert!(!site_matches(&stray, &original, true));
+    stray = original;
+    stray[7] ^= 1;
+    assert!(!site_matches(&stray, &original, true));
 }
 #[test]
 fn board_capacity_from_the_stride_word() {
@@ -24,18 +25,10 @@ fn board_capacity_from_the_stride_word() {
     assert_eq!(board_capacity(0xe51f_f004), None);
 }
 #[test]
-fn definitive_edition_words_only_in_their_windows() {
-    let original = [7u8; 32];
-    for (site, at, word) in DE_WORDS {
-        let mut patched = original;
-        patched[at..at + 4].copy_from_slice(&word.to_le_bytes());
-        assert!(window_matches(site, &patched, &original));
-        assert!(!window_matches(site + 4, &patched, &original));
-        let mut later = patched;
-        later[(at + 4) % 32] ^= 1;
-        assert!(!window_matches(site, &later, &original));
-        let mut shifted = original;
-        shifted[(at + 4) % 32..(at + 4) % 32 + 4].copy_from_slice(&word.to_le_bytes());
-        assert!(!window_matches(site, &shifted, &original));
-    }
+fn the_picker_takes_the_games_last_item_or_definitive_edition_3s() {
+    assert!(picker_word_ok(0xe300_5bad));
+    assert!(picker_word_ok(0xe300_5bf5));
+    // Definitive Edition 2.0.0's `movw r5, #0xbed`.
+    assert!(!picker_word_ok(0xe300_5bed));
+    assert!(!picker_word_ok(0xe51f_f004));
 }

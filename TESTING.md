@@ -1,6 +1,6 @@
-# Testing WishFinder r151
+# Testing WishFinder r152
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r151 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r152 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## A wishlist per save slot
 
@@ -119,7 +119,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.1.1 enabled, start the game. The log has `WishFinder r151 loaded`,
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.1.1 enabled, start the game. The log has `WishFinder r152 loaded`,
    `WishFinder quest table built: 1905 quest files` the first time (or `read from the save`) and no `code mismatch` line.
    An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
    step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
@@ -279,7 +279,7 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 17. **Free Transmog 1.7.3.** Install it without KatSmithy or My Weapon Tree and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
-18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders and open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
+18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r152 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
 
 ## What WishFinder reads for KatSmithy
 
@@ -304,14 +304,14 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r151 loaded` | All twenty-four hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r152 loaded` | All twenty-four hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
 | `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder: no event quests for the counter's Event rows: ...` | The game's save file could not be read or is not the known layout; Event rows stay unmarked. Logged once per start. |
-| `WishFinder: MHGU 1.4.0 code mismatch at a required function` | A signature differs. Nothing was hooked. |
+| `WishFinder: MHGU 1.4.0 code mismatch at a hook site` or `build ID not found` | The game is not MHGU 1.4.0, or the bytes where a hook goes are neither the game's nor another mod's hook, or the smithy picker is not a supported version's. Nothing was hooked. Report this line. |
 | `WishFinder building the quest table from N quest files` | No saved table, or the game's quest, monster or map files changed since it was saved. Forge's default filter hides this one. |
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |
 | `WishFinder quest table read from the save` | The saved table matched the game's files. Hidden by the default filter. |

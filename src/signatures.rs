@@ -1,5 +1,7 @@
-//! Exact MHGU 1.4.0 windows, relative to Forge main text: the hook sites and
-//! every native function this plugin calls.
+//! Exact MHGU 1.4.0 windows, relative to Forge main text: the hook sites, every native
+//! function this plugin calls, and the build ID last. `scripts/verify.py` checks them all
+//! against the pinned NSO; at start the plugin compares only the build ID and each hook
+//! site's 8 bytes (`hooks::check`).
 // One window per entry: the offset and its 32 bytes, 16 to a line.
 #[rustfmt::skip]
 pub const SIGNATURES: &[(u32, [u8; 32])] = &[
@@ -304,4 +306,7 @@ pub const SIGNATURES: &[(u32, [u8; 32])] = &[
     // main+0x592ffc: the body of the shop top panel's update (`cUIOShopTopPanel`), hooked for the smithy's top menu.
     (0x00592ffc, [240, 79, 45, 233, 60, 208, 77, 226, 0, 64, 160, 225, 0, 112, 160, 227,
                   76, 0, 148, 229, 0, 0, 80, 227, 7, 0, 0, 10, 176, 17, 208, 225]),
+    // The GNU note with MHGU 1.4.0's build ID: header, "GNU" and the 16-byte ID.
+    (0x0172e52c, [4, 0, 0, 0, 16, 0, 0, 0, 3, 0, 0, 0, 71, 78, 85, 0,
+                  251, 8, 241, 210, 15, 209, 32, 79, 231, 7, 6, 114, 119, 127, 134, 155]),
 ];

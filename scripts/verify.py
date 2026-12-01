@@ -58,8 +58,16 @@ def verify():
         raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
     if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
         raise ValueError('Native object-map allocator DTI differs')
-    if len(windows)!=148:
+    if len(windows)!=149 or windows[-1]!='0x172e52c':
         raise ValueError('Supporting signature windows missing')
+    # The plugin compares only the build ID window and each hook site's 8 bytes, taken from these windows.
+    sites=re.search(r'const SITES: \[u32; 24\] = \[([^\]]+)\]',(MOD/'src/hooks.rs').read_text()).group(1)
+    starts=[int(w,16) for w in windows]
+    for site in [int(s,16) for s in re.findall(r'0x[0-9a-f]+',sites)]:
+        if not any(start<=site and site+8<=start+32 for start in starts):
+            raise ValueError('Hook site outside every window: '+hex(site))
+    if struct.unpack_from('<I',image,0x6fcebc)[0]!=0xe3005bad:
+        raise ValueError('Smithy picker last item differs')
     assert image[0x616cb0:0x616cb8]==bytes.fromhex('f04f2de904d04de2')
     # What each native address is rests on these: GOT slots and the vtable slot.
     word=lambda at:struct.unpack_from('<I',image,at)[0]

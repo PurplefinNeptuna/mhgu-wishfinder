@@ -114,7 +114,7 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
               primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',mwt=False,kat=False,transmog=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,
-                  steps_ok=True,definitive=False,
+                  steps_ok=True,definitive=False,sdk=False,
               quest_build=False,free_space=32<<20,item_count=None,kinsect=False,smithy=False,overlay=False,korean=False,
                   old_root=False,stale_root=False,welcome_saved=None):
     global CASES,WELCOME_FILE
@@ -432,6 +432,7 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('My Weapon Tree: kinsect screens are left alone',kinsect=True,mwt=True),
          test_case('startup log line at INFO',log_level=1),
          test_case('MHGU Definitive Edition words in the checked windows: starts and pins',definitive=True,log_level=1),
+         test_case('MHGU SDK hooks inside and at windows WishFinder only calls: starts and pins',sdk=True,log_level=1),
          test_case('My Weapon Tree installed: late smithy hook, its screens left alone, API sync',mwt=True,log_level=1),
           test_case('KatSmithy installed: hook chained, crafting left to it, upgrades ours',kat=True,log_level=1),
           test_case('KatSmithy probe off in its ini: the smithy hook arrives after the wait',kat=True,probe=False,

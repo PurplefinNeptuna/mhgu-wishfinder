@@ -323,25 +323,54 @@ const BRANCH: u32 = 0xe51ff004;
 pub fn smithy_covered() -> bool {
     memory::word(memory::BASE.load(Ordering::Relaxed) + 0x6f1ae8) == Some(BRANCH)
 }
-/// Check the program and every native window once, before anything is hooked.
+/// Every hook site, by hook index: the detours, originals and install sets below use the same order.
+const SITES: [u32; 24] = [
+    0x616cb0, 0x6f1ae8, 0x6fbcfc, 0x6fdf14, 0x7918d8, 0x6793d0, 0x792490, 0x6786d0, 0x790414, 0x677ee0, 0x5bb5ac,
+    0x66fd7c, 0x79119c, 0x6783bc, 0x782af8, 0xbaade4, 0x70301c, 0x58b908, 0x54d674, 0x780bc4, 0x614b14, 0x19b7fc,
+    0x4ef090, 0x592ffc,
+];
+/// The Hunter's Notes page runners skip the original for WishFinder's row, so their bytes stay exact.
+const EXACT: [usize; 2] = [8, 9];
+const BUILD_NOTE: u32 = 0x172e52c;
+const _: () = assert!(SITES[21] == call_hooks::SITES[0] && SITES[22] == call_hooks::SITES[1]);
+/// Check the program, then the sites, once before anything is hooked.
 pub fn prepare() -> Result<(), &'static str> {
     let base = forge::mem::text_addr();
     memory::BASE.store(base, Ordering::Relaxed);
     if base == 0 || base > 0xfe000000 || base & 3 != 0 || !memory::correct_program() {
         return Err("unsupported title/address");
     }
-    windows()
+    check(&core::array::from_fn::<usize, 24, _>(|i| i))
 }
-fn windows() -> Result<(), &'static str> {
+/// The window in `SIGNATURES` that holds `offset`'s `len` bytes, from there on.
+fn expected(offset: u32, len: u32) -> Option<&'static [u8]> {
+    let (start, bytes) = SIGNATURES.iter().find(|(start, _)| *start <= offset && offset + len <= start + 32)?;
+    Some(&bytes[(offset - start) as usize..][..len as usize])
+}
+/// What WishFinder's writes depend on, and nothing more: the build ID, the 8 bytes each hook replaces, and the
+/// smithy picker's last item id. `scripts/verify.py` checks every window against the pinned NSO, so another
+/// plugin's hook on code WishFinder only calls, or next to a site, never turns it off. `set` names the sites.
+fn check(set: &[usize]) -> Result<(), &'static str> {
+    const MISMATCH: &str = "MHGU 1.4.0 code mismatch at a hook site";
     let base = memory::BASE.load(Ordering::Relaxed);
-    for &(offset, bytes) in SIGNATURES {
-        let mut actual = [0; 32];
-        if !memory::executable(base + offset, 32)
-            || !memory::copy(base + offset, &mut actual)
-            || !wishfinder_core::window_matches(offset, &actual, &bytes)
-        {
-            return Err("MHGU 1.4.0 code mismatch at a required function");
+    let mut note = [0; 32];
+    if !memory::copy(base + BUILD_NOTE, &mut note) || expected(BUILD_NOTE, 32) != Some(&note[..]) {
+        return Err("MHGU 1.4.0 build ID not found");
+    }
+    for &i in set {
+        let offset = SITES[i];
+        let mut actual = [0; 8];
+        let fits = memory::executable(base + offset, 8)
+            && memory::copy(base + offset, &mut actual)
+            && expected(offset, 8)
+                .is_some_and(|bytes| wishfinder_core::site_matches(&actual, bytes, !EXACT.contains(&i)));
+        if !fits {
+            return Err(MISMATCH);
         }
+    }
+    let picker = memory::word(base + wishfinder_core::PICKER_LAST_ITEM);
+    if !picker.is_some_and(wishfinder_core::picker_word_ok) {
+        return Err(MISMATCH);
     }
     Ok(())
 }
@@ -349,34 +378,9 @@ fn windows() -> Result<(), &'static str> {
 /// The first call activates the detours; a failure there deactivates them all.
 pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
     let base = memory::BASE.load(Ordering::Relaxed);
-    // A later set re-checks: another plugin may have hooked a window since start-up.
-    windows()?;
-    let targets = [
-        base + 0x616cb0,
-        base + 0x6f1ae8,
-        base + 0x6fbcfc,
-        base + 0x6fdf14,
-        base + 0x7918d8,
-        base + 0x6793d0,
-        base + 0x792490,
-        base + 0x6786d0,
-        base + 0x790414,
-        base + 0x677ee0,
-        base + 0x5bb5ac,
-        base + 0x66fd7c,
-        base + 0x79119c,
-        base + 0x6783bc,
-        base + 0x782af8,
-        base + 0xbaade4,
-        base + 0x70301c,
-        base + 0x58b908,
-        base + 0x54d674,
-        base + 0x780bc4,
-        base + 0x614b14,
-        base + 0x19b7fc,
-        base + 0x4ef090,
-        base + 0x592ffc,
-    ];
+    // A later set re-checks its own sites: another plugin may have hooked one since start-up.
+    check(set)?;
+    let targets = SITES.map(|offset| base + offset);
     let calls = call_hooks::detours();
     let detours = [
         wl_row as *const () as u32,
