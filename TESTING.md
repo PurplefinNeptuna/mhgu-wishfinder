@@ -1,6 +1,6 @@
-# Testing WishFinder r152
+# Testing WishFinder r153
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r152 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r153 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## A wishlist per save slot
 
@@ -119,7 +119,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On Eden, with `MHGU Definitive Edition` 3.1.1 enabled, start the game. The log has `WishFinder r152 loaded`,
+1. **With it.** On Eden, with `MHGU Definitive Edition` 3.1.1 enabled, start the game. The log has `WishFinder r153 loaded`,
    `WishFinder quest table built: 1905 quest files` the first time (or `read from the save`) and no `code mismatch` line.
    An item listed in the smithy shows its pin, and a quest that gives a missing material its icon on the counter. Then do
    step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
@@ -279,7 +279,7 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 17. **Free Transmog 1.7.3.** Install it without KatSmithy or My Weapon Tree and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
-18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r152 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
+18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r153 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
 
 ## What WishFinder reads for KatSmithy
 
@@ -304,7 +304,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r152 loaded` | All twenty-four hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r153 loaded` | All twenty-four hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
