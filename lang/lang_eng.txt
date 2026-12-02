@@ -37,6 +37,9 @@ eng = In the smithy's list, highlight a weapon, armor piece, decoration or upgra
 [welcome.smithy2]
 eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
 
+[welcome.smithy2_left]
+eng = Press the left stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+
 [welcome.smithy3]
 eng = Press it again to remove the item. Anything you craft leaves the list on its own.
 
@@ -145,7 +148,7 @@ eng = Remove this whole upgrade chain from your wishlist?
 [popup.line]
 eng = {name} is ready to craft.
 
-## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome and pickup jingle rows, and the
+## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and the
 ## help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is welcome.popup).
 
 [options.off]
@@ -168,6 +171,18 @@ eng = Wishlist pickup sound
 
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.
+
+[options.stick]
+eng = Wishlist button
+
+[options.stick_help]
+eng = Click this stick in the smithy's lists to add an item to your wishlist or take it off.
+
+[options.right_stick]
+eng = R Stick
+
+[options.left_stick]
+eng = L Stick
 
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.

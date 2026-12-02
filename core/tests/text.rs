@@ -81,6 +81,7 @@ fn text_round_trips_settings_and_entries() {
     settings.popup = false;
     settings.welcome = false;
     settings.jingle = false;
+    settings.left_stick = true;
     let entries = [
         entry(0x4207003b, &[(1300, 5), (537, 5)], "Giant's Tower | Lv 1"),
         entry(0x80000b09, &[(341, 1)], ""),
@@ -163,6 +164,14 @@ fn the_jingle_is_on_unless_the_file_says_off() {
     assert!(!parse("[Pickup]\njingle = off\n").0.jingle);
     // A file from before the setting lacks its line, so it is rewritten with the default.
     let older = format(&Settings::DEFAULT, &NONE).replace("[Pickup]\njingle = on\n", "");
+    assert!(!complete(&older));
+}
+#[test]
+fn the_wishlist_stick_is_the_right_one_unless_the_file_says_left() {
+    assert!(!parse("[Popup]\nnotify = on\n").0.left_stick);
+    assert!(parse("[Smithy]\nstick = left\n").0.left_stick);
+    assert!(!parse("[Smithy]\nstick = up\n").0.left_stick);
+    let older = format(&Settings::DEFAULT, &NONE).replace("[Smithy]\nstick = right\n", "");
     assert!(!complete(&older));
 }
 #[test]

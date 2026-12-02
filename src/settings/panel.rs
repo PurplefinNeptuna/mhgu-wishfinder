@@ -164,6 +164,17 @@ pub fn panel() {
         if ui::checkbox(c"Wishlist pickup sound##wl-jingle", &mut draft.jingle) {
             changed = true;
         }
+        ui::text("Wishlist button:");
+        ui::same_line(0.0, -1.0);
+        if ui::radio_button(c"R Stick##wl-stick-r", !draft.left_stick) {
+            draft.left_stick = false;
+            changed = true;
+        }
+        ui::same_line(0.0, -1.0);
+        if ui::radio_button(c"L Stick##wl-stick-l", draft.left_stick) {
+            draft.left_stick = true;
+            changed = true;
+        }
         if ui::button(c"Reset defaults##wl-reset", ImVec2::new(0.0, 0.0)) {
             draft = Settings::DEFAULT;
             changed = true;

@@ -35,6 +35,8 @@ pub struct Settings {
     /// Picking up a material the list still needs plays the rare pickup jingle (`item_gets02`) in place of the
     /// usual one; on unless the player turns it off.
     pub jingle: bool,
+    /// The smithy lists' wishlist toggle is the left stick's click (L3) in place of the right stick's (R3).
+    pub left_stick: bool,
 }
 impl Settings {
     pub const DEFAULT: Self = Self {
@@ -43,6 +45,7 @@ impl Settings {
         popup: true,
         welcome: true,
         jingle: true,
+        left_stick: false,
     };
 }
 impl Default for Settings {
@@ -83,6 +86,7 @@ pub fn format(settings: &Settings, lists: &[List; SLOTS]) -> String {
     let _ = writeln!(out, "[Popup]\nnotify = {}", if settings.popup { "on" } else { "off" });
     let _ = writeln!(out, "[Welcome]\nshow = {}", if settings.welcome { "on" } else { "off" });
     let _ = writeln!(out, "[Pickup]\njingle = {}", if settings.jingle { "on" } else { "off" });
+    let _ = writeln!(out, "[Smithy]\nstick = {}", if settings.left_stick { "left" } else { "right" });
     for (slot, list) in lists.iter().enumerate() {
         let _ = writeln!(out, "[Hunter {}]", slot + 1);
         format_list(&mut out, list);
@@ -224,6 +228,8 @@ pub fn parse(text: &str) -> (Settings, [List; SLOTS]) {
             settings.welcome = value == "on";
         } else if key == "jingle" && (value == "on" || value == "off") {
             settings.jingle = value == "on";
+        } else if key == "stick" && (value == "left" || value == "right") {
+            settings.left_stick = value == "left";
         } else if let Some(index) = NAMES.iter().position(|n| *n == key)
             && let Some((state, color)) = value.split_once(' ')
             && let Ok(color) = u32::from_str_radix(color, 16)
@@ -268,7 +274,7 @@ pub type Loaded = (Settings, [List; SLOTS], bool);
 pub fn complete(text: &str) -> bool {
     let setting = |key: &&str| text.lines().any(|l| l.strip_prefix(*key).is_some_and(|rest| rest.starts_with(" = ")));
     let headed = (0..SLOTS).all(|slot| text.lines().any(|l| hunter_heading(l) == Some(slot)));
-    NAMES.iter().chain(&["notify", "show", "jingle"]).all(setting) && headed
+    NAMES.iter().chain(&["notify", "show", "jingle", "stick"]).all(setting) && headed
 }
 pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
     if !files.mount() {

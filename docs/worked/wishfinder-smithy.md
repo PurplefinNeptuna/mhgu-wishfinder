@@ -8,7 +8,7 @@ The smithy window's fields, rows, finish functions, name lookups, sounds and the
 
 Key is kind, the row's 0-based level, category and number in one word. Equipment name: `0x13c208(sEquip, category, number)`, then virtual +0xbc with the level. Item name: `sItem::getItemData` `0x194228`, then `rGUIMessage::getMessage` `0xb84114` with data+8 times two on the table at cell `0x18583ac`.
 
-Pad: `*0x188c670` +0x6bfc is menu pressed, the word the smithy copies to +0x6c. Table `0x162aa24` of {output, menu bit}, read by `0x3de4b0`, holds bits 0x2 and 0x4. Select 0x1 and Start 0x8 are verified by `0x65f808` and `0x65f830`; L3 0x2 and R3 0x4 are inference from that layout. No smithy handler, preview slot or cursor mode (table `0x162d0c0`) tests 0x2 or 0x4.
+Pad: `*0x188c670` +0x6bfc is menu pressed, the word the smithy copies to +0x6c. Table `0x162aa24` of {output, menu bit}, read by `0x3de4b0`, holds bits 0x2 and 0x4. Select 0x1 and Start 0x8 are verified by `0x65f808` and `0x65f830`; L3 0x2 and R3 0x4 are inference from that layout; R3 has run, L3 (the toggle under `[Smithy] stick = left`) has not. No smithy handler, preview slot or cursor mode (table `0x162d0c0`) tests 0x2 or 0x4.
 
 Sounds: `0x54f260(0, n)`, with 1 accept, 2 cancel, 3 deny, as the smithy uses them.
 

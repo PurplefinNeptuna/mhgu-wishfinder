@@ -48,6 +48,10 @@ chT = 在加工屋的清單中選擇武器、防具、裝飾品或強化。
 eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
 chT = 按下右類比搖桿。會響起音效，物品圖示上出現圖釘。按鍵說明會顯示為「切換願望清單」。
 
+[welcome.smithy2_left]
+eng = Press the left stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+chT = 按下左類比搖桿。會響起音效，物品圖示上出現圖釘。按鍵說明會顯示為「切換願望清單」。
+
 [welcome.smithy3]
 eng = Press it again to remove the item. Anything you craft leaves the list on its own.
 chT = 再按一次即可移除。製作完成的物品會自動從清單移除。
@@ -188,8 +192,9 @@ chT = 要從願望清單中移除整條強化路線嗎？
 eng = {name} is ready to craft.
 chT = 可以製作{name}了
 
-## Mod Options (Purple-lib, optional): the toggles' labels, the popup and welcome rows, and the help line of
-## every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is welcome.popup).
+## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
+## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
+## welcome.popup).
 
 [options.off]
 eng = Off
@@ -218,6 +223,22 @@ chT = 願望清單拾取音效
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.
 chT = 拾取願望清單仍需要的素材時，播放稀有道具音效。
+
+[options.stick]
+eng = Wishlist button
+chT = 願望清單按鍵
+
+[options.stick_help]
+eng = Click this stick in the smithy's lists to add an item to your wishlist or take it off.
+chT = 在加工屋的清單中按下此類比搖桿，即可將物品加入或移出願望清單。
+
+[options.right_stick]
+eng = R Stick
+chT = R類比搖桿
+
+[options.left_stick]
+eng = L Stick
+chT = L類比搖桿
 
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.

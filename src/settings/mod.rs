@@ -146,6 +146,7 @@ fn publish_settings(settings: &Settings) {
     native::POPUP.store(settings.popup, Ordering::Release);
     native::WELCOME.store(settings.welcome, Ordering::Release);
     native::JINGLE.store(settings.jingle, Ordering::Release);
+    native::LEFT_STICK.store(settings.left_stick, Ordering::Release);
     for (slot, color) in native::COLORS.iter().zip(settings.colors) {
         slot.store(text::native_color(color), Ordering::Release);
     }
@@ -337,15 +338,16 @@ pub fn update() {
         // Mod Options (`purple_lib`) already published its change; the panel follows, pending panel edits of other
         // settings kept, and the file saves when the page closes.
         if crate::purple_lib::EDITED.swap(false, Ordering::AcqRel) {
-            let (enabled, popup, welcome, jingle) = (
+            let (enabled, popup, welcome, jingle, left_stick) = (
                 native::ENABLED.load(Ordering::Acquire),
                 native::POPUP.load(Ordering::Acquire),
                 native::WELCOME.load(Ordering::Acquire),
                 native::JINGLE.load(Ordering::Acquire),
+                native::LEFT_STICK.load(Ordering::Acquire),
             );
             for settings in [&mut state.applied, &mut state.draft] {
-                (settings.enabled, settings.popup, settings.welcome, settings.jingle) =
-                    (enabled, popup, welcome, jingle);
+                (settings.enabled, settings.popup, settings.welcome, settings.jingle, settings.left_stick) =
+                    (enabled, popup, welcome, jingle, left_stick);
             }
             native::GENERATION.fetch_add(1, Ordering::AcqRel);
             state.options_changed = true;

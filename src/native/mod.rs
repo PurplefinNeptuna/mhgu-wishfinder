@@ -55,6 +55,7 @@ const SMITHY_VTABLE: u32 = 0x177d988;
 const PAD_CELL: u32 = 0x188c670; // sFestaPad; menu pressed bits at +0x6bfc.
 const PAD_PRESSED: u32 = 0x6bfc;
 const R3: u32 = 0x4;
+const L3: u32 = 0x2;
 const POUCH_CELL: u32 = 0x18584b8;
 const BOX_CELL: u32 = 0x1858438;
 const EQUIP_CELL: u32 = 0x1856b18;
@@ -251,6 +252,8 @@ const ICON_R: u32 = 5;
 const ICON_ZL: u32 = 128;
 const ICON_ZR: u32 = 129;
 const ICON_R3: u32 = 131; // `<ICON ANALOG_RB>`, the right stick's click
+// `<ICON ANALOG_LB>`, the left stick's click
+const ICON_L3: u32 = 130;
 // The Y button, as the guide presets' 0x800 flag draws it.
 const ICON_Y: u32 = 0;
 fn guide() -> Option<u32> {

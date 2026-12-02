@@ -39,6 +39,8 @@ pub struct Words {
     intro: &'static str,
     steps: [&'static str; 3],
     smithy: [&'static str; 3],
+    /// The second smithy step when the left stick toggles the wishlist (`native::LEFT_STICK`).
+    smithy_left: &'static str,
     list: [&'static str; 3],
     quests: &'static str,
     /// In `LEGEND` order.
@@ -74,6 +76,7 @@ pub fn publish(text: &wishfinder_core::lang::Text) -> bool {
             intro: get("intro")?,
             steps: many("step", 3)?.try_into().ok()?,
             smithy: many("smithy", 3)?.try_into().ok()?,
+            smithy_left: get("smithy2_left")?,
             list: many("list", 3)?.try_into().ok()?,
             quests: get("quests")?,
             legend: many("legend", 8)?.try_into().ok()?,

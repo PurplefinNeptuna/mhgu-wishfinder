@@ -48,6 +48,10 @@ ita = Nella lista della fucina, seleziona un'arma, un pezzo d'armatura, una deco
 eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
 ita = Premi la levetta destra. Senti un suono e sull'icona dell'oggetto compare una puntina. La guida dei tasti lo indica come Desiderio sì/no.
 
+[welcome.smithy2_left]
+eng = Press the left stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+ita = Premi la levetta sinistra. Senti un suono e sull'icona dell'oggetto compare una puntina. La guida dei tasti lo indica come Desiderio sì/no.
+
 [welcome.smithy3]
 eng = Press it again to remove the item. Anything you craft leaves the list on its own.
 ita = Premila di nuovo per togliere l'oggetto. Ciò che crei esce dalla lista da solo.
@@ -188,8 +192,9 @@ ita = Rimuovere l'intera catena di potenziamenti dalla lista dei desideri?
 eng = {name} is ready to craft.
 ita = Puoi creare {name}.
 
-## Mod Options (Purple-lib, optional): the toggles' labels, the popup and welcome rows, and the help line of
-## every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is welcome.popup).
+## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
+## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
+## welcome.popup).
 
 [options.off]
 eng = Off
@@ -218,6 +223,22 @@ ita = Suono oggetti desiderati
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.
 ita = Riproduce il jingle degli oggetti rari quando raccogli un materiale che alla tua lista dei desideri serve ancora.
+
+[options.stick]
+eng = Wishlist button
+ita = Tasto desideri
+
+[options.stick_help]
+eng = Click this stick in the smithy's lists to add an item to your wishlist or take it off.
+ita = Premi questa levetta negli elenchi della fucina per aggiungere un oggetto alla lista dei desideri o toglierlo.
+
+[options.right_stick]
+eng = R Stick
+ita = Levetta R
+
+[options.left_stick]
+eng = L Stick
+ita = Levetta L
 
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.

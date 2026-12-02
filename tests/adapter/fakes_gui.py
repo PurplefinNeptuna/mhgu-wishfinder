@@ -24,6 +24,10 @@ def fakes_gui(cpu,address,size,r,imported):
             return True
         ret(cpu)
         return True
+    # The panel's wishlist stick: never clicked here.
+    if imported=='igRadioButton_Bool':
+        ret(cpu)
+        return True
     # The build overlay (soft-float ABI, as Forge is built: ImVec2 and float in core registers).
     if imported=='igGetMainViewport':
         u.mem_write(VIEWPORT,struct.pack('<II10f',0,0,0,0,1280,720,1,1,0,0,1280,720))

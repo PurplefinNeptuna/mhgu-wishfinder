@@ -48,6 +48,10 @@ fre = Dans la liste de la forge, sélectionnez une arme, une pièce d'armure, un
 eng = Press the right stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
 fre = Appuyez sur le stick droit. Un son retentit et une épingle apparaît sur l'icône de l'objet. Le guide des boutons l'affiche comme Souhait oui/non.
 
+[welcome.smithy2_left]
+eng = Press the left stick. A sound plays and a pin appears on the item's icon. The button guide shows this as Toggle Wishlist.
+fre = Appuyez sur le stick gauche. Un son retentit et une épingle apparaît sur l'icône de l'objet. Le guide des boutons l'affiche comme Souhait oui/non.
+
 [welcome.smithy3]
 eng = Press it again to remove the item. Anything you craft leaves the list on its own.
 fre = Appuyez de nouveau pour retirer l'objet. Ce que vous fabriquez quitte la liste tout seul.
@@ -188,8 +192,9 @@ fre = Retirer toute cette chaîne d'améliorations de votre liste de souhaits ?
 eng = {name} is ready to craft.
 fre = Vous pouvez fabriquer : {name}
 
-## Mod Options (Purple-lib, optional): the toggles' labels, the popup and welcome rows, and the help line of
-## every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is welcome.popup).
+## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
+## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
+## welcome.popup).
 
 [options.off]
 eng = Off
@@ -218,6 +223,22 @@ fre = Son des objets souhaités
 [options.jingle_help]
 eng = Plays the rare item jingle when you pick up a material your wishlist still needs.
 fre = Joue le jingle d'objet rare quand vous ramassez un matériau dont votre liste de souhaits a encore besoin.
+
+[options.stick]
+eng = Wishlist button
+fre = Bouton de souhait
+
+[options.stick_help]
+eng = Click this stick in the smithy's lists to add an item to your wishlist or take it off.
+fre = Cliquez ce stick dans les listes de la forge pour ajouter un objet à votre liste de souhaits ou l'en retirer.
+
+[options.right_stick]
+eng = R Stick
+fre = Stick D
+
+[options.left_stick]
+eng = L Stick
+fre = Stick G
 
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.

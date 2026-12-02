@@ -44,10 +44,13 @@ leaves the list by itself once you craft it.
 
 | Action | Input |
 | --- | --- |
-| Add or remove the highlighted item | Right stick click |
+| Add or remove the highlighted item | Right stick click, or left stick click when **Wishlist button** is L Stick |
 
-The game's button guide at the bottom right shows the right stick as "Toggle Wishlist" on those
+The game's button guide at the bottom right shows that stick as "Toggle Wishlist" on those
 screens.
+
+To use the left stick instead, choose **L Stick** for **Wishlist button** in **Plugin UI > WishFinder**
+and press **Save & apply**.
 
 When you open the quest counter, in the Village or the Hub, quests that can give
 a material you're short of get an icon at the top left of their row. You
@@ -137,7 +140,7 @@ a line to Super Nova 7 starts by crafting Super Nova 5. Its last
 level shows `(chain)`, and the levels below it show `(needed for ...)` with no
 **Remove** button. Those stay until you make them or take the chain's last level
 off, which removes the levels below it too, except any you had listed on your own
-before. The right stick on the upgrade screen can't remove them either.
+before. The wishlist button on the upgrade screen can't remove them either.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -152,6 +155,7 @@ before. The right stick on the upgrade screen can't remove them either.
 | Popup when an entry can be made | On | The ready-to-craft popup after loading a save, after quests, and in a quest when a pickup completes an item. |
 | Welcome window after loading a save | On | The welcome window at the first arrival after each game start. |
 | Wishlist pickup sound | On | The rare item jingle when you pick up a material the list still needs. |
+| Wishlist button | R Stick | The stick you click in the smithy's lists to add or remove an item. |
 
 Turning a source off lets the quest fall through to the next source of the same
 icon, or drops that icon if it has none. Edits stay pending until you press **Save & apply**. **Reset
@@ -179,6 +183,8 @@ notify = on
 show = on
 [Pickup]
 jingle = on
+[Smithy]
+stick = right
 [Hunter 1]
 entry = 0007003B 1300:5 1303:2 1305:4 537:5 | Giant's Tower
 entry = 40070008 318:5 320:2 321:5 0:0 | Defender

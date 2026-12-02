@@ -18,7 +18,7 @@ const FILES: [&str; 8] = [
 #[test]
 fn every_shipped_file_translates_every_english_key() {
     let english = parse(FILES[0], "eng");
-    assert_eq!(english.len(), 62);
+    assert_eq!(english.len(), 67);
     for (file, code) in FILES.iter().zip(CODES) {
         assert!(file.len() <= MAX_FILE_BYTES);
         let text = parse(file, code);

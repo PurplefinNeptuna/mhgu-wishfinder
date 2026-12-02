@@ -1,4 +1,4 @@
-//! The Smithy lists: R3 toggles, pins, the top menu row, and the hooks that report a craft or upgrade.
+//! The Smithy lists: R3 (or L3) toggles, pins, the top menu row, and the hooks that report a craft or upgrade.
 use super::*;
 
 pub(super) struct Selected {
@@ -70,7 +70,13 @@ pub(super) fn r3_list(this: u32, state: u32) -> Option<u8> {
     };
     our_screen(this, (state & 0xff) as u8).then_some(kind)
 }
-/// Called after the smithy's update, which sets the screen's button guide: the right stick's label shows
+/// The wishlist toggle is the left stick's click (`[Smithy] stick = left`) in place of the right stick's.
+pub static LEFT_STICK: AtomicBool = AtomicBool::new(false);
+/// The toggle's menu-pressed bit and its button guide icon.
+fn toggle_button() -> (u32, u32) {
+    if LEFT_STICK.load(Ordering::Acquire) { (L3, ICON_L3) } else { (R3, ICON_R3) }
+}
+/// Called after the smithy's update, which sets the screen's button guide: the stick's label shows
 /// beside the game's own wherever R3 lists the row, and goes when the screen changes. KatSmithy's crafting
 /// screens are its own, so `our_screen` keeps the label off them and on the game's upgrade and decoration lists.
 pub fn smithy_guide(this: u32) {
@@ -81,7 +87,7 @@ pub fn smithy_guide(this: u32) {
         && byte(this + 4) == Some(PAGE_STATE)
         && byte(this + 5) == Some(0);
     let want: &[(u32, &'static str)] = if shown {
-        &[(ICON_R3, words().toggle)]
+        &[(toggle_button().1, words().toggle)]
     } else if page {
         &[(ICON_Y, words().remove)]
     } else {
@@ -197,7 +203,7 @@ pub fn smithy(this: u32) {
     let Some(pad) = cell(PAD_CELL) else {
         return;
     };
-    if memory::word(pad + PAD_PRESSED).unwrap_or(0) & R3 == 0 || !ours {
+    if memory::word(pad + PAD_PRESSED).unwrap_or(0) & toggle_button().0 == 0 || !ours {
         return;
     }
     let Some(state) = state else {

@@ -117,31 +117,33 @@ if flow=='welcome':
     assert assets and assets!=old_assets and read(assets),'pictures read again'
     assert log_level>1 or sum('welcome pictures read from the save' in m for m in startup_logs)==reads+1
     assert b'[Welcome]\nshow = off\n' in disk,'opening from Help leaves the setting alone'
-    # The Mod Options page: ten Off/On rows named from the text file (the pin rows by the legend, fishing after
-    # secret area gathering there), get and set on the published settings, the file saved when the page closes.
+    # The Mod Options page: eleven Off/On rows named from the text file (the pin rows by the legend, fishing after
+    # secret area gathering there), then the R Stick/L Stick row, get and set on the published settings, the file
+    # saved when the page closes.
     assert len(option_records)==1,'one page'
     size,_,_,count,row,get,set_,closed,value_text,action=struct.unpack('<10I',option_records[0])
-    assert (size,count,value_text,action)==(40,11,0,0) and row and get and set_ and closed,option_records
+    assert (size,count,value_text,action)==(40,12,0,0) and row and get and set_ and closed,option_records
     out=DATA+0xc21000
     rows=[]
     helps=[]
-    for i in range(11):
+    for i in range(12):
         u.mem_write(out,bytes(40))
         call(row,0,0,i,out)
         assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==1,i
         name,help_,labels,label_count=struct.unpack('<4I',u.mem_read(out,16))
-        assert label_count==2 and help_ and [text(u,read(labels)),text(u,read(labels+4))]==['Off','On'],i
+        values=['R Stick','L Stick'] if i==11 else ['Off','On']
+        assert label_count==2 and help_ and [text(u,read(labels)),text(u,read(labels+4))]==values,i
         rows.append(text(u,name))
         helps.append(text(u,help_))
     assert rows[2]=='Large monster' and rows[4]=='Intruder monster','the legend without its bracket'
     assert helps[9]=='Opens the welcome window the first time you\r\narrive after loading a save.',helps[9]
     assert rows[0]=='Guaranteed quest reward' and rows[6:]==['Fishing','Secret area gathering','Ready-to-craft popup',
-            'Welcome window','Wishlist pickup sound'],rows
-    call(row,0,0,11,out)
-    assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==0,'eleven rows only'
+            'Welcome window','Wishlist pickup sound','Wishlist button'],rows
+    call(row,0,0,12,out)
+    assert u.reg_read(arm.UC_ARM_REG_R0)&0xff==0,'twelve rows only'
     value=lambda i:(call(get,0,i),u.reg_read(arm.UC_ARM_REG_R0))[1]
-    assert (value(2),value(8),value(9),value(10))==(1,1,0,
-            1),'large monster, the popup and the jingle on, the welcome window off'
+    assert (value(2),value(8),value(9),value(10),value(11))==(1,1,0,
+            1,0),'large monster, the popup and the jingle on, the welcome window off, the right stick'
     saves=commits
     call(set_,0,2,0)
     assert value(2)==0 and not read(native('7ENABLED'))>>2&1,'applied at once'
@@ -149,10 +151,12 @@ if flow=='welcome':
     assert commits==saves,'saved only when the page closes'
     call(set_,0,10,0)
     assert value(10)==0 and not read(native('6JINGLE'))&0xff,'the jingle off at once'
+    call(set_,0,11,1)
+    assert value(11)==1 and read(native('10LEFT_STICK'))&0xff,'the left stick at once'
     call(closed,0)
     tick()
     assert (b'large_monster = off' in disk and b'[Welcome]\nshow = off\n' in disk
-            and b'[Pickup]\njingle = off\n' in disk),disk
+            and b'[Pickup]\njingle = off\n' in disk and b'[Smithy]\nstick = left\n' in disk),disk
     word(PLAYER_BASE,0)
     press(0)
     CASES+=1

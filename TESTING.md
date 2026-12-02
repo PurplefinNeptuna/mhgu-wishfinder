@@ -33,11 +33,11 @@ In the log, `WishFinder pickup: item I is on the wishlist; rare jingle (item_get
 Install Purple-lib r19 or later beside WishFinder. The log should say `WishFinder: settings added to Mod Options` and
 `WishFinder: welcome window topic added to the village and hub Help`.
 
-1. **Mod Options > WishFinder** lists eleven Off/On rows: the eight quest pin sources, named as in the welcome window's legend without its bracket (**Large monster**, **Intruder monster**), then the ready-to-craft popup, the welcome window and the rare pickup jingle. Each row's help shows at the bottom on at most three lines, none past the box.
+1. **Mod Options > WishFinder** lists eleven Off/On rows, then **Wishlist button** (R Stick/L Stick). The Off/On rows are the eight quest pin sources, named as in the welcome window's legend without its bracket (**Large monster**, **Intruder monster**), then the ready-to-craft popup, the welcome window and the rare pickup jingle. Each row's help shows at the bottom on at most three lines, none past the box. In French and in Chinese or Korean, the row names, Off/On and R Stick/L Stick are in that language.
 2. Turn **Large monster** off and leave the page: the counter's large monster icons go, `WishFinder/wishfinder.ini` has `large_monster = off`, and **Plugin UI > WishFinder** shows it unticked. Turn it back on the same way.
-3. In French and in Chinese or Korean, the row names and Off/On are in that language.
+3. **Wishlist button.** Set it to L Stick and leave the page: `wishfinder.ini` has `stick = left` under `[Smithy]`. In Forge Weapons the button guide shows the left stick's glyph beside Toggle Wishlist. A left stick click adds the highlighted item with the confirm sound, and a right stick click does nothing. The welcome window's smithy page says to press the left stick. Set it back to R Stick: the right stick works again, the left stick does nothing.
 4. The Help topic still opens the welcome window on its first page, also with the welcome window row Off.
-5. Without Purple-lib, WishFinder works as before and the log has neither line.
+5. Without Purple-lib, WishFinder works as before and the log has neither line. **Plugin UI > WishFinder** has the same R Stick/L Stick choice under **Wishlist button:**.
 
 ## The welcome window's saved pictures
 

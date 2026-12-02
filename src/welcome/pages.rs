@@ -362,7 +362,9 @@ pub(super) fn smithy_page(c: &Canvas, words: &Words) {
     smithy_panel(c, LX, BODY_Y, 560.0, 600.0);
     let tx = LX + SMITHY.0 * k + 60.0;
     let mut y = BODY_Y + 10.0;
-    for step in &words.smithy {
+    let left = native::LEFT_STICK.load(Ordering::Relaxed);
+    for (i, &step) in words.smithy.iter().enumerate() {
+        let step = if i == 1 && left { words.smithy_left } else { step };
         y = c.paragraph(tx, y, X1 - 40.0 - tx, 28.0, WHITE, 0.0, step) + 30.0;
     }
 }

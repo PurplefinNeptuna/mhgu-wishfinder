@@ -98,9 +98,10 @@
     "The smithy screens beside KatSmithy are set from its NRO, its ini and the tester's reports; r10 ran beside KatSmithy on MHGURecomp with an unitemized report, so R3 on the weapon upgrade screen has no item-by-item confirmation, and the smithy split has never run beside My Weapon Tree",
     "The 90-update path (no hook at the site, probe off in katsmithy.ini) is host-tested only",
     "Weapon levels priced both ways (r142, r143) are host-tested only: the table, the chain rule and the examples; no run has listed a forge above level 1 or a derive of a forgeable level 1, and the loaded-tables build beside Definitive Edition 3.0.0 has not run with table version 6",
-    "Beside MHGU Definitive Edition 3.1.0 and 3.1.1 only static checks ran: no record on a hook site or the build ID, its 51 stand-in quests on its files (3.1.1 changes eight of them and keeps their maps and bosses) and its handlers compared with 3.0.0's; no game has run r152 with either",
+    "Beside MHGU Definitive Edition 3.1.0 and 3.1.1 only static checks ran: no record on a hook site or the build ID, its 51 stand-in quests on its files (3.1.1 changes eight of them and keeps their maps and bosses) and its handlers compared with 3.0.0's; no game has run r153 with either",
     "The save lock rests on static research and the adapter's fakes: no run has read sSavedata or met the game while it was saving",
-    "Beside the MHGU SDK (the Frontier Style weapons, build ID 559686b6) the smithy row is the sixth, drawn from WishFinder's copy of the SDK's labels; read from the SDK's code and host-tested, not run"
+    "Beside the MHGU SDK (the Frontier Style weapons, build ID 559686b6) the smithy row is the sixth, drawn from WishFinder's copy of the SDK's labels; read from the SDK's code and host-tested, not run",
+    "The Wishlist button's L Stick choice (L3, menu bit 0x2, guide icon 130) has run only in the host adapter; no game has run it"
   ],
   "readme": "mods/wishfinder/README.md",
   "notices": [
