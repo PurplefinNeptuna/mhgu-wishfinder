@@ -1774,5 +1774,18 @@
     ],
     "note": "Launched beside 0-mhgu-sdk; the run ends \"[exit] code 0 (closed normally)\". The earlier SDK run's log was replaced by this one.",
     "accepted": "Gameplay-accepted on MHGURecomp beside the MHGU SDK, unitemized."
+  },
+  "eden_r153_left_stick_2026_12_02": {
+    "emulator": "Eden",
+    "nro_sha256": "d4fc58bf7fb9ff6134d43b5f9690e0c139820746bb9ff1d350cb24b357f6be73",
+    "user_report": "ok, its working, tested on eden, promote it",
+    "eden_log": "~/.local/share/eden/log/eden_log.txt",
+    "eden_lines": [
+      "[INFO] WishFinder r153 loaded",
+      "[INFO] WishFinder: settings added to Mod Options"
+    ],
+    "save_files": "wishfinder.ini written 20:28:06 holds [Smithy] stick = left.",
+    "note": "No WishFinder warning or error in the log.",
+    "accepted": "Gameplay-accepted on Eden, unitemized."
   }
 }
