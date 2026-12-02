@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "runtime_platform": "switch",
   "reason": "Setting to move the wishlist toggle from the right stick to the left stick",
   "publication": {
@@ -11,7 +11,7 @@
   },
   "version": "r153",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r153-candidate.zip",
+  "archive": "wishfinder-r153.zip",
   "runtime_test": "r153 is gameplay-accepted on Eden (\"ok, its working, tested on eden\"). See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
@@ -238,57 +238,59 @@
   "payloads": {
     "manifest.json": {
       "source": "build/wishfinder/candidates/r153/package/manifest.json",
-      "sha256": ""
+      "sha256": "e6be4fe5ab1e28cd34aed76d0241532776fa7ef1ef97b82da03bca3c1ae0413b"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
-      "sha256": ""
+      "sha256": "8587236475f74cf26355361f7735cd4794656cfc40871dd4ef7af9672d6f5c53"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
-      "sha256": ""
+      "sha256": "dd58d990224c114c8f1804ad1693ef23a738f10fe8a9bed72d73ba60c79ed802"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
-      "sha256": ""
+      "sha256": "10ebca61245c34b716d9583c1f49c97c102ef6600b895d4972790014ed7a0872"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": ""
+      "sha256": "5829184492ad907deb0de3be7f7ba302b282f76fdd3212a20eff11fe32fbc395"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": ""
+      "sha256": "0296d48ce3046b36f77dcf33e4f456295a0c8b70c67e22b63e6a3ef08f7a6a1e"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": ""
+      "sha256": "d17242ec431b28406b2a85f0ce35a6a2433c565a1073f0c22b078d2ce47654a4"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": ""
+      "sha256": "7d3acaf9b92381c6d70d9c58baa494d34e075eba6f0cc4f1e519ad1b33ea2a47"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": ""
+      "sha256": "46fa13b40fd6f674eb392543b601f60f2eb85d06f9487568d04484e26bf3257d"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": ""
+      "sha256": "fcf6b066d8c49b8821e7442882926e5660a0a12d45dc187e9db8170d569a3008"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": ""
+      "sha256": "9d44a0a345de70d530565f8c05fb79dbc7b7f95d39cfadd4c0255c5277cc90be"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": ""
+      "sha256": "b939157d7e6662435293c593d098d48ad289ac521ebc4700603a3d1dd5f18345"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
       "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": ""
+      "sha256": "d4fc58bf7fb9ff6134d43b5f9690e0c139820746bb9ff1d350cb24b357f6be73"
     }
   },
-  "candidate": "build/wishfinder/candidates/r153/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-12-02",
+    "basis": "Gameplay-accepted on Eden with the installed wishfinder.nro d4fc58bf7fb9ff6134d43b5f9690e0c139820746bb9ff1d350cb24b357f6be73: ok, its working, tested on eden (EVIDENCE.json eden_r153_left_stick_2026_12_02)"
+  }
 }
