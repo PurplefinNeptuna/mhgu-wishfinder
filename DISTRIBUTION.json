@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "runtime_platform": "switch",
   "reason": "Start-up checks only the build ID and the 8 bytes of each hook site, so it loads beside plugins that hook nearby code (MHGU SDK loaded first)",
   "publication": {
@@ -11,7 +11,7 @@
   },
   "version": "r152",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r152-candidate.zip",
+  "archive": "wishfinder-r152.zip",
   "runtime_test": "r152 is gameplay-accepted on MHGURecomp beside the MHGU SDK (\"ok, all working\"). See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
@@ -238,57 +238,59 @@
   "payloads": {
     "manifest.json": {
       "source": "build/wishfinder/candidates/r152/package/manifest.json",
-      "sha256": ""
+      "sha256": "58007a33bbd634502861d56f146f1c94ae985fa956cd43323d81f5873689de66"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
-      "sha256": ""
+      "sha256": "344e1770d2573fa7d3e5144ebe008309e278774b33b30f3cf191b80bdd7f0953"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
-      "sha256": ""
+      "sha256": "6b61c02ae978726737a24a94e0ee311bc5353990b45ffc373cdb452caec8867e"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
-      "sha256": ""
+      "sha256": "1657594eafb729404b1cdb3a725bf471fd8d3c798b9c7afe520437964e75e3b6"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": ""
+      "sha256": "b3c4bd24534812b7424d0e8bede16340102d8af798128043572db69c91f42a4b"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": ""
+      "sha256": "5cd6e48f54faf838b5e30719eadd74f7376621275e3616af126b8009a5b633f5"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": ""
+      "sha256": "d00e3420a2ceab7c96f64c18acea79e96c7f934bbbcc839ce9b8d1b5caeb9e1c"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": ""
+      "sha256": "69b29fe4c198796b1b84df2e0cd759a0c2bb9f6ee3aa35c4cc768749f52a3175"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": ""
+      "sha256": "54978d40a6f6938db86f65aa8d4f12454dbd86a186a7be95d0d794dee55588d1"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": ""
+      "sha256": "fdc1370a9d06e07eb7228a3e9a5eb030f63c3097ef3b8a7df20439f80bc32b54"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": ""
+      "sha256": "2785a56b62965d5c7b1ef189c7cfb1ae27a7c79ca889a8c95382818ad893e376"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": ""
+      "sha256": "237606a93d307dbef9e259fe7db339c71c6c05f78fdb7673d7c7b11b8581548a"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
       "source": "build/wishfinder/candidates/r152/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": ""
+      "sha256": "e142357837aacc1612b2f6d37682f391e298f34e9018dafcbdaf19ccdb432e92"
     }
   },
-  "candidate": "build/wishfinder/candidates/r152/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-12-02",
+    "basis": "r152 gameplay-accepted on MHGURecomp (2026-12-02), installed NRO hashes e1423578 wishfinder/romfs/nativeNX/plugins/wishfinder.nro; promoted on the user's request"
+  }
 }
