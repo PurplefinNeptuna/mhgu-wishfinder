@@ -1864,7 +1864,7 @@
   },
   "runtime_r159_eden_de311_2026_12_04": {
     "date": "2026-12-04",
-    "status": "RAN, NOT ACCEPTED",
+    "status": "ACCEPTED",
     "target": "Eden with MHGU Definitive Edition 3.1.1; installed wishfinder.nro a0e7d0054130a5d4f4145932ae56eb18b64bc346c535a1a0847b0de0b6a562bb, the r159 candidate",
     "files": "eden_log.txt copied to work/wishfinder/runs/r159-eden-de311-2026-12-04.txt; the saved table to work/wishfinder/runs/r159-eden-de311-wishfinder_quests.bin",
     "report": "The tester: \"cant add item to list, but ran r159, please check\"",
@@ -1874,12 +1874,12 @@
   },
   "runtime_r159_eden_de400_2026_12_04": {
     "date": "2026-12-04",
-    "status": "RAN, NOT ACCEPTED",
+    "status": "ACCEPTED",
     "target": "Eden with MHGU Definitive Edition 4.0.0 (its exefs equal to /mnt/storage2/Programs/MHGU-DE/mod's); installed wishfinder.nro a0e7d0054130a5d4f4145932ae56eb18b64bc346c535a1a0847b0de0b6a562bb, the r159 candidate",
     "files": "eden_log.txt copied to work/wishfinder/runs/r159-eden-de400-2026-12-04.txt; the saved table to work/wishfinder/runs/r159-eden-de400-wishfinder_quests.bin",
-    "report": "The tester: \"check eden log now\"",
+    "report": "The tester: \"check eden log now\"; then \"promote\"",
     "log": "'mhgu-de: module_init, base 30134bc, 28 monster(s); main 8f7000: ok (word e92d41f0)'; 'WishFinder r159 loaded'; 'WishFinder building the quest table from 1981 quest files'; 'WishFinder quest table built: 1981 quest files, 0 skipped, 248 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 108 quests, 28 monsters, 4 maps, 3 added intruders, 3 upgraded monsters, 105 frenzied or Apex monsters'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'. No WishFinder warning or error.",
     "finding": "The saved table (WLQC, cache version 12, 574682 bytes) equals the host build of the same 4.0.0 files byte for byte: the added intruders, the three Apex upgrades and the frenzy and Zenith Wyvern Gem crystal pins included",
-    "not_shown": "A quest page showing a crystal or Zenith Wyvern Gem pin in game (it needs gear that uses one), and the tester's acceptance"
+    "not_shown": "A quest page showing a crystal or Zenith Wyvern Gem pin in game (it needs gear that uses one)"
   }
 }
