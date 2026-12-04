@@ -98,7 +98,7 @@
     "The smithy screens beside KatSmithy are set from its NRO, its ini and the tester's reports; r10 ran beside KatSmithy on MHGURecomp with an unitemized report, so R3 on the weapon upgrade screen has no item-by-item confirmation, and the smithy split has never run beside My Weapon Tree",
     "The 90-update path (no hook at the site, probe off in katsmithy.ini) is host-tested only",
     "Weapon levels priced both ways (r142, r143) are host-tested only: the table, the chain rule and the examples; no run has listed a forge above level 1 or a derive of a forgeable level 1, and the loaded-tables build beside Definitive Edition 3.0.0 has not run with table version 6",
-    "The quest list read from Definitive Edition's code is checked on its 3.1.1 and 4.0.0 files only (tests/de_scan.py); the frenzy and crystal tables, added intruders and upgrades on 4.0.0's only; r159 ran on Eden with 3.1.1 and with 4.0.0, and each time its quest table equals the host build byte for byte; no quest page has shown a crystal pin in play",
+    "The quest list read from Definitive Edition's code is checked on its 3.1.1, 4.0.0 and 4.0.1 files only (tests/de_scan.py); the frenzy and crystal tables, added intruders and upgrades on 4.0.0's and 4.0.1's only; r160 has not run; no quest page has shown a crystal pin in play",
     "The save lock rests on static research and the adapter's fakes: no run has read sSavedata or met the game while it was saving",
     "Beside the MHGU SDK (the Frontier Style weapons, build ID 559686b6) the smithy row is the sixth, drawn from WishFinder's copy of the SDK's labels; read from the SDK's code and host-tested, not run"
   ],

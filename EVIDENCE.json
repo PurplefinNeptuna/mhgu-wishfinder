@@ -1881,5 +1881,16 @@
     "log": "'mhgu-de: module_init, base 30134bc, 28 monster(s); main 8f7000: ok (word e92d41f0)'; 'WishFinder r159 loaded'; 'WishFinder building the quest table from 1981 quest files'; 'WishFinder quest table built: 1981 quest files, 0 skipped, 248 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 108 quests, 28 monsters, 4 maps, 3 added intruders, 3 upgraded monsters, 105 frenzied or Apex monsters'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'. No WishFinder warning or error.",
     "finding": "The saved table (WLQC, cache version 12, 574682 bytes) equals the host build of the same 4.0.0 files byte for byte: the added intruders, the three Apex upgrades and the frenzy and Zenith Wyvern Gem crystal pins included",
     "not_shown": "A quest page showing a crystal or Zenith Wyvern Gem pin in game (it needs gear that uses one)"
+  },
+  "static_r160": {
+    "date": "2026-12-05",
+    "change": "de_scan keeps the array that holds the most hits, each hit walked back and forward by the stride while records look like entries, and gives up on a tie; quest cache version 13, so a table r159 saved beside Definitive Edition 4.0.1 is built again",
+    "research": "Definitive Edition 4.0.1 (installer output /mnt/storage2/Programs/MHGU-DE/mod, release 4.0.1; IPS be8a98cf..., 607 records; subsdk1 3eeaaf44...): a pointer to 'ready' at module +0x13a9f0 reads as stage 11, folder 30, 9384 bytes (46 records of 204) before port_stages at +0x13ce98, so r159's scan read 50 maps and 68 quests differed from allocations.toml. Its IPS writes inside WishFinder's 149 windows only the three words 4.0.0 writes, none on a hook site",
+    "tests": "build.sh test passed: core tests including the new de_scan case (a stray stage record two records before the table, and a tie of two arrays), 44 native adapter cases (cache version 13). tests/de_scan.py --source passes over Eden's 4.0.0 and the 4.0.1 installer output (108 quests, 3 guest adds, 3 upgrades, 113 frenzy rows each); tests/de_scan.py over Ryubing's 3.1.1 builds the same 548751 bytes. The host build of 4.0.0 and of 4.0.1 gives the same table, 574682 bytes, sha256 568658e44b67137d...",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "b675974e6a66c10f9f0e53acdd544eb70ac3bde8b751ec48d1e34b539e9abba2",
+    "candidate_zip_sha256": "09fca1bf4ebec257a531afc9e301608cacec4b04ea5d69ab28a6434f44e226b3",
+    "not_shown": "Any run of r160; any run beside 4.0.1; 3.0.0 and 3.1.0 files were not scanned with r160"
   }
 }

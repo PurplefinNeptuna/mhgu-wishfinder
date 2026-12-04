@@ -5,7 +5,8 @@
 //!
 //! - `port_monsters`: each entry starts with a pointer to its name, then its monster ID. A package
 //!   `mhgu_de/<name>.bin` holds the same name and ID (header +0x1c), so a word pointing at `<name>\0` followed by
-//!   that ID is an entry. The hits share one stride, the entry size (200 bytes in 3.x, 208 in 4.0.0).
+//!   that ID is an entry. The hits share one stride, the entry size (200 bytes in 3.x, 208 in 4.0.0). The table
+//!   is the array that holds the most hits (`array`), so a stray hit a whole number of strides away is left out.
 //! - `port_stages`: a name pointer, the GU stage and the area folder, whose `arc/stage/m<folder>d` files exist.
 //! - `port_tours` and `port_quest_maps`: the longest run of records whose quest files exist.
 //! - `quest.c`'s `s_guest_adds` {u16 quest, u16 monster ID, u8 slot, u8 weight, ..}: a guest the quest file
@@ -109,17 +110,31 @@ fn stride(hits: &[usize]) -> Option<usize> {
     (step > 0 && gaps.iter().all(|g| g % step == 0)).then_some(step)
 }
 
-/// The array around `hits`: walked back and forward by `step` while `like` holds. Returns its first offset and length.
-fn array(hits: &[usize], step: usize, like: impl Fn(usize) -> bool) -> (usize, usize) {
-    let mut first = hits[0];
-    while first >= step && like(first - step) {
-        first -= step;
+/// The array that holds the most `hits`. Each hit is walked back and forward by `step` while `like` holds, and
+/// hits inside one walk share an array. A stray hit a whole number of steps away gets an array of its own.
+/// Returns the first offset and length; None when two arrays hold equally many hits.
+fn array(hits: &[usize], step: usize, like: impl Fn(usize) -> bool) -> Option<(usize, usize)> {
+    // (first, last, hits inside), in offset order.
+    let mut runs: Vec<(usize, usize, usize)> = Vec::new();
+    for &hit in hits {
+        if let Some(run) = runs.last_mut().filter(|run| hit <= run.1) {
+            run.2 += 1;
+            continue;
+        }
+        let mut first = hit;
+        while first >= step && like(first - step) {
+            first -= step;
+        }
+        let mut last = hit;
+        while like(last + step) {
+            last += step;
+        }
+        runs.push((first, last, 1));
     }
-    let mut last = *hits.last().unwrap_or(&first);
-    while like(last + step) {
-        last += step;
-    }
-    (first, (last - first) / step + 1)
+    let most = runs.iter().map(|run| run.2).max()?;
+    let mut best = runs.iter().filter(|run| run.2 == most);
+    let (first, last, _) = *best.next()?;
+    best.next().is_none().then_some((first, (last - first) / step + 1))
 }
 
 /// The longest run of `size`-byte records from any 4-aligned offset where `ok` holds for each; None when two runs
@@ -181,7 +196,7 @@ pub fn scan(
             && img.u32(at + OWNER).is_some_and(|o| (o as i32) >= -1 && (o as i32) < 256)
             && img.u8(at + STAGE).is_some_and(|s| s < 64)
     };
-    let (first, count) = array(&hits, step, entry_like);
+    let (first, count) = array(&hits, step, entry_like)?;
     let entries: Vec<Entry> = (0..count)
         .map(|i| {
             let at = first + i * step;
@@ -361,7 +376,7 @@ fn stages(img: &Image, entries: &[Entry], fs: &mut impl Romfs) -> Option<Vec<(u8
         (0, _) => return (needed == 0).then(Vec::new),
         (1, _) => (hits[0], 0, 1),
         (_, Some(step)) if step >= 8 => {
-            let (first, count) = array(&hits, step, like);
+            let (first, count) = array(&hits, step, like)?;
             (first, step, count)
         }
         _ => return None,

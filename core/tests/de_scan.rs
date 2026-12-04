@@ -131,6 +131,31 @@ fn hits_off_one_stride_or_alone_give_no_table() {
     assert_eq!(scan(&bytes, BASE, &packages[..1], &quests, &mut fs), None, "one hit gives no stride");
 }
 
+/// Writes a NUL-terminated name at `at` and a map-like record at `record`: its pointer, GU stage and folder.
+fn map_record(bytes: &mut [u8], record: usize, at: usize, name: &str, stage: u8, folder: u8) {
+    bytes[at..at + name.len()].copy_from_slice(name.as_bytes());
+    bytes[record..record + 4].copy_from_slice(&(BASE + at as u32).to_le_bytes());
+    bytes[record + 4] = stage;
+    bytes[record + 5] = folder;
+}
+
+#[test]
+fn a_stray_map_record_whole_strides_away_is_not_part_of_the_table() {
+    const STEP: usize = 204;
+    let (mut bytes, packages, quests, mut fs) = image(208);
+    // A second map record makes the real table hold two hits.
+    map_record(&mut bytes, STAGES + STEP, 0x110, "mapy", 13, 31);
+    fs.0.push("arc/stage/m31d/m31d.arc".into());
+    // A text pointer whose next word reads as stage 11, folder 30, two records before the table.
+    map_record(&mut bytes, STAGES - 2 * STEP, 0x100, "ready", 11, 30);
+    let s = scan(&bytes, BASE, &packages, &quests, &mut fs).expect("table found");
+    assert_eq!(s.maps, 2, "the stray's own array holds one hit");
+    assert_eq!(s.quests[&5001].1, Some((24, 30)), "stage 1 is still the first real map");
+    // Two strays one record apart, an empty record before the table: two arrays of two hits each.
+    map_record(&mut bytes, STAGES - 3 * STEP, 0x118, "set", 11, 30);
+    assert_eq!(scan(&bytes, BASE, &packages, &quests, &mut fs), None, "two arrays tie: no table");
+}
+
 #[test]
 fn a_guest_added_by_the_mod_and_an_upgrade_from_its_frenzy_rows() {
     let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "delta", "mapx"]);
