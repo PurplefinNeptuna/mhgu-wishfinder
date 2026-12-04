@@ -1861,5 +1861,15 @@
     "nro_sha256": "a0e7d0054130a5d4f4145932ae56eb18b64bc346c535a1a0847b0de0b6a562bb",
     "candidate_zip_sha256": "798c976a298457260ae11b3416fd94d9ec16033342f5eb2349fcbd0459b81be2",
     "not_shown": "That the game's copy now gives 51 quests on 3.1.1"
+  },
+  "runtime_r159_eden_de311_2026_12_04": {
+    "date": "2026-12-04",
+    "status": "RAN, NOT ACCEPTED",
+    "target": "Eden with MHGU Definitive Edition 3.1.1; installed wishfinder.nro a0e7d0054130a5d4f4145932ae56eb18b64bc346c535a1a0847b0de0b6a562bb, the r159 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r159-eden-de311-2026-12-04.txt; the saved table to work/wishfinder/runs/r159-eden-de311-wishfinder_quests.bin",
+    "report": "The tester: \"cant add item to list, but ran r159, please check\"",
+    "log": "'WishFinder r159 loaded'; 'WishFinder building the quest table from 1905 quest files'; 'WishFinder quest table built: 1905 quest files, 0 skipped, 239 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 51 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters'. No WishFinder warning or error.",
+    "finding": "The saved table (WLQC, cache version 12, 548751 bytes) equals the host build of the same 3.1.1 files byte for byte, the Harvest Tours 841, 10547 and 11372 on Heaven's Mount included. The bss-bounded copy reads what tests/de_scan.py reads",
+    "not_shown": "An in-game quest page for those tours (the step asked to list an item, which WishFinder does not list); any run of r159 with 4.0.0"
   }
 }
