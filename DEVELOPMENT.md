@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r157 is a DEVELOPMENT candidate, not yet run in game. Beside MHGU Definitive Edition it reads the mod's quest list from its loaded code, so each release's quests are right without a WishFinder update; when that read fails it uses its built-in 3.1.1 list. From 4.0.0 it also reads the mod's added intruders, its Apex upgrades and the frenzy crystal rolls, so the Zenith Wyvern Gems and Frenzy Crystals have quest pins. r155 never ran, and missed the swaps of the three quests that get an added intruder; r156 was this build before two lines were wrapped, and never ran. The last accepted build is r153 ("ok, its working, tested on eden"), READY_TO_DISTRIBUTE and archived in `backups/accepted/wishfinder/r153-before-r154/`. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r158 is a DEVELOPMENT candidate, not yet run in game. Beside MHGU Definitive Edition it reads the mod's quest list from its loaded code, so each release's quests are right without a WishFinder update; when that read fails it uses its built-in 3.1.1 list. From 4.0.0 it also reads the mod's added intruders, its Apex upgrades and the frenzy crystal rolls. It copies the mod's module only up to its uninitialized data: r157, which ran on Eden with 3.1.1, copied past it and read 57 quests where the files hold 51, losing the Heaven's Mount gathering of the three Harvest Tours. The last accepted build is r153 ("ok, its working, tested on eden"), READY_TO_DISTRIBUTE and archived in `backups/accepted/wishfinder/r153-before-r154/`. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -128,6 +128,7 @@ Hooks take no locks and do no file I/O. They read the published atomics and push
 - **Read the row's map or cache with a fixed size.** Other plugins add children. Key Quest Markers r19 and earlier did, and crash beside this mod when this mod inserts first.
 - **Hook `0x65f808`.** It starts with PC-relative loads.
 - **Find Definitive Edition's stand-ins from the quest files alone.** Its own table gives 4 quests no file rule gets right (10776, 10778, 10780, 10782).
+- **Copy a module past its bss start for a table scan.** On Eden with Definitive Edition 3.1.1 the copy held a longer run of tour-like records than the real tours table.
 - **Scan for Definitive Edition's upgrade array.** 4.0.0's compiler folds its three entries into code; a match found elsewhere is another table. Its frenzy rows give the upgrades.
 - **Look for `port_quest_maps` when entries lack `stage_mask`.** In 3.1.1 a table of u16 pairs passes for one record (1025, stage 2).
 - **Use `i32::saturating_add`/`saturating_sub`, or rely on `-dsp` to stop them.** They emit QADD/QSUB, which stop the game on Ryubing 1.3.3, and in ARM mode LLVM gates them on v5TE, not on DSP.

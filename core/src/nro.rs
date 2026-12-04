@@ -63,3 +63,15 @@ pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
     }
     None
 }
+
+/// The size of the module mapped at `base` up to its uninitialized data (bss): its code, read-only data and data,
+/// the bytes its file holds. Every module, NRO or NSO, starts with a word +4 that locates MOD0, and MOD0's word +8
+/// locates the bss start, both relative to MOD0. None without a MOD0.
+pub fn module_data_size(m: &mut impl Memory, base: u32) -> Option<u32> {
+    let mod0 = m.word(base.wrapping_add(4))?;
+    if m.word(base.wrapping_add(mod0))? != u32::from_le_bytes(*b"MOD0") {
+        return None;
+    }
+    let bss = mod0.wrapping_add(m.word(base.wrapping_add(mod0).wrapping_add(8))?);
+    (bss > mod0).then_some(bss)
+}

@@ -1831,5 +1831,25 @@
     "nro_sha256": "b2d4e0e86ca111d1fa00adcab5d8a440d3c83f1e1ac281ec93473446ccc8170d",
     "candidate_zip_sha256": "68a2a8982adbddfaf886b079ffee69b2e006af24b620c17b898d8b2764c63f34",
     "not_shown": "Any run of r155, r156 or r157; which Definitive Edition gear needs a Zenith Wyvern Gem or a Frenzy Crystal (no 1.4.0 smithy row does); upgrade_only (11430's Seregios left out without Apex Seregios) is not read; the crystal table's ID distance is checked on 4.0.0 only"
+  },
+  "runtime_r157_eden_de311_2026_12_04": {
+    "date": "2026-12-04",
+    "status": "RAN, NOT ACCEPTED",
+    "target": "Eden with MHGU Definitive Edition 3.1.1; installed wishfinder.nro b2d4e0e86ca111d1fa00adcab5d8a440d3c83f1e1ac281ec93473446ccc8170d, the r157 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r157-eden-de311-2026-12-04.txt; the saved table to work/wishfinder/runs/r157-eden-de311-wishfinder_quests.bin",
+    "report": "The tester: \"i ran eden with de 3.1.1, check logs\"",
+    "log": "'WishFinder r157 loaded'; 'WishFinder quest table built: 1905 quest files, 0 skipped, 239 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 57 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters'. No WishFinder warning or error.",
+    "finding": "The host scan of the same 3.1.1 files reads 51 quests. The saved table (WLQC, cache version 11) differs from the host build only in quests 841, 10547 and 11372, the three Harvest Tours: gather map 0x18 in game, 0x1e on the host. The copy ran past the module's bss start (0x11c818 in 3.1.1, the image file's end); a longer run of tour-like records there is the inference. DE's packages appended to the image and DE's save mhgu_de_1.bin hold no such run",
+    "not_shown": "Where the false run sits in memory"
+  },
+  "static_r158": {
+    "date": "2026-12-04",
+    "change": "r157 with the Definitive Edition module copied only up to its bss start (nro::module_data_size: MOD0 word +8), the bytes its file holds and tests/de_scan.py reads",
+    "tests": "build.sh test passed, including nro.rs's new case (this NRO's MOD0 bss start equals its header's data segment end) and 44 native adapter cases; the 3.1.1 and 4.0.0 module images end exactly at MOD0's bss start (0x11c818, 0x13df00); tests/de_scan.py results as static_r157",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "316cfebb76560d2baeb6df16f699bc61a307c7afb0b2e74f08570519b878acbf",
+    "candidate_zip_sha256": "2b4a3e274049f194d0d8512d28433e254d8cf8adfdf3c3f906cfe3342b5be551",
+    "not_shown": "That the game's copy now gives 51 quests on 3.1.1; runtime writes to the module's initialized data"
   }
 }

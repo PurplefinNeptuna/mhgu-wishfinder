@@ -1,9 +1,9 @@
 //! `nro::nro_symbol`, the reader that finds each plugin's `wishfinder_on_register`, over this build's
 //! own NRO: every API export resolves to its nm address. `build.sh test` sets WISHFINDER_NRO and
-//! WISHFINDER_SYMBOLS.
+//! WISHFINDER_SYMBOLS. `nro::module_data_size` over it ends where the header's data segment ends.
 use wishfinder_core::{
     api::CLIENT_EXPORT,
-    nro::{Memory, nro_symbol},
+    nro::{Memory, module_data_size, nro_symbol},
 };
 
 struct Bytes(Vec<u8>);
@@ -37,4 +37,14 @@ fn the_symbol_reader_finds_exports_in_the_real_nro() {
     assert_eq!(nro_symbol(&mut memory, 0, b"wishfinder_syn"), None, "a prefix is not the symbol");
     assert_eq!(nro_symbol(&mut memory, 0x1000, b"forge_onInit"), None, "a wrong base");
     assert_eq!(nro_symbol(&mut Bytes(vec![0xff; 0x40]), 0, b"forge_onInit"), None);
+}
+
+#[test]
+fn the_module_size_ends_where_the_data_segment_does() {
+    let nro = std::env::var("WISHFINDER_NRO").expect("WISHFINDER_NRO not set: run ./build.sh test after a build");
+    let mut memory = Bytes(std::fs::read(nro).unwrap());
+    // The NRO header's data segment {offset, size} at +0x30.
+    let (offset, size) = (memory.word(0x30).unwrap(), memory.word(0x34).unwrap());
+    assert_eq!(module_data_size(&mut memory, 0), Some(offset + size));
+    assert_eq!(module_data_size(&mut Bytes(vec![0; 0x40]), 0), None, "no MOD0");
 }

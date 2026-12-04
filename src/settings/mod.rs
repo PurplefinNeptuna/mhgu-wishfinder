@@ -13,6 +13,7 @@ use core::{cell::UnsafeCell, ffi::CStr, sync::atomic::Ordering};
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishfinder_core::{
     api::weapon_category,
+    nro,
     quest_build::{self, Builder, Fingerprint},
     quests::{SOURCES, Table},
     store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},

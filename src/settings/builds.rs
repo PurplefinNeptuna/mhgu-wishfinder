@@ -74,6 +74,8 @@ pub(super) fn start_quests(state: &mut State) {
 }
 /// A copy of the module that holds Definitive Edition's code, found by one of its package names (`<name>\0` after a
 /// zero byte), and its base. The game's own code is skipped. None without the mod or when no module holds the name.
+/// The copy ends where the module's uninitialized data starts, so it holds what its file holds (as `tests/de_scan.py`
+/// reads it), and no buffer the mod fills at run time or mapping after it can pass for one of its tables.
 fn de_image(packages: &[String]) -> Option<(u32, Vec<u8>)> {
     let stem = packages.iter().find_map(|name| name.strip_suffix(".bin").filter(|stem| !stem.is_empty()))?;
     let needle: Vec<u8> = [&[0], stem.as_bytes(), &[0]].concat();
@@ -83,7 +85,10 @@ fn de_image(packages: &[String]) -> Option<(u32, Vec<u8>)> {
         if found.is_some() || base == main {
             return;
         }
-        let size = memory::module_size(base);
+        let Some(size) = nro::module_data_size(&mut memory::Process, base).filter(|&s| s <= memory::module_size(base))
+        else {
+            return;
+        };
         if holds(base, size, &needle) {
             let mut bytes = vec![0; size as usize];
             found = memory::copy_across(base, &mut bytes).then_some((base, bytes));
