@@ -24,11 +24,3 @@ fn board_capacity_from_the_stride_word() {
     assert_eq!(board_capacity(0xa3a0_1f63), None);
     assert_eq!(board_capacity(0xe51f_f004), None);
 }
-#[test]
-fn the_picker_takes_the_games_last_item_or_definitive_edition_3s() {
-    assert!(picker_word_ok(0xe300_5bad));
-    assert!(picker_word_ok(0xe300_5bf5));
-    // Definitive Edition 2.0.0's `movw r5, #0xbed`.
-    assert!(!picker_word_ok(0xe300_5bed));
-    assert!(!picker_word_ok(0xe51f_f004));
-}

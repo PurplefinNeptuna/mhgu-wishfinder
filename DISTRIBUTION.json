@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "Setting to move the wishlist toggle from the right stick to the left stick",
+  "reason": "Start beside any MHGU Definitive Edition version: drop the smithy picker word check",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
-  "version": "r153",
+  "version": "r154",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r153.zip",
-  "runtime_test": "r153 is gameplay-accepted on Eden (\"ok, its working, tested on eden\"). See EVIDENCE.json.",
+  "archive": "wishfinder-r154-candidate.zip",
+  "runtime_test": "r154 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "ai_code": {
@@ -79,7 +79,7 @@
     "Korean is detected from the game files and its font was cut from MHGU-Korean 1.0.5; r69 was accepted with it on Eden and MHGU Recomp; a later patch version that renames an example name can need a new cut",
     "Entries listed on their own (own = KEY) survive a chain's removal in the host tests and over the real weapon table with the KatSmithy bridge's own plan; no run has itemized it",
     "Captures, part breaks (with Definitive Edition's mhgu_de packages), secret area gathering and the area and origin sections ran on Eden with and without Definitive Edition 2.0.0; the area and origin sections are not shown in play by anything yet, and MHGU Recomp and Ryubing have not run r56",
-    "Beside MHGU Definitive Edition 3.0.0, 3.1.0 and 3.1.1 its three words in the checked windows are accepted; any other version, 2.0.0 included, is refused at start-up",
+    "WishFinder starts beside any MHGU Definitive Edition version that leaves its hook sites alone, as 3.0.0 to 4.0.0 do; its stand-in quest table is 3.1.1's, so quests a later version adds show the game monster they name",
     "The weapon table from the loaded Smithy tables has run on Eden only (17061 rows with Definitive Edition); chains through a bridge on Definitive Edition gear are untested",
     "The quest table build has run in the game on Eden (with Definitive Edition) and MHGU Recomp (without it); Ryubing is untested, and if its app:/ listing fails quest pins are off",
     "A mod's edit to a quest, monster or map file that keeps its size is not noticed until wishfinder_quests.bin is deleted",
@@ -98,7 +98,7 @@
     "The smithy screens beside KatSmithy are set from its NRO, its ini and the tester's reports; r10 ran beside KatSmithy on MHGURecomp with an unitemized report, so R3 on the weapon upgrade screen has no item-by-item confirmation, and the smithy split has never run beside My Weapon Tree",
     "The 90-update path (no hook at the site, probe off in katsmithy.ini) is host-tested only",
     "Weapon levels priced both ways (r142, r143) are host-tested only: the table, the chain rule and the examples; no run has listed a forge above level 1 or a derive of a forgeable level 1, and the loaded-tables build beside Definitive Edition 3.0.0 has not run with table version 6",
-    "Beside MHGU Definitive Edition 3.1.0 and 3.1.1 only static checks ran: no record on a hook site or the build ID, its 51 stand-in quests on its files (3.1.1 changes eight of them and keeps their maps and bosses) and its handlers compared with 3.0.0's; no game has run r153 with either",
+    "Beside MHGU Definitive Edition 4.0.0 only static checks ran: no record on a hook site or the build ID; no game has run r154 with it",
     "The save lock rests on static research and the adapter's fakes: no run has read sSavedata or met the game while it was saving",
     "Beside the MHGU SDK (the Frontier Style weapons, build ID 559686b6) the smithy row is the sixth, drawn from WishFinder's copy of the SDK's labels; read from the SDK's code and host-tested, not run"
   ],
@@ -130,7 +130,7 @@
     "manual": [
       "mods/wishfinder/EVIDENCE.json"
     ],
-    "static_summary": "r153: the host tests, 44 adapter cases, the table checks, verify.py and packaging pass; gameplay-accepted on Eden.",
+    "static_summary": "r154: the host tests, 44 adapter cases, the table checks, verify.py and packaging pass; not run in game.",
     "manual_summary": "r72 tester-reported working (\"now wishfinder, and both bridge works on eden and recomp, promote them all\"); r69 tester-accepted with MHGU_Korean on Eden and MHGU Recomp 0.17.2: the welcome window, Wishlist and smithy text in Korean. r68 tester-accepted on MHGU Recomp 0.16.1 beside KatSmithy, in French and English, not itemized. r18/r9 ran once on MHGU Recomp: the full-set cell checks passed, tester-confirmed. r17 NOT RUN. r16 NOT RUN. r15 NOT RUN. r14 NOT RUN. r13 ran once on MHGU Recomp; see runtime_test. r12 NOT RUN. r11 ran on MHGU Recomp 0.15.4 and reported two defects that r12 fixes; see the runtime_test field. r10 ran on MHGU Recomp 0.15.2 beside KatSmithy (installed NRO 3208e3d8…, log copy in work/wishfinder/runs/r10-recomp-2026-11-07.txt): KatSmithy's four guarded probes all reported guard OK and installed, its smithy window probe fired from inside Wishlist's mapping across 49 smithy sessions, and the tester reported \"wishlist r10 works well\", not itemized. r9 was reported working beside KatSmithy: \"good, now it detect katsmithy\", and \"katsmithy didnt touch upgrade screen, only weapon and armor crafting, so you can back to attach r3 wishlist in upgrade menu\", which is what r10 does. r8 ran there and broke KatSmithy's smithy probe. r7 NOT RUN; r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
@@ -145,7 +145,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r153.zip": {
+    "wishfinder-api-r154.zip": {
       "wishfinder-book/.nojekyll": "mods/wishfinder/book/html/.nojekyll",
       "wishfinder-book/404.html": "mods/wishfinder/book/html/404.html",
       "wishfinder-book/ayu-highlight.css": "mods/wishfinder/book/html/ayu-highlight.css",
@@ -237,60 +237,58 @@
   },
   "payloads": {
     "manifest.json": {
-      "source": "build/wishfinder/candidates/r153/package/manifest.json",
-      "sha256": "e6be4fe5ab1e28cd34aed76d0241532776fa7ef1ef97b82da03bca3c1ae0413b"
+      "source": "build/wishfinder/candidates/r154/package/manifest.json",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.otf": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
-      "sha256": "8587236475f74cf26355361f7735cd4794656cfc40871dd4ef7af9672d6f5c53"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.otf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.otf": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
-      "sha256": "dd58d990224c114c8f1804ad1693ef23a738f10fe8a9bed72d73ba60c79ed802"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.otf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.otf": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
-      "sha256": "10ebca61245c34b716d9583c1f49c97c102ef6600b895d4972790014ed7a0872"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.otf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": "5829184492ad907deb0de3be7f7ba302b282f76fdd3212a20eff11fe32fbc395"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": "0296d48ce3046b36f77dcf33e4f456295a0c8b70c67e22b63e6a3ef08f7a6a1e"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": "d17242ec431b28406b2a85f0ce35a6a2433c565a1073f0c22b078d2ce47654a4"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": "7d3acaf9b92381c6d70d9c58baa494d34e075eba6f0cc4f1e519ad1b33ea2a47"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": "46fa13b40fd6f674eb392543b601f60f2eb85d06f9487568d04484e26bf3257d"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": "fcf6b066d8c49b8821e7442882926e5660a0a12d45dc187e9db8170d569a3008"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": "9d44a0a345de70d530565f8c05fb79dbc7b7f95d39cfadd4c0255c5277cc90be"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": "b939157d7e6662435293c593d098d48ad289ac521ebc4700603a3d1dd5f18345"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r153/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": "d4fc58bf7fb9ff6134d43b5f9690e0c139820746bb9ff1d350cb24b357f6be73"
+      "source": "build/wishfinder/candidates/r154/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "sha256": ""
     }
   },
-  "approval": {
-    "date": "2026-12-02",
-    "basis": "Gameplay-accepted on Eden with the installed wishfinder.nro d4fc58bf7fb9ff6134d43b5f9690e0c139820746bb9ff1d350cb24b357f6be73: ok, its working, tested on eden (EVIDENCE.json eden_r153_left_stick_2026_12_02)"
-  }
+  "candidate": "build/wishfinder/candidates/r154/delivery",
+  "candidate_builder": "scripts/build.py"
 }

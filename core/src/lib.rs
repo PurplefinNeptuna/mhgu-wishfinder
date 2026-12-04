@@ -19,14 +19,6 @@ pub mod weapon_build;
 pub mod weapon_path;
 pub mod wrap;
 
-/// The smithy picker's last item id, `movw r5, #id` at main+0x6fcebc (0x6fcea8 + 0x14), which WishFinder calls: the
-/// game's 2989 (`#0xbad`) or MHGU Definitive Edition 3.x's 3061 (`#0xbf5`), read from 3.0.0's, 3.1.0's and 3.1.1's IPS.
-/// Definitive Edition 2.0.0 writes `#0xbed`, so WishFinder does not start beside it.
-pub const PICKER_LAST_ITEM: u32 = 0x6fcebc;
-pub fn picker_word_ok(word: u32) -> bool {
-    word == 0xe300_5bad || word == 0xe300_5bf5
-}
-
 /// Quests one star board holds, from the board getter's stride word at main+0x3bc9c8,
 /// `movge r0, #stride` (bytes per board, a u32 per quest): 396 in the game (99 quests), 1020 with
 /// Definitive Edition 3.1.0 (255). None when the word is not a `mov r0, #imm`.

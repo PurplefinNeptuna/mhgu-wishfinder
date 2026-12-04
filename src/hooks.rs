@@ -347,9 +347,9 @@ fn expected(offset: u32, len: u32) -> Option<&'static [u8]> {
     let (start, bytes) = SIGNATURES.iter().find(|(start, _)| *start <= offset && offset + len <= start + 32)?;
     Some(&bytes[(offset - start) as usize..][..len as usize])
 }
-/// What WishFinder's writes depend on, and nothing more: the build ID, the 8 bytes each hook replaces, and the
-/// smithy picker's last item id. `scripts/verify.py` checks every window against the pinned NSO, so another
-/// plugin's hook on code WishFinder only calls, or next to a site, never turns it off. `set` names the sites.
+/// What WishFinder's writes depend on, and nothing more: the build ID and the 8 bytes each hook replaces.
+/// `scripts/verify.py` checks every window against the pinned NSO, so another plugin's hook on code WishFinder
+/// only calls, or next to a site, never turns it off. `set` names the sites.
 fn check(set: &[usize]) -> Result<(), &'static str> {
     const MISMATCH: &str = "MHGU 1.4.0 code mismatch at a hook site";
     let base = memory::BASE.load(Ordering::Relaxed);
@@ -367,10 +367,6 @@ fn check(set: &[usize]) -> Result<(), &'static str> {
         if !fits {
             return Err(MISMATCH);
         }
-    }
-    let picker = memory::word(base + wishfinder_core::PICKER_LAST_ITEM);
-    if !picker.is_some_and(wishfinder_core::picker_word_ok) {
-        return Err(MISMATCH);
     }
     Ok(())
 }

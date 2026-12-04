@@ -1787,5 +1787,16 @@
     "save_files": "wishfinder.ini written 20:28:06 holds [Smithy] stick = left.",
     "note": "No WishFinder warning or error in the log.",
     "accepted": "Gameplay-accepted on Eden, unitemized."
+  },
+  "static_r154": {
+    "date": "2026-12-04",
+    "change": "r153 without the start-up check of the smithy picker word at main+0x6fcebc; start-up compares the build ID and the 24 hook sites only",
+    "research": "MHGU Definitive Edition 4.0.0's IPS (installer folder /mnt/storage2/Programs/MHGU-DE/mod, release 4.0.0; 461 records against 3.1.1's 324) writes e3005c1b at 0x6fcebc, which r153 refused; e28ff771 at 0xb80fd0 and e28ff799 at 0x19443c as 3.1.x. No other record lies within 32 bytes of a 0x00-prefixed window offset named in any mod's src or scripts/verify.py",
+    "tests": "build.sh test passed: 44 native adapter cases, the Definitive Edition case now writing 4.0.0's three words",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "b78d54c3040db5d4281f1c76a9f819cb76d896da44263088238646c8dbe5500d",
+    "candidate_zip_sha256": "fc6ba1f16812b9bae6f4c8f3716748b854a03fbfb88c2eb8e5f366daac04c82c",
+    "not_shown": "Any run beside 4.0.0; the stand-in quest table is 3.1.1's, so 4.0.0's new quests (Apex variants, guest intruders, per-quest maps) are not mapped; 2.0.0's IPS was not checked against the current hook sites"
   }
 }

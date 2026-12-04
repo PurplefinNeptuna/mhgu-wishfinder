@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r153 is READY_TO_DISTRIBUTE (2026-12-02), unpublished, at `build/wishfinder/releases/r153/`, gameplay-accepted on Eden ("ok, its working, tested on eden"). It adds the **Wishlist button** setting (`[Smithy] stick = right|left`, Mod Options row 12, the panel's R Stick/L Stick choice): with `left`, the smithy toggle reads L3 (menu bit 0x2) and the guide shows icon 130, and the welcome window's second smithy step reads `welcome.smithy2_left`. r152 before it (MHGURecomp beside the MHGU SDK) is archived in `backups/accepted/wishfinder/r152-before-r153/`. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r154 is a DEVELOPMENT candidate, not yet run in game. It drops the start-up check of the smithy picker word, so WishFinder starts beside any MHGU Definitive Edition version that leaves its hook sites alone (3.0.0 to 4.0.0 checked statically). Its stand-in quest table is still 3.1.1's. The last accepted build is r153 ("ok, its working, tested on eden"), READY_TO_DISTRIBUTE and archived in `backups/accepted/wishfinder/r153-before-r154/`. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
