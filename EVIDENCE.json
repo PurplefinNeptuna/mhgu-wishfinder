@@ -1809,5 +1809,27 @@
     "nro_sha256": "842d1552a1e5c8f7e8c40e0d97c92dea0876264a4984914729f8bcc9f1cb4b8e",
     "candidate_zip_sha256": "4ab32c5760c967f76b98e723505382351388d695874bc9a4e19d8ed726920fd3",
     "not_shown": "Finding the mod's module in process memory (settings::de_image, memory::module_size and copy_across) has no adapter case; its cost per start, the log line in a run, and any Definitive Edition release other than 3.1.1 and 4.0.0"
+  },
+  "static_r156": {
+    "date": "2026-12-04",
+    "change": "r155 plus Definitive Edition's added intruders (quest.c s_guest_adds), Apex upgrades (from frenzy.c s_quests rows) and frenzy crystal rolls (frenzy_species, frenzy_apex) read from the mod's loaded code (core/src/de_frenzy.rs, de_scan.rs); fixes r155 dropping every swap of 11370, 11430 and 11493, whose added intruder's stand-in is not in the quest file; cache version 11",
+    "research": "references/MHGU-Definitive-Edition v4.0.0: frenzy.c frenzy_tally_c / frenzy_crystal_group_c (a monster with a state killed or captured adds one roll of its species' group 1, an Apex ID its frenzy_apex group), items.c bui_build (an Apex's breaks are its package's BUI section only), quest.c port_guest_add, main.c upgrade; 4.0.0 subsdk1: 113 rows of 8 bytes (the source's 116 less its 3 TEST_FRENZY rows), 41 species records of 160 bytes and 8 Apex records of 70 bytes (groups at +100 and +10, the IDs at +0), 3 guest-add records of 36 bytes; 3.1.1 has none of them",
+    "tests": "build.sh test passed: core tests including 3 de_frenzy cases and 4 de_scan cases (a guest add and an upgrade added), 44 native adapter cases (cache version 11). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): the scanned table builds the same 548751 bytes as definitive_edition.rs; over /mnt/storage2/Programs/MHGU-DE/mod (4.0.0) with --source at v4.0.0: 108 quests, 3 guest adds, 3 upgrades and 113 frenzy rows equal the source. The 4.0.0 host build (574682 bytes) puts Zenith Wyvern Gem and Gem L on the Apex quests and on 11138, 11430 and 11453, and the frenzy crystals on the frenzy quests",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "68e96b411faac162e3f3847be3eaefd79c15ca6845e5d3ec388c08811a87de5e",
+    "candidate_zip_sha256": "8e0860d3bfbfdaa4861175b89dace7749a17ee840559a828aacb2fe2b07005f5",
+    "not_shown": "Any run of r155 or r156; which Definitive Edition gear needs a Zenith Wyvern Gem or a Frenzy Crystal (no 1.4.0 smithy row does); upgrade_only (11430's Seregios left out without Apex Seregios) is not read; the crystal table's ID distance is checked on 4.0.0 only"
+  },
+  "static_r157": {
+    "date": "2026-12-04",
+    "change": "r156 with two source lines wrapped to the 120-character limit (core/src/de_scan.rs); r156 itself was packaged from the unwrapped text and never committed or run",
+    "research": "references/MHGU-Definitive-Edition v4.0.0: frenzy.c frenzy_tally_c / frenzy_crystal_group_c (a monster with a state killed or captured adds one roll of its species' group 1, an Apex ID its frenzy_apex group), items.c bui_build (an Apex's breaks are its package's BUI section only), quest.c port_guest_add, main.c upgrade; 4.0.0 subsdk1: 113 rows of 8 bytes (the source's 116 less its 3 TEST_FRENZY rows), 41 species records of 160 bytes and 8 Apex records of 70 bytes (groups at +100 and +10, the IDs at +0), 3 guest-add records of 36 bytes; 3.1.1 has none of them",
+    "tests": "build.sh test passed: core tests including 3 de_frenzy cases and 4 de_scan cases (a guest add and an upgrade added), 44 native adapter cases (cache version 11). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): the scanned table builds the same 548751 bytes as definitive_edition.rs; over /mnt/storage2/Programs/MHGU-DE/mod (4.0.0) with --source at v4.0.0: 108 quests, 3 guest adds, 3 upgrades and 113 frenzy rows equal the source. The 4.0.0 host build (574682 bytes) puts Zenith Wyvern Gem and Gem L on the Apex quests and on 11138, 11430 and 11453, and the frenzy crystals on the frenzy quests",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "b2d4e0e86ca111d1fa00adcab5d8a440d3c83f1e1ac281ec93473446ccc8170d",
+    "candidate_zip_sha256": "68a2a8982adbddfaf886b079ffee69b2e006af24b620c17b898d8b2764c63f34",
+    "not_shown": "Any run of r155, r156 or r157; which Definitive Edition gear needs a Zenith Wyvern Gem or a Frenzy Crystal (no 1.4.0 smithy row does); upgrade_only (11430's Seregios left out without Apex Seregios) is not read; the crystal table's ID distance is checked on 4.0.0 only"
   }
 }

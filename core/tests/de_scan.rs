@@ -130,3 +130,40 @@ fn hits_off_one_stride_or_alone_give_no_table() {
     let (bytes, packages, quests, mut fs) = image(208);
     assert_eq!(scan(&bytes, BASE, &packages[..1], &quests, &mut fs), None, "one hit gives no stride");
 }
+
+#[test]
+fn a_guest_added_by_the_mod_and_an_upgrade_from_its_frenzy_rows() {
+    let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "delta", "mapx"]);
+    let at = |i: usize| ENTRIES + i * 208;
+    img.entry(at(0), "alpha", 0x159, 0x18, &[5001], -1, 0);
+    img.entry(at(1), "alpha_tail", 0x15b, 0xf, &[], 0, 0);
+    img.entry(at(2), "beta", 0x139, 0x39, &[6001], -1, 0);
+    img.entry(at(3), "gamma", 0x14c, 0x4c, &[7001], -1, 0);
+    img.u32(at(3) + 152, 6001);
+    // Delta, an Apex of beta's species, owns no quest: its frenzy row in beta's quest upgrades the slot.
+    img.entry(at(4), "delta", 0x339, 0, &[], -1, 0);
+    // s_guest_adds: gamma in beta's 6001, boss slot 3, weight 30.
+    img.u16(0xd00, 6001);
+    img.u16(0xd02, 0x14c);
+    img.u8(0xd04, 3);
+    img.u8(0xd05, 30);
+    // s_quests: delta in boss slot 2 (row slot 3), alpha in its own quest; then the zero quest.
+    for (k, (q, id, state, slot)) in [(6001u32, 0x339u16, 20u8, 3u8), (5001, 0x159, 1, 0)].iter().enumerate() {
+        img.u32(0xe00 + 8 * k, *q);
+        img.u16(0xe04 + 8 * k, *id);
+        img.u8(0xe06 + 8 * k, *state);
+        img.u8(0xe07 + 8 * k, *slot);
+    }
+    let packages = [("alpha", 0x159), ("alpha_tail", 0x15b), ("beta", 0x139), ("gamma", 0x14c), ("delta", 0x339)];
+    let packages: Vec<_> = packages.iter().map(|(n, em)| (n.as_bytes().to_vec(), *em)).collect();
+    let files = [0x159, 0x15b, 0x139, 0x14c, 0x339].into_iter().map(enemy).collect();
+    let s = scan(&img.bytes, BASE, &packages, &[5001, 6001, 7001], &mut Files(files)).expect("table found");
+    assert_eq!(s.guest_adds[&6001], [(3, 0x4c)]);
+    assert_eq!(s.upgrades[&6001], [(0x339, 3)]);
+    assert!(!s.upgrades.contains_key(&5001), "a row in the entry's own quest is no upgrade");
+    let (mut monsters, mut intruder) = ([0x39, 0, 0x39, 0, 0], [false, false, true, false, false]);
+    s.add_guests(6001, &mut monsters, &mut intruder);
+    assert_eq!((monsters, intruder), ([0x39, 0, 0x39, 0x4c, 0], [false, false, true, true, false]));
+    s.upgrade(6001, &mut monsters);
+    assert_eq!(monsters, [0x39, 0, 0x339, 0x4c, 0], "only the row's slot");
+}

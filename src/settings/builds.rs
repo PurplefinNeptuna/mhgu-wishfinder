@@ -179,7 +179,11 @@ pub(super) fn build_quests(state: &mut State) {
         Ok(None) => {}
         Ok(Some(table)) => {
             let (files, skipped) = (builder.total(), builder.skipped);
-            let scanned = builder.de_scanned.as_ref().map(|s| (s.quests.len(), s.monsters, s.maps));
+            let scanned = builder.de_scanned.as_ref().map(|s| {
+                let added = s.guest_adds.values().map(Vec::len).sum::<usize>();
+                let upgraded = s.upgrades.values().map(Vec::len).sum::<usize>();
+                (s.quests.len(), s.monsters, s.maps, added, upgraded, s.frenzy.monsters())
+            });
             let de = builder.has_de().then_some(scanned);
             state.quests = Quests::Done;
             let saved = quest_build::cache_bytes(fingerprint, &table);
@@ -189,9 +193,10 @@ pub(super) fn build_quests(state: &mut State) {
             }
             log::info!("WishFinder quest table built: {files} quest files, {skipped} skipped, {updates} updates");
             match de {
-                Some(Some((quests, monsters, maps))) => log::info!(
+                Some(Some((quests, monsters, maps, added, upgraded, frenzied))) => log::info!(
                     "WishFinder read Definitive Edition's quest list from the mod's code: {quests} quests, \
-                     {monsters} monsters, {maps} maps"
+                     {monsters} monsters, {maps} maps, {added} added intruders, {upgraded} upgraded monsters, \
+                     {frenzied} frenzied or Apex monsters"
                 ),
                 Some(None) => log::warn!(
                     "WishFinder could not read Definitive Edition's quest list from the mod's code; it uses its \

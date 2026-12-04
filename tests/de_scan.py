@@ -4,7 +4,8 @@
     tests/de_scan.py DE_FOLDER                 the quest table built with the scan equals the one built with
                                                definitive_edition.rs (for the release that table was made from)
     tests/de_scan.py DE_FOLDER --source DIR    the scan equals the mod's allocations.toml in its source
-                                               checkout DIR, read with the mod's rules (module/main.c, module/port.c)
+                                               checkout DIR, read with the mod's rules (module/main.c, module/port.c),
+                                               its guest adds and upgrades too, and its frenzy rows module/frenzy.c's
 
 DE_FOLDER holds the mod's exefs/subsdk1 and romfs/. The base RomFS is build.local.json's romfs.
 """
@@ -67,6 +68,23 @@ def scanned(stdout):
     return table
 
 
+def lines(stdout,kind):
+    """The example's `KIND ...` lines, without the kind."""
+    return sorted(line.split(' ',1)[1] for line in stdout.splitlines() if line.startswith(kind+' '))
+
+
+def frenzy_rows(source):
+    """module/frenzy.c s_quests without its TEST_FRENZY rows, as the example prints them."""
+    body=(source/'module/frenzy.c').read_text().split('s_quests[] = {',1)[1].split('{ 0 },',1)[0]
+    # The test rows: TEST_FRENZY's block holds a TEST_APEX block, so it ends at the second #endif.
+    if '#ifdef TEST_FRENZY' in body:
+        head,tail=body.split('#ifdef TEST_FRENZY',1)
+        body=head+tail.split('#endif',2)[2]
+    body=re.sub(r'/\*.*?\*/','',body,flags=re.S)
+    rows=re.findall(r'\{\s*(\d+),\s*0x([0-9a-f]+),\s*(\w+),\s*(\d+)\s*\}',body)
+    return sorted('%s %x %s %s'%(q,int(em,16),255 if st=='FRENZY_ARC_ONLY' else st,slot) for q,em,st,slot in rows)
+
+
 def reference(source,roots):
     """The mod's own rules over its allocations.toml: owner and companion swaps (standin_alt in its quests), guests
     while installed, quest_maps before stage_alias_quests, and tours on their maps. Installed: the monster's
@@ -91,6 +109,10 @@ def reference(source,roots):
         os.chdir(cwd)
         sys.modules['paths']=ours
     exists=lambda path: any((root/'nativeNX'/path).exists() for root in roots)
+    # Guest adds and upgrades of installed entries: quests only for upgrades (the scan's slot is its frenzy row's).
+    guests=lambda: sorted('%d %d %x'%(g['quest'],g['slot'],m['standin_id']) for m in monsters if installed(m)
+                          for g in m.get('guest_add',[]))
+    upgrades=lambda: sorted((q,m['em_id']) for m in monsters if installed(m) for q in m.get('upgrade_in',[]))
     def installed(m):
         em=m['em_id']
         if not exists(f'arc/enemy/em{em&0xff:03d}_{em>>8:02d}.arc'):
@@ -123,7 +145,7 @@ def reference(source,roots):
     for t in tours:
         if t.get('map'):
             table.setdefault(t['quest'],([],maps[t['map']]))
-    return table
+    return table,guests(),upgrades()
 
 
 def main():
@@ -142,13 +164,21 @@ def main():
         if not found:
             sys.exit('FAIL: the scan found no table')
         if args.source:
-            want=reference(args.source,[args.de/'romfs',romfs])
+            want,guests,upgrades=reference(args.source,[args.de/'romfs',romfs])
             diff=[q for q in sorted(set(want)|set(found)) if want.get(q)!=found.get(q)]
             for q in diff:
                 print(q,'allocations.toml',want.get(q),'scan',found.get(q))
-            if diff:
-                sys.exit('FAIL: %d quests differ from allocations.toml'%len(diff))
-            print('PASS: %d quests equal allocations.toml'%len(found))
+            ups=sorted((int(q),int(em,16)) for q,em,_ in map(str.split,lines(out,'upgrade')))
+            rows=frenzy_rows(args.source)
+            checks=[('guest adds',guests,lines(out,'guest')),('upgrades',upgrades,ups),
+                    ('frenzy rows',rows,lines(out,'frenzy'))]
+            for name,source_side,scan_side in checks:
+                if source_side!=scan_side:
+                    print(name,'source',source_side,'scan',scan_side)
+            if diff or any(a!=b for _,a,b in checks):
+                sys.exit('FAIL: %d quests differ from allocations.toml, or the other tables differ'%len(diff))
+            print('PASS: %d quests, %d guest adds, %d upgrades and %d frenzy rows equal the source'
+                  %(len(found),len(guests),len(upgrades),len(rows)))
         else:
             build(romfs,args.de,tmp/'builtin.bin')
             if (tmp/'scanned.bin').read_bytes()!=(tmp/'builtin.bin').read_bytes():

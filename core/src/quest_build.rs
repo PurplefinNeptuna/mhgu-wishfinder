@@ -313,8 +313,11 @@ impl Builder {
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
         let (mut gather_map, mut fish_areas) = (quest_record::data_stage(m.map), None);
+        if let Some(s) = &self.de_scanned {
+            s.add_guests(m.quest, &mut m.monsters, &mut m.intruder);
+        }
         let entry = match &self.de_scanned {
-            Some(scanned) => scanned.quests.get(&m.quest).cloned(),
+            Some(s) => s.quests.get(&m.quest).cloned(),
             None => crate::definitive_edition::quest(m.quest).map(|(swaps, alias)| (swaps.to_vec(), alias)),
         };
         if let Some((swaps, alias)) = entry
@@ -334,6 +337,9 @@ impl Builder {
                 fish_areas = Some(self.fishing_spots(fs, folder)?);
             }
         }
+        if let Some(s) = &self.de_scanned {
+            s.upgrade(m.quest, &mut m.monsters);
+        }
         let mut names: BTreeMap<&str, &[u8]> = BTreeMap::new();
         for (i, slot) in LINK.iter().enumerate() {
             let at = 8 + i * 20 + 4;
@@ -348,7 +354,7 @@ impl Builder {
         }
         let Some(rewards) = quest_record::rewards(&rems, &names) else { return Ok(None) };
         let mut lists: Lists = Default::default();
-        for (&monster, &intruder) in m.monsters.iter().zip(&m.intruder) {
+        for (slot, (&monster, &intruder)) in m.monsters.iter().zip(&m.intruder).enumerate() {
             if monster == 0 {
                 continue;
             }
@@ -356,6 +362,9 @@ impl Builder {
             let mut items = self.carve(fs, &name, m.hagi)?;
             if let Some(more) = self.breaks_table(monster, m.hagi) {
                 items.extend(more.keys());
+            }
+            if let Some(s) = &self.de_scanned {
+                items.extend(s.frenzy.crystals(m.quest, slot, monster, m.hagi));
             }
             lists[if intruder { 4 } else { 2 }].extend(items);
         }

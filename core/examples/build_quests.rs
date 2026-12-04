@@ -4,7 +4,8 @@
 //! here `std::fs` and the system zlib stand in for those two.
 //!
 //! `--layer DIR` puts another RomFS over the dump, as a mod's files are (Definitive Edition's), and
-//! `--de-image FILE` passes that mod's module image, linked at 0, for `de_scan`.
+//! `--de-image FILE` passes that mod's module image, linked at 0, for `de_scan`. It prints what the scan read,
+//! one line each: `de`, `guest`, `upgrade`, `frenzy` and `crystals`.
 use std::{
     fs::File,
     io::{Read, Seek, SeekFrom},
@@ -68,8 +69,21 @@ fn main() {
     if let Some(s) = &builder.de_scanned {
         let found = (s.monsters, s.maps, s.tours, s.quest_maps);
         println!("scanned: {found:?} monsters, maps, tours, quest maps; {} quests", s.quests.len());
+        println!("frenzied or Apex monsters: {}", s.frenzy.monsters());
         for (quest, (swaps, area)) in &s.quests {
             println!("de {quest} {swaps:x?} {area:?}");
+        }
+        for (quest, adds) in &s.guest_adds {
+            adds.iter().for_each(|(slot, standin)| println!("guest {quest} {slot} {standin:x}"));
+        }
+        for (quest, ups) in &s.upgrades {
+            ups.iter().for_each(|(id, slot)| println!("upgrade {quest} {id:x} {slot}"));
+        }
+        for (quest, rows) in &s.frenzy.rows {
+            rows.iter().for_each(|r| println!("frenzy {quest} {:x} {} {}", r.monster, r.state, r.slot));
+        }
+        for (kind, table) in [("species", &s.frenzy.species), ("apex", &s.frenzy.apex)] {
+            table.iter().for_each(|(id, groups)| println!("crystals {kind} {id:x} {groups:?}"));
         }
     }
     println!(

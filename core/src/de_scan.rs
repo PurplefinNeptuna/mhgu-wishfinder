@@ -8,15 +8,18 @@
 //!   that ID is an entry. The hits share one stride, the entry size (200 bytes in 3.x, 208 in 4.0.0).
 //! - `port_stages`: a name pointer, the GU stage and the area folder, whose `arc/stage/m<folder>d` files exist.
 //! - `port_tours` and `port_quest_maps`: the longest run of records whose quest files exist.
-//!
-//! Not read: `main.c`'s upgrades (`allocations.toml` `upgrade_in`), three entries in 4.0.0 that the compiler
-//! folds into code, so no array holds them. Those quests keep the monster their swap gives.
+//! - `quest.c`'s `s_guest_adds` {u16 quest, u16 monster ID, u8 slot, u8 weight, ..}: a guest the quest file
+//!   leaves out, put in an empty intruder slot as its stand-in. Found by its quest and the entry's ID.
+//! - `frenzy.c`'s tables (`de_frenzy`). Its rows also give `main.c`'s upgrades, which the compiler folds into
+//!   code: a row naming an installed entry in a quest that is neither its own nor a guest's is an upgrade of the
+//!   same em in that slot (4.0.0: three Apex). A row is needed to spawn as an Apex, so every Apex upgrade has one.
 //!
 //! Fields of an entry only ever grew at its end (3.0.0 to 4.0.0), so those read here keep their offsets. The
 //! table follows the mod's own rules (`module/main.c` `standin_swap`, `module/port.c` `port_quest_stage`).
 //! Any check that fails gives None, and the builder keeps `definitive_edition::QUESTS`.
 use alloc::{collections::BTreeMap, format, vec::Vec};
 
+use crate::de_frenzy::Frenzy;
 use crate::quest_build::{ENEMY_DIR, Romfs};
 
 /// `port_monster` offsets: name pointer, em_id, standin_id, quests[12], owner, stage, standin_alt, its mask,
@@ -42,6 +45,11 @@ pub struct Scanned {
     pub maps: usize,
     pub tours: usize,
     pub quest_maps: usize,
+    /// By quest: (boss slot from 0, the stand-in it gets).
+    pub guest_adds: BTreeMap<u32, Vec<(usize, u16)>>,
+    /// By quest: (the upgraded ID, its row's slot: 0 every slot, else boss slot + 1).
+    pub upgrades: BTreeMap<u32, Vec<(u16, u8)>>,
+    pub frenzy: Frenzy,
 }
 
 struct Entry {
@@ -116,7 +124,12 @@ fn array(hits: &[usize], step: usize, like: impl Fn(usize) -> bool) -> (usize, u
 
 /// The longest run of `size`-byte records from any 4-aligned offset where `ok` holds for each; None when two runs
 /// share the longest length. `useful` must hold for at least one record of the run.
-fn longest_run(len: usize, size: usize, ok: impl Fn(usize) -> bool, useful: impl Fn(usize) -> bool) -> Vec<usize> {
+pub(crate) fn longest_run(
+    len: usize,
+    size: usize,
+    ok: impl Fn(usize) -> bool,
+    useful: impl Fn(usize) -> bool,
+) -> Vec<usize> {
     let (mut best, mut tied) = (Vec::new(), false);
     for start in (0..len.saturating_sub(size)).step_by(4) {
         if !ok(start) || (start >= size && ok(start - size)) {
@@ -216,6 +229,8 @@ pub fn scan(
     // It came with stage_mask (4.0.0); before that a table of u16 pairs can pass for one record.
     let quest_maps = if step > STAGE_MASK { longest_run(bytes.len(), 8, map_ok, |_| true) } else { Vec::new() };
     let mut out = Scanned {
+        guest_adds: guest_adds(&img, &entries, &installed),
+        frenzy: Frenzy::scan(bytes, quests),
         monsters: entries.len(),
         maps: maps.len(),
         tours: tours.len(),
@@ -259,7 +274,67 @@ pub fn scan(
         let (Some(q), Some(area)) = (img.u32(at), img.u8(at + 4).and_then(alias)) else { continue };
         out.quests.entry(q).or_insert((Vec::new(), Some(area)));
     }
+    for (&q, rows) in &out.frenzy.rows {
+        for row in rows {
+            let Some(m) = entries.iter().position(|e| e.em == row.monster) else { continue };
+            let met = entries[owner_of(m)].quests.contains(&q) || entries[m].guests.contains(&q);
+            if installed[m] && !met {
+                out.upgrades.entry(q).or_default().push((row.monster, row.slot));
+            }
+        }
+    }
     Some(out)
+}
+
+/// `s_guest_adds` of the installed guests: each record's quest and ID, then a slot of 2 to 4 and a weight.
+fn guest_adds(img: &Image, entries: &[Entry], installed: &[bool]) -> BTreeMap<u32, Vec<(usize, u16)>> {
+    let mut out: BTreeMap<u32, Vec<(usize, u16)>> = BTreeMap::new();
+    for (e, _) in entries.iter().zip(installed).filter(|(e, on)| **on && e.standin != 0) {
+        for &q in e.guests.iter().filter(|&&q| q != 0 && q <= 0xffff) {
+            let mut needle = [0; 4];
+            needle[..2].copy_from_slice(&(q as u16).to_le_bytes());
+            needle[2..].copy_from_slice(&e.em.to_le_bytes());
+            let record = |at: usize| {
+                let slot = img.u8(at + 4).filter(|s| (2..=4).contains(s))?;
+                img.u8(at + 5).filter(|w| (1..=100).contains(w))?;
+                Some(slot as usize)
+            };
+            let chunks = img.bytes.chunks_exact(4).enumerate();
+            let found = chunks.filter(|(_, c)| *c == needle);
+            let mut slots: Vec<usize> = found.filter_map(|(i, _)| record(4 * i)).collect();
+            slots.dedup();
+            if let [slot] = slots[..] {
+                out.entry(q).or_default().push((slot, e.standin));
+            }
+        }
+    }
+    out
+}
+
+impl Scanned {
+    /// The guests `quest`'s file leaves out, as `port_guest_add` puts them: an empty slot of a quest with intruders.
+    pub fn add_guests(&self, quest: u32, monsters: &mut [u16; 5], intruder: &mut [bool; 5]) {
+        for &(slot, standin) in self.guest_adds.get(&quest).into_iter().flatten() {
+            if monsters[slot] == 0 && intruder[2..].contains(&true) {
+                monsters[slot] = standin;
+                intruder[slot] = true;
+            }
+        }
+    }
+
+    /// `quest`'s monsters of an upgraded em, once its swaps are done, as `main.c` `upgrade` turns them.
+    pub fn upgrade(&self, quest: u32, monsters: &mut [u16; 5]) {
+        for &(id, slot) in self.upgrades.get(&quest).into_iter().flatten() {
+            if monsters.contains(&id) {
+                continue;
+            }
+            for (k, m) in monsters.iter_mut().enumerate() {
+                if *m != 0 && *m & 0xff == id & 0xff && (slot == 0 || slot as usize == k + 1) {
+                    *m = id;
+                }
+            }
+        }
+    }
 }
 
 /// `port_stages` as (GU stage, area folder, its stage file exists), in index order. Empty when no entry names one.

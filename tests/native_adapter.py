@@ -149,7 +149,7 @@ def arc_file(entries):
         body+=packed
     return head+table+body
 # core::quest_build::CACHE_VERSION.
-CACHE_VERSION=10
+CACHE_VERSION=11
 def fingerprint(files):
     # core::quest_build::Fingerprint, written again so the cached cases start from a saved table;
     # the build case checks the plugin writes these very bytes.
