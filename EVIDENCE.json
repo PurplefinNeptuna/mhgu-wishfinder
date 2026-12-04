@@ -1851,5 +1851,15 @@
     "nro_sha256": "316cfebb76560d2baeb6df16f699bc61a307c7afb0b2e74f08570519b878acbf",
     "candidate_zip_sha256": "2b4a3e274049f194d0d8512d28433e254d8cf8adfdf3c3f906cfe3342b5be551",
     "not_shown": "That the game's copy now gives 51 quests on 3.1.1; runtime writes to the module's initialized data"
+  },
+  "static_r159": {
+    "date": "2026-12-04",
+    "change": "r158 with quest cache version 12, so a table saved by r155 to r158 (version 10 or 11) is built again; r158 would have kept r157's saved 3.1.1 table, whose fingerprint its fix does not change",
+    "tests": "build.sh test passed: core tests and 44 native adapter cases (cache version 12)",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "a0e7d0054130a5d4f4145932ae56eb18b64bc346c535a1a0847b0de0b6a562bb",
+    "candidate_zip_sha256": "798c976a298457260ae11b3416fd94d9ec16033342f5eb2349fcbd0459b81be2",
+    "not_shown": "That the game's copy now gives 51 quests on 3.1.1"
   }
 }
