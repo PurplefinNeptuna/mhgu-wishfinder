@@ -1,0 +1,132 @@
+//! Tests for `de_scan`: Definitive Edition's quest table read from a module image built here in its layout.
+use std::collections::BTreeMap;
+use wishfinder_core::{de_scan::scan, quest_build::Romfs};
+
+const BASE: u32 = 0x1000_0000;
+const ENTRIES: usize = 0x400;
+const STAGES: usize = 0xa00;
+const TOURS: usize = 0xb00;
+const QUEST_MAPS: usize = 0xc00;
+
+/// Files that exist; their bytes do not matter.
+struct Files(Vec<String>);
+impl Romfs for Files {
+    fn read(&mut self, path: &str, _: u32, _: &mut [u8]) -> bool {
+        self.0.iter().any(|p| p == path)
+    }
+    fn inflate(&mut self, _: &[u8], _: &mut [u8]) -> bool {
+        false
+    }
+}
+
+struct Image {
+    bytes: Vec<u8>,
+    strings: BTreeMap<&'static str, u32>,
+}
+impl Image {
+    fn new(names: &[&'static str]) -> Self {
+        let mut img = Image { bytes: vec![0; 0x1000], strings: BTreeMap::new() };
+        let mut at = 0x10;
+        for name in names {
+            img.bytes[at..at + name.len()].copy_from_slice(name.as_bytes());
+            img.strings.insert(name, BASE + at as u32);
+            at += name.len() + 4;
+        }
+        img
+    }
+    fn u8(&mut self, at: usize, v: u8) {
+        self.bytes[at] = v;
+    }
+    fn u16(&mut self, at: usize, v: u16) {
+        self.bytes[at..at + 2].copy_from_slice(&v.to_le_bytes());
+    }
+    fn u32(&mut self, at: usize, v: u32) {
+        self.bytes[at..at + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    /// One `port_monster`: name, em_id, standin_id, quests, owner, stage, standin_alt and mask, guest_in, stage_mask.
+    #[allow(clippy::too_many_arguments)]
+    fn entry(&mut self, at: usize, name: &'static str, em: u16, standin: u16, quests: &[u32], owner: i32, stage: u8) {
+        self.u32(at, self.strings[name]);
+        self.u16(at + 4, em);
+        self.u16(at + 10, standin);
+        for (k, q) in quests.iter().enumerate() {
+            self.u32(at + 20 + 4 * k, *q);
+        }
+        self.u32(at + 120, owner as u32);
+        self.u8(at + 124, stage);
+    }
+}
+
+fn enemy(em: u16) -> String {
+    format!("arc/enemy/em{:03}_{:02}.arc", em & 0xff, em >> 8)
+}
+
+/// Four monsters at `step` bytes apart: alpha (a map, its tail a companion), beta (an alternative stand-in in its
+/// second quest), gamma (a guest in beta's first quest, not installed). One map, two tours, one quest map.
+fn image(step: usize) -> (Vec<u8>, Vec<(Vec<u8>, u16)>, Vec<u32>, Files) {
+    let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "mapx"]);
+    let at = |i: usize| ENTRIES + i * step;
+    img.entry(at(0), "alpha", 0x159, 0x18, &[5001, 5002], -1, 1);
+    img.entry(at(1), "alpha_tail", 0x15b, 0xf, &[], 0, 0);
+    img.entry(at(2), "beta", 0x139, 0x39, &[6001, 6002], -1, 0);
+    img.u16(at(2) + 146, 0x439);
+    img.u16(at(2) + 148, 0b10);
+    img.entry(at(3), "gamma", 0x14c, 0x4c, &[7001], -1, 0);
+    img.u32(at(3) + 152, 6001);
+    if step > 200 {
+        // stage_mask: only alpha's first quest runs on its map; the quest map puts its second there too.
+        img.u16(at(0) + 200, 0b01);
+    }
+    img.u32(STAGES, img.strings["mapx"]);
+    img.u8(STAGES + 4, 24);
+    img.u8(STAGES + 5, 30);
+    img.u32(TOURS, 8001);
+    img.u8(TOURS + 4, 1);
+    img.u8(TOURS + 6, 1);
+    img.u32(TOURS + 8, 8002);
+    img.u32(QUEST_MAPS, 5002);
+    img.u8(QUEST_MAPS + 4, 1);
+    let packages = [("alpha", 0x159), ("alpha_tail", 0x15b), ("beta", 0x139), ("gamma", 0x14c)];
+    let packages = packages.iter().map(|(n, em)| (n.as_bytes().to_vec(), *em)).collect();
+    let quests = vec![5001, 5002, 6001, 6002, 7001, 8001, 8002];
+    let mut files: Vec<String> = [0x159, 0x15b, 0x139].into_iter().map(enemy).collect();
+    files.push("arc/stage/m30d/m30d.arc".into());
+    (img.bytes, packages, quests, Files(files))
+}
+
+#[test]
+fn a_4_0_0_layout_gives_each_quest_its_monsters_and_map() {
+    let (bytes, packages, quests, mut fs) = image(208);
+    let s = scan(&bytes, BASE, &packages, &quests, &mut fs).expect("table found");
+    assert_eq!((s.monsters, s.maps, s.tours, s.quest_maps), (4, 1, 2, 1));
+    let alpha = vec![(0x18, 0x159), (0xf, 0x15b)];
+    assert_eq!(s.quests[&5001], (alpha.clone(), Some((24, 30))));
+    assert_eq!(s.quests[&5002], (alpha, Some((24, 30))), "the quest map wins over stage_mask");
+    assert_eq!(s.quests[&6001], (vec![(0x39, 0x139)], None), "gamma is not installed, so it is no guest");
+    assert_eq!(s.quests[&6002], (vec![(0x439, 0x139)], None));
+    assert_eq!(s.quests[&8001], (vec![], Some((24, 30))));
+    assert!(!s.quests.contains_key(&7001) && !s.quests.contains_key(&8002));
+}
+
+#[test]
+fn a_3_x_layout_puts_every_quest_of_a_monster_with_a_map_on_it() {
+    let (mut bytes, packages, quests, mut fs) = image(200);
+    // No quest maps before 4.0.0: this record is not read.
+    bytes[QUEST_MAPS + 4] = 0;
+    let s = scan(&bytes, BASE, &packages, &quests, &mut fs).expect("table found");
+    assert_eq!(s.quest_maps, 0);
+    assert_eq!(s.quests[&5002].1, Some((24, 30)), "no stage_mask: all of alpha's quests");
+}
+
+#[test]
+fn hits_off_one_stride_or_alone_give_no_table() {
+    let (mut bytes, packages, quests, mut fs) = image(208);
+    // Move beta's name pointer and ID 4 bytes on: its hit is no longer a multiple of the others' gap.
+    let beta = ENTRIES + 2 * 208;
+    let moved: Vec<u8> = bytes[beta..beta + 8].to_vec();
+    bytes[beta..beta + 8].fill(0);
+    bytes[beta + 4..beta + 12].copy_from_slice(&moved);
+    assert_eq!(scan(&bytes, BASE, &packages, &quests, &mut fs), None);
+    let (bytes, packages, quests, mut fs) = image(208);
+    assert_eq!(scan(&bytes, BASE, &packages[..1], &quests, &mut fs), None, "one hit gives no stride");
+}

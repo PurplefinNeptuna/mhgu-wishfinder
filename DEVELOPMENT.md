@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r154 is a DEVELOPMENT candidate, not yet run in game. It drops the start-up check of the smithy picker word, so WishFinder starts beside any MHGU Definitive Edition version that leaves its hook sites alone (3.0.0 to 4.0.0 checked statically). Its stand-in quest table is still 3.1.1's. The last accepted build is r153 ("ok, its working, tested on eden"), READY_TO_DISTRIBUTE and archived in `backups/accepted/wishfinder/r153-before-r154/`. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r155 is a DEVELOPMENT candidate, not yet run in game. It reads MHGU Definitive Edition's stand-in quests and maps from the mod's loaded code, so each release's quests are right without a WishFinder update; when that read fails it uses its built-in 3.1.1 list. r154 before it (no start-up check of the picker word) never ran. The last accepted build is r153 ("ok, its working, tested on eden"), READY_TO_DISTRIBUTE and archived in `backups/accepted/wishfinder/r153-before-r154/`. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -59,7 +59,7 @@ at +10, piece slots after them, left out; the u16 at +8 varies and is not a leve
 On 1.4.0 it is 356,452 bytes, 19 classes, 1,592 weapon
 numbers, 11,291 weapon step rows and 5,787 armor pieces, levels to 15, at most four items in a row, and
 its header says version 6 so a wrong table is refused.
-`tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` every create and process row against the game's files, both rows of a level priced both ways (380, 253 of them at level 1), the parents, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels. Each case runs the parts in `tests/adapter/` in order (`PARTS`) in one namespace: setup, the fake game functions (`fakes.py`, whose `trace` hands each call to `fakes_system.py`, `fakes_gui.py`, `fakes_game.py` and `fakes_screens.py` in turn), start, then one file per area; a part that ends its case raises `Finished` with the result. New checks go in their area's part, and a new area gets its own. The core crate's tests are in `core/tests/`, one file per module (the crate root's window check in `windows.rs`), with shared builders in `core/tests/support/`.
+`tests/de_scan.py DE_FOLDER [--source DIR]` checks the scan on an installed Definitive Edition: the same bytes as `definitive_edition.rs` over 3.1.1, or `allocations.toml` read with the mod's rules. `tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` every create and process row against the game's files, both rows of a level priced both ways (380, 253 of them at level 1), the parents, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels. Each case runs the parts in `tests/adapter/` in order (`PARTS`) in one namespace: setup, the fake game functions (`fakes.py`, whose `trace` hands each call to `fakes_system.py`, `fakes_gui.py`, `fakes_game.py` and `fakes_screens.py` in turn), start, then one file per area; a part that ends its case raises `Finished` with the result. New checks go in their area's part, and a new area gets its own. The core crate's tests are in `core/tests/`, one file per module (the crate root's window check in `windows.rs`), with shared builders in `core/tests/support/`.
 
 ## Files
 
@@ -68,7 +68,8 @@ its header says version 6 so a wrong table is refused.
 | `core/src/store.rs` | The list, keys, summed needs |
 | `core/src/quests.rs` | Quest table reader and source order; a quest's material list |
 | `core/src/quest_page.rs` | The quest pages' text: lines, page split, the NUL-terminated writer |
-| `core/src/definitive_edition.rs` | MHGU Definitive Edition 3.1.0's stand-in quests and areas, the same in 3.1.1, read by both quest builders |
+| `core/src/de_scan.rs` | MHGU Definitive Edition's stand-in quests and areas, read from the mod's loaded code |
+| `core/src/definitive_edition.rs` | Its 3.1.1 quests: the plugin's fallback when the scan fails, and `generate_quests.py`'s only source |
 | `core/src/quest_build.rs` | The quest table from the game's files, as `generate_quests.py` builds it; fingerprint and saved-file format |
 | `core/src/quest_record.rs` | One quest's record: its reward rules over the reward files, its facts and its bytes |
 | `core/examples/build_quests.rs` | Host run of that builder over a dump, compared with `quests.bin` |
@@ -126,6 +127,8 @@ Hooks take no locks and do no file I/O. They read the published atomics and push
 - **Read the row's map or cache with a fixed size.** Other plugins add children. Key Quest Markers r19 and earlier did, and crash beside this mod when this mod inserts first.
 - **Hook `0x65f808`.** It starts with PC-relative loads.
 - **Find Definitive Edition's stand-ins from the quest files alone.** Its own table gives 4 quests no file rule gets right (10776, 10778, 10780, 10782).
+- **Scan for Definitive Edition's upgrade array.** 4.0.0's compiler folds its three entries into code; a match found elsewhere is another table.
+- **Look for `port_quest_maps` when entries lack `stage_mask`.** In 3.1.1 a table of u16 pairs passes for one record (1025, stage 2).
 - **Use `i32::saturating_add`/`saturating_sub`, or rely on `-dsp` to stop them.** They emit QADD/QSUB, which stop the game on Ryubing 1.3.3, and in ARM mode LLVM gates them on v5TE, not on DSP.
 - **Use the yellow flag at (424,95)-(472,152) for the pin.** Coloured art cannot tint by source.
 - **Take `forge_onUpdate`'s argument as seconds.** It is `sMain::mDeltaTime` (main+0x68), a frame count: 2.0 per frame at 30 fps.

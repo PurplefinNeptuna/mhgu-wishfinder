@@ -1798,5 +1798,16 @@
     "nro_sha256": "b78d54c3040db5d4281f1c76a9f819cb76d896da44263088238646c8dbe5500d",
     "candidate_zip_sha256": "fc6ba1f16812b9bae6f4c8f3716748b854a03fbfb88c2eb8e5f366daac04c82c",
     "not_shown": "Any run beside 4.0.0; the stand-in quest table is 3.1.1's, so 4.0.0's new quests (Apex variants, guest intruders, per-quest maps) are not mapped; 2.0.0's IPS was not checked against the current hook sites"
+  },
+  "static_r155": {
+    "date": "2026-12-04",
+    "change": "r154 with Definitive Edition's stand-in quests and maps read from the mod's loaded code (core/src/de_scan.rs, settings::de_image); definitive_edition.rs stays as the fallback; cache version 10, the fingerprint also covers the mod's code mapping",
+    "research": "port_monster layout from module/port.h at v3.0.0, v3.1.1 and v4.0.0 (fields only appended); 4.0.0's three upgrades are in no array of its subsdk1 (the compiler folds them into code); in 3.1.1 a table of u16 pairs passes for one quest-map record (1025, stage 2)",
+    "tests": "build.sh test passed: core tests including 3 de_scan cases on a built image (4.0.0 and 3.x layouts, refusal off one stride), 44 native adapter cases (cache version 10). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): 14 monsters, 3 maps, 3 tours, 51 quests, and the scanned table builds the same 548751 bytes as definitive_edition.rs; over /mnt/storage2/Programs/MHGU-DE/mod (4.0.0) with references/MHGU-Definitive-Edition at v4.0.0: 28 monsters, 4 maps, 35 tours, 2 quest maps, 108 quests equal allocations.toml",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "842d1552a1e5c8f7e8c40e0d97c92dea0876264a4984914729f8bcc9f1cb4b8e",
+    "candidate_zip_sha256": "4ab32c5760c967f76b98e723505382351388d695874bc9a4e19d8ed726920fd3",
+    "not_shown": "Finding the mod's module in process memory (settings::de_image, memory::module_size and copy_across) has no adapter case; its cost per start, the log line in a run, and any Definitive Edition release other than 3.1.1 and 4.0.0"
   }
 }

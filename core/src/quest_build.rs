@@ -95,6 +95,10 @@ pub struct Builder {
     /// `DE_DIR` file names to read, and per monster its packages' `BUI` chunks by tag byte.
     de_files: Vec<String>,
     de: BTreeMap<u16, BTreeMap<u8, Masks>>,
+    /// A copy of the module Definitive Edition's code runs from and its base, until the first step scans it.
+    de_image: Option<(u32, Vec<u8>)>,
+    /// Its quest table as `de_scan` read it; None keeps `definitive_edition::QUESTS`.
+    pub de_scanned: Option<crate::de_scan::Scanned>,
     carves: BTreeMap<String, Carves>,
     gathering: BTreeMap<u8, Gathering>,
     spots: BTreeMap<u8, BTreeSet<u8>>,
@@ -116,6 +120,8 @@ impl Builder {
             breaks: None,
             de_files: Vec::new(),
             de: BTreeMap::new(),
+            de_image: None,
+            de_scanned: None,
             carves: BTreeMap::new(),
             gathering: BTreeMap::new(),
             spots: BTreeMap::new(),
@@ -130,6 +136,17 @@ impl Builder {
         self.de_files.sort();
         self.de_files.dedup();
         self
+    }
+
+    /// The module Definitive Edition's code runs from, copied, and the address it is mapped at.
+    pub fn with_de_image(mut self, base: u32, bytes: Vec<u8>) -> Self {
+        self.de_image = Some((base, bytes));
+        self
+    }
+
+    /// Whether a Definitive Edition package was read, after the first step.
+    pub fn has_de(&self) -> bool {
+        !self.de.is_empty()
     }
 
     pub fn total(&self) -> usize {
@@ -148,13 +165,19 @@ impl Builder {
         if self.breaks.is_none() {
             let breaks = self.bui_tables(fs)?;
             self.breaks = Some(breaks);
+            let mut packages = Vec::new();
             for name in core::mem::take(&mut self.de_files) {
                 match de_package(fs, &format!("{DE_DIR}/{name}")) {
                     Some((monster, chunks)) => {
                         self.de.entry(monster).or_insert(chunks);
+                        packages.push((name.trim_end_matches(".bin").as_bytes().to_vec(), monster));
                     }
                     None => self.skipped += 1,
                 }
+            }
+            if let Some((base, bytes)) = self.de_image.take() {
+                let quests: Vec<u32> = self.files.iter().filter_map(|n| n.get(1..8)?.parse().ok()).collect();
+                self.de_scanned = crate::de_scan::scan(&bytes, base, &packages, &quests, fs);
             }
         }
         for _ in 0..budget {
@@ -290,7 +313,11 @@ impl Builder {
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
         let (mut gather_map, mut fish_areas) = (quest_record::data_stage(m.map), None);
-        if let Some((swaps, alias)) = crate::definitive_edition::quest(m.quest)
+        let entry = match &self.de_scanned {
+            Some(scanned) => scanned.quests.get(&m.quest).cloned(),
+            None => crate::definitive_edition::quest(m.quest).map(|(swaps, alias)| (swaps.to_vec(), alias)),
+        };
+        if let Some((swaps, alias)) = entry
             && swaps.iter().all(|(stand, _)| m.monsters.contains(stand))
         {
             // The mod swaps each stand-in boss for its monster at spawn, and on the alias stage loads its area.

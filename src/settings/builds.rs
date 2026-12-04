@@ -44,6 +44,18 @@ pub(super) fn start_quests(state: &mut State) {
         }
         return;
     };
+    // Definitive Edition's code decides its quests too: a new build of it builds the table again.
+    let image = de_image(&packages);
+    let fingerprint = match &image {
+        Some((base, bytes)) => {
+            let code = bytes.get(..memory::mapping_size(*base) as usize).unwrap_or(bytes);
+            let mut mixed = Fingerprint::default();
+            mixed.bytes(&fingerprint.to_le_bytes());
+            mixed.bytes(code);
+            mixed.value()
+        }
+        None => fingerprint,
+    };
     let mut saved = Vec::new();
     if let Ok(true) = config::read_saved(&config::QUESTS, &mut saved)
         && let Some(table) = quest_build::cache_table(&saved, fingerprint)
@@ -53,9 +65,51 @@ pub(super) fn start_quests(state: &mut State) {
         state.quests = Quests::Done;
         return;
     }
-    let builder = Builder::new(names).with_de_packages(packages);
+    let mut builder = Builder::new(names).with_de_packages(packages);
+    if let Some((base, bytes)) = image {
+        builder = builder.with_de_image(base, bytes);
+    }
     log::info!("WishFinder building the quest table from {} quest files", builder.total());
     state.quests = Quests::Building { builder, fingerprint, work: vec![0; config::ZLIB_WORK], updates: 0 };
+}
+/// A copy of the module that holds Definitive Edition's code, found by one of its package names (`<name>\0` after a
+/// zero byte), and its base. The game's own code is skipped. None without the mod or when no module holds the name.
+fn de_image(packages: &[String]) -> Option<(u32, Vec<u8>)> {
+    let stem = packages.iter().find_map(|name| name.strip_suffix(".bin").filter(|stem| !stem.is_empty()))?;
+    let needle: Vec<u8> = [&[0], stem.as_bytes(), &[0]].concat();
+    let main = memory::BASE.load(Ordering::Relaxed);
+    let mut found = None;
+    memory::code_mappings(|base| {
+        if found.is_some() || base == main {
+            return;
+        }
+        let size = memory::module_size(base);
+        if holds(base, size, &needle) {
+            let mut bytes = vec![0; size as usize];
+            found = memory::copy_across(base, &mut bytes).then_some((base, bytes));
+        }
+    });
+    found
+}
+/// Whether `size` bytes at `base` hold `needle`, read 64 KiB at a time.
+fn holds(base: u32, size: u32, needle: &[u8]) -> bool {
+    const CHUNK: u32 = 0x10000;
+    let mut chunk = vec![0; CHUNK as usize + needle.len()];
+    let mut at = 0;
+    while at < size {
+        let n = (size - at).min(chunk.len() as u32) as usize;
+        if !memory::copy_across(base + at, &mut chunk[..n]) {
+            return false;
+        }
+        // Every loaded module is searched at each start: compare whole windows only where the first two bytes match.
+        let found = (0..n.saturating_sub(needle.len() - 1))
+            .any(|i| chunk[i] == 0 && chunk[i + 1] == needle[1] && chunk[i..i + needle.len()] == *needle);
+        if found {
+            return true;
+        }
+        at += CHUNK;
+    }
+    false
 }
 /// One progress bar for the start's work, shown only while the quest table builds: the weapon
 /// table's entries and the quest files together, so it only ever fills.
@@ -125,6 +179,8 @@ pub(super) fn build_quests(state: &mut State) {
         Ok(None) => {}
         Ok(Some(table)) => {
             let (files, skipped) = (builder.total(), builder.skipped);
+            let scanned = builder.de_scanned.as_ref().map(|s| (s.quests.len(), s.monsters, s.maps));
+            let de = builder.has_de().then_some(scanned);
             state.quests = Quests::Done;
             let saved = quest_build::cache_bytes(fingerprint, &table);
             if !publish_table(table) {
@@ -132,6 +188,17 @@ pub(super) fn build_quests(state: &mut State) {
                 return;
             }
             log::info!("WishFinder quest table built: {files} quest files, {skipped} skipped, {updates} updates");
+            match de {
+                Some(Some((quests, monsters, maps))) => log::info!(
+                    "WishFinder read Definitive Edition's quest list from the mod's code: {quests} quests, \
+                     {monsters} monsters, {maps} maps"
+                ),
+                Some(None) => log::warn!(
+                    "WishFinder could not read Definitive Edition's quest list from the mod's code; it uses its \
+                     built-in list from version 3.1.1"
+                ),
+                None => {}
+            }
             write_or_keep(state, &config::QUESTS, saved);
         }
         Err(error) => {

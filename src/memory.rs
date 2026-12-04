@@ -103,6 +103,51 @@ pub fn code_mappings(mut each: impl FnMut(u32)) {
         address = end;
     }
 }
+/// The size of the module whose code mapping starts at `base`: that mapping and the readable ones right after it
+/// (its read-only data, data and bss), up to the next code mapping or a gap, at most 32 MiB.
+pub fn module_size(base: u32) -> u32 {
+    let mut end = base as u64;
+    while end - (base as u64) < 32 << 20 {
+        let mut info = MemoryInfo::default();
+        let mut page = 0;
+        // SAFETY: as in `mapped`.
+        let ok = unsafe { mwc_svc_query(&mut info, &mut page, end) == 0 };
+        let code = info.permissions & 4 != 0;
+        if !ok || info.address != end || info.size == 0 || info.permissions & 1 == 0 || (code && end != base as u64) {
+            break;
+        }
+        end = info.address + info.size;
+    }
+    (end.min(base as u64 + (32 << 20)) - base as u64) as u32
+}
+/// The size of the mapping that starts at `base`, 0 when none does.
+pub fn mapping_size(base: u32) -> u32 {
+    let mut info = MemoryInfo::default();
+    let mut page = 0;
+    // SAFETY: as in `mapped`.
+    let ok = unsafe { mwc_svc_query(&mut info, &mut page, base as u64) == 0 };
+    if ok && info.address == base as u64 { info.size.min(u32::MAX as u64) as u32 } else { 0 }
+}
+/// `copy` across adjacent mappings: each part is checked readable in the mapping that holds it.
+pub fn copy_across(address: u32, out: &mut [u8]) -> bool {
+    let mut done = 0;
+    while done < out.len() {
+        let at = address as u64 + done as u64;
+        let mut info = MemoryInfo::default();
+        let mut page = 0;
+        // SAFETY: as in `mapped`.
+        let ok = unsafe { mwc_svc_query(&mut info, &mut page, at) == 0 };
+        if !ok || info.permissions & 1 == 0 || info.address > at || info.address + info.size <= at {
+            return false;
+        }
+        let n = ((info.address + info.size - at) as usize).min(out.len() - done);
+        if !copy(at as u32, &mut out[done..done + n]) {
+            return false;
+        }
+        done += n;
+    }
+    true
+}
 /// The process's memory, each read checked readable first: a mapping that is no NRO never faults.
 pub struct Process;
 impl wishfinder_core::nro::Memory for Process {

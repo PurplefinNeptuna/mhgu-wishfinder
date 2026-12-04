@@ -7,7 +7,7 @@ use assets::*;
 use builds::*;
 pub use panel::*;
 
-use crate::{config, native, smithy_tables};
+use crate::{config, memory, native, smithy_tables};
 use alloc::{boxed::Box, format, string::String, vec, vec::Vec};
 use core::{cell::UnsafeCell, ffi::CStr, sync::atomic::Ordering};
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
