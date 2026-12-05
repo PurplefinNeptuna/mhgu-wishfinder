@@ -1901,5 +1901,14 @@
     "log": "'mhgu-de: module_init, base 2cb24bc, 28 monster(s); main 596000: ok (word e92d41f0)'; 'WishFinder r160 loaded'; 'WishFinder building the quest table from 1981 quest files'; 'WishFinder quest table built: 1981 quest files, 0 skipped, 248 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 108 quests, 28 monsters, 4 maps, 3 added intruders, 3 upgraded monsters, 105 frenzied or Apex monsters'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'. No WishFinder warning or error, no code mismatch line.",
     "finding": "The saved table (WLQC, cache version 13, 574702 bytes) holds 574682 table bytes equal to the host build of the same 4.0.0 files byte for byte (sha256 568658e44b67137d...), the table r159 saved in its accepted 4.0.0 run. The table was built again, not read from r159's version 12 cache",
     "not_shown": "Any run with 4.0.1; the tester's acceptance"
+  },
+  "runtime_r160_eden_de401_2026_12_05": {
+    "date": "2026-12-05",
+    "target": "Eden with MHGU Definitive Edition 4.0.1 (MHGUDE: release 4.0.1, IPS be8a98cf..., subsdk1 3eeaaf44...); installed wishfinder.nro b675974e6a66c10f9f0e53acdd544eb70ac3bde8b751ec48d1e34b539e9abba2, the r160 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r160-eden-de401-2026-12-05.txt; the saved table to work/wishfinder/runs/r160-eden-de401-wishfinder_quests.bin",
+    "report": "The tester: \"done\"",
+    "log": "'mhgu-de: module_init, base 2a925dc, 28 monster(s); main 376000: ok (word e92d41f0)'; 'WishFinder r160 loaded'; 'WishFinder building the quest table from 1981 quest files'; 'WishFinder quest table built: 1981 quest files, 0 skipped, 248 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 108 quests, 28 monsters, 4 maps, 3 added intruders, 3 upgraded monsters, 105 frenzied or Apex monsters'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'. No WishFinder warning or error, no code mismatch line.",
+    "finding": "The saved table (WLQC, cache version 13, fingerprint 0xc6298367a523aaf8, 574702 bytes) holds 574682 table bytes equal to the host build of the same 4.0.1 files byte for byte (sha256 568658e44b67137d...), the same table as with 4.0.0. The fingerprint differs from the 4.0.0 run's (0x8284f424ca9c15a9), so the new subsdk1 built the table again. The game's copy reads 4 maps where r159's scan read 50",
+    "not_shown": "The tester's acceptance; a quest page of a Definitive Edition quest in play"
   }
 }
