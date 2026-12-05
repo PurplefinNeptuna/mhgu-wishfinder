@@ -1892,5 +1892,14 @@
     "nro_sha256": "b675974e6a66c10f9f0e53acdd544eb70ac3bde8b751ec48d1e34b539e9abba2",
     "candidate_zip_sha256": "09fca1bf4ebec257a531afc9e301608cacec4b04ea5d69ab28a6434f44e226b3",
     "not_shown": "Any run of r160; any run beside 4.0.1; 3.0.0 and 3.1.0 files were not scanned with r160"
+  },
+  "runtime_r160_eden_de400_2026_12_05": {
+    "date": "2026-12-05",
+    "target": "Eden with MHGU Definitive Edition 4.0.0 (MHGUDE: release 4.0.0, IPS 69f8da3a..., subsdk1 8d83f046...); installed wishfinder.nro b675974e6a66c10f9f0e53acdd544eb70ac3bde8b751ec48d1e34b539e9abba2, the r160 candidate",
+    "files": "eden_log.txt copied to work/wishfinder/runs/r160-eden-de400-2026-12-05.txt; the saved table to work/wishfinder/runs/r160-eden-de400-wishfinder_quests.bin",
+    "report": "The tester: \"i ran it with DE 4.0.0 first\"",
+    "log": "'mhgu-de: module_init, base 2cb24bc, 28 monster(s); main 596000: ok (word e92d41f0)'; 'WishFinder r160 loaded'; 'WishFinder building the quest table from 1981 quest files'; 'WishFinder quest table built: 1981 quest files, 0 skipped, 248 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 108 quests, 28 monsters, 4 maps, 3 added intruders, 3 upgraded monsters, 105 frenzied or Apex monsters'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'. No WishFinder warning or error, no code mismatch line.",
+    "finding": "The saved table (WLQC, cache version 13, 574702 bytes) holds 574682 table bytes equal to the host build of the same 4.0.0 files byte for byte (sha256 568658e44b67137d...), the table r159 saved in its accepted 4.0.0 run. The table was built again, not read from r159's version 12 cache",
+    "not_shown": "Any run with 4.0.1; the tester's acceptance"
   }
 }
