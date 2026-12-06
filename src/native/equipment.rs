@@ -1,5 +1,6 @@
 //! Equipment and item facts: names, owned counts, box records, prices, descriptions, the smithy node.
 use super::*;
+use wishfinder_core::equip_box;
 
 /// # Safety
 /// `name` is a NUL-terminated singleton class name that Forge only reads.
@@ -83,7 +84,7 @@ pub(super) fn main_player() -> Option<u32> {
     memory::word(players.checked_add(index * 4 + PLAYER_ARRAY)?).filter(|&p| p != 0)
 }
 
-/// The highest level of `category`/`number` the player owns: the 2000 equipment-box records and the
+/// The highest level of `category`/`number` the player owns: the equipment-box records and the
 /// weapon in hand, never the WishFinder list. `0` means none, and is also the answer when a read
 /// fails, which is the safe side of the start rule.
 pub fn weapon_owned(category: u32, number: u16) -> u8 {
@@ -133,17 +134,18 @@ pub(super) fn kinsect_owned(id: u16, level: u8) -> u32 {
     });
     count
 }
-/// Every one of the 2000 equipment-box records as (type, shown level, number). Stops at a chunk it cannot read
-/// (false), so a count is never a guess beyond what was read.
+/// Every equipment-box record as (type, shown level, number). Stops at a chunk it cannot read (false), so a count
+/// is never a guess beyond what was read.
 pub(super) fn each_box_record(mut visit: impl FnMut(u32, u8, u32, &[u8])) -> bool {
     let Some(equip_box) = (unsafe { singleton(c"sEquipBox") }) else {
         return false;
     };
     let base = equip_box + BOX_KIND_LEVEL;
+    let box_records = box_records();
     let mut records = [0u8; BOX_RECORD_BYTES as usize * BOX_RECORDS_PER_READ as usize];
     let mut chunk = 0;
-    while chunk < BOX_RECORDS {
-        let count = BOX_RECORDS_PER_READ.min(BOX_RECORDS - chunk);
+    while chunk < box_records {
+        let count = BOX_RECORDS_PER_READ.min(box_records - chunk);
         let size = (count * BOX_RECORD_BYTES) as usize;
         if !memory::copy(base + chunk * BOX_RECORD_BYTES, &mut records[..size]) {
             return false;
@@ -156,6 +158,12 @@ pub(super) fn each_box_record(mut visit: impl FnMut(u32, u8, u32, &[u8])) -> boo
         chunk += count;
     }
     true
+}
+
+/// The records `sEquipBox` holds: 4000 once Definitive Edition has grown it, else 2000 (`equip_box`).
+fn box_records() -> u32 {
+    let word = |offset| memory::word(base() + offset).unwrap_or(0);
+    equip_box::records(word(equip_box::SIZE_MOVW), word(equip_box::SIZE_MOVT))
 }
 
 /// One 44-byte gear entry at `entry`, read the same way as a box record.

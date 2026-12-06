@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r160 is the release, READY_TO_DISTRIBUTE in `build/wishfinder/releases/r160/`, accepted on Eden with Definitive Edition 4.0.0 and 4.0.1 ("promote r160"); both runs' quest tables equal the host build byte for byte. Beside Definitive Edition it reads the mod's quest list, added intruders, Apex upgrades and frenzy crystal rolls from its loaded code, so each release's quests are right without a WishFinder update. It takes each table from the array that holds the most matches. When that read fails it uses its built-in 3.1.1 list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r161 is the DEVELOPMENT candidate in `build/wishfinder/candidates/r161/`, not run. It reads MHGU Definitive Edition 4.0.2's 4000-record equipment box ([Definitive Edition's equipment box](docs/worked/wishfinder-other-mods.md#definitive-editions-equipment-box)); the native adapter checks it with that mod's own patched words. The last accepted build is r160, accepted on Eden with Definitive Edition 4.0.0 and 4.0.1 and archived in `backups/accepted/wishfinder/r160-before-r161/`. Beside Definitive Edition it reads the mod's quest list, added intruders, Apex upgrades and frenzy crystal rolls from its loaded code, so each release's quests are right without a WishFinder update. When that read fails it uses its built-in 3.1.1 list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 

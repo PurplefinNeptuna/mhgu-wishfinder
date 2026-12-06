@@ -71,7 +71,7 @@ if gear:
 else:
     word(GAME+0x1838bb4,0)
     word(GAME+0x1838d80,0)
-for i,(kind,level,number) in enumerate(owned):
+for i,(kind,level,number) in enumerate(owned,owned_at):
     half(EQUIP_BOX+0x1c+i*44+4,kind|(level<<5))
     half(EQUIP_BOX+0x1c+i*44+6,number)
 word(GAME+0x2120320,SAVEDATA)

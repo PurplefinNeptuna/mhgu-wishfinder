@@ -52,7 +52,8 @@ use wishfinder_core::{
 };
 
 const SMITHY_VTABLE: u32 = 0x177d988;
-const PAD_CELL: u32 = 0x188c670; // sFestaPad; menu pressed bits at +0x6bfc.
+// sFestaPad; menu pressed bits at +0x6bfc.
+const PAD_CELL: u32 = 0x188c670;
 const PAD_PRESSED: u32 = 0x6bfc;
 const R3: u32 = 0x4;
 const L3: u32 = 0x2;
@@ -95,24 +96,30 @@ pub fn refresh_item_max() {
 // does; `param + 0x18` holds three 44-byte gear entries, the weapon in hand among them, which
 // `wishfinder_weapon_owned` reads beside the box. Bytes: work/wishfinder-katsmithy-bridge/FINDINGS.md, "The equipment
 // box".
-const SESSION_CELL: u32 = 0x1838bb4; // getMainPlayer's session; its first member holds the index.
-const PLAYER_ARRAY: u32 = 0x1c; // sPlayer member: the player-pointer array getMainPlayer indexes.
-const PLAYER_INDEX: u32 = 0x30; // the session member's player index, read by main+0x3f8398.
-const PLAYER_PARAM: u32 = 0x13c4; // uPlayerBase member mpPlParam.
+// getMainPlayer's session; its first member holds the index.
+const SESSION_CELL: u32 = 0x1838bb4;
+// sPlayer member: the player-pointer array getMainPlayer indexes.
+const PLAYER_ARRAY: u32 = 0x1c;
+// the session member's player index, read by main+0x3f8398.
+const PLAYER_INDEX: u32 = 0x30;
+// uPlayerBase member mpPlParam.
+const PLAYER_PARAM: u32 = 0x13c4;
 // shortcut: the sPlayer player array's length is unread; 16 bounds the index it is applied to.
 const PLAYER_SLOTS: u32 = 16;
 const PARAM_GEAR: u32 = 0x18;
-const BOX_RECORDS: u32 = 2000;
 const BOX_RECORD_BYTES: u32 = 44;
 const BOX_RECORDS_PER_READ: u32 = 64;
-const BOX_KIND_LEVEL: u32 = 0x1c; // sEquipBox member: the 2000 kind-0 records start here.
-const ROWS: u32 = 0x28d4; // Eight rows of 0x30 bytes on the smithy object.
+// sEquipBox member: the kind-0 records start here, 2000 of them or 4000 with Definitive Edition (`box_records`).
+const BOX_KIND_LEVEL: u32 = 0x1c;
+// Eight rows of 0x30 bytes on the smithy object.
+const ROWS: u32 = 0x28d4;
 const ROW_BYTES: u32 = 0x30;
 const SOUND_ACCEPT: u32 = 1;
 const SOUND_CANCEL: u32 = 2;
 const SOUND_DENY: u32 = 3;
 const SMITHY_FULL_PASS: u32 = 8;
-const MENU_SLOT: u32 = 2; // uUIBlackSmith UI object list at +0x34: the row list.
+// uUIBlackSmith UI object list at +0x34: the row list.
+const MENU_SLOT: u32 = 2;
 const ROWS_ON_PAGE: u32 = 8;
 pub const OWNED_UNKNOWN: u32 = u32::MAX;
 
@@ -251,7 +258,8 @@ const ICON_L: u32 = 4;
 const ICON_R: u32 = 5;
 const ICON_ZL: u32 = 128;
 const ICON_ZR: u32 = 129;
-const ICON_R3: u32 = 131; // `<ICON ANALOG_RB>`, the right stick's click
+// `<ICON ANALOG_RB>`, the right stick's click
+const ICON_R3: u32 = 131;
 // `<ICON ANALOG_LB>`, the left stick's click
 const ICON_L3: u32 = 130;
 // The Y button, as the guide presets' 0x800 flag draws it.

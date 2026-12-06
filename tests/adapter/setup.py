@@ -34,6 +34,12 @@ u.mem_write(GAME+0x1770bb0,native_image[0x1770bb0:0x1770bd0])
 for raw in re.findall(r'\(\s*0x([0-9a-f]+)',(MOD/'src/signatures.rs').read_text()):
     offset=int(raw,16)
     u.mem_write(GAME+offset,native_image[offset:offset+32])
+# The boot's sEquipBox size, movw / movt, which gives the box's record count; Definitive Edition 4.0.2's
+# `equip_box_patches` (module/build.py), run over the same main, writes the second pair for its 4000-record box.
+u.mem_write(GAME+0x3d9270,native_image[0x3d9270:0x3d927c])
+if de_box:
+    u.mem_write(GAME+0x3d9270,struct.pack('<I',0xe3030828))
+    u.mem_write(GAME+0x3d9278,struct.pack('<I',0xe3400007))
 # MHGU Definitive Edition 4.0.0's IPS words inside the checked windows; the atlas call is still served below.
 if definitive:
     for site,at,word in [(0xb80fd0,0,0xe28ff771),(0x19443c,0,0xe28ff799),(0x6fcea8,0x14,0xe3005c1b)]:

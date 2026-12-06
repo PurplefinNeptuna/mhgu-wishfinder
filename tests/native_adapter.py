@@ -116,7 +116,8 @@ def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapp
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,
                   steps_ok=True,definitive=False,sdk=False,
               quest_build=False,free_space=32<<20,item_count=None,kinsect=False,smithy=False,overlay=False,korean=False,
-                  old_root=False,stale_root=False,welcome_saved=None):
+                  old_root=False,stale_root=False,welcome_saved=None,
+              de_box=False,owned_at=0):
     global CASES,WELCOME_FILE
     case={**globals(),**locals()}
     try:
@@ -442,6 +443,10 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
                    owned=[(14,2,6),(14,12,6)],log_level=1),
          test_case('Kat bridge API: an empty equipment box falls back to the weapon in hand',kat=True,bridge=True,
                    log_level=1),
+         test_case("Kat bridge API: Definitive Edition's 4000-record box counts gear past record 2000",kat=True,
+                   bridge=True,owned=[(14,2,6),(14,12,6)],owned_at=2500,de_box=True),
+         test_case('Kat bridge API: without it, gear past record 2000 is not read',kat=True,bridge=True,
+                   owned=[(14,12,6)],owned_at=2500,gear_level=3),
          test_case('Kat bridge API: both gear packs are unreadable',kat=True,bridge=True,gear=False,owned=[(14,3,6)]),
          test_case('Kat bridge API: no equipment box is registered',kat=True,bridge=True,singletons=False),
          test_case('Kat bridge API: a smithy table missing from the game files is refused',kat=True,bridge=True,

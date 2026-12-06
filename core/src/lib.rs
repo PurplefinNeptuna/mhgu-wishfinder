@@ -5,6 +5,7 @@ pub mod api;
 pub mod de_frenzy;
 pub mod de_scan;
 pub mod definitive_edition;
+pub mod equip_box;
 pub mod imitation;
 pub mod lang;
 pub mod mailbox;
