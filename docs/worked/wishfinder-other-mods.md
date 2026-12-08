@@ -82,8 +82,7 @@ numbers; `0` steps the game cursor with injected presses), `upgrade_direct = 1` 
 level-above-one node runs the game's own upgrade), `hide_locked = 2` (grey `???` nodes) and
 `owned_icons = 1` (the crate icon). It borrows an id for a frame for the preview
 (`DIRECT scratch: ... id 11 := weapon 14`, then `... restored to 11`), so a reader takes the
-node from `forge_onUpdate` and requires the same triple twice. R3 inside its tree is planned
-in `work/wishfinder-katsmithy-bridge/PLAN.md`, with the findings in `FINDINGS.md` beside it.
+node from `forge_onUpdate` and requires the same triple twice.
 
 Free Transmog 1.7.3 (`free_transmog.nro`, Rust on forge-rs 1.5.0, Recomp build) owns no smithy lists. Its
 `forge_onInit` (NRO `0xf5c0`) checks the first words of every site it uses, `0x6f1ae8` among them (`E92D41F0`,

@@ -94,8 +94,8 @@ pub fn refresh_item_max() {
 }
 // The main player's gear pack, found the way the game's `sPlayer::getMainPlayer` (main+0x276278)
 // does; `param + 0x18` holds three 44-byte gear entries, the weapon in hand among them, which
-// `wishfinder_weapon_owned` reads beside the box. Bytes: work/wishfinder-katsmithy-bridge/FINDINGS.md, "The equipment
-// box".
+// `wishfinder_weapon_owned` reads beside the box. Bytes: the mhgu-understanding reference
+// equipment-box.md, the live gear in `nPlayer::cPlayerParam`.
 // getMainPlayer's session; its first member holds the index.
 const SESSION_CELL: u32 = 0x1838bb4;
 // sPlayer member: the player-pointer array getMainPlayer indexes.

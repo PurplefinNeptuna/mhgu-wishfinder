@@ -36,8 +36,8 @@ distinct item IDs and the four item slots hold 1,733, with no ID in common: the 
 copy of what a step charges, and the three Scrap IDs (2158 Ore Scrap, 2164 Bone Scrap, 2187
 Velociprey Scrap+) appear only in piece slots. The game's own runtime row carries four items and no
 piece slots, and 22 of the 25 distinct material groups KatSmithy logged equal the row this script
-builds for the same number and level (work/wishfinder-katsmithy-bridge/FINDINGS.md, "The smithy
-tables"). One step per row because the game shows one step per screen and a WishFinder entry holds four
+builds for the same number and level (EVIDENCE.json, the r11 MHGURecomp run).
+One step per row because the game shows one step per screen and a WishFinder entry holds four
 materials, so a row is its eight-byte head plus four bytes per item, and the four-item limit per row is
 checked here and in tests/weapon_path.py.
 Armor pieces follow as five more classes, `ARMOR_CLASS + type` for types 1..5 (head to legs), from
