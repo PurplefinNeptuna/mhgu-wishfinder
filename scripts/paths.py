@@ -15,7 +15,7 @@ for key in ('rust_bin','cargo_home','cargo_forge','devkitarm','inputs','arm_pyth
 VERSION='r161'
 BUILD_ROOT=ROOT/('build/wishfinder/candidates/'+VERSION)
 WORK_ROOT=ROOT/('work/wishfinder/candidates/'+VERSION)
-CARGO_TARGET=WORK_ROOT/'cargo-target'
+CARGO_TARGET=ROOT/'work/wishfinder/cargo-target'
 FORGE=MOD/'vendor/forge-rs'
 DEPS=MOD/'vendor'
 PYTHON=Path(CONFIG.get('python',sys.executable))
