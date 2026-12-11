@@ -2,6 +2,7 @@
 #![cfg_attr(not(test), no_std)]
 extern crate alloc;
 pub mod api;
+pub mod counter_rows;
 pub mod de_frenzy;
 pub mod de_scan;
 pub mod definitive_edition;

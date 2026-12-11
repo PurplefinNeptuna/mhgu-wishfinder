@@ -82,6 +82,8 @@ before the quest list get the same icons, so you can tell where to look. A row i
 quest you can take under it can give a material you're short of. Quests you haven't unlocked yet,
 such as the next part of a chain you haven't started, don't count, and neither do locked ranks.
 These rows show every kind of icon their quests have, one after another, not only the surest one.
+MHGU Definitive Edition 5.0.0 adds an Apex Deviants row at the Hub counter, and it gets icons for
+the Apex Deviant quests under it.
 
 The quest details on the left of the quest counter, and on the quest board where you join another
 hunter's quest, have more pages after the game's own. Turn to them with L and R (Q and E on PC). They

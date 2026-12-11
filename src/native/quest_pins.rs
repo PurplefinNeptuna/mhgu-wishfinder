@@ -1,5 +1,6 @@
 //! Quest counter pins: the rows WishFinder marks and the rank and star pages it works out.
 use super::*;
+use wishfinder_core::counter_rows::{APEX_QUEST_BASE, KIND_NONE, LABEL_APEX, rank_rows};
 
 /// Runs after the normal counter row builder, which the counter's update (vtable slot
 /// 0x24, main+0x6e243c) reaches every frame through main+0x54d030. A quest with nothing
@@ -65,6 +66,8 @@ pub(super) const LABEL_HIGH: u8 = 1;
 pub(super) const LABEL_G: u8 = 2;
 pub(super) const LABEL_PERMIT: u8 = 3;
 pub(super) const LABEL_HUNT: u8 = 5;
+/// The category cursor's row count (`counter_rows`).
+pub(super) const RANK_ROW_COUNT: u32 = 0x135a;
 /// The update count, so a page left and opened again (after a quest, say) is worked out afresh.
 pub static UPDATES: AtomicU32 = AtomicU32::new(0);
 pub(super) static PAGE_SEEN: AtomicU32 = AtomicU32::new(0);
@@ -105,9 +108,12 @@ pub fn list_pages(counter: u32) {
     let mut rows = [0xffu8; 8];
     let mut flags = [0u8; 8];
     if page == PAGE_RANK {
-        for i in 0..5 {
-            rows[i] = byte(info + 0x1171 + i as u32).unwrap_or(6);
-            flags[i] = byte(info + 0x116c + i as u32).unwrap_or(0);
+        let kinds = core::array::from_fn(|i| byte(info + 0x1171 + i as u32).unwrap_or(KIND_NONE));
+        let enabled = core::array::from_fn(|i| byte(info + 0x116c + i as u32).unwrap_or(0));
+        let shown = byte(counter + RANK_ROW_COUNT).unwrap_or(0);
+        for (i, (label, flag)) in rank_rows(kinds, enabled, shown).into_iter().enumerate() {
+            rows[i] = label;
+            flags[i] = flag;
         }
     } else {
         for (i, row) in rows.iter_mut().enumerate() {
@@ -170,13 +176,39 @@ impl Page<'_> {
             *found |= source_mask(&self.table.best_by_shape(quest, self.enabled, wanted));
         }
     }
-    fn ids(&self, at: u32, count: u32, check: bool, found: &mut u32) {
+    /// Definitive Edition's Apex Deviant quest: its sources, when it is in the table and the counter
+    /// would list it. The table is asked first, so the game is only asked about quests that exist.
+    fn apex_quest(&self, quest: u32, found: &mut u32) {
+        let sources = source_mask(&self.table.best_by_shape(quest, self.enabled, wanted));
+        if sources != 0 && call4(AVAILABLE, quest, 0xff, 0, 0) & 0xff == 1 {
+            *found |= sources;
+        }
+    }
+    fn each_id(&self, at: u32, count: u32, mut each: impl FnMut(u32)) {
         let capacity = memory::word(base() + BOARD_STRIDE).and_then(wishfinder_core::board_capacity).unwrap_or(0);
         if count > capacity || !memory::readable(at, count as usize * 4) {
             return;
         }
         for i in 0..count {
-            self.quest(memory::word(at + i * 4).unwrap_or(0), check, found);
+            each(memory::word(at + i * 4).unwrap_or(0));
+        }
+    }
+    fn ids(&self, at: u32, count: u32, check: bool, found: &mut u32) {
+        self.each_id(at, count, |quest| self.quest(quest, check, found));
+    }
+    /// Every quest in the 18 Special Permit groups of up to 16: `[selector+0x1b4] + 64 * i`, counts at +440.
+    /// Definitive Edition points +0x1b4 at its Apex lists only between its row's confirm and the category
+    /// menu's next draw, which comes before this one, so these are the game's own groups.
+    fn permit_ids(&self, mut each: impl FnMut(u32)) {
+        let Some(selector) = cell(SELECTOR_CELL) else {
+            return;
+        };
+        for i in 0..18 {
+            let count = memory::half(selector + 440 + i * 2).unwrap_or(0) as u32;
+            let at = call2(0x3bc9e0, selector, i);
+            if at != 0 {
+                self.each_id(at, count.min(16), &mut each);
+            }
         }
     }
     fn list(&self, list: u32, found: &mut u32) {
@@ -245,19 +277,13 @@ impl Page<'_> {
             LABEL_LOW => self.stars(if hub { 1 } else { 0 }, found),
             LABEL_HIGH => self.stars(if hub { 3 } else { 2 }, found),
             LABEL_G => self.stars(4, found),
-            LABEL_PERMIT => {
-                // 18 Special Permit groups of up to 16 quests: `[selector+0x1b4] + 64 * i`, counts at +440.
-                let Some(selector) = cell(SELECTOR_CELL) else {
-                    return;
-                };
-                for i in 0..18 {
-                    let count = memory::half(selector + 440 + i * 2).unwrap_or(0) as u32;
-                    let at = call2(0x3bc9e0, selector, i);
-                    if at != 0 {
-                        self.ids(at, count.min(16), true, found);
-                    }
+            LABEL_PERMIT => self.permit_ids(|quest| self.quest(quest, true, found)),
+            // Each Apex Deviant quest comes from a Special Permit quest, listed once that one is cleared.
+            LABEL_APEX => self.permit_ids(|quest| {
+                if quest != 0 {
+                    self.apex_quest(APEX_QUEST_BASE + quest, found);
                 }
-            }
+            }),
             LABEL_HUNT => self.list(0x17, found),
             _ => {}
         }
@@ -267,9 +293,7 @@ pub(super) fn work_out_page(page: &Page, kind: u8, code: u8, rows: &[u8; 8], fla
     for (i, (&row, sources)) in rows.iter().zip(&PAGE_SOURCES).enumerate() {
         let mut found = 0;
         if kind == PAGE_RANK {
-            if i < 5 {
-                page.rank_row(row, flags[i], &mut found);
-            }
+            page.rank_row(row, flags[i], &mut found);
         } else if row != 0xff {
             page.star_row(code, row, &mut found);
         }
