@@ -1910,5 +1910,23 @@
     "log": "'mhgu-de: module_init, base 2a925dc, 28 monster(s); main 376000: ok (word e92d41f0)'; 'WishFinder r160 loaded'; 'WishFinder building the quest table from 1981 quest files'; 'WishFinder quest table built: 1981 quest files, 0 skipped, 248 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 108 quests, 28 monsters, 4 maps, 3 added intruders, 3 upgraded monsters, 105 frenzied or Apex monsters'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'. No WishFinder warning or error, no code mismatch line.",
     "finding": "The saved table (WLQC, cache version 13, fingerprint 0xc6298367a523aaf8, 574702 bytes) holds 574682 table bytes equal to the host build of the same 4.0.1 files byte for byte (sha256 568658e44b67137d...), the same table as with 4.0.0. The fingerprint differs from the 4.0.0 run's (0x8284f424ca9c15a9), so the new subsdk1 built the table again. The game's copy reads 4 maps where r159's scan read 50",
     "not_shown": "The tester's acceptance; a quest page of a Definitive Edition quest in play"
+  },
+  "static_r162": {
+    "date": "2026-12-11",
+    "change": "rank_rows maps the Hub counter's rows past Definitive Edition 5.0.0's Apex Deviants row, and marks that row from the Apex quest IDs",
+    "verify": "PASSED",
+    "runtime": "NOT RUN",
+    "nro_sha256": "21a8ef7eb12fb76c85d36bb1751bee19b2725c5bec07ce000b03b75508fc1624",
+    "candidate_zip_sha256": "7f605c95ca23f3164f76e4b6aec8a5651ef26f77674675eac9e67c38aee8d26c"
+  },
+  "runtime_r162_recomp_de_apex_2026_12_14": {
+    "date": "2026-12-14",
+    "status": "ACCEPTED",
+    "target": "MHGURecomp with MHGU Definitive Edition 5.0.0 and its Apex Deviants package (IPS 2547c2c1..., subsdk1 0bab71d7...); KatSmithy off; installed wishfinder.nro 21a8ef7eb12fb76c85d36bb1751bee19b2725c5bec07ce000b03b75508fc1624, the r162 candidate",
+    "files": "recomplog.txt copied to work/wishfinder/runs/r162-recomp-2026-12-14.txt",
+    "report": "The tester, after being told what r162 fixes: \"ok, now its working\"; before that \"i think we can promote wishfinder\"",
+    "log": "'WishFinder r162 loaded'; 'WishFinder quest table read from the save'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'; 'apex-dev: quest 2040112 filed in the Frenzy list of permit line 1'; 'apex-dev: Frenzy tab: Apex mode on'; '[exit] code 0 (closed normally)'. No WishFinder warning or error.",
+    "finding": "The Apex Deviants list was opened. WishFinder logs no row marks, so their placement rests on the tester's unitemized report",
+    "not_shown": "Any run of r162 on Eden or Ryubing, or beside KatSmithy; the rank page with Definitive Edition 4.1.1 or without it"
   }
 }
