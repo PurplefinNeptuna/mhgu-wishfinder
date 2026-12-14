@@ -227,6 +227,7 @@
       "wishfinder-book/toc.html": "mods/wishfinder/book/html/toc.html",
       "wishfinder-book/toc.js": "mods/wishfinder/book/html/toc.js",
       "wishfinder-book/tomorrow-night.css": "mods/wishfinder/book/html/tomorrow-night.css",
+      "examples/LICENSE.txt": "mods/wishfinder/examples/LICENSE.txt",
       "examples/cpp/example.cpp": "mods/wishfinder/examples/cpp/example.cpp",
       "examples/cpp/wishfinder.h": "mods/wishfinder/examples/cpp/wishfinder.h",
       "examples/rust/example.rs": "mods/wishfinder/examples/rust/example.rs",

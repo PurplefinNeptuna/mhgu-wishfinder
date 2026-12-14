@@ -49,7 +49,7 @@
     "emulator": "Ryubing 1.3.3+e2143d4 (local build of tag 1.3.3), portable",
     "installed_nro_sha256": "91c799f5319a6932914d12722f8edae9ae9ede82dac3d934f7e0f3ef3d625c2b",
     "result": "game stopped about 11.6 s after launch, before any quest",
-    "log": "/mnt/storage2/Programs/Ryubing-1.3.3/app/portable/Logs/Ryujinx_1.3.3+e2143d4_2026-11-06_04-12-52.log",
+    "log": "Ryubing-1.3.3/app/portable/Logs/Ryujinx_1.3.3+e2143d4_2026-11-06_04-12-52.log",
     "stack": [
       "0x00000000c76e7fe4",
       "0x0000000002e1daf4\tmhguForge:0x4af4"
@@ -72,7 +72,7 @@
     "tester": "\"run done on both eden and ryubing, good on both\"",
     "installed_nro_matches": true,
     "nro_sha256": "01f813c8d4bfd54aeb392a4e66c90081ba2143689b942e51f4aeb9e16832f9f5",
-    "ryubing_log": "/mnt/storage2/Programs/Ryubing-1.3.3/app/portable/Logs/Ryujinx_1.3.3+e2143d4_2026-11-06_04-58-31.log",
+    "ryubing_log": "Ryubing-1.3.3/app/portable/Logs/Ryujinx_1.3.3+e2143d4_2026-11-06_04-58-31.log",
     "eden_log": "~/.local/share/eden/log/eden_log.txt",
     "note": "Unitemized for Wishlist features; the game ran past the point where r2 stopped Ryubing (about 11.6 s after launch) for about 1 h 48 min."
   },
@@ -149,7 +149,7 @@
     "ini_path": "~/.local/share/MHGURecomp/save/save_0/katsmithy.ini",
     "mhgu_recomp_run_without_wishlist": {
       "emulator": "MHGU Recomp 0.15.2",
-      "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+      "log": "MHGURecomp/recomplog.txt",
       "wishlist_installed": false,
       "mods_line_verbatim": "[mods] 19 mod(s) loading, in the order of mods/load_order.txt",
       "note": "mods/load_order.txt lists wishlist; the folder is no longer under mods/ and the 19 mods loaded do not include it.",
@@ -179,7 +179,7 @@
   "runtime_r8_katsmithy_2026_11_07": {
     "date": "2026-11-07",
     "emulator": "MHGU Recomp 0.15.2",
-    "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "log": "MHGURecomp/recomplog.txt",
     "installed_nro_sha256": "c49cbb85c7724591c7e08758e888b9966921be0d00afc6e0e7a983eea15f056e",
     "installed_matches_r8_payload": true,
     "result": "FAILED: KatSmithy lost its smithy window probe",
@@ -216,8 +216,8 @@
   "runtime_r9_katsmithy_2026_11_07": {
     "date": "2026-11-07",
     "emulator": "MHGU Recomp 0.15.2",
-    "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
-    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishfinder/romfs/nativeNX/plugins/wishlist.nro",
+    "log": "MHGURecomp/recomplog.txt",
+    "installed_nro": "MHGURecomp/mods/wishfinder/romfs/nativeNX/plugins/wishlist.nro",
     "installed_nro_sha256": "a1e582d5e1641f0937f984df8a1a73ee954056eefdaa15a600c012e15170cd07",
     "installed_matches_r9_payload": true,
     "result": "PASS: KatSmithy's guarded smithy probe installed, with Wishlist's smithy hook chained over it",
@@ -251,11 +251,11 @@
   "runtime_r10_katsmithy_2026_11_07": {
     "date": "2026-11-07",
     "emulator": "MHGU Recomp 0.15.2 Linux, launched with run.sh (Eden save copied in and back out)",
-    "log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "log": "MHGURecomp/recomplog.txt",
     "log_copy": "work/wishfinder/runs/r10-recomp-2026-11-07.txt",
     "log_copy_excerpt": "work/wishfinder/runs/r10-recomp-2026-11-07-excerpt.txt",
     "log_copy_sha256": "9a6d1a361cbfd67d21624d10c68b005fd3303e11f7e80e8726d19e44b9a4a8ad",
-    "installed_nro": "/mnt/storage2/Programs/MHGURecomp/mods/wishfinder/romfs/nativeNX/plugins/wishlist.nro",
+    "installed_nro": "MHGURecomp/mods/wishfinder/romfs/nativeNX/plugins/wishlist.nro",
     "installed_nro_sha256": "3208e3d8e06a89baf0481bc1e71a81d3a6f21b9247fbd1d6ada2875e8308ee11",
     "installed_quests_bin_sha256": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
     "installed_matches_r10_payload": true,
@@ -321,7 +321,7 @@
       "quests.bin": "e5d191d5b4432d71d4a4a01afa248bf5c7e430a5a827a1b065216a1dc589d329",
       "weaponPath.bin": "633721b3906aaee156e989f6504f0026ceeb93cc31fd19f03cde4db6b1b3964c"
     },
-    "files": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt (8500 lines, 7765 of them KatSmithy) and bridge-test-data.txt",
+    "files": "MHGURecomp/recomplog.txt (8500 lines, 7765 of them KatSmithy) and bridge-test-data.txt",
     "what_ran": "38 right-stick presses: 30 weapon nodes over three classes (great sword, long sword, dual blades), 8 on the decoration screen; one craft and two upgrades on Insect Glaive, one of those through the game's own upgrade screen.",
     "passed": [
       "KatSmithy f=1 hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018), and hook[1] 0x6f31d8, hook[2] 0x55e4f8, hook[3] 0x2831e0 likewise: all guard OK and installed, no GUARD MISMATCH anywhere in the log, after the KatSmithy update that changed how its tree drives the smithy list.",
@@ -370,7 +370,7 @@
   "runtime_r13_2026_11_09": {
     "date": "2026-11-09",
     "target": "MHGU Recomp beside KatSmithy and KatLib",
-    "files": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt written 17:01; bridge-test-data.txt was not updated for this run (08:05), and the log follows the same 30 weapons in its order",
+    "files": "MHGURecomp/recomplog.txt written 17:01; bridge-test-data.txt was not updated for this run (08:05), and the log follows the same 30 weapons in its order",
     "installed_nro_sha256": "3e9eb9487c4ad933ae34334a2d46053547966aebca7f8684bec724536211e104",
     "passed": [
       "Wishlist weaponPath v3 rows=10911 classes=14, all four KatSmithy probes guard OK and installed, 0 GUARD MISMATCH.",
@@ -1536,7 +1536,7 @@
   },
   "static_r134": {
     "date": "2026-11-21",
-    "target": "MHGU Definitive Edition 3.0.0 (/mnt/storage2/Programs/MHGU-DE/mod/MHGU Definitive Edition: IPS 1e27c585..., 286 records; subsdk1 3e72ed7d...); its allocations.toml from github.com/Scrimas/MHGU-Definitive-Edition tag v3.0.0, commit cf91bd568e4390150b584abb859a7b5ea198e9e2",
+    "target": "MHGU Definitive Edition 3.0.0 (MHGU-DE/mod/MHGU Definitive Edition: IPS 1e27c585..., 286 records; subsdk1 3e72ed7d...); its allocations.toml from github.com/Scrimas/MHGU-Definitive-Edition tag v3.0.0, commit cf91bd568e4390150b584abb859a7b5ea198e9e2",
     "change": "DE_WORDS takes 3.0.0's e3005bf5 at 0x6fcea8+0x14 (2.0.0's e3005bed refused); definitive_edition.rs holds 3.0.0's 48 quests, generated from allocations.toml (the converter reproduces the 2.0.0 table's 39 rows exactly); generate_quests.py applies an entry without swaps as the plugin does; CACHE_VERSION 7",
     "research": "3.0.0's IPS writes inside WishFinder's windows only at 0xb80fd0 (e28ff771), 0x19443c (e28ff798) and 0x6fcebc (e3005bf5). subsdk1: atlas stub +0x3614 / handler +0xd47c, item bit stub +0x4344 / handler +0x8ad0 (limit 0xbf6, game bitfield below 3008), file hook +0x71d8 (0 below 0x10700, 13 packages), bui handler +0x9458 (BUI + rank digit, then the fallback tag). No new or changed record within 0x1000 of 0x3ad988, 0x31a404, 0x3a8ccc, 0x319900, 0x31a5a0, 0x31ad2c or 0x3a3874; map_com only m28..m30. Every stand-in of the 48 entries is among its quest's boss records in 3.0.0's quest files; the three tours are on map 24",
     "tests": "build.sh test passed: 77 core host tests, table.py, both quest builders equal on 1.4.0 (506,764 bytes), the detour cases, 40 adapter cases, verify. Over 1.4.0 plus 3.0.0 both builders give 523,041 bytes (1,902 files, 0 skipped, 238 updates); before the generator change they differed in 841, 10547 and 11372 only. With 2.0.0's word in the adapter's DE case the compiled NRO logs 'WishFinder: MHGU 1.4.0 code mismatch at a required function'",
@@ -1768,7 +1768,7 @@
     "emulator": "MHGURecomp Linux",
     "nro_sha256": "e142357837aacc1612b2f6d37682f391e298f34e9018dafcbdaf19ccdb432e92",
     "user_report": "ok, all working; after the earlier SDK run: all mods worked perfectly (the 4 that listed + damage number and kqm and please do better)",
-    "recomp_log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "recomp_log": "MHGURecomp/recomplog.txt",
     "recomp_lines": [
       "[forge] [INFO] WishFinder r152 loaded"
     ],
@@ -1791,7 +1791,7 @@
   "static_r154": {
     "date": "2026-12-04",
     "change": "r153 without the start-up check of the smithy picker word at main+0x6fcebc; start-up compares the build ID and the 24 hook sites only",
-    "research": "MHGU Definitive Edition 4.0.0's IPS (installer folder /mnt/storage2/Programs/MHGU-DE/mod, release 4.0.0; 461 records against 3.1.1's 324) writes e3005c1b at 0x6fcebc, which r153 refused; e28ff771 at 0xb80fd0 and e28ff799 at 0x19443c as 3.1.x. No other record lies within 32 bytes of a 0x00-prefixed window offset named in any mod's src or scripts/verify.py",
+    "research": "MHGU Definitive Edition 4.0.0's IPS (installer folder MHGU-DE/mod, release 4.0.0; 461 records against 3.1.1's 324) writes e3005c1b at 0x6fcebc, which r153 refused; e28ff771 at 0xb80fd0 and e28ff799 at 0x19443c as 3.1.x. No other record lies within 32 bytes of a 0x00-prefixed window offset named in any mod's src or scripts/verify.py",
     "tests": "build.sh test passed: 44 native adapter cases, the Definitive Edition case now writing 4.0.0's three words",
     "verify": "PASSED",
     "runtime": "NOT RUN",
@@ -1803,7 +1803,7 @@
     "date": "2026-12-04",
     "change": "r154 with Definitive Edition's stand-in quests and maps read from the mod's loaded code (core/src/de_scan.rs, settings::de_image); definitive_edition.rs stays as the fallback; cache version 10, the fingerprint also covers the mod's code mapping",
     "research": "port_monster layout from module/port.h at v3.0.0, v3.1.1 and v4.0.0 (fields only appended); 4.0.0's three upgrades are in no array of its subsdk1 (the compiler folds them into code); in 3.1.1 a table of u16 pairs passes for one quest-map record (1025, stage 2)",
-    "tests": "build.sh test passed: core tests including 3 de_scan cases on a built image (4.0.0 and 3.x layouts, refusal off one stride), 44 native adapter cases (cache version 10). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): 14 monsters, 3 maps, 3 tours, 51 quests, and the scanned table builds the same 548751 bytes as definitive_edition.rs; over /mnt/storage2/Programs/MHGU-DE/mod (4.0.0) with references/MHGU-Definitive-Edition at v4.0.0: 28 monsters, 4 maps, 35 tours, 2 quest maps, 108 quests equal allocations.toml",
+    "tests": "build.sh test passed: core tests including 3 de_scan cases on a built image (4.0.0 and 3.x layouts, refusal off one stride), 44 native adapter cases (cache version 10). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): 14 monsters, 3 maps, 3 tours, 51 quests, and the scanned table builds the same 548751 bytes as definitive_edition.rs; over MHGU-DE/mod (4.0.0) with references/MHGU-Definitive-Edition at v4.0.0: 28 monsters, 4 maps, 35 tours, 2 quest maps, 108 quests equal allocations.toml",
     "verify": "PASSED",
     "runtime": "NOT RUN",
     "nro_sha256": "842d1552a1e5c8f7e8c40e0d97c92dea0876264a4984914729f8bcc9f1cb4b8e",
@@ -1814,7 +1814,7 @@
     "date": "2026-12-04",
     "change": "r155 plus Definitive Edition's added intruders (quest.c s_guest_adds), Apex upgrades (from frenzy.c s_quests rows) and frenzy crystal rolls (frenzy_species, frenzy_apex) read from the mod's loaded code (core/src/de_frenzy.rs, de_scan.rs); fixes r155 dropping every swap of 11370, 11430 and 11493, whose added intruder's stand-in is not in the quest file; cache version 11",
     "research": "references/MHGU-Definitive-Edition v4.0.0: frenzy.c frenzy_tally_c / frenzy_crystal_group_c (a monster with a state killed or captured adds one roll of its species' group 1, an Apex ID its frenzy_apex group), items.c bui_build (an Apex's breaks are its package's BUI section only), quest.c port_guest_add, main.c upgrade; 4.0.0 subsdk1: 113 rows of 8 bytes (the source's 116 less its 3 TEST_FRENZY rows), 41 species records of 160 bytes and 8 Apex records of 70 bytes (groups at +100 and +10, the IDs at +0), 3 guest-add records of 36 bytes; 3.1.1 has none of them",
-    "tests": "build.sh test passed: core tests including 3 de_frenzy cases and 4 de_scan cases (a guest add and an upgrade added), 44 native adapter cases (cache version 11). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): the scanned table builds the same 548751 bytes as definitive_edition.rs; over /mnt/storage2/Programs/MHGU-DE/mod (4.0.0) with --source at v4.0.0: 108 quests, 3 guest adds, 3 upgrades and 113 frenzy rows equal the source. The 4.0.0 host build (574682 bytes) puts Zenith Wyvern Gem and Gem L on the Apex quests and on 11138, 11430 and 11453, and the frenzy crystals on the frenzy quests",
+    "tests": "build.sh test passed: core tests including 3 de_frenzy cases and 4 de_scan cases (a guest add and an upgrade added), 44 native adapter cases (cache version 11). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): the scanned table builds the same 548751 bytes as definitive_edition.rs; over MHGU-DE/mod (4.0.0) with --source at v4.0.0: 108 quests, 3 guest adds, 3 upgrades and 113 frenzy rows equal the source. The 4.0.0 host build (574682 bytes) puts Zenith Wyvern Gem and Gem L on the Apex quests and on 11138, 11430 and 11453, and the frenzy crystals on the frenzy quests",
     "verify": "PASSED",
     "runtime": "NOT RUN",
     "nro_sha256": "68e96b411faac162e3f3847be3eaefd79c15ca6845e5d3ec388c08811a87de5e",
@@ -1825,7 +1825,7 @@
     "date": "2026-12-04",
     "change": "r156 with two source lines wrapped to the 120-character limit (core/src/de_scan.rs); r156 itself was packaged from the unwrapped text and never committed or run",
     "research": "references/MHGU-Definitive-Edition v4.0.0: frenzy.c frenzy_tally_c / frenzy_crystal_group_c (a monster with a state killed or captured adds one roll of its species' group 1, an Apex ID its frenzy_apex group), items.c bui_build (an Apex's breaks are its package's BUI section only), quest.c port_guest_add, main.c upgrade; 4.0.0 subsdk1: 113 rows of 8 bytes (the source's 116 less its 3 TEST_FRENZY rows), 41 species records of 160 bytes and 8 Apex records of 70 bytes (groups at +100 and +10, the IDs at +0), 3 guest-add records of 36 bytes; 3.1.1 has none of them",
-    "tests": "build.sh test passed: core tests including 3 de_frenzy cases and 4 de_scan cases (a guest add and an upgrade added), 44 native adapter cases (cache version 11). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): the scanned table builds the same 548751 bytes as definitive_edition.rs; over /mnt/storage2/Programs/MHGU-DE/mod (4.0.0) with --source at v4.0.0: 108 quests, 3 guest adds, 3 upgrades and 113 frenzy rows equal the source. The 4.0.0 host build (574682 bytes) puts Zenith Wyvern Gem and Gem L on the Apex quests and on 11138, 11430 and 11453, and the frenzy crystals on the frenzy quests",
+    "tests": "build.sh test passed: core tests including 3 de_frenzy cases and 4 de_scan cases (a guest add and an upgrade added), 44 native adapter cases (cache version 11). tests/de_scan.py over the Eden MHGUDE folder (3.1.1): the scanned table builds the same 548751 bytes as definitive_edition.rs; over MHGU-DE/mod (4.0.0) with --source at v4.0.0: 108 quests, 3 guest adds, 3 upgrades and 113 frenzy rows equal the source. The 4.0.0 host build (574682 bytes) puts Zenith Wyvern Gem and Gem L on the Apex quests and on 11138, 11430 and 11453, and the frenzy crystals on the frenzy quests",
     "verify": "PASSED",
     "runtime": "NOT RUN",
     "nro_sha256": "b2d4e0e86ca111d1fa00adcab5d8a440d3c83f1e1ac281ec93473446ccc8170d",
@@ -1875,7 +1875,7 @@
   "runtime_r159_eden_de400_2026_12_04": {
     "date": "2026-12-04",
     "status": "ACCEPTED",
-    "target": "Eden with MHGU Definitive Edition 4.0.0 (its exefs equal to /mnt/storage2/Programs/MHGU-DE/mod's); installed wishfinder.nro a0e7d0054130a5d4f4145932ae56eb18b64bc346c535a1a0847b0de0b6a562bb, the r159 candidate",
+    "target": "Eden with MHGU Definitive Edition 4.0.0 (its exefs equal to MHGU-DE/mod's); installed wishfinder.nro a0e7d0054130a5d4f4145932ae56eb18b64bc346c535a1a0847b0de0b6a562bb, the r159 candidate",
     "files": "eden_log.txt copied to work/wishfinder/runs/r159-eden-de400-2026-12-04.txt; the saved table to work/wishfinder/runs/r159-eden-de400-wishfinder_quests.bin",
     "report": "The tester: \"check eden log now\"; then \"promote\"",
     "log": "'mhgu-de: module_init, base 30134bc, 28 monster(s); main 8f7000: ok (word e92d41f0)'; 'WishFinder r159 loaded'; 'WishFinder building the quest table from 1981 quest files'; 'WishFinder quest table built: 1981 quest files, 0 skipped, 248 updates'; 'WishFinder read Definitive Edition's quest list from the mod's code: 108 quests, 28 monsters, 4 maps, 3 added intruders, 3 upgraded monsters, 105 frenzied or Apex monsters'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'. No WishFinder warning or error.",
@@ -1885,7 +1885,7 @@
   "static_r160": {
     "date": "2026-12-05",
     "change": "de_scan keeps the array that holds the most hits, each hit walked back and forward by the stride while records look like entries, and gives up on a tie; quest cache version 13, so a table r159 saved beside Definitive Edition 4.0.1 is built again",
-    "research": "Definitive Edition 4.0.1 (installer output /mnt/storage2/Programs/MHGU-DE/mod, release 4.0.1; IPS be8a98cf..., 607 records; subsdk1 3eeaaf44...): a pointer to 'ready' at module +0x13a9f0 reads as stage 11, folder 30, 9384 bytes (46 records of 204) before port_stages at +0x13ce98, so r159's scan read 50 maps and 68 quests differed from allocations.toml. Its IPS writes inside WishFinder's 149 windows only the three words 4.0.0 writes, none on a hook site",
+    "research": "Definitive Edition 4.0.1 (installer output MHGU-DE/mod, release 4.0.1; IPS be8a98cf..., 607 records; subsdk1 3eeaaf44...): a pointer to 'ready' at module +0x13a9f0 reads as stage 11, folder 30, 9384 bytes (46 records of 204) before port_stages at +0x13ce98, so r159's scan read 50 maps and 68 quests differed from allocations.toml. Its IPS writes inside WishFinder's 149 windows only the three words 4.0.0 writes, none on a hook site",
     "tests": "build.sh test passed: core tests including the new de_scan case (a stray stage record two records before the table, and a tie of two arrays), 44 native adapter cases (cache version 13). tests/de_scan.py --source passes over Eden's 4.0.0 and the 4.0.1 installer output (108 quests, 3 guest adds, 3 upgrades, 113 frenzy rows each); tests/de_scan.py over Ryubing's 3.1.1 builds the same 548751 bytes. The host build of 4.0.0 and of 4.0.1 gives the same table, 574682 bytes, sha256 568658e44b67137d...",
     "verify": "PASSED",
     "runtime": "NOT RUN",

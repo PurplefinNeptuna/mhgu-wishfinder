@@ -1,5 +1,12 @@
 # Component credits
 
+Copyright (c) 2026 PurplefinNeptuna. WishFinder is licensed under the GNU GPL,
+version 3 or later. The license text follows. Its Free Software Foundation
+copyright line covers the license text itself, not this mod.
+
+The API files in the API kit's `examples/` folder are under the MIT License, so any
+mod can use them. Its text is in that folder.
+
 Plugin code uses forge-rs 1.5.0 by Fexty (MIT), Fexty's MHGU Forge fork of
 Jeffi's original Forge, and MIT-licensed libnx ARM32 syscall code by the
 Hydrosphere Developers. Forge retains the Skyline Project and Jeffi license
@@ -11,7 +18,7 @@ support. Applicable license texts follow in the combined notices.
 
 The welcome window's Chinese and Korean text uses three subsets of Noto Sans CJK Medium
 (Traditional Chinese, Simplified Chinese and Korean) by Adobe and Google, under the SIL Open Font License 1.1,
-cut to the characters the window uses; each file keeps its copyright and licence in
+cut to the characters the window uses; each file keeps its copyright and license in
 its name table. Source: https://github.com/notofonts/noto-cjk.
 
 The API kit (`wishfinder-api-rN.zip`) holds this mod's documentation as a static web book built

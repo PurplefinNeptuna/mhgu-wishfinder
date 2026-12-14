@@ -1,5 +1,9 @@
 # Development provenance
 
+Project-owned code in this folder is copyright PurplefinNeptuna (2026), under the GNU General
+Public License version 3 or later; see `LICENSE`. The API files in `examples/` are under the MIT
+License; see `examples/LICENSE.txt`.
+
 - forge-rs 1.5.0, revision `d1865b68e9b194eb3eacc8bd71bbf601a5fac63e`,
   https://github.com/Fexty12573/forge-rs. Vendored source and MIT license are unchanged.
 - Forge native Hook declaration matches the maintained 1.5.0 ordinary-hook API;
