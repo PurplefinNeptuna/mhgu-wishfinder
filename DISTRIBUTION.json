@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "PUBLISHED",
   "runtime_platform": "switch",
   "reason": "Map the Hub counter's rank rows when MHGU Definitive Edition 5.0.0 adds its Apex Deviants row, so the quest marks land on the right rows",
   "publication": {
-    "published": false,
-    "url": null,
-    "date": null
+    "published": true,
+    "url": "https://github.com/PurplefinNeptuna/mhgu-wishfinder/releases/tag/r162",
+    "date": "2026-12-14"
   },
   "version": "r162",
   "package_name": "wishfinder",
