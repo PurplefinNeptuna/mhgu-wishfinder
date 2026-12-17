@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "PUBLISHED",
   "runtime_platform": "switch",
   "reason": "Wishlist chains follow every upgrade back to a forged weapon, the Definitive Edition scan keeps only bounds from the mod's code or the game's files, and what either leaves out is logged.",
   "publication": {
-    "published": false,
-    "url": null,
-    "date": null
+    "published": true,
+    "url": "https://github.com/PurplefinNeptuna/mhgu-wishfinder/releases/tag/r163",
+    "date": "2026-12-18"
   },
   "version": "r163",
   "package_name": "wishfinder",
