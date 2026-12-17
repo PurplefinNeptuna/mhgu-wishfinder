@@ -140,9 +140,9 @@ pub(super) fn run_builds(state: &mut State) {
         let step = files.step(&mut config::GameFiles::new(work), WEAPON_ENTRIES_PER_UPDATE);
         match step.and_then(|done| if done { files.finish().map(Some) } else { Ok(None) }) {
             Ok(None) => {}
-            Ok(Some(bytes)) => {
+            Ok(Some((bytes, skipped))) => {
                 state.weapon_files = WeaponFiles::Done;
-                publish_weapon_table(state, bytes, "the game's files");
+                publish_weapon_table(state, bytes, skipped, "the game's files");
             }
             Err(error) => {
                 state.weapon_files = WeaponFiles::Done;
@@ -155,7 +155,15 @@ pub(super) fn run_builds(state: &mut State) {
 }
 /// Publish a weapon step table, replacing the one before. The bytes live for the process: readers
 /// keep the table the pointer named when they loaded it.
-pub(super) fn publish_weapon_table(state: &mut State, bytes: Vec<u8>, from: &str) {
+pub(super) fn publish_weapon_table(state: &mut State, bytes: Vec<u8>, skipped: weapon_build::Skipped, from: &str) {
+    if skipped.wide_parents > 0 {
+        let n = skipped.wide_parents;
+        log::warn!("WishFinder left {n} weapon upgrades out of its chains: each starts from a weapon past number 255");
+    }
+    if skipped.loops > 0 {
+        let n = skipped.loops;
+        log::warn!("WishFinder left {n} weapon upgrades out of its chains: each leads back to its own weapon");
+    }
     let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
     match weapon_path::Table::load(bytes) {
         Ok(table) => {
@@ -190,6 +198,15 @@ pub(super) fn build_quests(state: &mut State) {
                 (s.quests.len(), s.monsters, s.maps, added, upgraded, s.frenzy.monsters())
             });
             let de = builder.has_de().then_some(scanned);
+            if let Some(s) = &builder.de_scanned {
+                for &(quest, id) in &s.skipped_guests {
+                    let lead = "WishFinder left out Definitive Edition's added intruder";
+                    log::warn!("{lead} {id:#x} in quest {quest}: its record names two slots");
+                }
+                for message in &s.frenzy.skipped {
+                    log::warn!("WishFinder {message}");
+                }
+            }
             state.quests = Quests::Done;
             let saved = quest_build::cache_bytes(fingerprint, &table);
             if !publish_table(table) {
@@ -247,7 +264,7 @@ pub(super) fn build_weapon_table(state: &mut State) {
     }
     state.smithy = Smithy::Done;
     match weapon_build::build(&weapons, &armor) {
-        Ok(bytes) => publish_weapon_table(state, bytes, "the loaded smithy tables"),
+        Ok((bytes, skipped)) => publish_weapon_table(state, bytes, skipped, "the loaded smithy tables"),
         Err(error) => report(state, error.message()),
     }
 }

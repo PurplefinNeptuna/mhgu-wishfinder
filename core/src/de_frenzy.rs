@@ -18,6 +18,10 @@ const ARC_ONLY: u8 = 255;
 /// Bytes of one rank's group and of a record's three groups.
 const GROUP: usize = 20;
 const GROUPS: usize = 3 * GROUP;
+/// The log's words, after "WishFinder ", when the quest rows have no end and when the crystal tables are not found.
+pub const UNENDED: &str = "could not read Definitive Edition's frenzy quests: their table has no end marker";
+pub const NO_CRYSTALS: &str =
+    concat!("could not read Definitive Edition's frenzy crystals: ", "their tables were not found exactly once");
 
 /// One `s_quests` row of a quest.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -36,6 +40,8 @@ pub struct Frenzy {
     pub rows: BTreeMap<u32, Vec<Row>>,
     pub species: BTreeMap<u16, Crystals>,
     pub apex: BTreeMap<u16, Crystals>,
+    /// What the scan found but could not use, each logged after "WishFinder ".
+    pub skipped: Vec<&'static str>,
 }
 
 fn u16_at(b: &[u8], at: usize) -> Option<u16> {
@@ -45,9 +51,10 @@ fn u32_at(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
 }
 
-/// A monster ID the game can hold: em below 128, variant below 16.
-fn plausible(id: u16) -> bool {
-    id != 0 && (id & 0xff) < 128 && id >> 8 < 16
+/// A monster ID as Definitive Edition's registry builds one: em in the low byte, then a 4-bit variant and bit 12
+/// for a small monster, with nothing above.
+pub(crate) fn plausible(id: u16) -> bool {
+    id & 0xff != 0 && id >> 13 == 0
 }
 
 fn is_apex(id: u16) -> bool {
@@ -66,7 +73,7 @@ fn group(b: &[u8], at: usize) -> Option<Vec<u16>> {
             let rest_zero = bytes[4 * k + 1..].iter().all(|&x| x == 0);
             return (rest_zero && (items.is_empty() || sum == 100)).then_some(items);
         }
-        if !(1..=100).contains(&chance) || !(1..10).contains(&count) || item == 0 {
+        if !(1..=100).contains(&chance) || count == 0 || item == 0 {
             return None;
         }
         items.push(item);
@@ -140,6 +147,9 @@ impl Frenzy {
         // The table ends with a zero quest.
         let ended = rows.last().is_some_and(|&at| u32_at(bytes, at + 8) == Some(0));
         if !ended {
+            if !rows.is_empty() {
+                out.skipped.push(UNENDED);
+            }
             return out;
         }
         for &at in &rows {
@@ -170,6 +180,10 @@ impl Frenzy {
             out.species = core::mem::take(s);
         } else if let ([], [s]) = (&apex[..], &mut species[..]) {
             out.species = core::mem::take(s);
+        }
+        // The rows are used without them; only the crystal rolls are lost.
+        if out.species.is_empty() {
+            out.skipped.push(NO_CRYSTALS);
         }
         out
     }

@@ -79,6 +79,15 @@ impl Error {
 /// screen's process row. A level both price has one row of each, the forge first.
 const FORGE: u8 = 0;
 const UPGRADE: u8 = 1;
+/// Derives a build left out, so the plugin can log them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Skipped {
+    /// The parent's number does not fit the table's byte, and the Forge list still makes the weapon.
+    pub wide_parents: usize,
+    /// The derive led back to its own weapon.
+    pub loops: usize,
+}
+
 /// Rows keyed (number, level from 1, kind): (items summed per item, parent bytes).
 type Rows = BTreeMap<(u16, u16, u8), (BTreeMap<u16, u16>, [u8; 3])>;
 
@@ -93,7 +102,7 @@ fn step(items: &[(u16, u8); MAX_ITEMS]) -> Result<BTreeMap<u16, u16>, Error> {
     Ok(out)
 }
 
-fn weapon_class(table: u8, w: &Weapons) -> Result<Rows, Error> {
+fn weapon_class(table: u8, w: &Weapons, skipped: &mut Skipped) -> Result<Rows, Error> {
     let mut out = Rows::new();
     for p in &w.process {
         // A row the game gives no materials is a real step the player still performs.
@@ -127,13 +136,35 @@ fn weapon_class(table: u8, w: &Weapons) -> Result<Rows, Error> {
                 // A parent past one byte cannot be written. Where the Forge list makes level 1 the
                 // forge still stands, so the derive is left out (the retain below drops its row)
                 // rather than failing a table that loaded tables such as Definitive Edition's feed.
-                Err(_) if forged => {}
+                Err(_) if forged => skipped.wide_parents += 1,
                 Err(_) => return Err(Error::Range),
             }
         } else if !forged {
             // A derive with no process row has no upgrade to price, and the forge is then its only
             // step; with neither, it names a weapon the Smithy does not make.
             return Err(Error::Orphan);
+        }
+    }
+    // A derive that leads back to its own weapon would send a chain round for ever, so it is left out.
+    let derived: Vec<u16> = out.keys().filter(|k| k.1 == 1 && k.2 == UPGRADE).map(|k| k.0).collect();
+    for &start in &derived {
+        let parent_of = |n: u16| {
+            let parent = out.get(&(n, 1, UPGRADE)).map(|row| row.1);
+            parent.filter(|p| *p != [0; 3]).map(|p| u16::from(p[1]))
+        };
+        let mut at = start;
+        let mut looped = false;
+        for _ in 0..derived.len() {
+            let Some(parent) = parent_of(at) else { break };
+            looped = parent == start;
+            if looped {
+                break;
+            }
+            at = parent;
+        }
+        if let Some(row) = out.get_mut(&(start, 1, UPGRADE)).filter(|_| looped) {
+            row.1 = [0; 3];
+            skipped.loops += 1;
         }
     }
     // Level 1's process row of a number the Forge list prices and nothing derives into is a step no
@@ -163,11 +194,15 @@ fn armor_class(records: &[ArmorCreate]) -> Result<Rows, Error> {
     Ok(out)
 }
 
-/// The table bytes: the 14 weapon classes in `TABLES` order, then armor types 1..5.
-pub fn build(weapons: &[Weapons; 14], armor: &[Vec<ArmorCreate>; ARMOR_TYPES]) -> Result<Vec<u8>, Error> {
+/// The table bytes: the 14 weapon classes in `TABLES` order, then armor types 1..5. Also the derives left out.
+pub fn build(
+    weapons: &[Weapons; 14],
+    armor: &[Vec<ArmorCreate>; ARMOR_TYPES],
+) -> Result<(Vec<u8>, Skipped), Error> {
     let mut classes: Vec<(u16, Rows)> = Vec::new();
+    let mut skipped = Skipped::default();
     for (&table, w) in TABLES.iter().zip(weapons) {
-        classes.push((table as u16, weapon_class(table, w)?));
+        classes.push((table as u16, weapon_class(table, w, &mut skipped)?));
     }
     for (t, records) in armor.iter().enumerate() {
         classes.push((ARMOR_CLASS + 1 + t as u16, armor_class(records)?));
@@ -203,7 +238,7 @@ pub fn build(weapons: &[Weapons; 14], armor: &[Vec<ArmorCreate>; ARMOR_TYPES]) -
         head.extend_from_slice(&[0; 4]);
     }
     head.extend_from_slice(&body);
-    Ok(head)
+    Ok((head, skipped))
 }
 
 /// Where the game loads the Smithy tables from: create, process and armor tables with a town area,
@@ -333,7 +368,7 @@ impl FromFiles {
         Ok(self.next >= self.wanted.len())
     }
 
-    pub fn finish(&self) -> Result<Vec<u8>, Error> {
+    pub fn finish(&self) -> Result<(Vec<u8>, Skipped), Error> {
         build(&self.weapons, &self.armor)
     }
 }

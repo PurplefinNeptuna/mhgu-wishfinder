@@ -1,5 +1,5 @@
 //! Tests for `de_frenzy`: Definitive Edition's frenzy rows and crystal groups read from an image in its layout.
-use wishfinder_core::de_frenzy::Frenzy;
+use wishfinder_core::de_frenzy::{Frenzy, UNENDED};
 
 const ROWS: usize = 0x100;
 const SPECIES: usize = 0x400;
@@ -77,8 +77,9 @@ fn an_apex_rolls_its_own_group() {
 #[test]
 fn a_module_without_the_tables_has_no_rows() {
     let (mut b, quests) = image();
-    // No zero quest after the last row: the run is not the table.
+    // No zero quest after the last row: the run is not the table, and the scan says so for the log.
     put(&mut b, ROWS + 40, &[1; 8]);
-    assert_eq!(Frenzy::scan(&b, &quests), Frenzy::default());
+    let skipped = Frenzy { skipped: Vec::from([UNENDED]), ..Frenzy::default() };
+    assert_eq!(Frenzy::scan(&b, &quests), skipped);
     assert_eq!(Frenzy::scan(&vec![0; 0x1000], &quests), Frenzy::default());
 }

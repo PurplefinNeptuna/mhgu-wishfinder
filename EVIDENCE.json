@@ -1928,5 +1928,12 @@
     "log": "'WishFinder r162 loaded'; 'WishFinder quest table read from the save'; 'WishFinder weapon table built from the loaded smithy tables: 17682 rows'; 'apex-dev: quest 2040112 filed in the Frenzy list of permit line 1'; 'apex-dev: Frenzy tab: Apex mode on'; '[exit] code 0 (closed normally)'. No WishFinder warning or error.",
     "finding": "The Apex Deviants list was opened. WishFinder logs no row marks, so their placement rests on the tester's unitemized report",
     "not_shown": "Any run of r162 on Eden or Ryubing, or beside KatSmithy; the rank page with Definitive Edition 4.1.1 or without it"
+  },
+  "static_r163": {
+    "version": "r163",
+    "date": "2026-12-18",
+    "nro_sha256": "69a25b805e4385edeb389e658c02f7c46cdf2d62394b8a125ec10360225aaa9f",
+    "runtime": "NOT RUN",
+    "summary": "Chains follow every derive to a forged weapon (host test: nine derives). The table build breaks a derive loop and counts it, and counts derives left out for a parent number past one byte; both are logged. The Definitive Edition scan drops its hand-picked bounds; map records keep the base game's stage folders m01d..m27d as their limit. tests/de_scan.py passed on 6.0.0 and 4.0.1 against their source and on 3.1.1 against the built-in table; on 6.0.0 the scan output and quest table bytes equal r162's. weaponPath.bin from the 1.4.0 RomFS is unchanged (356452 bytes)."
   }
 }

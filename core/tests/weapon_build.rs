@@ -1,6 +1,7 @@
 //! Tests for `wishfinder_core::weapon_build`.
 use wishfinder_core::weapon_build::*;
 use wishfinder_core::weapon_path::Table;
+use wishfinder_core::store::{Chains, key};
 use wishfinder_core::weapon_path::MAX_ITEMS;
 
 fn items(list: &[(u16, u8)]) -> [(u16, u8); MAX_ITEMS] {
@@ -34,7 +35,7 @@ fn forge_and_upgrade_rows_both_stay_and_parents_come_from_the_lowest_derive() {
     // Number 0 derives into 2 at level 5, number 1 at level 2: the shorter one wins. Number 1 also
     // derives into 3, which the Forge list makes at level 1 too.
     w.derive = Vec::from([[(5, 2), (0, 0), (0, 0), (0, 0), (0, 0)], [(2, 2), (4, 3), (0, 0), (0, 0), (0, 0)]]);
-    let bytes = build(&weapons, &armor).unwrap();
+    let (bytes, _) = build(&weapons, &armor).unwrap();
     let t = Table::load(&bytes).unwrap();
     let two = t.step(7, 1, 2).unwrap();
     assert_eq!((two.items[0], two.counts[0], two.crafted), (300, 3, false), "one item summed");
@@ -63,7 +64,8 @@ fn appended_rows_like_definitive_editions_build() {
     // Record 300 derives into 135 at level 2: a parent number no byte holds.
     w.derive = core::iter::repeat_n([(0, 0); 5], 300).collect();
     w.derive.push([(2, 135), (0, 0), (0, 0), (0, 0), (0, 0)]);
-    let bytes = build(&weapons, &armor).unwrap();
+    let (bytes, skipped) = build(&weapons, &armor).unwrap();
+    assert_eq!(skipped, Skipped { wide_parents: 1, loops: 0 }, "the left-out derive is counted for the log");
     let t = Table::load(&bytes).unwrap();
     assert_eq!((t.step(7, 134, 1).unwrap().items[0], t.upgrade(7, 134, 1)), (3021, None), "no derive: the forge alone");
     assert_eq!((t.step(7, 135, 1).unwrap().items[0], t.upgrade(7, 135, 1), t.parent(7, 135, 1)), (3024, None, None));
@@ -83,4 +85,38 @@ fn refuses_what_the_generator_refuses() {
     let (mut weapons, armor) = minimal();
     weapons[3] = Weapons::default();
     assert_eq!(build(&weapons, &armor).err(), Some(Error::Empty));
+}
+
+/// One-level weapons, each derived from the one before (Definitive Edition's lines): number 1 is forged and 2..=10
+/// derive in turn. A chain reaches back through all nine derives, however long the line.
+#[test]
+fn a_chain_follows_every_derive_back_to_the_forged_weapon() {
+    let (mut weapons, armor) = minimal();
+    let w = &mut weapons[6];
+    w.process = (1..=10).map(|n| Process { number: n, level: 1, items: items(&[(300 + n, 1)]) }).collect();
+    let none = [(0, 0); 5];
+    let into = |n: u8| [(1, n + 1), (0, 0), (0, 0), (0, 0), (0, 0)];
+    w.derive = (0..10).map(|n| if n == 0 { none } else { into(n) }).collect();
+    let (bytes, skipped) = build(&weapons, &armor).unwrap();
+    assert_eq!(skipped, Skipped::default());
+    let t = Table::load(&bytes).unwrap();
+    let target = key(1, 14, 10, 0);
+    assert!((2..10).all(|n| t.reaches(target, key(1, 14, n, 0))), "every weapon on the way");
+    assert!(t.reaches(target, key(0, 14, 1, 0)), "and the forged weapon it starts from");
+}
+
+/// Numbers 2 and 3 derive into each other. The derive that closes the loop is left out and counted.
+#[test]
+fn a_derive_loop_is_broken_and_counted() {
+    let (mut weapons, armor) = minimal();
+    let w = &mut weapons[6];
+    w.process.push(Process { number: 2, level: 1, items: items(&[(302, 1)]) });
+    w.process.push(Process { number: 3, level: 1, items: items(&[(303, 1)]) });
+    let none = [(0, 0); 5];
+    let into = |n: u8| [(1, n), (0, 0), (0, 0), (0, 0), (0, 0)];
+    w.derive = Vec::from([none, none, into(3), into(2)]);
+    let (bytes, skipped) = build(&weapons, &armor).unwrap();
+    assert_eq!(skipped, Skipped { wide_parents: 0, loops: 1 });
+    let t = Table::load(&bytes).unwrap();
+    assert_eq!((t.parent(7, 2, 1), t.parent(7, 3, 1)), (None, Some((7, 2, 1))));
 }

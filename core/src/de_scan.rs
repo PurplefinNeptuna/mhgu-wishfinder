@@ -20,7 +20,7 @@
 //! Any check that fails gives None, and the builder keeps `definitive_edition::QUESTS`.
 use alloc::{collections::BTreeMap, format, vec::Vec};
 
-use crate::de_frenzy::Frenzy;
+use crate::de_frenzy::{Frenzy, plausible};
 use crate::quest_build::{ENEMY_DIR, Romfs};
 
 /// `port_monster` offsets: name pointer, em_id, standin_id, quests[12], owner, stage, standin_alt, its mask,
@@ -35,8 +35,11 @@ const ALT_MASK: usize = 148;
 const GUEST: usize = 152;
 const STAGE_MASK: usize = 200;
 const MIN_ENTRY: usize = 200;
-const MAX_ENTRY: usize = 1024;
 const SLOTS: usize = 12;
+/// The base game's last stage folder (`arc/stage/m00d` to `m27d` in the 1.4.0 RomFS). A map package's stage is one of
+/// them, and its own folder comes after them, since its files ship at new paths (`module/stage_alias.c`); `m%02d`
+/// gives the folder two digits.
+const BASE_STAGES: u8 = 27;
 
 /// The swaps and area of each quest, in `definitive_edition::QUESTS`'s shape, and what the scan found.
 #[derive(Debug, Default, PartialEq)]
@@ -51,6 +54,8 @@ pub struct Scanned {
     /// By quest: (the upgraded ID, its row's slot: 0 every slot, else boss slot + 1).
     pub upgrades: BTreeMap<u32, Vec<(u16, u8)>>,
     pub frenzy: Frenzy,
+    /// Added intruders whose record names two slots, by quest and monster ID: left out, and logged.
+    pub skipped_guests: Vec<(u32, u16)>,
 }
 
 struct Entry {
@@ -80,19 +85,16 @@ impl Image<'_> {
     fn u32(&self, at: usize) -> Option<u32> {
         Some(u32::from_le_bytes(self.bytes.get(at..at + 4)?.try_into().ok()?))
     }
-    /// The name a pointer at `at` names: a whole lower-case identifier of 2 to 31 bytes inside the image.
+    /// The name a pointer at `at` names: a whole C string of printable ASCII inside the image, as a package file's
+    /// stem is.
     fn name(&self, at: usize) -> Option<&[u8]> {
         let start = self.u32(at)?.wrapping_sub(self.base) as usize;
         if start > 0 && *self.bytes.get(start - 1)? != 0 {
             return None;
         }
         let tail = self.bytes.get(start..)?;
-        let len = tail.iter().take(32).position(|&b| b == 0)?;
-        let name = &tail[..len];
-        let ok = len >= 2
-            && name[0].is_ascii_lowercase()
-            && name.iter().all(|&b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-        ok.then_some(name)
+        let len = tail.iter().position(|&b| !b.is_ascii_graphic())?;
+        (len > 0 && tail[len] == 0).then_some(&tail[..len])
     }
     fn words<const N: usize>(&self, at: usize) -> Option<[u32; N]> {
         let mut out = [0; N];
@@ -187,14 +189,14 @@ pub fn scan(
         }
     }
     let step = stride(&hits)?;
-    if !(MIN_ENTRY..=MAX_ENTRY).contains(&step) || step % 4 != 0 {
+    if step < MIN_ENTRY || step % 4 != 0 {
         return None;
     }
     let entry_like = |at: usize| {
         img.name(at).is_some()
-            && img.u16(at + EM).is_some_and(|em| em != 0)
-            && img.u32(at + OWNER).is_some_and(|o| (o as i32) >= -1 && (o as i32) < 256)
-            && img.u8(at + STAGE).is_some_and(|s| s < 64)
+            && img.u16(at + EM).is_some_and(plausible)
+            && img.u32(at + OWNER).is_some_and(|o| (o as i32) >= -1)
+            && img.u8(at + STAGE).is_some()
     };
     let (first, count) = array(&hits, step, entry_like)?;
     let entries: Vec<Entry> = (0..count)
@@ -224,13 +226,13 @@ pub fn scan(
     }
     let owned: Vec<u32> = entries.iter().flat_map(|e| e.quests).filter(|&q| q != 0).collect();
     let has_file = |q: u32| quests.binary_search(&q).is_ok();
-    let n_maps = maps.len() as u8;
-    let n_entries = entries.len() as u8;
+    let n_maps = maps.len();
+    let n_entries = entries.len();
     // port_tours: {u32 quest, u8 stage, i8 after, u8 tour (4.0.0; 0 before), u8 0}.
     let tour_ok = |at: usize| {
         img.u32(at).is_some_and(|q| q != 0 && has_file(q) && !owned.contains(&q))
-            && img.u8(at + 4).is_some_and(|s| s <= n_maps)
-            && img.u8(at + 5).is_some_and(|a| a < n_entries)
+            && img.u8(at + 4).is_some_and(|s| (s as usize) <= n_maps)
+            && img.u8(at + 5).is_some_and(|a| (a as usize) < n_entries)
             && img.u8(at + 6).is_some_and(|t| t <= 1)
             && img.u8(at + 7) == Some(0)
     };
@@ -238,13 +240,15 @@ pub fn scan(
     // port_quest_maps: {u32 quest, u8 stage, 3 bytes of padding}.
     let map_ok = |at: usize| {
         img.u32(at).is_some_and(|q| owned.contains(&q) && has_file(q))
-            && img.u8(at + 4).is_some_and(|s| s != 0 && s <= n_maps)
+            && img.u8(at + 4).is_some_and(|s| s != 0 && (s as usize) <= n_maps)
             && img.bytes.get(at + 5..at + 8) == Some(&[0, 0, 0][..])
     };
     // It came with stage_mask (4.0.0); before that a table of u16 pairs can pass for one record.
     let quest_maps = if step > STAGE_MASK { longest_run(bytes.len(), 8, map_ok, |_| true) } else { Vec::new() };
+    let (guest_adds, skipped_guests) = guest_adds(&img, &entries, &installed);
     let mut out = Scanned {
-        guest_adds: guest_adds(&img, &entries, &installed),
+        guest_adds,
+        skipped_guests,
         frenzy: Frenzy::scan(bytes, quests),
         monsters: entries.len(),
         maps: maps.len(),
@@ -301,29 +305,31 @@ pub fn scan(
     Some(out)
 }
 
-/// `s_guest_adds` of the installed guests: each record's quest and ID, then a slot of 2 to 4 and a weight.
-fn guest_adds(img: &Image, entries: &[Entry], installed: &[bool]) -> BTreeMap<u32, Vec<(usize, u16)>> {
+/// `s_guest_adds` of the installed guests: each record's quest and ID, then a boss slot of 2 to 4 (`quest.c`). Also
+/// each guest whose records name more than one slot.
+type GuestAdds = (BTreeMap<u32, Vec<(usize, u16)>>, Vec<(u32, u16)>);
+fn guest_adds(img: &Image, entries: &[Entry], installed: &[bool]) -> GuestAdds {
     let mut out: BTreeMap<u32, Vec<(usize, u16)>> = BTreeMap::new();
+    let mut skipped = Vec::new();
     for (e, _) in entries.iter().zip(installed).filter(|(e, on)| **on && e.standin != 0) {
         for &q in e.guests.iter().filter(|&&q| q != 0 && q <= 0xffff) {
             let mut needle = [0; 4];
             needle[..2].copy_from_slice(&(q as u16).to_le_bytes());
             needle[2..].copy_from_slice(&e.em.to_le_bytes());
-            let record = |at: usize| {
-                let slot = img.u8(at + 4).filter(|s| (2..=4).contains(s))?;
-                img.u8(at + 5).filter(|w| (1..=100).contains(w))?;
-                Some(slot as usize)
-            };
+            let record = |at: usize| img.u8(at + 4).filter(|s| (2..=4).contains(s)).map(usize::from);
             let chunks = img.bytes.chunks_exact(4).enumerate();
             let found = chunks.filter(|(_, c)| *c == needle);
             let mut slots: Vec<usize> = found.filter_map(|(i, _)| record(4 * i)).collect();
             slots.dedup();
+            // Most guests are in their quest's file and have no record; one found at two slots is left out.
             if let [slot] = slots[..] {
                 out.entry(q).or_default().push((slot, e.standin));
+            } else if slots.len() > 1 {
+                skipped.push((q, e.em));
             }
         }
     }
-    out
+    (out, skipped)
 }
 
 impl Scanned {
@@ -357,8 +363,8 @@ fn stages(img: &Image, entries: &[Entry], fs: &mut impl Romfs) -> Option<Vec<(u8
     let needed = entries.iter().map(|e| e.stage).max().unwrap_or(0) as usize;
     let like = |at: usize| {
         img.name(at).is_some()
-            && img.u8(at + 4).is_some_and(|s| (1..=31).contains(&s))
-            && img.u8(at + 5).is_some_and(|f| (28..=99).contains(&f))
+            && img.u8(at + 4).is_some_and(|s| (1..=BASE_STAGES).contains(&s))
+            && img.u8(at + 5).is_some_and(|f| (BASE_STAGES + 1..=99).contains(&f))
     };
     let mut folder_ok = BTreeMap::new();
     let mut hits = Vec::new();

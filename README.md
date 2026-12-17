@@ -18,7 +18,7 @@ Recommended:
 ## Installation
 
 1. Close the emulator.
-2. Extract `wishfinder-r162.zip`.
+2. Extract the `wishfinder` ZIP.
 3. Copy the whole `wishfinder` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.

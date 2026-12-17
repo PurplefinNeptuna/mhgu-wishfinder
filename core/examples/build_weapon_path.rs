@@ -43,7 +43,8 @@ fn main() {
     while !files.step(&mut fs, 8).unwrap_or_else(|e| panic!("{}", e.message())) {
         steps += 1;
     }
-    let table = files.finish().unwrap_or_else(|e| panic!("{}", e.message()));
+    let (table, skipped) = files.finish().unwrap_or_else(|e| panic!("{}", e.message()));
+    println!("skipped: {skipped:?}");
     std::fs::write(&output, &table).expect("write output");
     println!("{} table entries in {} steps, {} bytes", files.total(), steps + 1, table.len());
 }

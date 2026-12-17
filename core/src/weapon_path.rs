@@ -252,9 +252,6 @@ impl<'a> Table<'a> {
     }
 }
 
-/// The weapons a chain walks back through: its own line and up to this many lines it derives from.
-pub const MAX_PARENTS: usize = 6;
-
 impl crate::store::Chains for Table<'_> {
     /// A step on the way to `target`, by the shortest route below it. A forge target (key kind 0 at a
     /// level the Forge list makes) is made directly and has no steps. Any other weapon target is an
@@ -276,7 +273,9 @@ impl crate::store::Chains for Table<'_> {
         }
         // The highest level of the current line the chain needs.
         let mut highest = top - 1;
-        for _ in 0..=MAX_PARENTS {
+        // Each derive leads to another line, so a walk longer than the table's rows could only go round a loop,
+        // which `weapon_build` breaks before the table is published.
+        for _ in 0..=self.rows() {
             let start = (1..=highest).rev().find(|&l| forged & (1 << l) != 0);
             if key_category == category && key_number == number && level <= highest && level >= start.unwrap_or(1) {
                 return true;
