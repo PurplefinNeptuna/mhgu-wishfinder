@@ -101,9 +101,14 @@ def reference(source,roots):
         stage_map=alloc.stage_map
         maps={}
         for m in list(monsters)+[{'map':t['map']} for t in tours if t.get('map')]:
-            name=m.get('map') or (stage_map(m) if 'stage_alias' in m else None)
-            if name and name not in maps:
-                package=tomllib.load(open(f'maps/{name}/package.toml','rb'))
+            names=[m.get('map') or (stage_map(m) if 'stage_alias' in m else None)]
+            names+=[name for _,name in m.get('quest_maps',[])]
+            for name in names:
+                if not name or name in maps:
+                    continue
+                # maps/NAME until 5.0.0, maps/GAME/NAME from 6.0.0.
+                path=next(p for p in (*Path('maps').glob(name),*Path('maps').glob(f'*/{name}')))
+                package=tomllib.load(open(path/'package.toml','rb'))
                 maps[name]=(package['gu_stage'],package['folder'])
     finally:
         os.chdir(cwd)
