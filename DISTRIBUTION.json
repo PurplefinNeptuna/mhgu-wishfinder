@@ -12,7 +12,7 @@
   "version": "r163",
   "package_name": "wishfinder",
   "archive": "wishfinder-r163-candidate.zip",
-  "runtime_test": "r163 has not run. See EVIDENCE.json.",
+  "runtime_test": "r163 loaded beside Definitive Edition 6.0.0 on MHGURecomp with no warning; its scan and chains did not run in game. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,

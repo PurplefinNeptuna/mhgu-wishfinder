@@ -1935,5 +1935,18 @@
     "nro_sha256": "69a25b805e4385edeb389e658c02f7c46cdf2d62394b8a125ec10360225aaa9f",
     "runtime": "NOT RUN",
     "summary": "Chains follow every derive to a forged weapon (host test: nine derives). The table build breaks a derive loop and counts it, and counts derives left out for a parent number past one byte; both are logged. The Definitive Edition scan drops its hand-picked bounds; map records keep the base game's stage folders m01d..m27d as their limit. tests/de_scan.py passed on 6.0.0 and 4.0.1 against their source and on 3.1.1 against the built-in table; on 6.0.0 the scan output and quest table bytes equal r162's. weaponPath.bin from the 1.4.0 RomFS is unchanged (356452 bytes)."
+  },
+  "runtime_r163_2026_12_18": {
+    "version": "r163",
+    "host": "MHGURecomp, recomplog.txt",
+    "nro_sha256": "69a25b805e4385edeb389e658c02f7c46cdf2d62394b8a125ec10360225aaa9f",
+    "beside": "02_MHGUDE (Definitive Edition 6.0.0): \"1178 word(s) of code patched\"",
+    "log": [
+      "[06:37:03.059] [forge] [INFO] WishFinder r163 loaded",
+      "[06:37:03.208] [forge] [INFO] WishFinder quest table read from the save",
+      "[06:37:03.381] [forge] [INFO] WishFinder weapon table built from the game's files: 17078 rows"
+    ],
+    "user_report": "\"ran them, but cant do wishlist because i dont want to ruin my vanilla playthrough and so i am not having any mhgude materials\"",
+    "notes": "No WishFinder warning. The quest table came from the save, so the Definitive Edition scan did not run in game. The chain step was not done."
   }
 }
