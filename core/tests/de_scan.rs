@@ -22,10 +22,13 @@ impl Romfs for Files {
 struct Image {
     bytes: Vec<u8>,
     strings: BTreeMap<&'static str, u32>,
+    /// How much earlier the fields after `quests` sit: 48 in 6.1.0's entries, which drop `quest_slots[12]`.
+    shift: usize,
 }
 impl Image {
-    fn new(names: &[&'static str]) -> Self {
-        let mut img = Image { bytes: vec![0; 0x1000], strings: BTreeMap::new() };
+    fn new(names: &[&'static str], step: usize) -> Self {
+        let shift = if step < 200 { 48 } else { 0 };
+        let mut img = Image { bytes: vec![0; 0x1000], strings: BTreeMap::new(), shift };
         let mut at = 0x10;
         for name in names {
             img.bytes[at..at + name.len()].copy_from_slice(name.as_bytes());
@@ -52,8 +55,8 @@ impl Image {
         for (k, q) in quests.iter().enumerate() {
             self.u32(at + 20 + 4 * k, *q);
         }
-        self.u32(at + 120, owner as u32);
-        self.u8(at + 124, stage);
+        self.u32(at + 120 - self.shift, owner as u32);
+        self.u8(at + 124 - self.shift, stage);
     }
 }
 
@@ -64,18 +67,19 @@ fn enemy(em: u16) -> String {
 /// Four monsters at `step` bytes apart: alpha (a map, its tail a companion), beta (an alternative stand-in in its
 /// second quest), gamma (a guest in beta's first quest, not installed). One map, two tours, one quest map.
 fn image(step: usize) -> (Vec<u8>, Vec<(Vec<u8>, u16)>, Vec<u32>, Files) {
-    let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "mapx"]);
+    let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "mapx"], step);
+    let shift = img.shift;
     let at = |i: usize| ENTRIES + i * step;
     img.entry(at(0), "alpha", 0x159, 0x18, &[5001, 5002], -1, 1);
     img.entry(at(1), "alpha_tail", 0x15b, 0xf, &[], 0, 0);
     img.entry(at(2), "beta", 0x139, 0x39, &[6001, 6002], -1, 0);
-    img.u16(at(2) + 146, 0x439);
-    img.u16(at(2) + 148, 0b10);
+    img.u16(at(2) + 146 - shift, 0x439);
+    img.u16(at(2) + 148 - shift, 0b10);
     img.entry(at(3), "gamma", 0x14c, 0x4c, &[7001], -1, 0);
-    img.u32(at(3) + 152, 6001);
-    if step > 200 {
+    img.u32(at(3) + 152 - shift, 6001);
+    if step >= 202 - shift {
         // stage_mask: only alpha's first quest runs on its map; the quest map puts its second there too.
-        img.u16(at(0) + 200, 0b01);
+        img.u16(at(0) + 200 - shift, 0b01);
     }
     img.u32(STAGES, img.strings["mapx"]);
     img.u8(STAGES + 4, 24);
@@ -96,7 +100,22 @@ fn image(step: usize) -> (Vec<u8>, Vec<(Vec<u8>, u16)>, Vec<u32>, Files) {
 
 #[test]
 fn a_4_0_0_layout_gives_each_quest_its_monsters_and_map() {
-    let (bytes, packages, quests, mut fs) = image(208);
+    each_quest_gets_its_monsters_and_map(208);
+}
+
+#[test]
+fn a_6_1_0_layout_without_quest_slots_reads_the_same_table() {
+    each_quest_gets_its_monsters_and_map(160);
+}
+
+#[test]
+fn entries_too_short_for_either_layout_give_no_table() {
+    let (bytes, packages, quests, mut fs) = image(152);
+    assert_eq!(scan(&bytes, BASE, &packages, &quests, &mut fs), None);
+}
+
+fn each_quest_gets_its_monsters_and_map(step: usize) {
+    let (bytes, packages, quests, mut fs) = image(step);
     let s = scan(&bytes, BASE, &packages, &quests, &mut fs).expect("table found");
     assert_eq!((s.monsters, s.maps, s.tours, s.quest_maps), (4, 1, 2, 1));
     let alpha = vec![(0x18, 0x159), (0xf, 0x15b)];
@@ -158,7 +177,7 @@ fn a_stray_map_record_whole_strides_away_is_not_part_of_the_table() {
 
 #[test]
 fn a_guest_added_by_the_mod_and_an_upgrade_from_its_frenzy_rows() {
-    let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "delta", "mapx"]);
+    let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "delta", "mapx"], 208);
     let at = |i: usize| ENTRIES + i * 208;
     img.entry(at(0), "alpha", 0x159, 0x18, &[5001], -1, 0);
     img.entry(at(1), "alpha_tail", 0x15b, 0xf, &[], 0, 0);

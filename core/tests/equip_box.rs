@@ -4,6 +4,8 @@ use wishfinder_core::equip_box::{DE_RECORDS, GAME_RECORDS, records};
 // `equip_box_patches` (module/build.py) writes there, run over the same main.
 const GAME: (u32, u32) = (0xe30f_0bf4, 0xe340_0003);
 const DE: (u32, u32) = (0xe303_0828, 0xe340_0007);
+// Definitive Edition 6.1.0-pre.2's words there, read from its IPS: 200 My Sets grow the box.
+const DE_6_1: (u32, u32) = (0xe308_0e7c, 0xe340_0007);
 
 #[test]
 fn the_game_box_reads_2000() {
@@ -13,6 +15,7 @@ fn the_game_box_reads_2000() {
 #[test]
 fn definitive_editions_box_reads_4000() {
     assert_eq!(records(DE.0, DE.1), DE_RECORDS);
+    assert_eq!(records(DE_6_1.0, DE_6_1.1), DE_RECORDS);
 }
 
 #[test]

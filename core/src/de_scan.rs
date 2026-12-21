@@ -5,37 +5,66 @@
 //!
 //! - `port_monsters`: each entry starts with a pointer to its name, then its monster ID. A package
 //!   `mhgu_de/<name>.bin` holds the same name and ID (header +0x1c), so a word pointing at `<name>\0` followed by
-//!   that ID is an entry. The hits share one stride, the entry size (200 bytes in 3.x, 208 in 4.0.0). The table
-//!   is the array that holds the most hits (`array`), so a stray hit a whole number of strides away is left out.
+//!   that ID is an entry. The hits share one stride, the entry size (200 bytes in 3.x, 208 in 4.0.0, 160 in
+//!   6.1.0). The table is the array that holds the most hits (`array`), so a stray hit a whole number of strides
+//!   away is left out. The entry size picks its field offsets (`Layout`).
 //! - `port_stages`: a name pointer, the GU stage and the area folder, whose `arc/stage/m<folder>d` files exist.
-//! - `port_tours` and `port_quest_maps`: the longest run of records whose quest files exist.
+//! - `port_quest_maps`: the longest run of records whose quest files exist.
+//! - `port_tours`: the longest run of records whose fields fit, holding a quest file. A quest 6.1.0 drops keeps its
+//!   record but ships no file, so it adds no quest.
 //! - `quest.c`'s `s_guest_adds` {u16 quest, u16 monster ID, u8 slot, u8 weight, ..}: a guest the quest file
 //!   leaves out, put in an empty intruder slot as its stand-in. Found by its quest and the entry's ID.
 //! - `frenzy.c`'s tables (`de_frenzy`). Its rows also give `main.c`'s upgrades, which the compiler folds into
 //!   code: a row naming an installed entry in a quest that is neither its own nor a guest's is an upgrade of the
 //!   same em in that slot (4.0.0: three Apex). A row is needed to spawn as an Apex, so every Apex upgrade has one.
 //!
-//! Fields of an entry only ever grew at its end (3.0.0 to 4.0.0), so those read here keep their offsets. The
-//! table follows the mod's own rules (`module/main.c` `standin_swap`, `module/port.c` `port_quest_stage`).
+//! Fields of an entry grew at its end from 3.0.0 to 4.0.0. 6.1.0 drops `quest_slots[12]` after `quests`, so every
+//! field after it sits 48 bytes earlier. The table follows the mod's own rules (`module/main.c` `standin_swap`,
+//! `module/port.c` `port_quest_stage`).
 //! Any check that fails gives None, and the builder keeps `definitive_edition::QUESTS`.
 use alloc::{collections::BTreeMap, format, vec::Vec};
 
 use crate::de_frenzy::{Frenzy, plausible};
 use crate::quest_build::{ENEMY_DIR, Romfs};
 
-/// `port_monster` offsets: name pointer, em_id, standin_id, quests[12], owner, stage, standin_alt, its mask,
-/// guest_in[12], and from 4.0.0 stage_mask (present when the entry is long enough to hold it).
+/// `port_monster` offsets that every release shares: name pointer, em_id, standin_id, quests[12].
 const EM: usize = 4;
 const STANDIN: usize = 10;
 const QUESTS: usize = 20;
-const OWNER: usize = 120;
-const STAGE: usize = 124;
-const ALT: usize = 146;
-const ALT_MASK: usize = 148;
-const GUEST: usize = 152;
-const STAGE_MASK: usize = 200;
-const MIN_ENTRY: usize = 200;
 const SLOTS: usize = 12;
+
+/// `port_monster` offsets after `quests`: owner, stage, standin_alt, its mask, guest_in[12], and stage_mask (from
+/// 4.0.0, present when the entry is long enough to hold it). `min` is the smallest entry of that layout.
+struct Layout {
+    owner: usize,
+    stage: usize,
+    alt: usize,
+    alt_mask: usize,
+    guest: usize,
+    stage_mask: usize,
+    min: usize,
+}
+
+/// 3.0.0 to 6.0.1: `quest_slots[12]` follows `quests`.
+const WITH_SLOTS: Layout =
+    Layout { owner: 120, stage: 124, alt: 146, alt_mask: 148, guest: 152, stage_mask: 200, min: 200 };
+/// 6.1.0 and later: no `quest_slots`, so its entries are shorter than any `WITH_SLOTS` entry.
+const NO_SLOTS: Layout =
+    Layout { owner: 72, stage: 76, alt: 98, alt_mask: 100, guest: 104, stage_mask: 152, min: 156 };
+
+/// The layout of `step`-byte entries; None for a size neither layout has.
+fn layout(step: usize) -> Option<&'static Layout> {
+    if step % 4 != 0 {
+        return None;
+    }
+    if step >= WITH_SLOTS.min {
+        Some(&WITH_SLOTS)
+    } else if step >= NO_SLOTS.min {
+        Some(&NO_SLOTS)
+    } else {
+        None
+    }
+}
 /// The base game's last stage folder (`arc/stage/m00d` to `m27d` in the 1.4.0 RomFS). A map package's stage is one of
 /// them, and its own folder comes after them, since its files ship at new paths (`module/stage_alias.c`); `m%02d`
 /// gives the folder two digits.
@@ -189,14 +218,13 @@ pub fn scan(
         }
     }
     let step = stride(&hits)?;
-    if step < MIN_ENTRY || step % 4 != 0 {
-        return None;
-    }
+    let lay = layout(step)?;
+    let has_stage_mask = step >= lay.stage_mask + 2;
     let entry_like = |at: usize| {
         img.name(at).is_some()
             && img.u16(at + EM).is_some_and(plausible)
-            && img.u32(at + OWNER).is_some_and(|o| (o as i32) >= -1)
-            && img.u8(at + STAGE).is_some()
+            && img.u32(at + lay.owner).is_some_and(|o| (o as i32) >= -1)
+            && img.u8(at + lay.stage).is_some()
     };
     let (first, count) = array(&hits, step, entry_like)?;
     let entries: Vec<Entry> = (0..count)
@@ -206,12 +234,12 @@ pub fn scan(
                 em: img.u16(at + EM)?,
                 standin: img.u16(at + STANDIN)?,
                 quests: img.words(at + QUESTS)?,
-                owner: img.u32(at + OWNER)? as i32,
-                stage: img.u8(at + STAGE)?,
-                alt: img.u16(at + ALT)?,
-                alt_mask: img.u16(at + ALT_MASK)?,
-                guests: img.words(at + GUEST)?,
-                stage_mask: if step >= STAGE_MASK + 2 { Some(img.u16(at + STAGE_MASK)?) } else { None },
+                owner: img.u32(at + lay.owner)? as i32,
+                stage: img.u8(at + lay.stage)?,
+                alt: img.u16(at + lay.alt)?,
+                alt_mask: img.u16(at + lay.alt_mask)?,
+                guests: img.words(at + lay.guest)?,
+                stage_mask: if has_stage_mask { Some(img.u16(at + lay.stage_mask)?) } else { None },
             })
         })
         .collect::<Option<_>>()?;
@@ -230,13 +258,15 @@ pub fn scan(
     let n_entries = entries.len();
     // port_tours: {u32 quest, u8 stage, i8 after, u8 tour (4.0.0; 0 before), u8 0}.
     let tour_ok = |at: usize| {
-        img.u32(at).is_some_and(|q| q != 0 && has_file(q) && !owned.contains(&q))
+        img.u32(at).is_some_and(|q| q != 0 && !owned.contains(&q))
             && img.u8(at + 4).is_some_and(|s| (s as usize) <= n_maps)
             && img.u8(at + 5).is_some_and(|a| (a as usize) < n_entries)
             && img.u8(at + 6).is_some_and(|t| t <= 1)
             && img.u8(at + 7) == Some(0)
     };
-    let tours = longest_run(bytes.len(), 8, tour_ok, |at| img.u8(at + 4).is_some_and(|s| s != 0));
+    // A dropped quest (6.1.0) keeps its record but ships no file, so only a useful record needs one.
+    let tour_useful = |at: usize| img.u32(at).is_some_and(has_file) && img.u8(at + 4).is_some_and(|s| s != 0);
+    let tours = longest_run(bytes.len(), 8, tour_ok, tour_useful);
     // port_quest_maps: {u32 quest, u8 stage, 3 bytes of padding}.
     let map_ok = |at: usize| {
         img.u32(at).is_some_and(|q| owned.contains(&q) && has_file(q))
@@ -244,7 +274,7 @@ pub fn scan(
             && img.bytes.get(at + 5..at + 8) == Some(&[0, 0, 0][..])
     };
     // It came with stage_mask (4.0.0); before that a table of u16 pairs can pass for one record.
-    let quest_maps = if step > STAGE_MASK { longest_run(bytes.len(), 8, map_ok, |_| true) } else { Vec::new() };
+    let quest_maps = if has_stage_mask { longest_run(bytes.len(), 8, map_ok, |_| true) } else { Vec::new() };
     let (guest_adds, skipped_guests) = guest_adds(&img, &entries, &installed);
     let mut out = Scanned {
         guest_adds,
@@ -291,6 +321,9 @@ pub fn scan(
     }
     for &at in &tours {
         let (Some(q), Some(area)) = (img.u32(at), img.u8(at + 4).and_then(alias)) else { continue };
+        if !has_file(q) {
+            continue;
+        }
         out.quests.entry(q).or_insert((Vec::new(), Some(area)));
     }
     for (&q, rows) in &out.frenzy.rows {

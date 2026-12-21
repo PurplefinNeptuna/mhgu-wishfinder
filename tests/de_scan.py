@@ -148,7 +148,8 @@ def reference(source,roots):
             if swaps or name:
                 table.setdefault(q,(sorted(swaps),maps[name] if name else None))
     for t in tours:
-        if t.get('map'):
+        # A dropped quest (6.1.0) keeps its list place but ships no file.
+        if t.get('map') and not t.get('dropped'):
             table.setdefault(t['quest'],([],maps[t['map']]))
     return table,guests(),upgrades()
 
