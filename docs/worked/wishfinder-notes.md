@@ -4,11 +4,13 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 
 ## Hunter's Notes
 
-The start menu (base `uUIStartMenu`) keeps the top index at `+0x4c` (5 is Hunter's Notes), the chosen submenu row at `+0x50`, the page step at `+0x58`, the submenu rows at `+0xb0` (8-byte {u8 enabled, u32 text} entries, count `+0xb4`, 7 from the base constructor `0x66de60`) and their help lines at `+0xc8` (12-byte entries, flag byte `+4`, count `+0xcc`; its allocation is unread).
+The start menu (base `uUIStartMenu`) keeps the top index at `+0x4c` (5 is Hunter's Notes), the chosen submenu row at `+0x50`, the page step at `+0x58`, the submenu rows at `+0xb0` (8-byte {u8 enabled, u32 text} entries, count `+0xb4`, 7 from the base constructor `0x66de60`) and their help lines at `+0xc8` (12-byte entries, flag byte `+4`, count `+0xcc`; `0x66dfec` asks `0x625138` for seven entries).
+Check both pointers as well as the counts. A null allocation still reaches the count write at `0x62533c`.
 Slot 0x9c copies one default entry over all seven rows and then writes its own: six for Hunter's Notes, two in the in-quest tutorial mode.
 WishFinder's fill hook then writes row 6 {1, "WishFinder"} and help flag 0xff, which the submenu help reader `0x66fd7c` (slot 0x8c, run from `0x66f834` at menu level `+0x48` = 1; the lobby's slot is a branch to it) treats as "no help line" (`cmp r1,#255; bxeq lr`) and leaves the previous line up, so WishFinder's hook on it writes the row's own line (`Words::row_help`) when the reader's index, cursor row `+0x109` + page `+0x10c` × rows per page `+0x10a`, is 6; the fill writes row 6 only when rows 5 and 6 differ (six-row mode) and both counts hold 7, because that reader indexes the help array by the cursor row with no bound.
 The count hook re-sizes the submenu cursor (`+0xfc`, row count u16 at cursor `+0x14`) from 6 to 7 through the game's own `0x670098(menu, rows, 1)`.
-The page runner opens with +0x58 = 1, stays with 0, and returns 2 on B with the cancel tone; the game's open step `0x67655c` would turn row 6 into row 0 (`if (+0x50 >= 6) +0x50 = 0`), so the original never runs for that row.
+The runner enters with +0x58 zero. A missing pouch returns 2. Otherwise it sets +0x58 to 1 and returns 0 to stay.
+B returns 2 with the cancel tone. The native open step `0x67655c` maps row 6 to 0, so bypass it for that row.
 
 The page is the game's Item Pouch screen, start menu slot 4 `cUIOItemPouch` (vtable `0x1770b50`), with the pouch page's controller embedded at menu `+0x220` (vtable `0x173ee50`): WishFinder runs its open `0x1869ec` (cursors, the screen's links into the controller, rows from the pouch, shown) and its close `0x188bec` (hidden), never its step, so nothing reads the pouch after the open.
 The screen draws its eight rows every frame (slot 0x4c `0x5bb5ac`, then `0x5bb5c4`) from `+0x62 + row*6` = {u16 item, s16 count, u8, u8}: item 0 hides the row's icon and count.
