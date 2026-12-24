@@ -9,7 +9,8 @@ Captures, the smithy node, item names and API entries (`api::to_entry`) use it.
 
 **Weapon table from the game's files.** `weapon_build::FromFiles`, at every start from the first update (the RomFS needs no save data), 8 table entries an update (6 updates), with no saved copy: it reads the 47 table entries by name, `table\weaponCreateWNN`, `weaponProcessWNN` and `armorCreateA00..04` from `arc/facility/blacksmith.arc` and `table\weaponNNBaseData` from `loc/arc/resident.arc`, the archives the game loads them from, in the file layouts above, and `weapon_build::build` makes the table.
 A missing entry or archive leaves no table until a town load (`the game's smithy tables are not in its files`).
-It reads 231,524 bytes and unpacks 560,838 on 1.4.0.
+On 1.4.0 the two ARC headers and indexes cost 19,064 bytes. The 47 packed entries cost 212,460 bytes.
+Together they read 231,524 bytes and unpack 560,838.
 
 **Weapon table from the loaded tables.** `settings::build_weapon_table`, once a second after the list loads, until built once per session (`src/smithy_tables.rs` has the native contract):
 - Each table comes from `0x152960(0, file ID)`, the Smithy window's own lookup (`0x6f0870`): file table `0x15a0ce0`, then the resource manager's find `0xbcba9c` (`sResource` vtable `0x1795948` slot 0x38), which never loads and returns a loaded resource with `+0x48` raised, or 0.
@@ -19,7 +20,9 @@ It reads 231,524 bytes and unpacks 560,838 on 1.4.0.
 - Count at `+0x64`, contiguous records at `[+0x6c]` (getters `0x192530`, `0x4c0090`).
   Offsets from the DTI: `cWeaponCreateData` 44 bytes (`mLv +4`, `mNo +6`, `mItem +10`, `mNum +18`), `cWeaponProcessData` 36 (`mNo +4`, `mLv +6`, `mItem +8`, `mNum +16`), `cArmorCreateData` 48 (`mNo[4] +4`, `mItem +14`, `mNum +22`), `cWeaponNNBaseData` 40 (`mDeriveLv[5] +28`, `mDeriveID[5] +33`; `+26`/`+31` for tables 04 and 06, `cLongWeaponBase`).
 - A build waits for two reads with the same record count, then `weapon_build::build` (the generator's rules) replaces the one from the files behind `native::WEAPON_TABLE` and the list is republished.
-  On 1.4.0 both are the same bytes (`core/examples/build_weapon_path.rs`, 348,220 bytes), the loose `nativeNX/table/` files equalling the archive entries (47 of 47).
+  All 47 loose nativeNX/table files match their unpacked ARC entries on 1.4.0.
+  The saved WLWP version 6 weaponPath.bin holds 356,452 bytes. Compare with core/examples/build_weapon_path.rs for generator parity.
+  Runtime tables may change in memory. Equal record counts alone do not establish byte equality.
 
 ## Quest table
 
@@ -37,7 +40,8 @@ The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_
   A saved `savedata:/WishFinder/wishfinder_quests.bin` (`WLQC`, u32 cache version 13, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
 - **Building**, every update: 8 `q*.arc` files in name order, 232 updates for 1.4.0's 1,854.
   Each archive's table is read, then only the wanted entries at their offsets, unpacked by the game's `nn::util::DecompressZlib` (sdk `0x42024`) with a 64 KiB work buffer (zlib 1.2.8 inflate state and 32 KiB window, bump-allocated by `0x41ee0`, NULL past the end).
-  Unpacked size is `flags & 0x1fff_ffff`, and every entry read is zlib (all 14,154 entries checked).
+  Unpacked size is flags & 0x1fff_ffff. All 34,111 entries in those quest archives inflate to their declared sizes.
+  The four desired types account for 13,045 entries. arc_unpack refuses packed or unpacked sizes above 1 MiB.
 - **Progress window**, while the quest table builds: one bar for both builds (`settings::publish_progress`: the 47 weapon table entries and the quest files, done counted together, so it only fills; none when only the weapon table builds, 6 updates).
   `settings::progress` from `forge_onImGuiFreeRender` (render thread) reads `native::BUILD_DONE` / `BUILD_TOTAL` only and draw an input-less, auto-sized window 16 px from the main viewport's bottom-left work corner (pivot 0, 1): one text line and an `igProgressBar` `-FLT_MIN` wide, which fills the content width so both sides keep the window padding.
   It calls nothing that mints an object in MHGU Recomp's 8192-slot ImGui mirror pool (`igGetMainViewport` reuses one mirror).

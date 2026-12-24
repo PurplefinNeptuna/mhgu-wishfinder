@@ -31,7 +31,9 @@ The name part is also shown after each draw (`0x56e530(screen, instance, 2, 1)`)
 The page's words (menu row, titles, help lines, Remove) follow the game's language, the session's byte `+0xa5` as `cQuestData::getMessage` `0x37a2e4` reads it (2 French, 3 Spanish, 4 German, 5 Italian, 7 Traditional and 8 Simplified Chinese, else English, or Korean under a Korean patch: section [Welcome window](wishfinder-welcome.md#welcome-window), Korean); the translations are WishFinder's own (`native::WORDS`).
 On the entries list a decoration's count part is hidden after each draw (the draw shows it for any item).
 A weapon or armor row fills the description window as its own item draw (`0x5ba1e0`, instance 0) would: part 2 the equipment icon (`0x56ea38`), part 6 the stored rarity (`0x56e704`, from the equipment object's virtual `+0x1c`: weapon `+0xf`, armor `mRare +0x73`), part 5 the description (virtual `+0xc0(level)`, beside `+0xbc(level)` the name), parts 3 and 4 hidden, its pending redraw `+0x52` cleared.
-The description reads the equipment text table at cell `0x1856b1c`, empty in a quest, so `native::cache_descriptions` (from `forge_onUpdate`, once per list change while that cell is set) copies each listed weapon and armor description, 384 bytes, keyed by entry; a quest uses the copies made before it.
+The description reads the equipment text table at cell `0x1856b1c`, empty in a quest, so `native::cache_descriptions` (from `forge_onUpdate`, once per list change while that cell is set) copies each listed weapon and armor description, up to 383 bytes plus NUL per key, without a UTF-8 boundary check; a quest uses the copies made before it.
+For kinsects use the insect's name and icon instead of the host weapon's text.
+The Req. Materials panel shows the selected step alone. Row brightness uses the entire preceding chain.
 A on an entry opens the pouch's side menu (screen `+0xa4`, opened and closed by `0x5bc188(screen, show, 0)`, its cursor the controller's second one at `+0x30`, state through `0x54ecc0`) as a one-entry menu: `0x5c5500(list, 1)`, `0x5c55b0(list, 0, "Remove")` ("Remove chain", `notes.remove_chain`, for an entry in a chain, `native::chained`, whose A queues `Request::RemoveChain`), enabled byte `+5` of the first entry of the vector at menu `+0x588`.
 It then takes the width of the pouch layout's wider twin, 62 further left so its right edge stays (`native::widen_menu`; nodes, scales and pane fields in `menu_width.rs`), and `release` restores the narrow values.
 A there pushes `Request::Remove(key)` (the deny tone for a protected chain step, as the store refuses it), B closes it; the page refills when `GENERATION` changes, keeping the cursor's place.
@@ -46,4 +48,7 @@ Its draw reads two title texts from message file 14 (ids 0x1d and 0x99, `0x55bc7
 `materials_show` fills four 20-byte records behind the pointer at `+0x4c` as the smithy's `0x6fa3d8` does (color `0x560d3c` of itemData `+0x19`, icon `+0x18`, present, needed, owned as `owned()`, name), sets the dirty bit `+0x50`, draws, and shows or hides it (`0x56de60` / `0x56dfac`) from `select`; `materials_close` runs its deleting destructor (vtable slot 4) from `release`.
 The mode mask `+0x20` is set to all bits.
 It shows in the village, the hub and a quest on Eden and MHGU Recomp (the new object's mask read 0, the mode word 0; in the quest the titles are the town copies).
-What frees its GUI holder is unread; the static findings are in `work/wishfinder/REQ_MATERIALS.md`.
+In main, 0x58a880 destroys the window through 0x56da30. The latter calls 0x544f24 for a nonzero holder.
+Removing the last object requests state 3 through 0x1ebb4 for a holder in state 1 or 2.
+The holder has its own deleting destructor at 0x544ae0. The exact frame it runs remains unproven.
+See the GUI objects skill for the detach and draw gates.

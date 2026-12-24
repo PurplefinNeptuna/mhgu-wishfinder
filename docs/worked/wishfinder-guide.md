@@ -16,7 +16,7 @@ The page shows the other list's button with `Words::guide`, short labels the gui
 Per-button labels cannot carry WishFinder's text.
 The preset record (table `0x1639d5c`, 20 bytes per preset: ten u16) holds a `buttonName` label id in the low byte and the icon in the flags: `0x400` X (id 1), `0x800` Y (id 0), `0x1000` L or ZL, `0x2000` R or ZR (by byte `+0x446c`), `0x4000` id 7, `0x8000` START (14), `0x100` lets slots 0 and 1 show; the word at `+0x248 + 8 * slot` is the UI instance the label draws into, not text (`0x643ebc`).
 The smithy's weapon forge preset 53 is {`0x11` Back, `0x51a` Toggle Display, `0x927` Skills, `0x815b` Resort}.
-Slots are laid out 3, 2, 0, 1 from the bottom up, above the extras (`0x6442b0`), so an extra entry always sits below the game's own buttons.
+Slots are laid out 3, 2, 0, 1 from the bottom up, above the extras (`0x6442b0`), consistent with extras below the buttons. Verify actual order for each layout.
 
 ## Arrival popups
 
@@ -48,7 +48,7 @@ Gathering, mining, bugs and carving all reach it through the gather wrapper `0x2
 The swap acts on 1 and 2 only.
 The other jingles keep their sound (sounds reference, Jingles).
 `0x4ef090` stores n at `sSoundControl` +0xd5.
-The sound update's loader (`0x4e9370`, state at +0xd4) then loads `rt_jNN` (resource index 0x10414 + 532 + n, `0x1529a8`) into +0xd0, keeps n at +0xd6 and queues request kind 3, id 1 on bank +0xd0 inside the update, which the realtime slots show as `bank +0xd0 word 1` two updates after the add (r139, every gather of the run).
+The sound update's loader (`0x4e9370`, state at +0xd4) then loads `rt_jNN` (resource index 0x10414 + 532 + n, `0x1529a8`) into +0xd0, keeps n at +0xd6 and queues request kind 3, id 1 on bank +0xd0 inside the update, which the realtime slots show as `bank 0xd0` and `word 0x1` two updates after each of five adds from `main+0x19c324` in the saved r139 log.
 The pouch-add stub stores the item when the list still needed it before the add (`quest_page::need`, owned below needed, amount above 0), else 0; the `0x4ef090` stub takes that note and, for n 2 or 1 with the setting on, writes 3 (`rt_j03` `item_gets02`) into the saved r1 before the original runs.
 After an add, n 1 is result 3 (stack at its maximum) or 5; in a quest the pouch add `0x19c2a0` gives 5 for a full pouch with an item the hunter does not carry, after `0x670500(item, amount)`, the swap prompt (tester: "if my pouch is full, i got prompt to swap any item from inside pouch").
 A listed result 3 needs a list asking for more than a stack holds, and takes the rare jingle too.

@@ -5,7 +5,10 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 ## Quest row
 
 Same builder and tree as [Key Quest Markers](../../../key-quest-markers/docs/worked/quest-badges.md).
-The counter's update (vtable `0x177d808`, slot 0x24 `0x6e243c`, the slot the smithy's update uses) reaches `0x54d030`, which rebuilds every row with no change check, so the row hook runs each frame the list shows.
+The ordinary counter uses vtable 0x177e2d4, update +0x24 at 0x781e34 and list draw 0x782af8.
+The call at 0x782bb0 reaches 0x54d030 for quest rows.
+0x177d808 is the arena counter's slot address, 0x177d7e4 + 0x24. Its update is 0x6e243c.
+The arena path calls the same list function at 0x6e3f64.
 A row needing no pin hides its existing pair or stays unmodified.
 A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (ID `0x574c5032`), 24x24, created together or not at all, both on one rect.
 
@@ -27,16 +30,18 @@ The counter's page byte `counter+0x3c` is 1 on the rank page and 2..4 on the sta
 Both pages switch the quest list (`0x65cb3c(counter, 2)`, holder `+0x24`) to GUI identity 4, whose rows are `counter.gui` animation 1 (`Anm_list_v00..07`, instances 8..14 and 24; 18 objects, 9 sequences, 14 drawables), with the quest row's Null ID 14 at the same place and texture ID 7 (index 5) under it: `gui::LIST_ROW` keeps the quest pin's size, place and shadow.
 Research and addresses: `work/wishfinder/COUNTER_PAGES.md`.
 
-- **Rows, codes and lists.** The game rules for rank rows, star codes, star rows, the urgent row, the Event row and Special Permit are in `.agents/skills/mhgu-understanding/references/quest-progression.md` (Counter pages and their rows, Downloaded event quests).
-  WishFinder counts a row's quests with the same availability test the game uses, so a lit row has a counted quest.
+- **Rows, codes and lists.** See `mhgu-understanding/references/counter-pages.md` for ranks, stars, urgent quests and permits.
+  For downloaded events see `mhgu-understanding/references/quest-progression.md`.
+  Ignore locked and Training rows. Check ordinary availability, exclude cleared urgent quests and use the event listing rule for downloads.
 - **Rank rows on screen.** `counter_rows::rank_rows` maps the rows from the top to the builder's five slots (kind `info+0x1171`, enabled `info+0x116c`).
   MHGU Definitive Edition 5.0.0 with its Apex Deviants package puts its own row before Special Permit and raises the category cursor's row count, the byte at `counter+0x135a` (`0x54edec` stores it at cursor `+0xe`), to one past the slots (`module/apex_tab.c`).
   When the count is one past the filled slots and a Special Permit slot exists, the Apex row goes there and later rows move down one.
   That row counts each Special Permit quest's Apex quest, 2,000,000 plus its ID, that is in the table and passes the availability test; the mod's own `0x3b2174` answer opens it once the permit quest is cleared.
   Its permit lists are the game's when WishFinder reads them, because the mod points `+0x1b4` back at them at the category menu's draw `0x616164`, inside the counter draw.
-- **Event row (15).** The game lists event quests only while the row is open, so `config::read_event_quests` reads the slot headers of the save file `system` read-only from `forge_onUpdate` each time a counter page opens (`EVENT_WANTED`); `quests::event_slot` counts a slot only with the ARC magic and an event ID, and `quests::event_on` is `0x3bc234`'s listing rule.
-- **Marks.** A row shows every source its counted quests have (`quests::source_mask`, cycled by `cycle_sources`), not only each shape's surest: a star of chance rewards is not shown as guaranteed.
-  Worked out again when the page, its rows, the enabled sources, the short items or the counter change, or after two updates without the draw.
+- **Event row (15).** The game lists event quests only while the row is open, so `config::read_event_quests` reads the slot headers of the save file `system` read-only from `forge_onUpdate` when the gap between eligible draws exceeds two updates (`EVENT_WANTED`); `quests::event_slot` counts a slot only with the ARC magic and an event ID, and `quests::event_on` is `0x3bc234`'s listing rule.
+- **Marks.** Take the first matching enabled source per shape within each quest.
+  OR those masks across quests, then cycle the resulting source bits. Two quests can contribute different colors for one shape.
+  Recompute on changes to page, rows, enabled sources, short items, counter or event generation, or a draw gap over two updates.
 
 ## Quest pages
 

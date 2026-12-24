@@ -4,6 +4,7 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 
 ## Start-up checks
 
+At startup hooks::prepare requires the correct program and a nonzero, word-aligned base at most 0xfe000000.
 At start WishFinder compares only what its writes depend on (`hooks::check`): the build ID (the GNU note at `0x172e52c`, the last window in `src/signatures.rs`), and the 8 bytes at each of its 24 hook sites (`SITES` in `src/hooks.rs`).
 A site whose detour calls the original accepts another plugin's Forge hook (`site_matches`).
 The Hunter's Notes page runners `0x790414` and `0x677ee0` skip the original for WishFinder's row, so their bytes stay exact.
@@ -14,7 +15,7 @@ The plugin never compares the rest, so another plugin's hook on a function WishF
 The MHGU SDK hooks `0x56e810`, 8 bytes into the `0x56e808` window, which turned r151 off when the SDK loaded first.
 
 MHGU Definitive Edition 3.0.0's, 3.1.0's, 3.1.1's, 4.0.0's and 4.0.1's IPS (`FB08F1D20FD1204FE7070672777F869B.ips`, 286, 321, 324, 461 and 607 records, file offset - 0x100 = main offset) write no record on a hook site or the build note.
-Inside the windows they write three words, all at functions WishFinder calls, so WishFinder starts beside any of them.
+The three changes described below affect functions called by WishFinder. Those changes alone do not block its site checks.
 Do not check a Definitive Edition word at start: each release moves them, and the start check holds only what WishFinder's writes depend on.
 The IPS's jumps (`add pc, pc, #imm`) land on subsdk1 text when subsdk1 loads at main+0x2715000 (main image 0x2147000, then subsdk0 0x5ce000), on a `b` to a stub that saves r0-r5, r12, lr and d0-d7 and calls a handler with them.
 The atlas lookup `0xb80fd0` gets `e28ff771` in both (to +0xabfd8, stub +0x3614 and handler +0xd47c in 3.0.0, +0x3a64 and +0xdbbc in 3.1.0, the same code): the handler claims only ids whose top 24 bits are 0x4d4800 and whose low byte is below its count, and returns its own 64-byte record for those; for every other id the stub runs the displaced `ldr r3, [r0, #0x64]` and returns to main+0xb80fd4.
@@ -68,8 +69,9 @@ registers its probes in its first `forge_onUpdate`, its log calling that frame `
 Forge runs the callbacks of every plugin in mod-load order, and `wishfinder` is listed
 before both of them, so any rule as weak as "install at the first update" gets there
 first and owns the guarded site. WishFinder therefore installs the smithy hook when
-`hooks::smithy_covered` reads `0xe51ff004` at `0x6f1ae8`, a Forge hook of someone else:
-that install snapshots their branch, so its trampoline runs their hook before ours. If
+`hooks::smithy_covered` reads `0xe51ff004` at `0x6f1ae8`, a possible Forge hook:
+the trampoline preserves that branch. `wl_smithy` runs `native::smithy` before forwarding.
+It draws pins, updates the guide and handles the menu after forwarding. If
 no hook ever appears, because that mod's probe is switched off in its own ini, the hook
 arrives on check 91, after `SMITHY_WAIT_UPDATES` (90 waits), about three seconds of the
 game's 30 fps. `native::SMITHY_OWNER` names which mod it is, the two never being

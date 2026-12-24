@@ -10,7 +10,7 @@ It builds its weapon table, version 6, from the game's files and reads it (`core
 A level the game prices both ways has two rows, the forge and the upgrade: level 1 of 253 weapons that can be forged or derived (Bone Bludgeon 1, or from Bone Hammer 2) and 127 create rows above level 1 (Great Nova's level-5 create row makes Super Nova Lv5, seen in game; its level 1 only derives from Petrified Hammer 4).
 KatSmithy showed that row on the Lv1 node (`work/wishfinder/FORGE_ROUTE_PLAN.md`).
 
-- `wishfinder_smithy_node`: state, equipment type, weapon number and a fill counter, filled inside the `0x6f1ae8` hook before the screen gate, so it answers while a Kat-style mod drives that list; two reserved zero bytes, because the game has no selected level there.
+- `wishfinder_smithy_node`: state, equipment type, weapon number and a fill counter, filled inside the `0x6f1ae8` hook before the screen gate, so it answers while a Kat-style mod drives that list; two reserved zero bytes before the u16 fill counter and four after it, because the game has no selected level there.
   It also fills on an armor row (types 1..5).
 - `wishfinder_smithy_entry` hands out that armor row's craft (`NODE_KEY`/`NODE_ITEMS`, filled with the node from `selected(this, KIND_CRAFT, index)`, so it is the key the forge finish reports) only when the row's number equals window `+0x5e`.
   KatSmithy moves the game's cursor onto the real armor row and forges through the game's list handler there (its `ARMUI synced … idx … page … row` and `ARMUI A: forge … W+0x6C |= 0x2000` lines), while a weapon row is a slot it rewrites, so weapon rows never give an entry.
@@ -22,7 +22,9 @@ KatSmithy showed that row on the Lv1 node (`work/wishfinder/FORGE_ROUTE_PLAN.md`
 - `wishfinder_weapon_parent`: the weapon a derived first level comes out of; false where the create file prices level 1, though the table keeps that derive for chains. `wishfinder_smithy_sound` plays the Smithy's tone on request.
 - One route per weapon level (`Store::twin`): `wishfinder_add` of a weapon step whose level is listed with the other kind changes nothing, so a line queued after another builds on the route listed first; `wishfinder_target` replaces that entry (`Store::place_target`), the player having picked the route, and when it was a target its chain's steps leave with it.
   The Smithy's R3 (`Store::toggle`) does not apply the rule.
-- `wishfinder_add` and `wishfinder_remove` carry a whole list in one update; `wishfinder_add` answers false rather than promise more than the list has room for.
+- Each add or remove queues one request. The 64 slots are shared. An accepted enqueue does not establish persistence.
+  Add checks published count plus pending adds even for duplicates. Target checks that bound only for a new key.
+  Replacing a twin can fail this check at capacity before the store sees it.
 
 ## Plugin API
 
