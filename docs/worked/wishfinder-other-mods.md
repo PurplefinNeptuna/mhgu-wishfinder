@@ -4,24 +4,60 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 
 ## Start-up checks
 
-At start WishFinder compares only what its writes depend on (`hooks::check`): the build ID (the GNU note at `0x172e52c`, the last window in `src/signatures.rs`), and the 8 bytes at each of its 24 hook sites (`SITES` in `src/hooks.rs`). A site whose detour calls the original accepts another plugin's Forge hook (`site_matches`). The Hunter's Notes page runners `0x790414` and `0x677ee0` skip the original for WishFinder's row, so their bytes stay exact. A later install, such as the smithy hook after My Weapon Tree's, re-checks only its own sites.
+At start WishFinder compares only what its writes depend on (`hooks::check`): the build ID (the GNU note at `0x172e52c`, the last window in `src/signatures.rs`), and the 8 bytes at each of its 24 hook sites (`SITES` in `src/hooks.rs`).
+A site whose detour calls the original accepts another plugin's Forge hook (`site_matches`).
+The Hunter's Notes page runners `0x790414` and `0x677ee0` skip the original for WishFinder's row, so their bytes stay exact.
+A later install, such as the smithy hook after My Weapon Tree's, re-checks only its own sites.
 
-`scripts/verify.py` checks all 149 windows, 32 bytes each, against the pinned NSO, and that every hook site lies inside one. The plugin never compares the rest, so another plugin's hook on a function WishFinder only calls cannot turn it off. The MHGU SDK hooks `0x56e810`, 8 bytes into the `0x56e808` window, which turned r151 off when the SDK loaded first.
+`scripts/verify.py` checks all 149 windows, 32 bytes each, against the pinned NSO, and that every hook site lies inside one.
+The plugin never compares the rest, so another plugin's hook on a function WishFinder only calls cannot turn it off.
+The MHGU SDK hooks `0x56e810`, 8 bytes into the `0x56e808` window, which turned r151 off when the SDK loaded first.
 
-MHGU Definitive Edition 3.0.0's, 3.1.0's, 3.1.1's, 4.0.0's and 4.0.1's IPS (`FB08F1D20FD1204FE7070672777F869B.ips`, 286, 321, 324, 461 and 607 records, file offset - 0x100 = main offset) write no record on a hook site or the build note. Inside the windows they write three words, all at functions WishFinder calls, so WishFinder starts beside any of them. Do not check a Definitive Edition word at start: each release moves them, and the start check holds only what WishFinder's writes depend on. The IPS's jumps (`add pc, pc, #imm`) land on subsdk1 text when subsdk1 loads at main+0x2715000 (main image 0x2147000, then subsdk0 0x5ce000), on a `b` to a stub that saves r0-r5, r12, lr and d0-d7 and calls a handler with them. The atlas lookup `0xb80fd0` gets `e28ff771` in both (to +0xabfd8, stub +0x3614 and handler +0xd47c in 3.0.0, +0x3a64 and +0xdbbc in 3.1.0, the same code): the handler claims only ids whose top 24 bits are 0x4d4800 and whose low byte is below its count, and returns its own 64-byte record for those; for every other id the stub runs the displaced `ldr r3, [r0, #0x64]` and returns to main+0xb80fd4. WishFinder asks for ids 9 and 21, so it gets the game's record, and `gui.rs` still checks the record's id, size and texture word. The item obtained bit `0x19443c` gets `e28ff798` in 3.0.0 (to +0x7f444, stub +0x4344, handler +0x8ad0) and `e28ff799` in 3.1.0 (to +0xbf444, stub +0x47dc, handler +0x9148; the code is the same, only its literal pool differs): the handler replaces the function, returning bit `id & 31` of word `[this + 0x9c + (id >> 5) * 4]` for ids below 3008, as the game's code does, and a bit of its own for its items above that (to 0xbf6). The smithy picker `0x6fcea8` gets a new last item id at +0x14 for the game's `movw r5, #0xbad` (2989): `#0xbed` (3053) in 2.0.0, `#0xbf5` (3061) in 3.x and `#0xc1b` (3099) in 4.0.0 and 4.0.1. WishFinder calls the picker and never reads that number. No other record falls inside a WishFinder window (`0xa4fb10` is just past the 32 bytes of `0xa4faf0`). Read from DE 3.0.0's and 3.1.0's files (every window checked on main with each IPS applied), not from a run. 3.1.0 also raises a star board from 99 quests to 255: the board getter's stride word `0x3bc9c8` (`movge r0, #396`, 1020 with 3.1.0) sets the count bound the counter pages read (`board_capacity`). A new hook site, or a code word WishFinder reads, needs the same check: parse the IPS and look for a record there.
+MHGU Definitive Edition 3.0.0's, 3.1.0's, 3.1.1's, 4.0.0's and 4.0.1's IPS (`FB08F1D20FD1204FE7070672777F869B.ips`, 286, 321, 324, 461 and 607 records, file offset - 0x100 = main offset) write no record on a hook site or the build note.
+Inside the windows they write three words, all at functions WishFinder calls, so WishFinder starts beside any of them.
+Do not check a Definitive Edition word at start: each release moves them, and the start check holds only what WishFinder's writes depend on.
+The IPS's jumps (`add pc, pc, #imm`) land on subsdk1 text when subsdk1 loads at main+0x2715000 (main image 0x2147000, then subsdk0 0x5ce000), on a `b` to a stub that saves r0-r5, r12, lr and d0-d7 and calls a handler with them.
+The atlas lookup `0xb80fd0` gets `e28ff771` in both (to +0xabfd8, stub +0x3614 and handler +0xd47c in 3.0.0, +0x3a64 and +0xdbbc in 3.1.0, the same code): the handler claims only ids whose top 24 bits are 0x4d4800 and whose low byte is below its count, and returns its own 64-byte record for those; for every other id the stub runs the displaced `ldr r3, [r0, #0x64]` and returns to main+0xb80fd4.
+WishFinder asks for ids 9 and 21, so it gets the game's record, and `gui.rs` still checks the record's id, size and texture word.
+The item obtained bit `0x19443c` gets `e28ff798` in 3.0.0 (to +0x7f444, stub +0x4344, handler +0x8ad0) and `e28ff799` in 3.1.0 (to +0xbf444, stub +0x47dc, handler +0x9148; the code is the same, only its literal pool differs): the handler replaces the function, returning bit `id & 31` of word `[this + 0x9c + (id >> 5) * 4]` for ids below 3008, as the game's code does, and a bit of its own for its items above that (to 0xbf6).
+The smithy picker `0x6fcea8` gets a new last item id at +0x14 for the game's `movw r5, #0xbad` (2989): `#0xbed` (3053) in 2.0.0, `#0xbf5` (3061) in 3.x and `#0xc1b` (3099) in 4.0.0 and 4.0.1.
+WishFinder calls the picker and never reads that number.
+No other record falls inside a WishFinder window (`0xa4fb10` is just past the 32 bytes of `0xa4faf0`).
+Read from DE 3.0.0's and 3.1.0's files (every window checked on main with each IPS applied), not from a run. 3.1.0 also raises a star board from 99 quests to 255: the board getter's stride word `0x3bc9c8` (`movge r0, #396`, 1020 with 3.1.0) sets the count bound the counter pages read (`board_capacity`).
+A new hook site, or a code word WishFinder reads, needs the same check: parse the IPS and look for a record there.
 
 ## Definitive Edition's equipment box
 
-MHGU Definitive Edition 4.0.2 and later grows `sEquipBox` in place to 4000 hunter records on PC and emulators. At start it rewrites the boot's size words, `movw`/`movt` at main+0x3d9270 and main+0x3d9278, from 0x3fbf4 (`e30f0bf4 e3400003`) to 0x73828 (`e3030828 e3400007`). 6.1.0 writes 0x78e7c (`e3080e7c e3400007`): its 200 My Sets move only fields past +0x3e04c. Its `equip_box_patches` (module/build.py) writes those words; run over 1.4.0's main it checks all 313 words it changes against the game's. The records stay 44 bytes each from +0x1c, so the fields after them move (+0x157dc to +0x2af9c and others); WishFinder reads none of those. `equip_box::records` reads the two words: either Definitive Edition size gives 4000 records, anything else 2000. On every character load its hook `equip_box_load` (module/equipbox.c) clears records 2000 to 3999 and fills them only from its own save pair, which it reads only where it allows 4000 entries this session. So reading 4000 counts no gear that is not there. The game's box functions WishFinder calls (`0x143894`, `0x144590`, `0x142a38`) carry the mod's own bound changes. Item counts need nothing: the box counter `0x199048` works its slot count out inline, and Definitive Edition rewrites that formula to 4600 slots.
+MHGU Definitive Edition 4.0.2 and later grows `sEquipBox` in place to 4000 hunter records on PC and emulators.
+At start it rewrites the boot's size words, `movw`/`movt` at main+0x3d9270 and main+0x3d9278, from 0x3fbf4 (`e30f0bf4 e3400003`) to 0x73828 (`e3030828 e3400007`). 6.1.0 writes 0x78e7c (`e3080e7c e3400007`): its 200 My Sets move only fields past +0x3e04c.
+Its `equip_box_patches` (module/build.py) writes those words; run over 1.4.0's main it checks all 313 words it changes against the game's.
+The records stay 44 bytes each from +0x1c, so the fields after them move (+0x157dc to +0x2af9c and others); WishFinder reads none of those.
+`equip_box::records` reads the two words: either Definitive Edition size gives 4000 records, anything else 2000.
+On every character load its hook `equip_box_load` (module/equipbox.c) clears records 2000 to 3999 and fills them only from its own save pair, which it reads only where it allows 4000 entries this session.
+So reading 4000 counts no gear that is not there.
+The game's box functions WishFinder calls (`0x143894`, `0x144590`, `0x142a38`) carry the mod's own bound changes.
+Item counts need nothing: the box counter `0x199048` works its slot count out inline, and Definitive Edition rewrites that formula to 4600 slots.
 
 ## The MHGU SDK
 
 The MHGU SDK (`mhgu-sdk.nro`, read at build ID 559686b6, the framework of the Frontier Style weapons: Magnet Spike, Tonfa and the Extreme movesets) adds a top menu row for upgrading its weapons. It does that in two of its hooks, read from its code:
 
-- Its hook on the shop top panel's update `0x592fe0` acts when the panel's labels (+0x54) sit `0xdb0` past its cursor (+0x4c), which is the smithy window's top menu (`+0x2d14 - +0x1f64`), in state 1. It copies the label header and the game's four rows to its stack, puts its own row at 3 and the game's fourth at 4, points +0x54 at the copy for the call, then puts it back. When the cursor's rows on the page (+0xe) read 4 it sets five rows and moves the cursor down one if it was past row 2.
+- Its hook on the shop top panel's update `0x592fe0` acts when the panel's labels (+0x54) sit `0xdb0` past its cursor (+0x4c), which is the smithy window's top menu (`+0x2d14 - +0x1f64`), in state 1.
+  It copies the label header and the game's four rows to its stack, puts its own row at 3 and the game's fourth at 4, points +0x54 at the copy for the call, then puts it back.
+  When the cursor's rows on the page (+0xe) read 4 it sets five rows and moves the cursor down one if it was past row 2.
 - Its smithy update hook does the same row change before the update, opens its own screen on A at row 3, and rewrites row 4 to 3 so the game opens its fourth entry; rows past 4 pass through. After the update, a move to row 3 or later puts up help message 80 on its row and 112 on every later row.
 
-Nothing past the game's four rows reaches that copy, so WishFinder's row could never show there. WishFinder hooks the panel's body `0x592ffc` (`native::top_panel_before`), which `0x592fe0` tail-calls, so it runs inside the SDK's swap whichever plugin loads first (MHGU Recomp loads WishFinder first, Eden the SDK). When +0x54 is not the window's own table, the body reads WishFinder's copy: the five rows of the SDK's copy and WishFinder's row as the sixth. It sets six rows and writes the row into the real table too, so `smithy_menu` keeps it as it keeps the row beside Free Transmog. Six rows on the page also keep the SDK from adding its own count again. So when the game sets four rows again (B from a submenu), WishFinder goes straight to six and moves a cursor past row 2 down one, as the SDK does when it adds its row. A on the sixth row stores 5 in +0x4c, which the SDK and the game leave alone. When the SDK's copy stops coming, the row goes back to the fifth. Because the SDK runs after WishFinder's smithy hook on MHGU Recomp and puts message 112 up on the move, WishFinder's help line goes up on the next update as well whenever the last top panel was drawn from a copy (`FOREIGN_MENU`). The SDK hooks about 160 other game functions; none is a WishFinder hook site, and every window it covers takes its hook (`window_matches`). Not run.
+Nothing past the game's four rows reaches that copy, so WishFinder's row could never show there.
+WishFinder hooks the panel's body `0x592ffc` (`native::top_panel_before`), which `0x592fe0` tail-calls, so it runs inside the SDK's swap whichever plugin loads first (MHGU Recomp loads WishFinder first, Eden the SDK).
+When +0x54 is not the window's own table, the body reads WishFinder's copy: the five rows of the SDK's copy and WishFinder's row as the sixth.
+It sets six rows and writes the row into the real table too, so `smithy_menu` keeps it as it keeps the row beside Free Transmog.
+Six rows on the page also keep the SDK from adding its own count again.
+So when the game sets four rows again (B from a submenu), WishFinder goes straight to six and moves a cursor past row 2 down one, as the SDK does when it adds its row.
+A on the sixth row stores 5 in +0x4c, which the SDK and the game leave alone.
+When the SDK's copy stops coming, the row goes back to the fifth.
+Because the SDK runs after WishFinder's smithy hook on MHGU Recomp and puts message 112 up on the move, WishFinder's help line goes up on the next update as well whenever the last top panel was drawn from a copy (`FOREIGN_MENU`).
+The SDK hooks about 160 other game functions; none is a WishFinder hook site, and the forwarding sites accept a Forge branch (`site_matches`).
+EVIDENCE.json records unitemized SDK acceptance on MHGURecomp.
 
 ## The smithy's other owners
 
@@ -35,13 +71,13 @@ first and owns the guarded site. WishFinder therefore installs the smithy hook w
 `hooks::smithy_covered` reads `0xe51ff004` at `0x6f1ae8`, a Forge hook of someone else:
 that install snapshots their branch, so its trampoline runs their hook before ours. If
 no hook ever appears, because that mod's probe is switched off in its own ini, the hook
-arrives after `SMITHY_WAIT_UPDATES`, 90 updates, a little over three seconds of the
+arrives on check 91, after `SMITHY_WAIT_UPDATES` (90 waits), about three seconds of the
 game's 30 fps. `native::SMITHY_OWNER` names which mod it is, the two never being
 installed together, and `native::our_screen` gates capture and pins by it: My Weapon
 Tree leaves state 5 and state 7 with +0x5c below 7 (armor types; weapons are 7 plus
 their table index, as the saved key `41140052` for a W13 rod shows), KatSmithy leaves
-state 5 and all of state 7. With either or neither, an Insect Glaive's kinsect screens (state 7, +0x5c 0x14,
-+0x4a 1: level up and jelly feeding) are never ours, their rows being the kinsect's. My Weapon Tree's wish list layout is in
+state 5 and all of state 7. Only My Weapon Tree excludes the kinsect list. With KatSmithy or neither, state 7,
+substate 0x19, +6 zero, +0x5c 0x14 and +0x4a 1 select kinsect upgrades. My Weapon Tree's wish list layout is in
 `work/wishfinder/PLAN.md`.
 
 KatSmithy has no released source: it ships as `katsmithy.nro` beside KatLib's
@@ -50,7 +86,7 @@ KatSmithy has no released source: it ships as `katsmithy.nro` beside KatLib's
 weapon tree and armor forge lists with its own, which is where it draws and steers; the
 weapon upgrade screen stays the game's, its `UPG hook main+0x6f7220` only driving that
 screen's own menus from its node list, so the upgrade screen is WishFinder's with
-KatSmithy installed and is My Weapon Tree's without it. Its smithy-window probe
+KatSmithy installed and belongs to My Weapon Tree only when that plugin is selected instead. Its smithy-window probe
 registers through KatLib's `katlib_register_hook` at `0x6f1ae8`, WishFinder's smithy site,
 and it refuses a target whose first two words are not `E92D41F0 E24DD018`: its ini writes
 `hook = 0x6F1AE8 smithy_win first=3 rate=1 guard=0xE92D41F0,0xE24DD018`, and its own log
@@ -62,7 +98,7 @@ there, so only the guarded site blocks it, not Forge. Its other ini probes are `
 Forge category setter) and `0x70301c` (the upgrade pay WishFinder hooks). Its earlier
 `smithyrise.nro` also hooked `0x86e1b4`, `0x86d588`, `0x86d7b4`, `0x86dc98`, `0x1c33c`,
 `0x1c358`, `0xa3da50`, `0xa37988` and `0xa4f420`, so **the set moves between builds** and
-nothing may key off it. None is one of WishFinder's other three sites, so only `0x6f1ae8`
+nothing may key off it. The shared upgrade hook at `0x70301c` can chain. Only `0x6f1ae8`
 needs the wait. Its right-stick use is the stick's axis, which rotates the smithy preview
 model, not the click (`rotstick = 1`), so R3 is not a KatSmithy control, and it registers
 no KatLib pad filter (it does not import `katlib_register_pad_filter`), so the menu-pressed
@@ -71,15 +107,14 @@ Weapon Tree, `app:/nativeNX/plugins/katsmithy.nro`, whose name has already chang
 
 Its tree is drawn through the ImGui foreground draw list with the game's icons registered
 as textures, so its nodes are draw calls and not native GUI rows: WishFinder's smithy pins
-have nothing to attach to there. It exports nothing of its own — its NRO symbol table
-defines only the Forge entry points — and its mutable state is bss (`0x2ba000`), so its selection cannot be read from the file; at run time the bridge reads it from the loaded bss of one pinned build. What it publishes is its log: `FULL sel(id*100+lv)=%d
+have nothing to attach to there. The inspected older build predates WishFinder API registration and its mutable state is bss (`0x2ba000`), so its selection cannot be read from the file; the retired bridge read one pinned build. Current clients use the WishFinder API. What it publishes is its log: `FULL sel(id*100+lv)=%d
 '%s' ...` with `id` = the game's weapon number at window `+0x5e` and `lv` = the row level,
 `ARM-WIN W+4=%08X 4C=%u 4D=%u 5C=%08X 5E=%u mode=%d cursor=%u page=%u` (the `5C` low half
 is the category), `DIRECT rows(+2) ... cur=%u page=%u 5E=%u` (the eight row `+2` numbers of
 the game's page) and `RISE mat id=%d '%s' need=%d box=%d pouch=%d ok=%d`. Its ini keeps
 `nav_direct = 1` (it writes the game's page and cursor and checks them with the game's row
 numbers; `0` steps the game cursor with injected presses), `upgrade_direct = 1` (A on a
-level-above-one node runs the game's own upgrade), `hide_locked = 2` (grey `???` nodes) and
+level-above-one node runs the game's own upgrade), `hide_locked = 2` (gray `???` nodes) and
 `owned_icons = 1` (the crate icon). It borrows an id for a frame for the preview
 (`DIRECT scratch: ... id 11 := weapon 14`, then `... restored to 11`), so a reader takes the
 node from `forge_onUpdate` and requires the same triple twice.
