@@ -1,13 +1,15 @@
 # The quest counter's rank, star and Deviant pages (src/native/counter_pages.rs): what each row's mark stands for.
 # A part of `test_case` in tests/native_adapter.py: it runs in the case's namespace, after the parts before it.
-# The labels are glyph lists made by the game's own parser 0xa418c4 with its font lookup 0xb82684; its node
-# allocator, its line layout and the font's atlas call are doubles. The quest lists and unlocks are doubles too.
+# The labels are lists made by the game's own text context 0xa416d0 and parser 0xa418c4, as the setter 0xa55228 runs
+# them; the node allocator, the line layout, the font's resource lookup and its atlas call are doubles.
+# The quest lists and unlocks are doubles too.
 if flow=='board':
     BD=DATA+0xd20000
     COUNTER,SELECTOR,CLEAR,TEXTS,FONT,GLYPHS,CTX,GROUPS,APEX,LISTS,OBJS,CLEAN=(BD+x for x in (0,0x2000,0x2800,
             0x3000,0x5000,0x5100,0x6000,0x7000,0x7800,0x8000,0xa000,0xe000))
     PAGE=COUNTER+0x3c
-    for first,last in [(0xa418c4,0xa42244),(0xa42430,0xa425d8),(0xb35764,0xb35a00),(0xb82684,0xb82708),
+    for first,last in [(0xa4146c,0xa41798),(0xa418c4,0xa42244),(0xa42430,0xa425d8),(0xa42d44,0xa42fb0),
+                       (0xb35764,0xb35a00),(0xb82684,0xb82708),
                        (0x3bc9c8,0x3bc9cc),(0x3bc9e0,0x3bc9f8),(0x1650a2f,0x1650a3d),(0x162cdc5,0x162cde0),
                        (0x1650aa0,0x1650ab4),(0x1635288,0x16352b8)]:
         u.mem_write(GAME+first,native_image[first:last])
@@ -31,8 +33,12 @@ if flow=='board':
     nodes=[BD+0x10000]
     def new_node(r):
         nodes[0]+=0x40
-        u.mem_write(nodes[0],bytes(0x40))
+        # The game's pool hands out nodes with their old contents.
+        u.mem_write(nodes[0],bytes(4)+b'\x55'*0x3c)
         return nodes[0]
+    def clear(r):
+        u.mem_write(r[0],bytes(r[1]))
+        return r[0]
     # What the counter would list: per list, per Deviant group, and the quests the player has unlocked.
     boards={}
     unlocked=set()
@@ -49,7 +55,8 @@ if flow=='board':
         # As the game's own: records of 0x110 bytes from [file + 0x6c], their count at +0x64.
         return read(r[0]+0x6c)+r[1]*0x110 if read(r[0]+0x64)>r[1] else 0
     doubles.update({GAME+0x55bc4c:message_text,GAME+0x55bc7c:message_text,GAME+0x10ec:lambda r:1,
-                    GAME+0xba1f08:new_node,GAME+0xa42244:lambda r:0,GAME+0x3bc96c:board,
+                    GAME+0xba1f08:new_node,GAME+0xa537e0:lambda r:FONT,GAME+0x13efd7c:clear,
+                    GAME+0xa42244:lambda r:0,GAME+0x3bc96c:board,
                     GAME+0x3bc9f8:lambda r:len(boards.get(r[1],())),GAME+0x54af8c:lambda r:int(r[0] in unlocked),
                     GAME+0x78484c:stars,GAME+0x508924:lambda r:1,GAME+0x65cb3c:lambda r:UI,
                     GAME+0x39b848:quest_data})
@@ -60,6 +67,8 @@ if flow=='board':
     word(GAME+0x188ae38,SELECTOR)
     word(GAME+0x1897f78,CLEAR)
     word(GAME+0x1899220,BD+0xf000)
+    # The text context asks whether the object is the Text subclass.
+    word(GAME+0xa4174c+struct.unpack_from('<I',native_image,0xa41794)[0],UNUSED_TEXT_DTI)
     def group_lists(at):
         word(SELECTOR+0x1b4,at)
         for deviant in range(18):
@@ -69,10 +78,7 @@ if flow=='board':
         encoded=name.encode()
         u.mem_write(CTX,bytes(0x100))
         u.mem_write(CTX+0x200,encoded+b'\0')
-        word(CTX+4,CTX+0x48)
-        word(CTX+0x10,object)
-        word(CTX+0x64,CTX+0x180)
-        word(CTX+0x18c,FONT)
+        call(GAME+0xa416d0,CTX,object,0xffffffff)
         call(GAME+0xa418c4,CTX,CTX+0x200,len(encoded))
         word(object+0xa4,u.reg_read(arm.UC_ARM_REG_R0))
     # A row's element: texts 3 and 4, of which a draw shows one. The hidden one keeps an old text.

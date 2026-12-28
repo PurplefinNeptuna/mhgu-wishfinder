@@ -63,8 +63,10 @@ pub fn list_rows(ui: u32) -> Option<Rows> {
 }
 /// The row's two label texts: every draw shows one and hides the other (table `0x1635288`).
 const LABEL_OBJECTS: [u32; 2] = [3, 4];
-/// Stops a damaged glyph list; the longest shipped label has 22 characters.
+/// Stops a damaged glyph list; the longest shipped label has 22 characters, plus a few other nodes.
 const MAX_GLYPHS: usize = 256;
+/// A text node's kind for a letter, as `0xa45968` tests it.
+const LETTER: u32 = 4;
 /// What each rank page row shows, as `counter_rows::Label` values, 0 where none can be read. Call it
 /// after the page is drawn, when the shown texts are this page's.
 pub fn list_labels(ui: u32) -> [u32; 8] {
@@ -85,8 +87,9 @@ pub fn list_labels(ui: u32) -> [u32; 8] {
     })
 }
 /// The characters of a `cGUIObjMessage`. The setter `0xa55228` parses its string into the list at +0xa4:
-/// each node has the next one at +0 and at +0xc its font record, whose first word is the character
-/// (`0xa42430`, `0xb82684`). A line break has no record.
+/// each node has the next one at +0 and its kind in the byte at +0x28. A letter (kind 4) has at +0xc its font
+/// record, whose first word is the character (`0xa42430`, `0xb82684`). Every list starts with nodes of other
+/// kinds, such as the font (0) and the size (1), which keep something else at +0xc (`0xa4146c`).
 fn glyphs(text: u32) -> Option<u32> {
     let mut label = Label::new();
     let mut node = memory::word(text + 0xa4)?;
@@ -94,9 +97,11 @@ fn glyphs(text: u32) -> Option<u32> {
         if node == 0 {
             return (label.value() != 0).then_some(label.value());
         }
-        let record = memory::word(node + 0xc)?;
-        if record != 0 {
-            label.push(memory::word(record)?);
+        if memory::word(node + 0x28)? & 0xff == LETTER {
+            let record = memory::word(node + 0xc)?;
+            if record != 0 {
+                label.push(memory::word(record)?);
+            }
         }
         node = memory::word(node)?;
     }

@@ -1999,7 +1999,26 @@
     "version": "r167",
     "date": "2026-12-28",
     "nro_sha256": "74245ec2cb81e02cb0f2a3dc45c61543f776eb70833308d964555b318f706744",
-    "runtime": "NOT RUN",
+    "runtime": "See runtime_r167_2026_12_29.",
     "summary": "build, test (46 adapter cases) and verify passed. The counter case now covers a Deviant's quest list after the names page, and the pins dropped on page 8."
+  },
+  "runtime_r167_2026_12_29": {
+    "version": "r167",
+    "host": "MHGURecomp, recomplog.txt",
+    "nro_sha256": "74245ec2cb81e02cb0f2a3dc45c61543f776eb70833308d964555b318f706744",
+    "log": [
+      "[02:59:53.025] [forge] [INFO] WishFinder r167 loaded",
+      "[02:59:57.037] [forge] [INFO] WishFinder read Definitive Edition's quest list from the mod's code: 159 quests, 40 monsters, 10 maps, 4 added intruders, 3 upgraded monsters, 136 frenzied or Apex monsters",
+      "[03:02:18.081] [forge] [INFO] WishFinder read 165 downloaded event quests from the save"
+    ],
+    "user_report": "\"doesnt work with DE sadly\"",
+    "notes": "Screenshot: the Hub rank page with Definitive Edition's six rows and no icon. The installed Definitive Edition was 6.0.0. No WishFinder error in the log. Cause read in bytes: the text context 0xa4146c starts each glyph list with nodes of kinds 11, 22, 0 and 1, whose +0xc is not a font record, and gui::glyphs hashed them as letters. The log holds no labels; the adapter case, run with the game's own 0xa416d0, gives the same page: marks with five rows, none with six."
+  },
+  "static_r168": {
+    "version": "r168",
+    "date": "2026-12-29",
+    "nro_sha256": "115f39e398d4dafc00beb8cc59388b53cb65f9b5dd34e80b95c8bfca783e7ee5",
+    "runtime": "NOT RUN",
+    "summary": "build, test and verify passed. The counter case makes its labels with the game's own text context 0xa416d0 and uncleared nodes; before the fix it gave no mark on a page with an added row, and it passes after."
   }
 }
