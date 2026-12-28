@@ -142,8 +142,8 @@ def verify():
                  '_ZN2nn4util14DecompressZlibEPvjPKvjS1_j'}
     if not builder<=imports:
         raise ValueError('Quest table builder imports missing: '+str(builder-imports))
-    expected={'romfs/nativeNX/plugins/wishfinder.nro','manifest.json','romfs/nativeNX/plugins/wishfinder/cjk-hant.otf',
-            'romfs/nativeNX/plugins/wishfinder/cjk-hans.otf','romfs/nativeNX/plugins/wishfinder/cjk-kore.otf'}|{
+    expected={'romfs/nativeNX/plugins/wishfinder.nro','manifest.json','romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf',
+            'romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf','romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf'}|{
             f'romfs/nativeNX/plugins/wishfinder/lang/lang_{c}.txt'
             for c in ('eng','fre','spa','ger','ita','chT','chS','kor')}
     source=BUILD_ROOT/'package'
@@ -161,6 +161,9 @@ def verify():
         path=source/'romfs/nativeNX/plugins/wishfinder'/name
         if digest(path)!=fonts[name]['sha256']:
             raise ValueError(name+' differs from assets/FONTS.json')
+        # A TrueType font starts with version 1.0; an OpenType (CFF) one starts with OTTO.
+        if path.read_bytes()[:4]!=b'\0\1\0\0':
+            raise ValueError(name+' is not a TrueType font')
         font=TTFont(path)
         cmap=font.getBestCmap()
         missing=[c for c in characters(index) if ord(c) not in cmap]

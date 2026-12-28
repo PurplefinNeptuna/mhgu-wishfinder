@@ -108,7 +108,7 @@ const SHAPES: [Piece; 8] =
 
 /// The CJK subsets beside the NRO, Traditional Chinese, Simplified Chinese and Korean (languages 5, 6, 7), each cut by
 /// `scripts/cjk_fonts.py` to the characters its language shows. Forge's own font (Roboto) has no CJK glyphs.
-const CJK_FILES: [&str; 3] = ["cjk-hant.otf", "cjk-hans.otf", "cjk-kore.otf"];
+const CJK_FILES: [&str; 3] = ["cjk-hant.ttf", "cjk-hans.ttf", "cjk-kore.ttf"];
 
 const PAGES: u32 = 4;
 static PAGE: AtomicU32 = AtomicU32::new(0);

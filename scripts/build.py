@@ -128,7 +128,7 @@ def build():
     if fonts.exists():
         shutil.rmtree(fonts)
     fonts.mkdir()
-    for name in ('cjk-hant.otf','cjk-hans.otf','cjk-kore.otf'):
+    for name in ('cjk-hant.ttf','cjk-hans.ttf','cjk-kore.ttf'):
         shutil.copy2(MOD/'assets'/name,fonts/name)
     # The text files, one per game language (lang/lang_<code>.txt), read by the plugin when the language is known.
     (fonts/'lang').mkdir()

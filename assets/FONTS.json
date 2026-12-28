@@ -7,23 +7,23 @@
     "loc/arc/quest/gq.arc": "c1f2f13996a8bef16b6d7bddbf63032b31838ee198b85c69d1bb0b5b3e3de65f"
   },
   "fonts": {
-    "cjk-hant.otf": {
+    "cjk-hant.ttf": {
       "face": "Noto Sans CJK TC Medium",
       "characters": 393,
-      "sha256": "dd58d990224c114c8f1804ad1693ef23a738f10fe8a9bed72d73ba60c79ed802",
-      "bytes": 180612
+      "sha256": "0b1a62d6224f00744a9f1055f80800c4f7a9486c68a1e336a6bbd9f4ae019c46",
+      "bytes": 240976
     },
-    "cjk-hans.otf": {
+    "cjk-hans.ttf": {
       "face": "Noto Sans CJK SC Medium",
       "characters": 393,
-      "sha256": "8587236475f74cf26355361f7735cd4794656cfc40871dd4ef7af9672d6f5c53",
-      "bytes": 146440
+      "sha256": "5c129c11830fd4455d85f10dc39de6c779736522258326ba142e9333483fed06",
+      "bytes": 197304
     },
-    "cjk-kore.otf": {
+    "cjk-kore.ttf": {
       "face": "Noto Sans CJK KR Medium",
       "characters": 365,
-      "sha256": "10ebca61245c34b716d9583c1f49c97c102ef6600b895d4972790014ed7a0872",
-      "bytes": 77384
+      "sha256": "36d2af5bc4b97bb06e9aac22d01f3ded5e9159a8112285fc3093166ec056b439",
+      "bytes": 102328
     }
   }
 }

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Cut the welcome window's three CJK fonts from Noto Sans CJK Medium.
+"""Cut the welcome window's three CJK fonts from Noto Sans CJK Medium, converted to TrueType outlines.
+
+MHGU Recomp's developer is turning off OpenType (CFF) fonts, so the plugin ships TTF files.
 
 Each subset holds printable ASCII and every character its language's text file shows (lang/lang_chT.txt,
 lang/lang_chS.txt, lang/lang_kor.txt) and every example name the window reads from the game (core/src/imitation.rs),
@@ -18,8 +20,8 @@ from pathlib import Path
 from fontTools.ttLib import TTCollection
 
 MOD=Path(__file__).resolve().parents[1]
-FACES={'cjk-hant.otf':('Noto Sans CJK TC Medium',5),'cjk-hans.otf':('Noto Sans CJK SC Medium',6),
-       'cjk-kore.otf':('Noto Sans CJK KR Medium',7)}
+FACES={'cjk-hant.ttf':('Noto Sans CJK TC Medium',5),'cjk-hans.ttf':('Noto Sans CJK SC Medium',6),
+       'cjk-kore.ttf':('Noto Sans CJK KR Medium',7)}
 
 CODES=['eng','fre','spa','ger','ita','chT','chS','kor']
 def shown(code):
@@ -78,6 +80,33 @@ def characters(index):
             0x7f))
     return ''.join(sorted(set(text)-{'\n'}))
 
+def to_truetype(path):
+    """Replace the font's CFF outlines with quadratic ones, at most one font unit (of 1000) off."""
+    from fontTools.pens.cu2quPen import Cu2QuPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib import TTFont, newTable
+    # Keeping the date keeps the file's hash the same on every run.
+    font = TTFont(path, recalcTimestamp=False)
+    source, glyphs = font.getGlyphSet(), {}
+    for name in font.getGlyphOrder():
+        pen = TTGlyphPen(source)
+        source[name].draw(Cu2QuPen(pen, 1.0, reverse_direction=True))
+        glyphs[name] = pen.glyph()
+    font['loca'], font['glyf'] = newTable('loca'), newTable('glyf')
+    font['glyf'].glyphOrder, font['glyf'].glyphs = font.getGlyphOrder(), glyphs
+    for table in ('CFF ', 'VORG'):
+        if table in font:
+            del font[table]
+    # Version 1.0 is the TrueType form; compiling fills in the glyph limits.
+    limits = font['maxp']
+    limits.tableVersion, limits.maxZones = 0x00010000, 1
+    for field in ('maxTwilightPoints', 'maxStorage', 'maxFunctionDefs', 'maxInstructionDefs', 'maxStackElements',
+                  'maxSizeOfInstructions', 'maxComponentElements'):
+        setattr(limits, field, 0)
+    font['post'].formatType = 3.0
+    font.sfntVersion = '\x00\x01\x00\x00'
+    font.save(path)
+
 def main(ttc):
     collection=TTCollection(ttc)
     names=[f['name'].getDebugName(4) for f in collection.fonts]
@@ -94,6 +123,7 @@ def main(ttc):
         subprocess.run(['pyftsubset',ttc,f'--font-number={names.index(face)}',f'--text={text}',
             "--name-IDs=*",'--name-languages=*','--layout-features=*','--no-hinting',f'--output-file={dest}'],
                 check=True)
+        to_truetype(dest)
         record['fonts'][out]={'face':face,'characters':len(text),'sha256':hashlib.sha256(dest.read_bytes()).hexdigest(),
                               'bytes':dest.stat().st_size}
     (MOD/'assets/FONTS.json').write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n')

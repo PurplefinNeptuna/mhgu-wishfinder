@@ -1,6 +1,6 @@
-# Testing WishFinder r165
+# Testing WishFinder r166
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r165 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r166 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## A wishlist per save slot
 
@@ -119,7 +119,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0-pre.2 enabled, start. The log has `WishFinder r165 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition's quest list from the mod's code: 232 quests, 40 monsters, 10 maps, 4 added intruders, 13 upgraded monsters, 166 frenzied or Apex monsters`, with no `left out` or `could not read` line. With 3.1.1 it reads `51 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters`, and gear that needs a material gathered on Heaven's Mount lists quest 841, a Harvest Tour, among its quests. List a Red Khezu weapon: its quests show their counter icon. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
+1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0-pre.2 enabled, start. The log has `WishFinder r166 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition's quest list from the mod's code: 232 quests, 40 monsters, 10 maps, 4 added intruders, 13 upgraded monsters, 166 frenzied or Apex monsters`, with no `left out` or `could not read` line. With 3.1.1 it reads `51 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters`, and gear that needs a material gathered on Heaven's Mount lists quest 841, a Harvest Tour, among its quests. List a Red Khezu weapon: its quests show their counter icon. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
 2. **Black Gravios and the Apex.** List a Black Gravios weapon: quest 11430 is among its quests. If a Definitive Edition weapon or armor needs a Zenith Wyvern Gem or a Frenzy Crystal, list it: the Apex quests, or the quests with a frenzied monster, are among its quests.
 3. **G-rank Crimson Fatalis and without it.** With its gear listed, its quests 11497 to 11499 show what it carves or breaks. Then disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 4. **A copy past box slot 2000.** With `MHGU Definitive Edition` 6.1.0-pre.2, keep the only copy of a weapon in a box slot past 2000. In the smithy, press R3 on an upgrade of it, then open the Wishlist page. With its materials in your pouch or box, A on that row upgrades the copy.
@@ -274,7 +274,7 @@ These run anywhere, KatSmithy or not.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 17. **Free Transmog 1.7.3.** Install it without KatSmithy and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
-18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r165 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
+18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r166 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
 
 ## What WishFinder reads for KatSmithy
 
@@ -299,7 +299,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r165 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r166 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
@@ -333,7 +333,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `WishFinder smithy hook: ...` | The late smithy hook failed; R3 and smithy pins are off, the rest works. |
 | `WishFinder weapon table built from the game's files: 17078 rows` | The smithy step table, built at every start from `blacksmith.arc` and `resident.arc` (17078 rows on 1.4.0; Definitive Edition's gear comes at the town load). Hidden by the default filter. |
 | `WishFinder: the game's smithy tables are not in its files` | A table entry or archive is missing; weapon steps wait for a town load. |
-| `WishFinder: cjk-hant.otf missing; the welcome window uses Forge's font` (or `cjk-hans.otf`, `cjk-kore.otf`) | The Chinese or Korean font file is not in `romfs/nativeNX/plugins/wishfinder/`; that text shows as boxes. Logged once. |
+| `WishFinder: cjk-hant.ttf missing; the welcome window uses Forge's font` (or `cjk-hans.ttf`, `cjk-kore.ttf`) | The Chinese or Korean font file is not in `romfs/nativeNX/plugins/wishfinder/`; that text shows as boxes. Logged once. |
 | `WishFinder: the game's English text is Korean; using lang_kor.txt` | A Korean patch is installed: the game's English CommonMsg table holds Hangul, so WishFinder uses Korean. Checked once per launch, the first time the game shows English. Forge's default filter hides this one. |
 | `WishFinder: ...; the Korean patch check stays English` | `eng/arc/resident_eng.arc` or its CommonMsg table could not be read; WishFinder stays English. Logged once. |
 | `WishFinder: a game texture ...; the welcome window draws plain shapes` | A texture the pictures cut from `eng/arc/resident_eng.arc` could not be read (`is missing`, `did not unpack`, `is not the known layout`); the window draws plain shapes. Logged once. |

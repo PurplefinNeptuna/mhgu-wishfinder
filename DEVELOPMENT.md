@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r165 is a DEVELOPMENT candidate that has not run. It drops My Weapon Tree support and marks each quest counter row by the quests that row lists, told by its label. It also marks the Deviant names. Like r164, which never ran, it reads Definitive Edition 6.1.0's quest table: over the installed 6.1.0-pre.2 its scan equals the mod's source, 232 quests. The last accepted build is r163, PUBLISHED as the GitHub release `r163` and accepted on MHGURecomp beside Definitive Edition 6.0.0. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r166 is a DEVELOPMENT candidate that has not run. It ships its Chinese and Korean fonts as TrueType. Like r165, which never ran, it drops My Weapon Tree support and marks each quest counter row by the quests that row lists, told by its label. It also marks the Deviant names. It reads Definitive Edition 6.1.0's quest table: over the installed 6.1.0-pre.2 its scan equals the mod's source, 232 quests. The last accepted build is r163, PUBLISHED as the GitHub release `r163` and accepted on MHGURecomp beside Definitive Edition 6.0.0. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -110,7 +110,7 @@ its header says version 6 so a wrong table is refused.
 | `core/src/texture.rs` | Cutting pieces from a streamed `rTexture` (RGBA8, BC1, BC3, block-linear, any multiple of the base size) |
 | `core/src/imitation.rs` | The pictures' pieces and example names, the GMD reader, the atlas packing |
 | `core/src/wrap.rs` | Line wrapping: Latin and Korean at spaces, Chinese between characters |
-| `scripts/cjk_fonts.py` | Cuts `assets/cjk-hant.otf`, `assets/cjk-hans.otf` and `assets/cjk-kore.otf` from Noto Sans CJK Medium to the characters the Chinese and Korean text files and example names show (Korean's names from the MHGU-Korean 1.0.5 archives in the inputs' `korean-1.0.5/`); `assets/FONTS.json` records the sources and hashes |
+| `scripts/cjk_fonts.py` | Cuts `assets/cjk-hant.ttf`, `assets/cjk-hans.ttf` and `assets/cjk-kore.ttf` from Noto Sans CJK Medium to the characters the Chinese and Korean text files and example names show (Korean's names from the MHGU-Korean 1.0.5 archives in the inputs' `korean-1.0.5/`); `assets/FONTS.json` records the sources and hashes |
 | `lang/lang_<code>.txt` | Every word WishFinder shows in the game, English beside each translation |
 | `scripts/generate_quests.py` | `quests.bin` from a dumped RomFS: the reference the plugin's builder is held to |
 | `scripts/generate_weapon_path.py` | `weaponPath.bin` from a dumped RomFS |
