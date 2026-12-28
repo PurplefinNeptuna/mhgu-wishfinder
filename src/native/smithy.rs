@@ -41,21 +41,13 @@ pub(super) fn selected(this: u32, kind: u8, index: u8) -> Option<Selected> {
     let level = if kind == KIND_DECORATION { second_recipe(this, row, number)? as u8 } else { byte(row + 9)? };
     (number != 0).then_some(Selected { key: key(kind, category, number, level), kind, category, number, level, row })
 }
-/// Whether WishFinder owns this list screen. My Weapon Tree replaces weapon crafting,
-/// weapon upgrades and armor crafting, so it keeps decorations (state 5) and armor
-/// upgrades: state 7 whose +0x5c is an armor type below 7, weapons being 7 + their table
-/// index. KatSmithy replaces weapon and armor crafting only, and the tester found it
-/// leaving the upgrade screen to the game, so it keeps all of state 7 as well.
-pub(super) fn our_screen(this: u32, state: u8) -> bool {
-    match SMITHY_OWNER.load(Ordering::Relaxed) {
-        OWNER_MWT => state == 5 || (state == 7 && memory::half(this + 0x5c).is_some_and(|c| c < 7)),
-        OWNER_KATSMITHY => state == 5 || state == 7,
-        _ => true,
-    }
+/// Whether WishFinder owns this list screen. KatSmithy replaces weapon and armor crafting
+/// only, so beside it decorations (state 5) and upgrades (state 7) stay WishFinder's.
+pub(super) fn our_screen(state: u8) -> bool {
+    !KATSMITHY.load(Ordering::Relaxed) || matches!(state, 5 | 7)
 }
 /// An Insect Glaive's kinsect screens (level up, jelly feeding): state 7 with +0x5c 0x14 and +0x4a 1. Their rows
-/// (`0x70181c`) are the kinsect's: its ID and target level, never a glaive. Under My Weapon Tree `our_screen` keeps
-/// them off (its state 7 is armor only), as the tester asked.
+/// (`0x70181c`) are the kinsect's: its ID and target level, never a glaive.
 pub(super) fn kinsect_screen(this: u32) -> bool {
     memory::half(this + 0x5c) == Some(0x14) && byte(this + 0x4a) == Some(1)
 }
@@ -68,7 +60,7 @@ pub(super) fn r3_list(this: u32, state: u32) -> Option<u8> {
         (7, 0x19, 0) => KIND_UPGRADE,
         _ => return None,
     };
-    our_screen(this, (state & 0xff) as u8).then_some(kind)
+    our_screen((state & 0xff) as u8).then_some(kind)
 }
 /// The wishlist toggle is the left stick's click (`[Smithy] stick = left`) in place of the right stick's.
 pub static LEFT_STICK: AtomicBool = AtomicBool::new(false);
@@ -113,11 +105,9 @@ pub(super) static MENU_LABEL: AtomicU32 = AtomicU32::new(0);
 /// move.
 pub(super) static MENU_HELP: AtomicU32 = AtomicU32::new(0);
 /// The smithy's top menu, where WishFinder's row goes: state 1, the top label block (style 7, or 9 as Free Transmog
-/// stores it), and not under My Weapon Tree, which draws its own tree over the smithy's list screen when the page
-/// sets an armor or weapon type (seen in play, EVIDENCE.json) and has its own wish list.
+/// stores it).
 pub(super) fn top_menu(this: u32) -> bool {
-    SMITHY_OWNER.load(Ordering::Relaxed) != OWNER_MWT
-        && memory::word(this) == Some(base() + SMITHY_VTABLE)
+    memory::word(this) == Some(base() + SMITHY_VTABLE)
         && byte(this + 4) == Some(1)
         && matches!(byte(this + MENU_LABELS), Some(7 | 9))
         && memory::half(this + MENU_LABELS + 2) == Some(0)
@@ -279,7 +269,7 @@ pub fn smithy_pins(this: u32) {
         7 => Some(KIND_UPGRADE),
         _ => None,
     }
-    .filter(|_| our_screen(this, state));
+    .filter(|_| our_screen(state));
     let mut keys = [0u32; ROWS_ON_PAGE as usize];
     // A signature of what the list shows; zero bytes stand for "not a list screen".
     let mut signature = GENERATION.load(Ordering::Acquire).wrapping_mul(31).wrapping_add(state as u32);

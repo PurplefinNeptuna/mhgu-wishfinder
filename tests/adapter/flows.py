@@ -40,7 +40,7 @@ if transmog:
             foreign_smithy),'their hook must run first'
     CASES+=1
     raise Finished({'case':label,'transmog':True})
-if mwt or kat:
+if kat:
     if probe:
         # WishFinder installs last, and its trampoline runs their hook before ours.
         assert hook_count==24 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
@@ -56,17 +56,16 @@ if mwt or kat:
         tick(1)
         assert hook_count==24 and bytes(u.mem_read(GAME+0x6f1ae8,8))==struct.pack('<II',0xe51ff004,
                 MODULE+names['wl_smithy'])
-    # The smithy's top menu gets the fifth row under KatSmithy, none under My Weapon Tree (its own wish list).
+    # The smithy's top menu gets the fifth row under KatSmithy.
     cursor=SMITHY+0x1f64
     word(SMITHY+4,1)
     u.mem_write(SMITHY+0x2d14,bytes([7,0,0,0]))
     word(SMITHY+0x6c,0)
     call(GAME+0x54edec,cursor,4,1,0)
     call(MODULE+names['wl_smithy'],SMITHY)
-    assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==(4 if mwt else 5),'fifth row only without My Weapon Tree'
+    assert struct.unpack('<H',u.mem_read(cursor+0x14,2))[0]==5
     word(SMITHY+4,3)
-    # R3 stays off the screens that mod takes. My Weapon Tree replaces weapon upgrades;
-    # KatSmithy leaves the upgrade screen to the game, weapon upgrades included.
+    # R3 stays off the crafting screens KatSmithy takes. It leaves the upgrade screen to the game.
     press()
     sounds.clear()
     smithy_row(0x03)
@@ -79,12 +78,12 @@ if mwt or kat:
     call(MODULE+names['wl_smithy'],SMITHY)
     smithy_row(0x05,index=1,number=2825,level=0,category=0,materials=((341,1),))
     call(MODULE+names['wl_smithy'],SMITHY)
-    # Decorations stay the game's screen under either mod, and R3 there is WishFinder's: the label shows.
+    # Decorations stay the game's screen under KatSmithy, and R3 there is WishFinder's: the label shows.
     assert (131,'Toggle Wishlist') in extras(),'decorations stay WishFinder\'s'
-    assert sounds==([1,1] if mwt else [1,1,1]),'My Weapon Tree keeps weapon upgrades, KatSmithy does not'
+    assert sounds==[1,1,1],sounds
     press(0)
     tick()
-    assert disk.count(b'entry =')==(2 if mwt else 3),disk
+    assert disk.count(b'entry =')==3,disk
 if bridge:
     # The version 2 calls a smithy bridge makes. KatSmithy owns the weapon list here, so the
     # node only exists because the chained hook publishes it.
@@ -262,28 +261,15 @@ if bridge:
     CASES+=1
     raise Finished({'case':label,'bridge_api':True,'node_frames':frame+2,'owned':want,
                      'steps':3 if steps_ok else 0,'table':weapon,'gear':gear,'singletons':singletons})
-if mwt and kinsect:
-    # My Weapon Tree leaves armor upgrades to WishFinder (an armor row captures) and keeps kinsect screens off.
-    press()
-    sounds.clear()
-    smithy_row(0x001907,index=2,number=6,level=4,category=3,materials=((862,2),))
-    call(MODULE+names['wl_smithy'],SMITHY)
-    assert sounds in ([1],[2]),sounds
-    sounds.clear()
-    word(KINSECT_DATA+0x34,7)
-    u.mem_write(KINSECT_NAME,b'Bullshroud\0')
-    smithy_row(0x001907,index=0,number=20,level=6,category=0x14)
-    u.mem_write(SMITHY+0x4a,b'\1')
-    call(MODULE+names['wl_smithy'],SMITHY)
-    assert not sounds,sounds
-    CASES+=1
-    raise Finished({'case':label,'mwt':True,'kinsect':'off'})
-if mwt:
+if flow=='api sync':
     # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
     ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
     assert ret_of('wishfinder_api_version')==8,(
         'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4')
-    owner=struct.unpack('<I',b'MWT\0')[0]
+    owner=struct.unpack('<I',b'TST\0')[0]
+    # The old file's list goes to every save slot, so count the first hunter's.
+    entries=lambda: disk.split(b'[Hunter 2]')[0].count(b'entry =')
+    own=entries()
     buf=DATA+0x1a0000
     def api(key,items,name):
         items=list(items)+[(0,0)]*(4-len(items))
@@ -294,11 +280,11 @@ if mwt:
     assert ret_of('wishfinder_sync',owner,buf,2)
     tick()
     assert ret_of('wishfinder_search',owner,0x41000108) and not ret_of('wishfinder_search',0,0x41000108)
-    assert disk.count(b'entry =')==2 and b'Defender' not in disk,disk
+    assert entries()==own and b'Defender' not in disk,disk
     panel_text.clear()
     call(MODULE+names['forge_onImGuiRender'])
     joined='\n'.join(panel_text)
-    assert '[MWT] Upgrade: Defender' in joined and 'WishFinder (2/64)' in joined and 'Bealite' not in joined,joined
+    assert '[TST] Upgrade: Defender' in joined and f'WishFinder ({own}/64)' in joined,joined
     assert ret_of('wishfinder_sync',owner,buf,0)
     tick()
     assert not ret_of('wishfinder_search',owner,0x41000108)
@@ -314,7 +300,7 @@ if mwt:
     tick()
     assert not ret_of('wishfinder_search',0,0x41000008) and b'41000008' not in disk
     # One update carries a whole list each way, and the 65th add is refused rather than lost.
-    saved=disk.count(b'entry =')
+    saved=entries()
     room=64-saved
     for i in range(room):
         u.mem_write(buf,api(0x42000000+i,[(318,1)],'Filler'))
@@ -322,13 +308,13 @@ if mwt:
     u.mem_write(buf,api(0x420000ff,[(318,1)],'Filler'))
     assert not ret_of('wishfinder_add',buf),'no room left'
     tick()
-    assert disk.count(b'entry =')==64,disk.count(b'entry =')
+    assert entries()==64,entries()
     assert not ret_of('wishfinder_add',buf),'a full list refuses at once'
     assert all(ret_of('wishfinder_remove',0x42000000+i) for i in range(room))
     tick()
-    assert disk.count(b'entry =')==saved,disk.count(b'entry =')
+    assert entries()==saved,entries()
     CASES+=1
-    raise Finished({'case':label,'mwt':True,'api':True})
+    raise Finished({'case':label,'api':True})
 if kat:
     # KatSmithy's own screens stay its own; nothing here is saved beyond the two rows.
     CASES+=1

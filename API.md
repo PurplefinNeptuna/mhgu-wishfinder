@@ -127,7 +127,7 @@ items. `wishfinder_add` answers false when the list has no room, counting what i
 **For your mod: `wishfinder_sync`.** Use this when your mod keeps a list of its own and
 WishFinder should mirror it. Each call replaces everything your mod listed before with
 `entries`; pass `count = 0` to clear it. `owner` is your tag, four ASCII bytes read as a
-little-endian `uint32_t` (`'M' | 'W' << 8 | 'T' << 16` is `MWT`), never 0. The panel
+little-endian `uint32_t` (`'A' | 'B' << 8 | 'C' << 16` is `ABC`), never 0. The panel
 shows your items as `[TAG] Craft: name` without a Remove button. They are not saved, so
 send your list again after each start. Keys only need to be unique within your own
 entries, and a repeated key is sent once. All mods that sync share one limit of 64
@@ -338,6 +338,4 @@ with it; the comment at its top shows a `forge_onUpdate` that uses it. Both buil
 WishFinder's host tests hand them a table built the way WishFinder builds its own, over a small
 fake WishFinder, and check each of the five jobs.
 
-`wishfinder-mwt-bridge` in WishFinder's source uses the API: it keeps My Weapon Tree's goals on
-the list with `sync`, keeps its copy of the table in `core/src/lib.rs` and exports
-`wishfinder_on_register` from `src/lib.rs`. KatSmithy calls the API itself from its own tree.
+KatSmithy calls the API itself from its own tree.

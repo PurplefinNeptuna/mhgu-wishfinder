@@ -8,7 +8,7 @@ At startup hooks::prepare requires the correct program and a nonzero, word-align
 At start WishFinder compares only what its writes depend on (`hooks::check`): the build ID (the GNU note at `0x172e52c`, the last window in `src/signatures.rs`), and the 8 bytes at each of its 24 hook sites (`SITES` in `src/hooks.rs`).
 A site whose detour calls the original accepts another plugin's Forge hook (`site_matches`).
 The Hunter's Notes page runners `0x790414` and `0x677ee0` skip the original for WishFinder's row, so their bytes stay exact.
-A later install, such as the smithy hook after My Weapon Tree's, re-checks only its own sites.
+A later install, such as the smithy hook after KatSmithy's, re-checks only its own sites.
 
 `scripts/verify.py` checks all 149 windows, 32 bytes each, against the pinned NSO, and that every hook site lies inside one.
 The plugin never compares the rest, so another plugin's hook on a function WishFinder only calls cannot turn it off.
@@ -62,25 +62,22 @@ EVIDENCE.json records unitemized SDK acceptance on MHGURecomp.
 
 ## The smithy's other owners
 
-My Weapon Tree replaces weapon crafting and upgrades and armor crafting, and hooks the
-smithy update `0x6f1ae8` only if that entry still has its original bytes, in its
-`forge_onInit`. KatSmithy takes the same entry later: it reads `katsmithy.ini` and
-registers its probes in its first `forge_onUpdate`, its log calling that frame `f=1`.
-Forge runs the callbacks of every plugin in mod-load order, and `wishfinder` is listed
-before both of them, so any rule as weak as "install at the first update" gets there
+KatSmithy hooks the smithy update `0x6f1ae8` only if that entry still has its original
+bytes. It reads `katsmithy.ini` and registers its probes in its first `forge_onUpdate`,
+its log calling that frame `f=1`. Forge runs the callbacks of every plugin in mod-load
+order, and `wishfinder` is listed before it, so any rule as weak as "install at the first update" gets there
 first and owns the guarded site. WishFinder therefore installs the smithy hook when
 `hooks::smithy_covered` reads `0xe51ff004` at `0x6f1ae8`, a possible Forge hook:
 the trampoline preserves that branch. `wl_smithy` runs `native::smithy` before forwarding.
 It draws pins, updates the guide and handles the menu after forwarding. If
 no hook ever appears, because that mod's probe is switched off in its own ini, the hook
 arrives on check 91, after `SMITHY_WAIT_UPDATES` (90 waits), about three seconds of the
-game's 30 fps. `native::SMITHY_OWNER` names which mod it is, the two never being
-installed together, and `native::our_screen` gates capture and pins by it: My Weapon
-Tree leaves state 5 and state 7 with +0x5c below 7 (armor types; weapons are 7 plus
-their table index, as the saved key `41140052` for a W13 rod shows), KatSmithy leaves
-state 5 and all of state 7. Only My Weapon Tree excludes the kinsect list. With KatSmithy or neither, state 7,
-substate 0x19, +6 zero, +0x5c 0x14 and +0x4a 1 select kinsect upgrades. My Weapon Tree's wish list layout is in
-`work/wishfinder/PLAN.md`.
+game's 30 fps. `native::KATSMITHY` says it is installed, and `native::our_screen` gates capture and
+pins by it: KatSmithy leaves state 5 and all of state 7. State 7, substate 0x19, +6 zero,
++0x5c 0x14 and +0x4a 1 select kinsect upgrades, with or without KatSmithy.
+
+My Weapon Tree is not supported. It refuses a smithy update that is already hooked, so its
+smithy screens stop working when WishFinder loads first (inference, not run).
 
 KatSmithy has no released source: it ships as `katsmithy.nro` beside KatLib's
 `katlib.nro`, and what it hooks is read from that NRO, from the settings it writes to
@@ -88,7 +85,7 @@ KatSmithy has no released source: it ships as `katsmithy.nro` beside KatLib's
 weapon tree and armor forge lists with its own, which is where it draws and steers; the
 weapon upgrade screen stays the game's, its `UPG hook main+0x6f7220` only driving that
 screen's own menus from its node list, so the upgrade screen is WishFinder's with
-KatSmithy installed and belongs to My Weapon Tree only when that plugin is selected instead. Its smithy-window probe
+KatSmithy installed. Its smithy-window probe
 registers through KatLib's `katlib_register_hook` at `0x6f1ae8`, WishFinder's smithy site,
 and it refuses a target whose first two words are not `E92D41F0 E24DD018`: its ini writes
 `hook = 0x6F1AE8 smithy_win first=3 rate=1 guard=0xE92D41F0,0xE24DD018`, and its own log
@@ -104,8 +101,8 @@ nothing may key off it. The shared upgrade hook at `0x70301c` can chain. Only `0
 needs the wait. Its right-stick use is the stick's axis, which rotates the smithy preview
 model, not the click (`rotstick = 1`), so R3 is not a KatSmithy control, and it registers
 no KatLib pad filter (it does not import `katlib_register_pad_filter`), so the menu-pressed
-word at `+0x6bfc` reaches the smithy unmasked. Detection is the same file check as My
-Weapon Tree, `app:/nativeNX/plugins/katsmithy.nro`, whose name has already changed once.
+word at `+0x6bfc` reaches the smithy unmasked. Detection is a file check,
+`app:/nativeNX/plugins/katsmithy.nro`, whose name has already changed once.
 
 Its tree is drawn through the ImGui foreground draw list with the game's icons registered
 as textures, so its nodes are draw calls and not native GUI rows: WishFinder's smithy pins
@@ -128,5 +125,5 @@ equipment model functions`. So WishFinder waits for it as for the other two (`FR
 the first update. Its smithy detour (`0x15130`) opens its own screen on A at top-menu index 4 before the original,
 and after it (`0x4c98`) sets the cursor to 5 rows, one page, writes its label to row 4 and stores halfword 9 at
 `+0x2d14`, every update in state 1. WishFinder's row is then the sixth (`native::MENU_AT`). It shares no other
-site with WishFinder's hooks. Its guard on `0x6f1ae8` also meets KatSmithy's and My Weapon Tree's, whichever
+site with WishFinder's hooks. Its guard on `0x6f1ae8` also meets KatSmithy's, whichever
 installs first keeping the site (inference from the guard bytes, not run).

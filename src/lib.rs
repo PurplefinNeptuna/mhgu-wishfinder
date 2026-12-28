@@ -20,16 +20,14 @@ static REPORTED: AtomicU32 = AtomicU32::new(0);
 static REGISTERED: AtomicBool = AtomicBool::new(false);
 /// The smithy hook still to install once the smithy's own mod has taken its hook; see `hooks`.
 static SMITHY_LATER: AtomicBool = AtomicBool::new(false);
-/// Updates spent waiting for that. My Weapon Tree takes the smithy update at start-up and
-/// KatSmithy at its first update, so WishFinder only needs to be last. The wait is the way
+/// Updates spent waiting for that. KatSmithy takes the smithy update at its first update,
+/// so WishFinder only needs to be last. The wait is the way
 /// back for a mod whose probe is switched off in its own settings file: 90 updates is a
 /// little over three seconds of the game's 30 fps.
 const SMITHY_WAIT_UPDATES: u32 = 90;
 static SMITHY_WAITS: AtomicU32 = AtomicU32::new(0);
-const MWT_FILE: &str = "app:/nativeNX/plugins/my_weapon_tree.nro";
 /// KatSmithy draws its own smithy lists over the game's and hooks the smithy update
 /// through KatLib, refusing a site whose first two words are not the game's own.
-/// My Weapon Tree and KatSmithy conflict with each other, so only one is ever present.
 const KATSMITHY_FILE: &str = "app:/nativeNX/plugins/katsmithy.nro";
 /// Free Transmog hooks the smithy update in its `forge_onInit` only if the first word is still the game's,
 /// and installs none of its hooks otherwise, so WishFinder waits for it too. It owns no smithy lists.
@@ -61,22 +59,12 @@ pub unsafe extern "C" fn forge_onLoad(params: *mut forge::PluginInitParams) {
 pub extern "C" fn forge_onInit() {
     forge::log::init().expect("Failed to initialize Forge logger");
     settings::init();
-    let mwt = forge::fs::file_exists(MWT_FILE);
     let kat = forge::fs::file_exists(KATSMITHY_FILE);
-    // One of the two owns the smithy's lists and hooks its update, and each refuses a
-    // site that is already covered, so WishFinder's waits for the site to be theirs and
-    // chains onto it. My Weapon Tree and KatSmithy conflict with each other, so at most
-    // one of these files is ever installed.
-    let owner = if kat {
-        native::OWNER_KATSMITHY
-    } else if mwt {
-        native::OWNER_MWT
-    } else {
-        native::OWNER_NONE
-    };
-    native::SMITHY_OWNER.store(owner, Ordering::Relaxed);
+    // KatSmithy and Free Transmog hook the smithy update and refuse a site that is already
+    // covered, so WishFinder waits for the site to be theirs and chains onto it.
+    native::KATSMITHY.store(kat, Ordering::Relaxed);
     let transmog = forge::fs::file_exists(FREE_TRANSMOG_FILE);
-    let smithy_theirs = owner != native::OWNER_NONE || transmog;
+    let smithy_theirs = kat || transmog;
     let set: &[usize] = if smithy_theirs {
         &[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
     } else {
@@ -87,11 +75,6 @@ pub extern "C" fn forge_onInit() {
             core::mem::forget(owner);
             SMITHY_LATER.store(smithy_theirs, Ordering::Relaxed);
             log::info!(concat!("WishFinder ", env!("WISHFINDER_VERSION"), " loaded"));
-            if mwt {
-                log::info!(
-                    "WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades"
-                );
-            }
             if kat {
                 log::info!("WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades");
             }

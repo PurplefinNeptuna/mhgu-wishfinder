@@ -128,12 +128,8 @@ pub static SYNC: Mailbox<wishfinder_core::api::Batch, 2> = Mailbox::new();
 pub static REQUESTS: Mailbox<wishfinder_core::api::Request, { wishfinder_core::api::REQUEST_SLOTS }> = Mailbox::new();
 /// `wishfinder_add` requests not yet applied, so a batch cannot promise more than the list has room for.
 pub static ADDS_QUEUED: AtomicU32 = AtomicU32::new(0);
-/// Which mod owns the smithy's lists, taken from the NRO it is installed as. The two
-/// conflict with each other and are never both installed, so one value carries them.
-pub const OWNER_NONE: u32 = 0;
-pub const OWNER_MWT: u32 = 1;
-pub const OWNER_KATSMITHY: u32 = 2;
-pub static SMITHY_OWNER: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(OWNER_NONE);
+/// KatSmithy is installed, by its NRO's name, and owns the smithy's crafting lists.
+pub static KATSMITHY: AtomicBool = AtomicBool::new(false);
 pub static FINISHED: Mailbox<u32, 8> = Mailbox::new();
 // Published by forge_onUpdate, read here: the player's keys, plugins' keys and summed needs.
 pub static KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];

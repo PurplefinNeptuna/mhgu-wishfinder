@@ -3,8 +3,8 @@
 //! original, calling it once with its own arguments, so every site may stack on another
 //! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
 //! WishFinder's page instead of the original for the row WishFinder added, and only that row.
-//! All install at `forge_onInit`, before the game runs, except the smithy update when My
-//! Weapon Tree, KatSmithy or Free Transmog is installed.
+//! All install at `forge_onInit`, before the game runs, except the smithy update when
+//! KatSmithy or Free Transmog is installed.
 //! Each of those mods hooks that entry itself and refuses a site whose first bytes are
 //! not the game's own, so WishFinder installs last: at the first update where
 //! `smithy_covered` shows the site taken, and after `SMITHY_WAIT_UPDATES` if it never
@@ -315,11 +315,10 @@ pub const SMITHY: usize = 1;
 /// The first word of a Forge hook, the mark of a site another plugin has taken.
 const BRANCH: u32 = 0xe51ff004;
 /// Whether another plugin's hook already covers the smithy update, so that installing
-/// now snapshots their branch and runs it before ours. My Weapon Tree hooks that entry
-/// in its `forge_onInit` and KatSmithy registers its window probe in its first
-/// `forge_onUpdate`, both after WishFinder's `forge_onInit`, and each refuses a site whose
-/// first words are not the game's own. WishFinder has to arrive last, and this is what
-/// shows that it can.
+/// now snapshots their branch and runs it before ours. KatSmithy registers
+/// its window probe in its first `forge_onUpdate`, after WishFinder's `forge_onInit`, and
+/// refuses a site whose first words are not the game's own. WishFinder has to arrive last,
+/// and this is what shows that it can.
 pub fn smithy_covered() -> bool {
     memory::word(memory::BASE.load(Ordering::Relaxed) + 0x6f1ae8) == Some(BRANCH)
 }

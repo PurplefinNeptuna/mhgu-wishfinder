@@ -146,6 +146,7 @@ def test():
     elf=CARGO_TARGET/'armv7a-none-eabi/release/libwishfinder.so'
     if not staged.exists() or not elf.exists():
         raise ValueError('Build first: the symbol reader test reads the staged NRO')
+    WORK_ROOT.mkdir(parents=True,exist_ok=True)
     listing=WORK_ROOT/'symbols.txt'
     listing.write_text(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True))
     env.update(WISHFINDER_NRO=str(staged),WISHFINDER_SYMBOLS=str(listing))

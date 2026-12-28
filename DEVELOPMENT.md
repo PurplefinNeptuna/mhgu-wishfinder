@@ -139,7 +139,7 @@ Hooks take no locks and do no file I/O. They read the published atomics and push
 - **Use item icon cell 9 (ore) for a pin.** The German, Italian and Spanish atlases draw it differently from English.
 - **Assume a reward's displayed weight is its chance.** The forced first entry ignores it.
 - **Count repel rewards as guaranteed.** The user keeps the top mark for a slay.
-- **Install the smithy hook at `forge_onInit` when the smithy belongs to My Weapon Tree or KatSmithy.** Each refuses a site whose first bytes are not the game's own, so an early WishFinder install leaves KatSmithy's window probe uninstalled and its lists stop steering the game.
+- **Install the smithy hook at `forge_onInit` beside KatSmithy or Free Transmog.** Each refuses a site whose first bytes are not the game's own, so an early WishFinder install leaves KatSmithy's window probe uninstalled and its lists stop steering the game.
 - **Hook `0x55e4f8`, the window factory, to get the smithy window object.** KatSmithy guards it with
   `E92D4830 E24DD010`. The node comes from the window the existing `0x6f1ae8` hook already receives.
 - **Sum the smithy rows' three piece slots into a step's cost.** They hold 337 distinct item IDs over all 14 classes
@@ -177,7 +177,7 @@ Hooks take no locks and do no file I/O. They read the published atomics and push
 - On Eden beside Definitive Edition 3.0.0 the weapon table built from the loaded tables holds 17083 rows, against 1.4.0's 16,698 (10,911 weapon steps, 5,787 armor pieces) (`EVIDENCE.json`). Which `TESTING.md` steps that run covered is not itemized. Open: chains through a bridge on its gear, the loaded-tables build on MHGU Recomp, and both builds on Ryubing.
 - The weapon table from the game's files has run only on the host and in the adapter; its time in the game is unmeasured.
 - The quest table build runs in the game on Eden (1,902 files with Definitive Edition 3.0.0, 238 updates) and on MHGU Recomp (1,854 files without it, 232 updates; `app:/` listing works there), and a save table whose fingerprint differs from the game's files is rebuilt (`EVIDENCE.json`). Unmeasured: its time per update, and any run on Ryubing.
-- Beside KatSmithy, KatSmithy's guarded probes install and its smithy window probe runs through WishFinder's hook (`EVIDENCE.json`). Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only, and the smithy split has never run beside My Weapon Tree.
+- Beside KatSmithy, KatSmithy's guarded probes install and its smithy window probe runs through WishFinder's hook (`EVIDENCE.json`). Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only.
 - The slot read followed every slot loaded on Eden and Recomp. That `sFestaSaveData +0x40` never changes in a menu during play is read from the bytes alone, and Ryubing has not run it.
 - `0x709a08` and `0x709d54` consume one item at a time under `0x709824`. They are unread and assumed not to be WishFinder paths.
 - A listed step leaving the list when it is made has not been seen: the run's craft and two upgrades reported the keys a step

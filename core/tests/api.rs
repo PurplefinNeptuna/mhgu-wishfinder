@@ -18,7 +18,7 @@ fn entries_keep_real_items_and_cut_the_name() {
 #[test]
 fn owner_tags_read_as_text() {
     let mut out = [0; 4];
-    assert_eq!(owner_label(u32::from_le_bytes(*b"MWT\0"), &mut out), "MWT");
+    assert_eq!(owner_label(u32::from_le_bytes(*b"TST\0"), &mut out), "TST");
     assert_eq!(owner_label(u32::from_le_bytes([b'A', 1, b'B', b'C']), &mut out), "A");
     assert!(!valid_owner(0) && valid_owner(1));
 }

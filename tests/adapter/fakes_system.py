@@ -324,9 +324,8 @@ def fakes_system(cpu,address,size,r,imported):
         return True
     if imported=='forge_fs_fileExists':
         path=text(cpu,r[0])
-        assert path in ['app:/nativeNX/plugins/my_weapon_tree.nro','app:/nativeNX/plugins/katsmithy.nro',
-                        'app:/nativeNX/plugins/free_transmog.nro']
-        ret(cpu,int(mwt if 'my_weapon_tree' in path else kat if 'katsmithy' in path else transmog))
+        assert path in ['app:/nativeNX/plugins/katsmithy.nro','app:/nativeNX/plugins/free_transmog.nro']
+        ret(cpu,int(kat if 'katsmithy' in path else transmog))
         return True
     if imported=='igTreeNode_Str':
         assert text(cpu,r[0])=='WishFinder###wishfinder'

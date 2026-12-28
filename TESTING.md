@@ -1,6 +1,6 @@
-# Testing WishFinder r164
+# Testing WishFinder r165
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r164 installed (the bridges' own `TESTING.md` files have their steps). Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r165 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## A wishlist per save slot
 
@@ -51,7 +51,7 @@ there would not reach Eden. Afterwards, change a setting on MHGU Recomp and chec
 
 ## The API table
 
-WishFinder now hands its API to the plugins that export `wishfinder_on_register`. Run once with no bridge, then once with the My Weapon Tree bridge beside My Weapon Tree, or with KatSmithy 8f93b or later, which registers itself. The log should say `WishFinder: wishfinder_on_register called in 0 plugins`, then `... in 1 plugins`, and the bridge or KatSmithy should work as before (the bridge's own `TESTING.md` has its steps).
+WishFinder now hands its API to the plugins that export `wishfinder_on_register`. Run once without KatSmithy, then once with KatSmithy 8f93b or later, which registers itself. The log should say `WishFinder: wishfinder_on_register called in 0 plugins`, then `... in 1 plugins`, and KatSmithy should work as before.
 
 ## Closing the welcome window on MHGU Recomp
 
@@ -119,7 +119,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0-pre.2 enabled, start. The log has `WishFinder r164 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition's quest list from the mod's code: 232 quests, 40 monsters, 10 maps, 4 added intruders, 13 upgraded monsters, 166 frenzied or Apex monsters`, with no `left out` or `could not read` line. With 3.1.1 it reads `51 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters`, and gear that needs a material gathered on Heaven's Mount lists quest 841, a Harvest Tour, among its quests. List a Red Khezu weapon: its quests show their counter icon. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
+1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0-pre.2 enabled, start. The log has `WishFinder r165 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition's quest list from the mod's code: 232 quests, 40 monsters, 10 maps, 4 added intruders, 13 upgraded monsters, 166 frenzied or Apex monsters`, with no `left out` or `could not read` line. With 3.1.1 it reads `51 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters`, and gear that needs a material gathered on Heaven's Mount lists quest 841, a Harvest Tour, among its quests. List a Red Khezu weapon: its quests show their counter icon. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
 2. **Black Gravios and the Apex.** List a Black Gravios weapon: quest 11430 is among its quests. If a Definitive Edition weapon or armor needs a Zenith Wyvern Gem or a Frenzy Crystal, list it: the Apex quests, or the quests with a frenzied monster, are among its quests.
 3. **G-rank Crimson Fatalis and without it.** With its gear listed, its quests 11497 to 11499 show what it carves or breaks. Then disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 4. **A copy past box slot 2000.** With `MHGU Definitive Edition` 6.1.0-pre.2, keep the only copy of a weapon in a box slot past 2000. In the smithy, press R3 on an upgrade of it, then open the Wishlist page. With its materials in your pouch or box, A on that row upgrades the copy.
@@ -168,7 +168,7 @@ With `level = info` set as above:
 2. **Definitive Edition gear.** With Definitive Edition enabled, R3 on one of its weapons or armor
    pieces in the Smithy lists it with all its materials, its own items included (they are item IDs
    2991 and up). In **Plugin UI > WishFinder** its materials show as owned/needed like any other.
-3. **Bridges.** Queue one of its weapons from KatSmithy's tree or My Weapon Tree: the chain shows
+3. **KatSmithy.** Queue one of its weapons from KatSmithy's tree: the chain shows
    `(chain)` and `(needed for ...)` as for a game weapon.
 
 ## Ready popups
@@ -256,12 +256,6 @@ These run anywhere, KatSmithy or not.
 
 ## With the smithy's own mod
 
-My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
-
-12. **My Weapon Tree, its screens.** Install My Weapon Tree 0.59 beside it. Its weapon tree and armor
-    forge should work as without WishFinder, including steering the game's list. R3 there does only what My Weapon Tree does.
-13. **My Weapon Tree, ours.** On Upgrade Equipment for an armor piece, and on Decorations, R3 still adds
-    and removes, with a pin on the row.
 14. **KatSmithy, its screens.** Install KatSmithy with KatLib, and WishFinder, and open the
     Smithy. KatSmithy's weapon tree and armor forge should work as without WishFinder, with
     its owned icons, preview zoom and steering of the game's list; R3 there does only what
@@ -276,8 +270,8 @@ My Weapon Tree and KatSmithy conflict with each other, so test one at a time.
     `hook = 0x6F1AE8 smithy_win …` line. KatSmithy should work, and WishFinder's smithy
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
-17. **Free Transmog 1.7.3.** Install it without KatSmithy or My Weapon Tree and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
-18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r164 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
+17. **Free Transmog 1.7.3.** Install it without KatSmithy and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
+18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r165 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
 
 ## What WishFinder reads for KatSmithy
 
@@ -302,7 +296,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r164 loaded` | All twenty-four hooks installed at start-up. With My Weapon Tree or KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r165 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
@@ -330,7 +324,6 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `WishFinder: could not remove its old files from the save folder's root` | The root copies stay; the next settings save tries again. |
 | `WishFinder pins hidden: native row or atlas validation failed; stage=N` | A row failed its checks. N is where, 1..8, in `Row::read`. |
 | `WishFinder pins hidden: native pin allocation or initialization failed; stage=N` | Creating a pin failed. N is the step in `gui.rs`. |
-| `WishFinder: My Weapon Tree found; R3 and smithy pins stay on decorations and armor upgrades` | It saw `my_weapon_tree.nro`. Forge's default filter hides this one. |
 | `WishFinder: KatSmithy found; R3 and smithy pins stay on decorations and upgrades` | It saw `katsmithy.nro`, so weapon and armor crafting are left to KatSmithy and the upgrade screen stays WishFinder's. Forge's default filter hides this one. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 guard OK (E92D41F0 E24DD018)`, then `installed` | KatSmithy's own line: its smithy probe took the site, so WishFinder deferred. |
 | `[KatSmithy] f=N hook[0] smithy_win main+0x6f1ae8 GUARD MISMATCH: found ... expected E92D41F0 E24DD018: NOT hooked` | KatSmithy found the site already hooked at its start-up, so its smithy window probe is missing. WishFinder should install that hook only once KatSmithy's branch is at the site, or after the 90-update wait with the probe off. |

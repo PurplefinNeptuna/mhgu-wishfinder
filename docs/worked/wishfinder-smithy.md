@@ -17,7 +17,7 @@ No smithy handler, preview slot or cursor mode (table `0x162d0c0`) tests 0x2 or 
 
 Sounds: `0x54f260(0, n)`, with 1 accept, 2 cancel, 3 deny, as the smithy uses them.
 
-Added top row (`native::smithy_menu`, after the smithy update; the sixth beside the MHGU SDK, [WishFinder and other mods](wishfinder-other-mods.md#the-mhgu-sdk); none when My Weapon Tree is installed, since it draws its tree over the page and has its own wish list): on state 1 with the top label block (style 7), when the cursor `+0x1f64` counts 4 rows, `0x54edec(cursor, 5, 1, 1)` keeps the row and label row 4 becomes `{1, words().label}`.
+Added top row (`native::smithy_menu`, after the smithy update; the sixth beside the MHGU SDK, [WishFinder and other mods](wishfinder-other-mods.md#the-mhgu-sdk)): on state 1 with the top label block (style 7), when the cursor `+0x1f64` counts 4 rows, `0x54edec(cursor, 5, 1, 1)` keeps the row and label row 4 becomes `{1, words().label}`.
 When it counts 5 and row 4's text is not the one WishFinder last wrote (`MENU_LABEL`), another plugin has the fifth row, and WishFinder's is the sixth (`MENU_AT`), set the same way with 6 and written again each time the count reads 5.
 Style byte 9 counts as the top block too (Free Transmog stores it).
 `page_close` returns to `MENU_AT`.
