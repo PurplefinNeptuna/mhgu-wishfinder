@@ -42,6 +42,10 @@ const DEVIANT_PAGE: u32 = 0x13a4;
 /// past the names ends them (`0x618004`).
 const DEVIANT_RECORDS: u32 = 0x117a;
 const DEVIANT_MONSTERS: u16 = 137;
+/// (quest file `rQuestData`, 0) -> its `cQuestData`, or 0.
+const QUEST_DATA: u32 = 0x39b848;
+/// The current list's row byte for a Deviant's quests.
+const PERMIT_LIST: u8 = 17;
 /// The rank rows' own texts per kind (`0x616164`): `{u8 0 or 1 = getter 0x55bc4c or 0x55bc7c, u8 table}`
 /// and the u32 message.
 const LABEL_SOURCES: u32 = 0x1635294;
@@ -118,7 +122,7 @@ impl Key {
 
 /// Runs after the counter's list draw `0x782af8` (`uUIQuestCounter`, reached each update from
 /// `0x781e34`). Page byte `counter+0x3c`: 1 the rank page, 2..4 the star page, 5, 7 and 11 the quest
-/// list, 10 the Deviant list.
+/// list, 10 the Deviant list. Pages 8 and 9 and the Deviant list draw on the quest list's row elements.
 pub fn list_pages(counter: u32) {
     let table = TABLE.load(Ordering::Acquire);
     let Some(state) = byte(counter + 0x3c) else {
@@ -138,7 +142,7 @@ pub fn list_pages(counter: u32) {
         1 => Kind::Rank,
         2..=4 => Kind::Stars,
         10 => Kind::Deviants,
-        5 | 7 | 11 => return page.remember_quests(),
+        5 | 7 | 8 | 9 | 11 => return page.quest_rows(state),
         _ => return,
     };
     let ui = call2(0x65cb3c, counter, 2);
@@ -261,18 +265,33 @@ impl Page<'_> {
             });
         });
     }
+    /// The pages on the quest rows. The row hook marks the quest list, but the game draws a Deviant's quests
+    /// with its own `0x618324` (`0x54d2d0`), so those rows are marked here. Pages 8 and 9 list no quests and
+    /// only drop the pins the rows still carry.
+    fn quest_rows(&self, state: u8) {
+        let listed = !matches!(state, 8 | 9);
+        let data: [u32; 8] = core::array::from_fn(|i| {
+            memory::word(self.info + 0x38 + i as u32 * 4)
+                .filter(|&file| listed && file != 0)
+                .map_or(0, |file| call2(QUEST_DATA, file, 0))
+        });
+        if listed {
+            self.remember_quests(data);
+        }
+        if !listed || byte(self.info + 7) == Some(PERMIT_LIST) {
+            let ui = call2(0x65cb3c, self.counter, 2);
+            if ui != 0 {
+                pin_rows(ui, data);
+            }
+        }
+    }
     /// The quest list's page: the whole list its row number names, and the quests on screen, which are
     /// all there is to read of a list the mod keeps itself.
-    fn remember_quests(&self) {
+    fn remember_quests(&self, data: [u32; 8]) {
         if OPEN_ROW.load(Ordering::Relaxed) == 0 {
             return;
         }
-        let shown: [u32; 8] = core::array::from_fn(|i| {
-            memory::word(self.info + 0x38 + i as u32 * 4)
-                .filter(|&data| data != 0)
-                .and_then(|data| memory::word(data + 8))
-                .unwrap_or(0)
-        });
+        let shown = data.map(|data| if data == 0 { 0 } else { memory::word(data + 8).unwrap_or(0) });
         let (code, row) = (byte(self.info + 0x59).unwrap_or(0xff), byte(self.info + 7).unwrap_or(0xff));
         self.remember(Key::new(shown.into_iter().chain([code as u32, row as u32])), |each| {
             self.star_row(code, row, each);

@@ -41,6 +41,7 @@ Research and addresses: `work/wishfinder/COUNTER_PAGES.md`.
 - **Apex Deviants.** With one unknown row, never opened, or a row that listed only Apex quests, `Page::apex` marks it from the Special Permit groups: 2,000,000 plus each quest's ID, up to the first locked one.
   The groups are the game's then, because the mod points `+0x1b4` back at them at the category menu's draw `0x616164`, inside the counter draw.
 - **Deviants.** `Page::deviant` stops at a Deviant's first locked quest, as the game's list does. The Deviant page marks each name from the live groups, so it also serves the page inside the Apex row.
+- **A Deviant's quests.** The game draws them with `0x618324`, not the hooked row builder, so `Page::quest_rows` marks them after the list draw. Pages 8 and 9 use the same row elements and only drop the pins.
 - **Event row (15).** The game lists event quests only while the row is open, so `config::read_event_quests` reads the slot headers of the save file `system` read-only from `forge_onUpdate` when the gap between eligible draws exceeds two updates (`EVENT_WANTED`); `quests::event_slot` counts a slot only with the ARC magic and an event ID, and `quests::event_on` is `0x3bc234`'s listing rule.
 - **Marks.** Take the first matching enabled source per shape within each quest.
   OR those masks across quests, then cycle the resulting source bits. Two quests can contribute different colors for one shape.

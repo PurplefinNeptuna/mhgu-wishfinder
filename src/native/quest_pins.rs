@@ -5,6 +5,10 @@ use super::*;
 /// 0x24, main+0x6e243c) reaches every frame through main+0x54d030. A quest with nothing
 /// to show hides the pin that the reused row may still carry from another quest.
 pub fn rows(ui: u32, quests: u32) {
+    pin_rows(ui, core::array::from_fn(|i| memory::word(quests.wrapping_add(i as u32 * 4)).unwrap_or(0)));
+}
+/// Marks the eight quest rows by their `cQuestData`, 0 for a row with no quest.
+pub(super) fn pin_rows(ui: u32, quests: [u32; 8]) {
     let table = TABLE.load(Ordering::Acquire);
     if table.is_null() {
         return;
@@ -17,12 +21,12 @@ pub fn rows(ui: u32, quests: u32) {
     let table = unsafe { &*table };
     let enabled = ENABLED.load(Ordering::Relaxed);
     let step = STEP.load(Ordering::Relaxed);
-    for (i, row) in rows.rows.into_iter().enumerate() {
+    for (row, data) in rows.rows.into_iter().zip(quests) {
         let Some(row) = row else {
             error(64);
             continue;
         };
-        let source = memory::word(quests.wrapping_add(i as u32 * 4))
+        let source = Some(data)
             .filter(|&data| data != 0 && memory::readable(data, 0x110))
             .and_then(|data| memory::word(data + 8))
             .and_then(|id| cycle(&table.best_by_shape(id, enabled, wanted), step));

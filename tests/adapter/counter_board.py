@@ -45,10 +45,14 @@ if flow=='board':
         slots={1:[0,1],3:[6],4:[10]}[r[1]]
         u.mem_write(r[2],bytes(slots))
         return len(slots)
+    def quest_data(r):
+        # As the game's own: records of 0x110 bytes from [file + 0x6c], their count at +0x64.
+        return read(r[0]+0x6c)+r[1]*0x110 if read(r[0]+0x64)>r[1] else 0
     doubles.update({GAME+0x55bc4c:message_text,GAME+0x55bc7c:message_text,GAME+0x10ec:lambda r:1,
                     GAME+0xba1f08:new_node,GAME+0xa42244:lambda r:0,GAME+0x3bc96c:board,
                     GAME+0x3bc9f8:lambda r:len(boards.get(r[1],())),GAME+0x54af8c:lambda r:int(r[0] in unlocked),
-                    GAME+0x78484c:stars,GAME+0x508924:lambda r:1,GAME+0x65cb3c:lambda r:UI})
+                    GAME+0x78484c:stars,GAME+0x508924:lambda r:1,GAME+0x65cb3c:lambda r:UI,
+                    GAME+0x39b848:quest_data})
     # The counter's own draw, which the case has already done when it calls the hook.
     doubles[next(a for a,site in continuations.items() if site==0x782af8)]=lambda r:0
     traced|=set(doubles)
@@ -136,14 +140,17 @@ if flow=='board':
     two=[OTHER,LOW,HIGH,G,ADDED,PERMIT,HUNT]
     reopen()
     assert rank_page(two,KINDS)==[0,1,0,0,0,1,1],marks()
-    def quest_page(*quests):
+    def quest_page(*quests,listing=40):
         global gui_identity
         gui_identity=5
         byte(PAGE,5)
-        byte(PAGE+7,40)
+        byte(PAGE+7,listing)
         for i in range(8):
-            data=CLEAN+i*0x20
-            word(PAGE+0x38+i*4,data if i<len(quests) else 0)
+            file,data=CLEAN+i*0x80,CLEAN+0x800+i*0x110
+            word(PAGE+0x38+i*4,file if i<len(quests) else 0)
+            word(file+8,101)
+            word(file+0x64,1)
+            word(file+0x6c,data)
             word(data+8,quests[i] if i<len(quests) else 0)
         call(MODULE+names['wl_list'],COUNTER)
         tick()
@@ -183,6 +190,16 @@ if flow=='board':
     reopen()
     assert deviant_page(0,3)==[0]*8,marks()
     assert states[pins(1)[0]]==0,'the reused row drops its pin'
+    # A Deviant's own quests, which the game draws without the row builder: the rows still carry the names' pins.
+    unlocked.add(40101)
+    reopen()
+    deviant_page(3,0)
+    quest_page(40102,40101,listing=17)
+    assert states[pins(0)[0]]==1 and states[pins(1)[0]]==0,'each row follows its own quest'
+    # Pages 8 and 9 list no quests on the same rows.
+    byte(PAGE,8)
+    call(MODULE+names['wl_list'],COUNTER)
+    assert states[pins(0)[0]]==0,'a page with no quests drops the pins'
     # The second page starts at its own records.
     unlocked.add(40101)
     half(COUNTER+0x13a4,1)

@@ -1983,5 +1983,23 @@
     "nro_sha256": "ff554ba77057038ed4a6044dc888ae31298803a3a80ca9dd433a3f475df549de",
     "runtime": "NOT RUN",
     "summary": "r165 with the three CJK fonts converted to TrueType. Each has the same characters and widths as its OTF, and glyph bounds within 0.39 of 1000 units. build, test (46 adapter cases) and verify passed."
+  },
+  "runtime_r166_2026_12_28": {
+    "version": "r166",
+    "host": "MHGURecomp, recomplog.txt",
+    "nro_sha256": "ff554ba77057038ed4a6044dc888ae31298803a3a80ca9dd433a3f475df549de",
+    "log": [
+      "[20:00:15.772] [forge] [INFO] WishFinder r166 loaded",
+      "[20:00:44.976] [forge] [INFO] WishFinder read 165 downloaded event quests from the save"
+    ],
+    "user_report": "\"its not cycling here, only special permit quest still broken\"",
+    "notes": "Screenshot: Boltreaver G1: Capture shows only the green Small Monster icon while its Wishlist page lists Reward, Monster (Large) and Monster (Small). Definitive Edition was not among the mods on. Cause read in bytes: 0x54d030 draws list 17 with 0x618324, outside the row hook, on the Deviant page's row elements."
+  },
+  "static_r167": {
+    "version": "r167",
+    "date": "2026-12-28",
+    "nro_sha256": "74245ec2cb81e02cb0f2a3dc45c61543f776eb70833308d964555b318f706744",
+    "runtime": "NOT RUN",
+    "summary": "build, test (46 adapter cases) and verify passed. The counter case now covers a Deviant's quest list after the names page, and the pins dropped on page 8."
   }
 }
