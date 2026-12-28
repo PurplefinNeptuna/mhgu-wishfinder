@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r164 is a DEVELOPMENT candidate that has not run. It reads Definitive Edition 6.1.0's quest table, whose monster entries are 48 bytes shorter, and its tours that keep dropped quests without files. It also counts 4000 box records under 6.1.0's larger box. Over the installed 6.1.0-pre.2 its scan equals the mod's source: 232 quests, 4 guest adds, 13 upgrades and 175 frenzy rows. Over 6.0.0 and 6.0.1 it still gives 159 quests. The last accepted build is r163, PUBLISHED as the GitHub release `r163` and accepted on MHGURecomp beside Definitive Edition 6.0.0. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r165 is a DEVELOPMENT candidate that has not run. It drops My Weapon Tree support and marks each quest counter row by the quests that row lists, told by its label. It also marks the Deviant names. Like r164, which never ran, it reads Definitive Edition 6.1.0's quest table: over the installed 6.1.0-pre.2 its scan equals the mod's source, 232 quests. The last accepted build is r163, PUBLISHED as the GitHub release `r163` and accepted on MHGURecomp beside Definitive Edition 6.0.0. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -90,7 +90,9 @@ its header says version 6 so a wrong table is refused.
 | `src/native/smithy_picker.rs` | The value-material picker on that page |
 | `src/native/smithy_remove.rs` | Y on that page: remove an entry or its chain |
 | `src/native/smithy_upgrade.rs` | Upgrades on that page: the source copy, the game's target row, the upgrade |
-| `src/native/quest_pins.rs` | Quest counter pins and the rank and star pages |
+| `src/native/quest_pins.rs` | Pins on the quest counter's quest rows |
+| `src/native/counter_pages.rs` | Marks on the counter's rank, star and Deviant pages, and what a mod's row listed |
+| `core/src/counter_rows.rs` | What each rank row is, by its label |
 | `src/native/quest_page.rs` | The quest pages on the counter's and the board's detail panel; the shared list and page text |
 | `src/native/quest_info.rs` | The quest pages in the start menu's Quest Info |
 | `src/native/notes.rs`, `src/native/notes_materials.rs` | The Hunter's Notes page; its materials and description windows |

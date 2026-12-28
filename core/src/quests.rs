@@ -92,6 +92,9 @@ impl<'a> Table<'a> {
     pub fn is_empty(&self) -> bool {
         self.count == 0
     }
+    pub fn contains(&self, quest: u32) -> bool {
+        self.record(quest).is_some()
+    }
     fn record(&self, quest: u32) -> Option<usize> {
         let (mut low, mut high) = (0, self.count);
         while low < high {

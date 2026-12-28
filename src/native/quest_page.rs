@@ -108,7 +108,7 @@ pub fn counter_detail(list: u32, info: u32, mode: u32) {
 /// After the quest board's detail draw `0x780bc4(board, show)`: the posted quest, under the tests the draw makes
 /// before it shows anything.
 pub fn board_detail(board: u32) {
-    let Some(selector) = cell(quest_pins::SELECTOR_CELL) else { return };
+    let Some(selector) = cell(counter_pages::SELECTOR_CELL) else { return };
     let posted = call1(0x3be79c, selector);
     let Some(slot) = byte(board.wrapping_add(BOARD_SLOT)).map(u32::from) else { return };
     if posted == 0 || memory::word(posted.wrapping_add(slot * POSTED_STRIDE)).is_none_or(|w| w == 0) {
@@ -121,7 +121,7 @@ pub fn board_detail(board: u32) {
     let (Some(detail), Some(players), Some(clear)) = (
         memory::word(board.wrapping_add(BOARD_DETAIL)).filter(|&d| d != 0),
         memory::word(board.wrapping_add(BOARD_PLAYERS)).filter(|&p| p != 0),
-        cell(quest_pins::CLEAR_CELL),
+        cell(counter_pages::CLEAR_CELL),
     ) else {
         return;
     };

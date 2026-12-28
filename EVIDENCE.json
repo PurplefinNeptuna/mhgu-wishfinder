@@ -1969,5 +1969,12 @@
     "nro_sha256": "615ea4e97559bc726c6a7f84c2f590b0524bdab9c34eb5bce12294484f7b23e3",
     "runtime": "NOT RUN",
     "summary": "The Definitive Edition scan picks its port_monster offsets from the entry size: 200 bytes or more as before, 156 to 199 for 6.1.0, which drops quest_slots[12]. A tour run may hold records whose dropped quest ships no file; those add no quest. A box size of 0x78e7c (6.1.0) also reads 4000 records. tests/de_scan.py passed against the source on the installed 6.1.0-pre.2 (232 quests, 4 guest adds, 13 upgrades, 175 frenzy rows), on Eden's 6.0.0 and on 6.0.0 with the 6.0.1 update zip over it (159 quests, 4, 3, 145 each). build, test and verify passed."
+  },
+  "static_r165": {
+    "version": "r165",
+    "date": "2026-12-28",
+    "nro_sha256": "0f12afdfa1697320f258ff44dd31190ba517dfe4673d80f25ca0b27daee0e4d7",
+    "runtime": "NOT RUN",
+    "summary": "build, test (46 adapter cases) and verify passed. The new counter case runs the compiled hook over labels made by the game's own text parser: a Deviant with its first quest locked, a gap in the clears, moved rows, one and two added rows, the Apex lists and the Deviant page's names and second page."
   }
 }

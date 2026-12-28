@@ -5,6 +5,9 @@ def trace(cpu,address,size,_):
     global disk,next_handle,mounted,contexts,commits,tree_balance,cache_disk,cache_commits,last_write,old_disk
     global welcome_disk,old_cache,welcome_commits,locks
     r=[cpu.reg_read(x)for x in REGS[:4]]
+    if address in doubles:
+        ret(cpu,doubles[address](r))
+        return
     # Purple-lib's table (`purplelib_on_register`): add_help and add_options copy the record; nothing else may be
     # called.
     if address==PURPLE_LIB:

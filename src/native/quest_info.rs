@@ -73,7 +73,7 @@ pub fn quest_info(window: u32) {
         _ => return,
     };
     let quest = if game_pages == 3 {
-        cell(quest_pins::SELECTOR_CELL).map_or(0, |selector| call1(ACCEPTED_QUEST, selector))
+        cell(counter_pages::SELECTOR_CELL).map_or(0, |selector| call1(ACCEPTED_QUEST, selector))
     } else {
         cell(QUEST_CELL).and_then(|quest| memory::word(quest.wrapping_add(QUEST_DATA))).unwrap_or(0)
     };

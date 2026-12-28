@@ -62,8 +62,9 @@ At the quest counter, a quest that can give a missing material gets an icon:
 | Pickaxe | Gold | Gathering in a secret area |
 | Fish | Blue | Fishing |
 
-The rank, star and Event rows get icons for the quests you've unlocked under them. This includes the
-Apex Deviants row from MHGU Definitive Edition 5.0.0.
+The rank, star, Event and Deviant rows get icons for the quests you've unlocked under them. This
+includes the Apex Deviants row from MHGU Definitive Edition. Another mod's row gets its icon once
+you've opened it, until you close the game.
 
 The quest details at the counter, on the quest board and in Quest Info have extra pages after the
 game's own. They list the missing materials the quest can give, such as

@@ -36,8 +36,9 @@ _,arc=read_arc(input_path('common_eng.arc'))
 gui=Gui(next(v['data'] for k,v in arc.items() if k[0].endswith('count\\counter')))
 row_objects=gui.table(48,172,36)[30:42]
 base_symbol=None
-for line in subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-C','-n',elf],
-                                    text=True).splitlines():
+SYMBOLS=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-C','-n',elf],
+                                text=True).splitlines()
+for line in SYMBOLS:
     fields=line.split(maxsplit=2)
     if len(fields)==3 and fields[2]=='wishfinder::memory::BASE':
         base_symbol=int(fields[0],16)
@@ -105,7 +106,8 @@ FREQUENCY=19200000
 class Finished(BaseException):
     """A part ends its case early, with the case's result."""
 # test_case's body, in order; each part runs in the namespace the parts before it filled.
-PARTS=('setup','fakes','fakes_system','fakes_gui','fakes_game','fakes_screens','start','flows','flows_popups','pins',
+PARTS=('setup','fakes','fakes_system','fakes_gui','fakes_game','fakes_screens','start','flows','flows_popups',
+        'counter_board','pins',
         'quest_page','quest_info','smithy_page','picker','smithy_lists','notes','decorations','upgrade','remove',
             'cleanup')
 CODE=[compile(p.read_text(),str(p),
@@ -326,6 +328,9 @@ def quest_lists(table):
     return out
 assert quest_lists(QUEST_EXPECTED)=={105:lists(a=[537],f=[375]),207:lists(g=[1300],r=[1300],l=[1303,1304],a=[537],
         f=[375])},'generate_quests.py reads the fixture as designed'
+# Quests of the counter page case (tests/adapter/counter_board.py): what is wanted, and quests that give nothing short.
+BOARD_TABLE=pack([(q,lists(g=[1300])) for q in (101,1101,901,555,40102,2040102)]+
+                 [(q,lists(g=[1])) for q in (601,556,40101)])
 SAVED=b"[Sources]\nentry = 0107003B 1300:5 1303:2 537:5 375:1 | Giant's Tower\n"
 # One list per save slot; the settings it lacks are added at the first save tick.
 SLOTS_FILE=(b"[Hunter 1]\nentry = 0107003B 1300:5 0:0 0:0 0:0 | Giant's Tower\n"
@@ -408,6 +413,8 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
+         test_case('counter rows by label, first locked Deviant quest, added rows and Deviant names',saved=SAVED,
+                   flow='board'),
          test_case('each save slot keeps its own list',saved=SLOTS_FILE,flow='save slots',log_level=1),
          test_case('an r72 wishfinder.ini at the save root moves into the WishFinder folder',saved=SAVED,flow='reload',
                    old_root=True),

@@ -24,20 +24,23 @@ A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (I
 - **Color.** The game multiplies vertex color (`0xa4e0b8`, `0xAABBGGRR`) with the texture, so the art must be white or gray.
 - **Position.** (4, 0) on quest rows and (-8, -4) on smithy rows, local to the row's parent node, accepted by the user on Eden.
 
-## Rank and star rows
+## Rank, star and Deviant rows
 
-The counter's page byte `counter+0x3c` is 1 on the rank page and 2..4 on the star page; `info` is `counter+0x3c`.
-Both pages switch the quest list (`0x65cb3c(counter, 2)`, holder `+0x24`) to GUI identity 4, whose rows are `counter.gui` animation 1 (`Anm_list_v00..07`, instances 8..14 and 24; 18 objects, 9 sequences, 14 drawables), with the quest row's Null ID 14 at the same place and texture ID 7 (index 5) under it: `gui::LIST_ROW` keeps the quest pin's size, place and shadow.
+The counter's page byte `counter+0x3c` is 1 on the rank page, 2..4 on the star page and 10 on the Deviant page; `info` is `counter+0x3c`.
+The rank and star pages switch the quest list (`0x65cb3c(counter, 2)`, holder `+0x24`) to GUI identity 4, whose rows are `counter.gui` animation 1 (`Anm_list_v00..07`, instances 8..14 and 24; 18 objects, 9 sequences, 14 drawables), with the quest row's Null ID 14 at the same place and texture ID 7 (index 5) under it: `gui::LIST_ROW` keeps the quest pin's size, place and shadow.
 Research and addresses: `work/wishfinder/COUNTER_PAGES.md`.
 
 - **Rows, codes and lists.** See `mhgu-understanding/references/counter-pages.md` for ranks, stars, urgent quests and permits.
   For downloaded events see `mhgu-understanding/references/quest-progression.md`.
   Ignore locked and Training rows. Check ordinary availability, exclude cleared urgent quests and use the event listing rule for downloads.
-- **Rank rows on screen.** `counter_rows::rank_rows` maps the rows from the top to the builder's five slots (kind `info+0x1171`, enabled `info+0x116c`).
-  MHGU Definitive Edition 5.0.0 with its Apex Deviants package puts its own row before Special Permit and raises the category cursor's row count, the byte at `counter+0x135a` (`0x54edec` stores it at cursor `+0xe`), to one past the slots (`module/apex_tab.c`).
-  When the count is one past the filled slots and a Special Permit slot exists, the Apex row goes there and later rows move down one.
-  That row counts each Special Permit quest's Apex quest, 2,000,000 plus its ID, that is in the table and passes the availability test; the mod's own `0x3b2174` answer opens it once the permit quest is cleared.
-  Its permit lists are the game's when WishFinder reads them, because the mod points `+0x1b4` back at them at the category menu's draw `0x616164`, inside the counter draw.
+- **Rank rows on screen.** `gui::list_labels` reads the label each row shows, after the page's draw. `counter_rows::rank_rows` compares it with the game's own labels, so a moved or added row changes nothing for the others.
+  Labels are read when the page opens or its slots change, and every eighth update while one can't be read.
+  With the row count equal to the filled slots, an unknown label keeps its slot's kind: a mod only renamed that row.
+- **A mod's row.** An unknown label is a mod's row. While the player is inside it, `Page::remember` keeps every quest its pages list, until the game closes. Opening it again replaces them.
+  The row has no mark before that. The row is the one under the category cursor (`counter+0x1359`) when the rank page last drew.
+- **Apex Deviants.** With one unknown row, never opened, or a row that listed only Apex quests, `Page::apex` marks it from the Special Permit groups: 2,000,000 plus each quest's ID, up to the first locked one.
+  The groups are the game's then, because the mod points `+0x1b4` back at them at the category menu's draw `0x616164`, inside the counter draw.
+- **Deviants.** `Page::deviant` stops at a Deviant's first locked quest, as the game's list does. The Deviant page marks each name from the live groups, so it also serves the page inside the Apex row.
 - **Event row (15).** The game lists event quests only while the row is open, so `config::read_event_quests` reads the slot headers of the save file `system` read-only from `forge_onUpdate` when the gap between eligible draws exceeds two updates (`EVENT_WANTED`); `quests::event_slot` counts a slot only with the ARC magic and an event ID, and `quests::event_on` is `0x3bc234`'s listing rule.
 - **Marks.** Take the first matching enabled source per shape within each quest.
   OR those masks across quests, then cycle the resulting source bits. Two quests can contribute different colors for one shape.

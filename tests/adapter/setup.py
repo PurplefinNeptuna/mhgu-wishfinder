@@ -223,6 +223,8 @@ u.reg_write(arm.UC_ARM_REG_FPEXC,0x40000000)
 clock=[5*FREQUENCY]
 advance=[FREQUENCY]
 tls_value=0
+# Game functions one flow answers by hand: address -> its answer from r0..r3.
+doubles={}
 states={}
 colors={}
 calls=[]
@@ -319,7 +321,10 @@ if weapon=='missing':
 if weapon=='incomplete':
     files['loc/arc/resident.arc']=arc_file([('table\\'+n,0,d) for n,(_,
             d) in SMITHY_TABLE_FILES.items() if 'BaseData' in n and n!='weapon13BaseData'])
-cache_disk=None if quest_build or table_ok is None else (saved_quests(files,TABLE) if table_ok else b'WLQC'+bytes(16))
+cache_disk=None
+if not quest_build and table_ok is not None:
+    quest_table=BOARD_TABLE if flow=='board' else TABLE
+    cache_disk=saved_quests(files,quest_table) if table_ok else b'WLQC'+bytes(16)
 directories={}
 cache_commits=0
 last_write=None

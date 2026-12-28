@@ -93,6 +93,11 @@ def fakes_system(cpu,address,size,r,imported):
             word(r[0],handle)
             ret(cpu)
             return True
+        # The counter pages read the downloaded event quests from the game's own save file; none here.
+        if path.startswith('savedata:/') and flow=='board' and 'WishFinder' not in path:
+            assert r[2]==1,'the game save is only read'
+            ret(cpu,0x202)
+            return True
         assert path=='savedata:/WishFinder/wishfinder.ini' and mounted>0
         if disk is None or fs_fail=='open':
             ret(cpu,0x202)

@@ -1,17 +1,24 @@
 //! The native rows a pin goes on: quest board, item list and smithy rows.
 use super::*;
+use wishfinder_core::counter_rows::Label;
 
 pub struct Rows {
     pub rows: [Option<Row>; 8],
     pub texture: &'static MtDti,
 }
+/// A GUI instance by index: the holder's own table, then the added one past its count.
+fn instance_at(holder: u32, index: u32) -> Option<u32> {
+    let count = memory::word(holder + 0x298).filter(|&c| c <= 512)?;
+    let (table, local) = if index < count {
+        (memory::word(holder + 0xf8)?, index)
+    } else {
+        (memory::word(holder + 0x294)?, index - count)
+    };
+    memory::word(table.checked_add(local.checked_mul(4)?)?)
+}
 /// Rows hold callback-scoped pointers; nothing is retained past the caller's hook.
 fn read_rows(holder: u32, instances: [u32; 8], layout: &'static Layout) -> Option<Rows> {
     if !memory::readable(holder, 0x29c) || method(holder, 0xac).is_none() {
-        return None;
-    }
-    let count = memory::word(holder + 0x298)?;
-    if count > 512 {
         return None;
     }
     let texture = MtDti::find("cGUIObjTexture")?;
@@ -22,15 +29,7 @@ fn read_rows(holder: u32, instances: [u32; 8], layout: &'static Layout) -> Optio
     let mut rows = [None; 8];
     for (row, index) in rows.iter_mut().zip(instances) {
         *row = (|| {
-            let (table, local) = if index < count {
-                (memory::word(holder + 0xf8)?, index)
-            } else {
-                (memory::word(holder + 0x294)?, index - count)
-            };
-            if !memory::readable(table, (local as usize + 1) * 4) {
-                return None;
-            }
-            let instance = memory::word(table.checked_add(local * 4)?)?;
+            let instance = instance_at(holder, index)?;
             Row::read(
                 instance,
                 layout,
@@ -56,10 +55,52 @@ fn holder(ui: u32, identity: u32) -> Option<u32> {
         unsafe { core::mem::transmute((base() + 0x546f28) as usize) };
     (unsafe { get(holder) } == identity).then_some(holder)
 }
-/// The eight rows of the rank and star pages: instances 8..14 and 24 (the star builder's table
+/// The rows of the rank and star pages: instances 8..14 and 24 (the star builder's table
 /// `0x1635118`; the rank builder uses the first five).
+const LIST_INSTANCES: [u32; 8] = [8, 9, 10, 11, 12, 13, 14, 24];
 pub fn list_rows(ui: u32) -> Option<Rows> {
-    read_rows(holder(ui, 4)?, [8, 9, 10, 11, 12, 13, 14, 24], &LIST_ROW)
+    read_rows(holder(ui, 4)?, LIST_INSTANCES, &LIST_ROW)
+}
+/// The row's two label texts: every draw shows one and hides the other (table `0x1635288`).
+const LABEL_OBJECTS: [u32; 2] = [3, 4];
+/// Stops a damaged glyph list; the longest shipped label has 22 characters.
+const MAX_GLYPHS: usize = 256;
+/// What each rank page row shows, as `counter_rows::Label` values, 0 where none can be read. Call it
+/// after the page is drawn, when the shown texts are this page's.
+pub fn list_labels(ui: u32) -> [u32; 8] {
+    let (Some(holder), Some(message)) = (holder(ui, 4), MtDti::find("cGUIObjMessage")) else {
+        return [0; 8];
+    };
+    let dti = message as *const _ as u32;
+    LIST_INSTANCES.map(|index| {
+        let objects = instance_at(holder, index).and_then(|instance| memory::word(instance + 0xd8));
+        LABEL_OBJECTS
+            .iter()
+            .find_map(|i| {
+                let text = memory::word(objects? + i * 4)?;
+                // Bit 0 of an object's flags is its displayed state.
+                (memory::word(text + 0x54)? & 1 != 0 && is_type(text, dti)).then(|| glyphs(text)).flatten()
+            })
+            .unwrap_or(0)
+    })
+}
+/// The characters of a `cGUIObjMessage`. The setter `0xa55228` parses its string into the list at +0xa4:
+/// each node has the next one at +0 and at +0xc its font record, whose first word is the character
+/// (`0xa42430`, `0xb82684`). A line break has no record.
+fn glyphs(text: u32) -> Option<u32> {
+    let mut label = Label::new();
+    let mut node = memory::word(text + 0xa4)?;
+    for _ in 0..MAX_GLYPHS {
+        if node == 0 {
+            return (label.value() != 0).then_some(label.value());
+        }
+        let record = memory::word(node + 0xc)?;
+        if record != 0 {
+            label.push(memory::word(record)?);
+        }
+        node = memory::word(node)?;
+    }
+    None
 }
 /// The list rows of the smithy's menu object: instances 7..14 (table main+0x16254dc).
 pub fn smithy_rows(menu: u32) -> Option<Rows> {

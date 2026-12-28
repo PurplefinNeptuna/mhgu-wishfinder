@@ -2,6 +2,7 @@
 //! memory, call, sound and button guide helpers. They copy numbers, make native calls the game
 //! itself makes on this path, and hand results to `forge_onUpdate` through atomics; no lock,
 //! file access or retained game pointer enters this module.
+mod counter_pages;
 mod equipment;
 mod menu_width;
 mod notes;
@@ -18,6 +19,7 @@ mod smithy_remove;
 mod smithy_top;
 mod smithy_upgrade;
 mod words;
+pub use counter_pages::*;
 pub use equipment::*;
 use menu_width::*;
 pub use notes::*;

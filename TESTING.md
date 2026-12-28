@@ -123,7 +123,10 @@ the game's own, read from your game's files and tinted with each source's colour
 2. **Black Gravios and the Apex.** List a Black Gravios weapon: quest 11430 is among its quests. If a Definitive Edition weapon or armor needs a Zenith Wyvern Gem or a Frenzy Crystal, list it: the Apex quests, or the quests with a frenzied monster, are among its quests.
 3. **G-rank Crimson Fatalis and without it.** With its gear listed, its quests 11497 to 11499 show what it carves or breaks. Then disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 4. **A copy past box slot 2000.** With `MHGU Definitive Edition` 6.1.0-pre.2, keep the only copy of a weapon in a box slot past 2000. In the smithy, press R3 on an upgrade of it, then open the Wishlist page. With its materials in your pouch or box, A on that row upgrades the copy.
-5. **The Apex Deviants row.** With `MHGU Definitive Edition` 5.0.0 and its Apex Deviants package, clear one Deviant's G2 Special Permit quest. List gear that needs a material that quest rewards. At the Hub counter the rank page reads Low Rank, High Rank, G Rank, Apex Deviants, Special Permit and Hunt of the Day. Apex Deviants and Special Permit both show an icon. Open each marked row: a quest inside shows the same icon. Then do the same with Definitive Edition 4.1.1 and with no Definitive Edition: the page has the game's five rows, and each row's icons match its quests.
+5. **The Apex Deviants row.** With `MHGU Definitive Edition` and its Apex Deviants package, open the Hub counter. Each of the six rows shows an icon only when a quest inside shows the same icon. Open Apex Deviants, then go back: its icon stays right.
+6. **Deviant names.** Open Special Permit. A Deviant's name shows an icon only when a quest you can see under it shows the same icon. Do the same inside Apex Deviants.
+7. **Without it.** Disable `MHGU Definitive Edition` and open the Hub counter and Special Permit once more. The page has the game's five rows, and each icon matches its quests.
+
 ## The quest table
 
 The quest table is built from the game's files the first time, then read from the save. Set
