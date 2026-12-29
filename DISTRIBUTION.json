@@ -260,7 +260,7 @@
   "payloads": {
     "manifest.json": {
       "source": "build/wishfinder/candidates/r179/package/manifest.json",
-      "sha256": "f2de7b848159767455eeb96ea8e2abf13f33948cab3aea67db7b05733e919e8c"
+      "sha256": "89e7cd6229e6d189ffb1c507e07b960b0c62fbeb6554a287560f7835e904145b"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf",

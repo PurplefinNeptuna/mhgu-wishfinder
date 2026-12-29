@@ -1,12 +1,14 @@
 {
-  "manifest_version": 1,
-  "id": "PurplefinNeptuna/wishfinder",
+  "manifest_version": 4,
+  "id": "purplefinneptuna/wishfinder",
   "version": "0.179.0",
   "name": "WishFinder",
   "authors": ["PurplefinNeptuna"],
   "description": "Adds items to a wishlist from the smithy, adds up the materials they need, and pins the quests that can give you what you're short of.",
   "gamebananalink": "https://gamebanana.com/mods/739088",
-  "requires": {},
-  "conflicts": {"PurplefinNeptuna/key-quest-markers": "<0.20.0"},
+  "github_link": "https://github.com/PurplefinNeptuna/mhgu-wishfinder",
+  "category": "qol",
+  "requires": {"fexty12573/forge": {"version": ">=1.5.1", "targets": ["game"]}},
+  "conflicts": {"purplefinneptuna/key-quest-markers": "<0.20.0"},
   "load": {"after": [], "before": []}
 }
