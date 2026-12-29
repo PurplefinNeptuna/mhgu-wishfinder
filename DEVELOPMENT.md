@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r177 is a DEVELOPMENT candidate that has not run. Its quest pages show every way a quest gives a material, with percents, areas, part names and each intruder's chance to appear at the player's hunter rank, and list material types too. They keep each monster's materials together on the fewest pages. The last accepted build is r176, for its counter pages, on MHGURecomp beside Definitive Edition 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; the save data's free space is the only one. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal line in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r177 is a DEVELOPMENT candidate, accepted by the tester. Its quest pages show every way a quest gives a material, with percents, areas, part names and each intruder's chance to appear at the player's hunter rank, and list material types too. They keep each monster's materials together on the fewest pages. It ran on MHGURecomp beside Definitive Edition 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; the save data's free space is the only one. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal line in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -185,7 +185,7 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 
 ## Open items
 
-- The new quest page lines have not run. Open: whether area numbers match the in-game map, whether monster names show in a quest, and whether the estimated character widths keep long lines inside both screens.
+- The new quest page lines are accepted at the counter. Open: whether area numbers match the in-game map, whether monster names show in a quest, and whether the estimated character widths keep long lines inside both screens.
 
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
 - Runs on Ryujinx and Switch hardware, and game languages other than English.

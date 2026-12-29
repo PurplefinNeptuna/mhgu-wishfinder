@@ -2183,5 +2183,18 @@
     "nro_sha256": "3b4df966b456a67ea686158ebf20d5cf3e76cdc29ebcc30c1e65069074dfb48b",
     "runtime": "Not run.",
     "summary": "build, test, verify and the Definitive Edition 6.1.0-pre.4 scan passed. Pages are packed with one monster's materials together: as few lines as the best of every order on 400 random lists of up to 6 materials. With 12 random materials wanted on each quest of 1.4.0, 6356 pages become 5997; no order could take fewer than 5947."
+  },
+  "runtime_r177_2026_12_29": {
+    "version": "r177",
+    "date": "2026-12-29",
+    "host": "MHGU Recomp with Definitive Edition enabled",
+    "evidence": "recomplog.txt; the installed NRO's SHA-256 matches static_r177",
+    "log": [
+      "[13:21:41.414] [forge] [INFO] WishFinder r177 loaded",
+      "[13:21:41.569] [forge] [INFO] WishFinder quest table read from the save",
+      "[13:22:04.825] [forge] [INFO] WishFinder read 15 event quests from Definitive Edition's files"
+    ],
+    "tester": "its working, what's next?",
+    "not_checked": "The tester did not say which screens they opened. The pages in a running quest, area numbers against the map, a part break."
   }
 }
