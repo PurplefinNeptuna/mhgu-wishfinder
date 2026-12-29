@@ -182,19 +182,33 @@
 <tr><th>What</th><th>Limit</th></tr>
 </thead>
 <tbody>
+<tr><td>Entries on the player’s own list</td><td>None, while the save data has room</td></tr>
+<tr><td>Synced entries</td><td>None</td></tr>
+<tr><td>Requests waiting for the next update</td><td>None</td></tr>
+<tr><td>Materials per entry</td><td>4, each count up to 255</td></tr>
+<tr><td>Name length</td><td>47 bytes and a NUL</td></tr>
+<tr><td>Owner tag</td><td>4 ASCII bytes, never 0</td></tr>
+<tr><td>Item IDs kept</td><td>1 up to the game’s last item (2990 in 1.4.0)</td></tr>
+</tbody>
+</table>
+</div>
+<p>WishFinder r163 and older have smaller limits. Your mod meets them when the player hasn’t updated:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>What</th><th>Limit there</th></tr>
+</thead>
+<tbody>
 <tr><td>Entries on the player’s own list</td><td>64</td></tr>
 <tr><td>Entries synced by all mods together</td><td>64, apart from the player’s</td></tr>
 <tr><td>Entries in one <code>sync</code> call</td><td>64</td></tr>
 <tr><td><code>add</code>, <code>target</code> and <code>remove</code> requests waiting for the next update</td><td>64 together</td></tr>
 <tr><td><code>sync</code> calls waiting for the next update</td><td>2</td></tr>
-<tr><td>Materials per entry</td><td>4, each count up to 255</td></tr>
-<tr><td>Name length</td><td>47 bytes and a NUL</td></tr>
-<tr><td>Owner tag</td><td>4 ASCII bytes, never 0</td></tr>
-<tr><td>Derives a chain follows back</td><td>6 parents</td></tr>
-<tr><td>Item IDs kept</td><td>1 up to the game’s last item (2990 in 1.4.0)</td></tr>
 </tbody>
 </table>
 </div>
+<p>Past them, <code>add</code>, <code>target</code>, <code>remove</code> and <code>sync</code> return <code>false</code>. Synced entries past the shared 64 are
+dropped without a report.</p>
 
                     </main>
 

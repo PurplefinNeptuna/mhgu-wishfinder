@@ -1,13 +1,10 @@
 //! The primary file: settings and the list as one small text document.
 use crate::{
     quests::SOURCES,
-    store::{Entry, MAX_ENTRIES, Material, name_from},
+    store::{Entry, Material, name_from},
 };
 use alloc::{string::String, vec::Vec};
 use core::fmt::Write;
-
-/// Three full lists and the settings fit in this.
-pub const MAX_FILE_BYTES: usize = 64 * 1024;
 
 /// The game's save slots, each with its own list. The file's `[Hunter 1]` to `[Hunter 3]` count from 1, as the
 /// game's load screen does; a `[List; SLOTS]` index and the game's slot field count from 0.
@@ -148,7 +145,6 @@ impl Read {
         let List { entries, targets, own } = &mut self.list;
         if key == "entry" {
             if let Some(entry) = parse_entry(value)
-                && entries.len() < MAX_ENTRIES
                 && !entries.iter().any(|e| e.key == entry.key)
             {
                 entries.push(entry);
@@ -266,7 +262,7 @@ impl<F: Files> Drop for Mounted<'_, F> {
 }
 pub const UNAVAILABLE: &str = "Save storage is not available yet";
 
-/// Ok(None) means no file yet. A file that is too large or not text gives defaults.
+/// Ok(None) means no file yet. A file that is not text gives defaults.
 /// The settings, each slot's list, and whether the file had every line `format` writes (`complete`).
 pub type Loaded = (Settings, [List; SLOTS], bool);
 /// Every setting `format` writes has a line here, and every slot its heading: an older file lacks the newer
@@ -295,9 +291,6 @@ pub fn load(files: &mut impl Files) -> Result<Option<Loaded>, &'static str> {
 }
 /// Write, read back, compare, commit. The caller keeps its session state on failure.
 pub fn save(files: &mut impl Files, text: &str) -> Result<(), &'static str> {
-    if text.len() > MAX_FILE_BYTES {
-        return Err("WishFinder file would be too large");
-    }
     if !files.mount() {
         return Err(UNAVAILABLE);
     }

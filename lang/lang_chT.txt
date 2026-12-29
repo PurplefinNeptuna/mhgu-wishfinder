@@ -192,6 +192,10 @@ chT = 要從願望清單中移除整條強化路線嗎？
 eng = {name} is ready to craft.
 chT = 可以製作{name}了
 
+[popup.save_failed]
+eng = Couldn't save your wishlist.\nThe save data may be full.
+chT = 無法儲存願望清單。\n存檔空間可能已滿。
+
 ## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
 ## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
 ## welcome.popup).

@@ -9,7 +9,7 @@ use alloc::{format, string::String, vec, vec::Vec};
 use core::ffi::{CStr, c_char};
 use wishfinder_core::quest_build::Romfs;
 use crate::save_lock::SaveLock;
-use wishfinder_core::text::{Files, MAX_FILE_BYTES};
+use wishfinder_core::text::Files;
 /// WishFinder's files live in their own folder, so the save folder's root holds only the game's and the folder.
 const DIR: &CStr = c"savedata:/WishFinder";
 const PATH: &[u8] = b"savedata:/WishFinder/wishfinder.ini\0";
@@ -471,34 +471,46 @@ pub fn write_saved(file: &Saved, bytes: &[u8]) -> Result<(), &'static str> {
     forge::fs::savedata::unmount();
     result
 }
+/// Whether the save data holds `bytes` more and still keeps CACHE_HEADROOM free. The save data is mounted.
+fn room_for(bytes: i64) -> Result<bool, &'static str> {
+    let mut free = 0i64;
+    // SAFETY: a NUL-terminated path and one i64 to write.
+    if unsafe { free_space(&mut free, c"savedata:/".as_ptr()) } != 0 {
+        return Err("Could not read the save data's free space");
+    }
+    Ok(free >= bytes + CACHE_HEADROOM)
+}
+/// Makes the file when it is missing and replaces its contents. The handle closes before it returns.
+/// SAFETY: a NUL-terminated path, the save data is mounted and no other handle to the file is open.
+unsafe fn write_file(
+    path: *const c_char, bytes: &[u8], open_error: &'static str, write_error: &'static str,
+) -> Result<(), &'static str> {
+    unsafe {
+        let mut handle = 0;
+        if open(&mut handle, path, 2) != 0
+            && (create(path, bytes.len() as i64) != 0 || open(&mut handle, path, 2) != 0)
+        {
+            return Err(open_error);
+        }
+        let handle = Handle(handle);
+        const FLUSH: u32 = 1;
+        if resize(handle.0, bytes.len() as i64) != 0
+            || write(handle.0, 0, bytes.as_ptr(), bytes.len() as u32, &FLUSH) != 0
+            || flush(handle.0) != 0
+        {
+            return Err(write_error);
+        }
+        Ok(())
+    }
+}
 /// SAFETY: the save data is mounted and no other handle to the file is open.
 unsafe fn write_saved_mounted(file: &Saved, bytes: &[u8]) -> Result<(), &'static str> {
     unsafe {
-        let mut free = 0i64;
-        if free_space(&mut free, c"savedata:/".as_ptr()) != 0 {
-            return Err("Could not read the save data's free space");
-        }
-        if free < bytes.len() as i64 + CACHE_HEADROOM {
+        if !room_for(bytes.len() as i64)? {
             return Err(file.no_room);
         }
         ensure_dir();
-        {
-            let path = file.path.as_ptr();
-            let mut handle = 0;
-            if open(&mut handle, path, 2) != 0
-                && (create(path, bytes.len() as i64) != 0 || open(&mut handle, path, 2) != 0)
-            {
-                return Err(file.open);
-            }
-            let handle = Handle(handle);
-            let option = 1u32; // SDK WriteOption::Flush.
-            if resize(handle.0, bytes.len() as i64) != 0
-                || write(handle.0, 0, bytes.as_ptr(), bytes.len() as u32, &option) != 0
-                || flush(handle.0) != 0
-            {
-                return Err(file.write);
-            }
-        }
+        write_file(file.path.as_ptr(), bytes, file.open, file.write)?;
         // r72's root table goes with the first commit here; absent after that, so the result is not checked.
         delete_file(OLD_CACHE_PATH.as_ptr());
         if commit(c"savedata".as_ptr()) != 0 {
@@ -523,7 +535,7 @@ impl Files for Storage {
     }
     fn read(&mut self, out: &mut Vec<u8>) -> Result<bool, &'static str> {
         out.clear();
-        if read_file(PATH.as_ptr().cast(), MAX_FILE_BYTES, out)? {
+        if read_file(PATH.as_ptr().cast(), u32::MAX as usize, out)? {
             // Root copies beside the folder (a host's save sync brings them back) go at the session's first read,
             // which is the load, so a save's read-back never commits early.
             if !ROOT_CHECKED.swap(true, core::sync::atomic::Ordering::Relaxed) && unsafe { remove_root_files() } {
@@ -535,7 +547,7 @@ impl Files for Storage {
             }
             return Ok(true);
         }
-        if !read_file(OLD_PATH.as_ptr(), MAX_FILE_BYTES, out)? {
+        if !read_file(OLD_PATH.as_ptr(), u32::MAX as usize, out)? {
             return Ok(false);
         }
         // An r72-or-earlier file at the root: copy it into the folder, where `write` also deletes it, in one commit.
@@ -574,24 +586,13 @@ unsafe fn remove_root_files() -> bool {
         ini || table
     }
 }
-/// SAFETY: the save data is mounted and WishFinder's folder exists. The handle closes before it returns.
+/// A list up to this size saves whatever is free, so a nearly full save never stops a normal list.
+const SMALL_SETTINGS: usize = 64 * 1024;
+/// SAFETY: the save data is mounted, WishFinder's folder exists and no other handle to the file is open.
 unsafe fn write_settings(text: &[u8]) -> Result<(), &'static str> {
-    unsafe {
-        let mut handle = 0;
-        if open(&mut handle, PATH.as_ptr().cast(), 2) != 0
-            && (create(PATH.as_ptr().cast(), text.len() as i64) != 0
-                || open(&mut handle, PATH.as_ptr().cast(), 2) != 0)
-        {
-            return Err("Could not open wishfinder.ini for writing");
-        }
-        let handle = Handle(handle);
-        let option = 1u32; // SDK WriteOption::Flush.
-        if resize(handle.0, text.len() as i64) != 0
-            || write(handle.0, 0, text.as_ptr(), text.len() as u32, &option) != 0
-            || flush(handle.0) != 0
-        {
-            return Err("Could not write wishfinder.ini");
-        }
-        Ok(())
+    if text.len() > SMALL_SETTINGS && !room_for(text.len() as i64)? {
+        return Err("Not enough save data space for the wishlist");
     }
+    let path = PATH.as_ptr().cast();
+    unsafe { write_file(path, text, "Could not open wishfinder.ini for writing", "Could not write wishfinder.ini") }
 }

@@ -1,5 +1,5 @@
 //! The settings file: its format round trip, damaged lines, older files and the save order's failures.
-use wishfinder_core::store::{Entry, MAX_ENTRIES, MAX_NEEDS, Material, OWN, name_from};
+use wishfinder_core::store::{Entry, Material, OWN, name_from};
 use wishfinder_core::text::*;
 
 /// One list in the first slot, the others empty.
@@ -182,22 +182,13 @@ fn plugin_entries_are_not_saved() {
     assert!(text.contains("| mine") && !text.contains("theirs"));
 }
 #[test]
-fn parsing_stops_at_the_entry_limit() {
-    let list: Vec<Entry> = (0..MAX_ENTRIES as u32 + 5).map(|i| entry(i, &[], "x")).collect();
-    let lists = parse(&format(&Settings::DEFAULT, &first(&list, &[], &[]))).1;
-    assert_eq!(lists[0].entries.len(), MAX_ENTRIES);
-    let _ = MAX_NEEDS;
-}
-#[test]
-fn three_full_lists_fit_the_file_limit() {
-    let long = "x".repeat(64);
-    let list: Vec<Entry> = (0..MAX_ENTRIES as u32)
-        .map(|i| entry(i, &[(2990, 255), (2990, 255), (2990, 255), (2990, 255)], &long))
-        .collect();
-    let targets: Vec<u32> = (0..MAX_ENTRIES as u32).collect();
-    let full = List { entries: list, targets: targets.clone(), own: targets };
-    let lists = [full.clone(), full.clone(), full];
-    assert!(format(&Settings::DEFAULT, &lists).len() <= MAX_FILE_BYTES);
+fn long_lists_keep_their_marks_through_a_save() {
+    for count in [65, 300] {
+        let entries: Vec<Entry> = (0..count).map(|i| entry(i, &[(2990, 255)], "x")).collect();
+        let full = List { entries, targets: (0..count).collect(), own: (0..count).collect() };
+        let lists = [full.clone(), List::default(), full];
+        assert_eq!(parse(&format(&Settings::DEFAULT, &lists)).1, lists);
+    }
 }
 #[test]
 fn save_writes_verifies_commits_and_balances_the_mount() {
@@ -214,7 +205,6 @@ fn save_failures_report_and_balance_the_mount() {
         assert_eq!(disk.mounts, 0, "{fail}");
         assert_eq!(disk.commits, u32::from(fail == "commit"), "{fail}");
     }
-    assert!(save(&mut Disk::default(), &"x".repeat(MAX_FILE_BYTES + 1)).is_err());
 }
 #[test]
 fn load_handles_missing_damaged_and_unavailable_files() {

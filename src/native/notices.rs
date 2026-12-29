@@ -1,6 +1,6 @@
 //! The arrival popup, the welcome trigger and the pad clearing while the welcome is open.
 use super::*;
-use alloc::vec::Vec;
+use alloc::{boxed::Box, vec::Vec};
 
 /// Arrival popups, when the player turns them on: once the main hunter has stood in the village or hub for
 /// `ARRIVAL_UPDATES`
@@ -32,8 +32,54 @@ pub(super) static NOTICE_COUNT: AtomicU32 = AtomicU32::new(0);
 pub(super) static NOTICE_NEXT: AtomicU32 = AtomicU32::new(0);
 /// Wishlisted pickups since the last update, each item with its pouch-plus-box count before the add, from the
 /// pouch-add hook (`pickup_add`).
-pub(super) static PICKED: Mailbox<(u16, u32), 8> = Mailbox::new();
-pub(super) static mut NOTICE_TEXT: [[u8; NOTICE_BYTES]; MAX_ENTRIES] = [[0; NOTICE_BYTES]; MAX_ENTRIES];
+pub(super) static PICKED: Queue<(u16, u32)> = Queue::new();
+/// The popup's lines. Each keeps its address, which the game is given, and is used again once every line queued was
+/// handed over. The game's main thread only.
+static mut NOTICE_TEXT: Vec<Box<[u8; NOTICE_BYTES]>> = Vec::new();
+fn notice_lines() -> &'static mut Vec<Box<[u8; NOTICE_BYTES]>> {
+    // SAFETY: only `notices_update` uses it, on the game's main thread, and no caller keeps the reference.
+    unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) }
+}
+/// A line after any still queued.
+fn queue_notice(write: impl FnOnce(&mut [u8; NOTICE_BYTES])) {
+    if NOTICE_NEXT.load(Ordering::Relaxed) >= NOTICE_COUNT.load(Ordering::Relaxed) {
+        NOTICE_COUNT.store(0, Ordering::Relaxed);
+        NOTICE_NEXT.store(0, Ordering::Relaxed);
+    }
+    let n = NOTICE_COUNT.load(Ordering::Relaxed);
+    let lines = notice_lines();
+    if lines.len() == n as usize {
+        lines.push(Box::new([0; NOTICE_BYTES]));
+    }
+    write(&mut lines[n as usize]);
+    NOTICE_COUNT.store(n + 1, Ordering::Relaxed);
+}
+/// A line for every own entry that is not a chain's step and that `ready` passes.
+fn queue_ready(ready: impl Fn(&Row) -> bool) {
+    for (i, row) in entries().iter().enumerate() {
+        if !row.protected.load(Ordering::Relaxed)
+            && ready(row)
+            && let Some((_, _, _, name)) = list_row(0, i)
+        {
+            queue_notice(|out| notice_text(out, &name, row.key.load(Ordering::Relaxed)));
+        }
+    }
+}
+/// Set when the list could not be saved, once until a save works again; `notices_update` tells the player.
+pub static SAVE_FAILED: AtomicBool = AtomicBool::new(false);
+/// The whole line keeps the popup's own red.
+fn queue_save_failure() {
+    if !SAVE_FAILED.swap(false, Ordering::AcqRel) {
+        return;
+    }
+    for line in words().save_failed.split('\n') {
+        queue_notice(|out| {
+            let n = line.len().min(NOTICE_BYTES - 1);
+            out[..n].copy_from_slice(&line.as_bytes()[..n]);
+            out[n] = 0;
+        });
+    }
+}
 /// The main hunter's add-item, main-relative: which kind of hunter it is.
 pub(super) fn hunter_kind() -> Option<u32> {
     main_player()
@@ -80,12 +126,12 @@ pub fn notices_update() {
             NOTICE_NEXT.store(NOTICE_COUNT.load(Ordering::Relaxed), Ordering::Relaxed);
         }
         quest_notices();
+        queue_save_failure();
         show_notices();
         return;
     }
     // Pickups outside a quest are the arrival's business.
-    while PICKED.pop().is_some() {}
-    PICKED.take_dropped();
+    PICKED.drain();
     if kind != Some(TOWN_ADD_ITEM) {
         TOWN_UPDATES.store(0, Ordering::Relaxed);
         // Lines not yet taken when the hunter leaves are dropped, not carried into a quest.
@@ -116,20 +162,7 @@ pub fn notices_update() {
         }
         if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire)
         {
-            let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
-            let mut n = 0;
-            for i in 0..(KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES) {
-                if PROTECTED[i].load(Ordering::Relaxed) || !craftable(i) {
-                    continue;
-                }
-                let Some((_, _, _, name)) = list_row(0, i) else {
-                    continue;
-                };
-                notice_text(&mut texts[n], &name, KEYS[i].load(Ordering::Relaxed));
-                n += 1;
-            }
-            NOTICE_COUNT.store(n as u32, Ordering::Relaxed);
-            NOTICE_NEXT.store(0, Ordering::Relaxed);
+            queue_ready(craftable);
         }
     }
     // The Help topic's request (`purple_lib`), whatever `[Welcome] show` says: after the arrival, with frames drawn
@@ -148,6 +181,7 @@ pub fn notices_update() {
             open_welcome("the Help topic");
         }
     }
+    queue_save_failure();
     // The popup waits for the welcome window, which sits over the same place.
     if !WELCOME_OPEN.load(Ordering::Acquire) {
         show_notices();
@@ -158,12 +192,8 @@ pub fn notices_update() {
 /// (it can be made now, and could not with the counts those items had before their first add) gets a popup line,
 /// after any lines still queued.
 fn quest_notices() {
-    let dropped = PICKED.take_dropped();
-    if dropped != 0 {
-        log::warn!("WishFinder missed {dropped} pickups in one update; a ready line may be missing");
-    }
     let mut picked: Vec<(u16, u32)> = Vec::new();
-    while let Some((item, count)) = PICKED.pop() {
+    for (item, count) in PICKED.drain() {
         // A second add of the same item keeps the first count, the one before this update's adds.
         if !picked.iter().any(|t| t.0 == item) {
             picked.push((item, count));
@@ -173,26 +203,7 @@ fn quest_notices() {
         return;
     }
     let before = |item: u16| picked.iter().find(|t| t.0 == item).map_or_else(|| owned(item), |t| t.1);
-    if NOTICE_NEXT.load(Ordering::Relaxed) >= NOTICE_COUNT.load(Ordering::Relaxed) {
-        NOTICE_COUNT.store(0, Ordering::Relaxed);
-        NOTICE_NEXT.store(0, Ordering::Relaxed);
-    }
-    let texts = unsafe { &mut *core::ptr::addr_of_mut!(NOTICE_TEXT) };
-    let mut n = NOTICE_COUNT.load(Ordering::Relaxed) as usize;
-    for i in 0..(KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES) {
-        if n >= MAX_ENTRIES {
-            break;
-        }
-        if PROTECTED[i].load(Ordering::Relaxed) || !craftable(i) || craftable_with(i, before) {
-            continue;
-        }
-        let Some((_, _, _, name)) = list_row(0, i) else {
-            continue;
-        };
-        notice_text(&mut texts[n], &name, KEYS[i].load(Ordering::Relaxed));
-        n += 1;
-    }
-    NOTICE_COUNT.store(n as u32, Ordering::Relaxed);
+    queue_ready(|row| craftable(row) && !craftable_with(row, before));
 }
 
 /// Hands the queued lines to the centre popup, up to `POPUP_LINES` in one group per update.
@@ -202,7 +213,7 @@ fn show_notices() {
         call0(0x65dce4);
         let end = count.min(next + POPUP_LINES);
         while next < end {
-            let text = unsafe { core::ptr::addr_of!(NOTICE_TEXT[next as usize]) } as u32;
+            let text = notice_lines()[next as usize].as_ptr() as u32;
             if call4(0x65ddc4, 0, NOTICE_MESSAGE, text, 0) == u32::MAX {
                 break;
             }

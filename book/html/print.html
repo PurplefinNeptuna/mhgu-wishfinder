@@ -328,9 +328,8 @@ upgrade</a>.</p>
 <p><code>add</code> only queues the item. The list changes at WishFinder’s next update, so call <code>search</code> on a
 later one. See <a href="#calls-that-queue-and-calls-that-answer">Calls that queue and calls that answer</a>.</p>
 <h2 id="add-returned-false"><a class="header" href="#add-returned-false"><code>add</code> returned false</a></h2>
-<p>WishFinder didn’t take the item. Either the player’s list is full, or the queue is. The list holds
-64 items, adds queued this update included. The queue holds 64 changes for the next update. Try
-again on a later update. A pointer that isn’t aligned to 4 bytes is refused too. See <a href="#when-it-doesnt-work">When it doesn’t
+<p>WishFinder didn’t take the item. The entry’s pointer isn’t aligned to 4 bytes, or can’t be read.
+WishFinder r163 and older also answer <code>false</code> when the player’s list has 64 items. See <a href="#when-it-doesnt-work">When it doesn’t
 work</a>.</p>
 <h2 id="remove-did-nothing"><a class="header" href="#remove-did-nothing"><code>remove</code> did nothing</a></h2>
 <p>Either the key isn’t on the player’s list, or a chain target still needs it. <code>protected_</code> tells you
@@ -351,8 +350,8 @@ does this when you call it every update. See <a href="#your-mods-own-list">Your 
 answer</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-wishlist"><a class="header" href="#the-wishlist">The wishlist</a></h1>
-<p>WishFinder keeps one list of what the player wants to make. Quest icons and material totals count
-every item on it. This chapter covers what an item is and who can change it.</p>
+<p>WishFinder keeps a list of what the player wants to make, one for each of the game’s three save
+slots. Quest icons and material totals count every item on the loaded slot’s list. This chapter covers what an item is and who can change it.</p>
 <ol>
 <li><a href="#an-entry">An entry</a></li>
 <li><a href="#the-key">The key</a></li>
@@ -420,12 +419,14 @@ sees them.</p>
 <tr><td>Use it when</td><td>the player asks your mod to list something</td><td>your mod keeps a list of its own</td></tr>
 <tr><td>The panel shows</td><td><code>Craft: name</code>, with a Remove button</td><td><code>[TAG] Craft: name</code>, no Remove button</td></tr>
 <tr><td>Saved</td><td>in <code>wishfinder.ini</code></td><td>no, send it after every start</td></tr>
+<tr><td>Per save slot</td><td>yes, each slot has its own</td><td>no, it stays when the player loads another slot</td></tr>
 <tr><td>Leaves when made</td><td>yes, if its key is the Smithy’s</td><td>no, it changes only when you sync</td></tr>
 <tr><td>Holds</td><td>64 items</td><td>64 items, shared by every mod that syncs</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>search(0, key)</code> asks the player’s list. <code>search(tag, key)</code> asks the entries your mod synced under
+<p><code>search(0, key)</code> asks the player’s list for the loaded slot. Within a second of the player loading
+another slot, it answers from that slot’s list. <code>search(tag, key)</code> asks the entries your mod synced under
 its tag. <a href="#a-list-button">A list button</a> covers the player’s list, and <a href="#your-mods-own-list">Your mod’s own
 list</a> covers yours.</p>
 <h2 id="calls-that-queue-and-calls-that-answer"><a class="header" href="#calls-that-queue-and-calls-that-answer">Calls that queue and calls that answer</a></h2>
@@ -666,10 +667,8 @@ panel shows no level for armor.</p>
 <h2 id="when-it-doesnt-work"><a class="header" href="#when-it-doesnt-work">When it doesn’t work</a></h2>
 <p><code>add</code> returns <code>false</code> when WishFinder did not take the item:</p>
 <ul>
-<li>The player’s list is full. It holds 64 items, and adds queued this update count.</li>
-<li>WishFinder’s queue is full. Up to 64 adds, removes and targets can wait for one update. Try again
-on the next one.</li>
 <li>The entry is not aligned to 4 bytes, or cannot be read.</li>
+<li>The player has WishFinder r163 or older, and the list already has 64 items. Adds queued this update count.</li>
 </ul>
 <p>A <code>true</code> can still change nothing:</p>
 <ul>
@@ -976,9 +975,8 @@ the player makes them in the Smithy.</p>
 <p>Any key works, as long as it is unique within your own list. If your list has a key twice, WishFinder
 keeps the first. Another mod’s keys and the player’s keys don’t clash with yours.</p>
 <h2 id="limits-1"><a class="header" href="#limits-1">Limits</a></h2>
-<p>Every mod that syncs shares one limit of 64 items, apart from the player’s own 64. When a list would
-pass it, WishFinder keeps the items that fit and drops the rest. Up to 2 syncs can wait for one
-update.</p>
+<p>A synced list can have any length. WishFinder r163 and older take 64 items from all mods together, so a
+longer list may not show in full there.</p>
 <p>Reference: <a href="#sync"><code>sync</code></a>, <a href="#search"><code>search</code></a>,
 <a href="#limits-2">Limits</a></p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -1099,9 +1097,9 @@ picked</a>. Two more functions find the route:</p>
 <li><code>weapon_parent(type, number, 1, &amp;out)</code> names the weapon a level 1 is upgraded from. <code>out</code> packs
 it as <code>type &lt;&lt; 16 | number &lt;&lt; 8 | level</code>.</li>
 </ul>
-<pre><code class="language-cpp">// The player's list holds 64 items, so a longer line can't be queued anyway.
+<pre><code class="language-cpp">// The longest line in the game has 15 steps. The rest is room for weapons other mods add.
 constexpr uint32_t MAX_STEPS = 64;
-// WishFinder follows derives back six weapons at most, so a line spans seven weapons at most.
+// The game's lines span 5 weapons at most.
 constexpr uint32_t MAX_WEAPONS = 7;
 
 // The highest level from `to` down to just above `owned` that the Forge list makes. 0 for none.
@@ -1153,9 +1151,9 @@ uint32_t weapon_line(uint32_t category, uint16_t number, uint8_t to, WishFinderE
     return filled;
 }
 </code></pre>
-<pre><code class="language-rust">/// The player's list holds 64 items, so a longer line can't be queued anyway.
+<pre><code class="language-rust">/// The longest line in the game has 15 steps. The rest is room for weapons other mods add.
 pub const MAX_STEPS: usize = 64;
-/// WishFinder follows derives back six weapons at most, so a line spans seven weapons at most.
+/// The game's lines span 5 weapons at most.
 pub const MAX_WEAPONS: usize = 7;
 
 /// The highest level from `to` down to just above `owned` that the Forge list makes. 0 for none.
@@ -1753,12 +1751,9 @@ pub unsafe extern "C" fn wishfinder_on_register(api: *const Api) {
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
 <p><code>true</code> when WishFinder queued the item for its next update. The list hasn’t changed yet; call
-<a href="#search"><code>search</code></a> on a later update to see it. <code>false</code> when the item was not taken:</p>
-<ul>
-<li><code>entry</code> is not aligned to 4 bytes, or can’t be read;</li>
-<li>the player’s list is full: 64 items, adds queued this update included;</li>
-<li>the request queue is full: 64 adds, targets and removes together.</li>
-</ul>
+<a href="#search"><code>search</code></a> on a later update to see it. <code>false</code> when <code>entry</code> is not aligned to 4 bytes, or can’t be read.</p>
+<p>WishFinder r163 and older also refuse an item when the player’s list has 64, adds queued this update included.
+They refuse a 65th request in one update too.</p>
 <p>The answer is the only report you get, so check it.</p>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>At any time after <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread, including inside a
@@ -1809,8 +1804,8 @@ fn list_piece_under_cursor() -&gt; bool {
 </table>
 </div>
 <h2 id="returns-1"><a class="header" href="#returns-1">Returns</a></h2>
-<p><code>true</code> when WishFinder queued the removal for its next update. <code>false</code> when the request queue is
-full: 64 adds, targets and removes together. Try again on a later update.</p>
+<p><code>true</code> when WishFinder queued the removal for its next update. This version always can. WishFinder r163 and older
+return <code>false</code> for a 65th request in one update, so try again on a later one.</p>
 <p>A <code>true</code> doesn’t promise the item goes. WishFinder decides when it applies the removal:</p>
 <ul>
 <li>a key that isn’t listed changes nothing;</li>
@@ -1869,12 +1864,10 @@ steps with it.</p>
 </table>
 </div>
 <h2 id="returns-2"><a class="header" href="#returns-2">Returns</a></h2>
-<p><code>true</code> when WishFinder queued the request. <code>false</code> when it was not taken:</p>
-<ul>
-<li><code>entry</code> is not aligned to 4 bytes, or can’t be read;</li>
-<li>the key isn’t listed yet and the player’s list is full, adds queued this update included;</li>
-<li>the request queue is full: 64 adds, targets and removes together.</li>
-</ul>
+<p><code>true</code> when WishFinder queued the request. <code>false</code> when <code>entry</code> is not aligned to
+4 bytes, or can’t be read.</p>
+<p>WishFinder r163 and older also refuse a new key when the player’s list has 64 items, and a 65th request in one
+update.</p>
 <h2 id="when-to-call-2"><a class="header" href="#when-to-call-2">When to call</a></h2>
 <p>After you have added the steps below it with <code>add</code>. At any time after
 <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread.</p>
@@ -1884,7 +1877,7 @@ steps with it.</p>
 that entry. If the replaced entry was a target, the steps only its chain needed leave with it.</p>
 <p>Only weapon steps have a chain: key kinds 0 and 1 with a weapon type. A target with any other key
 is listed and marked, but protects nothing. WishFinder works out the chain from its own weapon
-table, following derives back six weapons at most.</p>
+table, following derives back to the weapon the line starts with.</p>
 <p>The mark is saved in <code>wishfinder.ini</code> as a <code>target = KEY</code> line.</p>
 <h2 id="example-3"><a class="header" href="#example-3">Example</a></h2>
 <!-- check: uses g_api -->
@@ -1929,7 +1922,7 @@ your tag and no Remove button. They count toward quests and material totals like
 <tbody>
 <tr><td><code>owner</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Your tag: four ASCII bytes read as a little-endian word, never 0. See <a href="#your-owner-tag">Your owner tag</a>.</td></tr>
 <tr><td><code>entries</code></td><td><code>const WishFinderEntry *</code></td><td><code>&amp;[Entry]</code></td><td>Your whole list.</td></tr>
-<tr><td><code>count</code></td><td><code>uint32_t</code></td><td>(the slice’s length)</td><td>How many entries, 0 to 64. 0 clears your list.</td></tr>
+<tr><td><code>count</code></td><td><code>uint32_t</code></td><td>(the slice’s length)</td><td>How many entries. 0 clears your list.</td></tr>
 </tbody>
 </table>
 </div>
@@ -1937,10 +1930,9 @@ your tag and no Remove button. They count toward quests and material totals like
 <p><code>true</code> when WishFinder queued the list for its next update. <code>false</code> when it was not taken:</p>
 <ul>
 <li><code>owner</code> is 0;</li>
-<li><code>count</code> is above 64;</li>
-<li><code>entries</code> is not aligned to 4 bytes, or can’t be read in full;</li>
-<li>two syncs are already waiting for the next update.</li>
+<li><code>entries</code> is not aligned to 4 bytes, or can’t be read in full.</li>
 </ul>
+<p>WishFinder r163 and older also refuse a list of more than 64 entries, and a third sync in one update.</p>
 <h2 id="when-to-call-3"><a class="header" href="#when-to-call-3">When to call</a></h2>
 <p>When your list changes, or every update with the full list. At any time after
 <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, from any thread.</p>
@@ -1948,8 +1940,7 @@ your tag and no Remove button. They count toward quests and material totals like
 <p>WishFinder copies the entries during the call. It doesn’t save them, so send your list again after
 every start.</p>
 <p>Keys only need to be unique within your own list. When a key repeats, WishFinder keeps the first.</p>
-<p>Every mod that syncs shares one limit of 64 items, apart from the player’s 64. What would pass it
-is dropped.</p>
+<p>In WishFinder r163 and older, all mods that sync share 64 items. What would pass that is dropped.</p>
 <h2 id="example-4"><a class="header" href="#example-4">Example</a></h2>
 <!-- check: uses g_api OWNER -->
 <pre><code class="language-cpp">bool g_changed = true;
@@ -2853,19 +2844,33 @@ pointers for you.</p>
 <tr><th>What</th><th>Limit</th></tr>
 </thead>
 <tbody>
+<tr><td>Entries on the player’s own list</td><td>None, while the save data has room</td></tr>
+<tr><td>Synced entries</td><td>None</td></tr>
+<tr><td>Requests waiting for the next update</td><td>None</td></tr>
+<tr><td>Materials per entry</td><td>4, each count up to 255</td></tr>
+<tr><td>Name length</td><td>47 bytes and a NUL</td></tr>
+<tr><td>Owner tag</td><td>4 ASCII bytes, never 0</td></tr>
+<tr><td>Item IDs kept</td><td>1 up to the game’s last item (2990 in 1.4.0)</td></tr>
+</tbody>
+</table>
+</div>
+<p>WishFinder r163 and older have smaller limits. Your mod meets them when the player hasn’t updated:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>What</th><th>Limit there</th></tr>
+</thead>
+<tbody>
 <tr><td>Entries on the player’s own list</td><td>64</td></tr>
 <tr><td>Entries synced by all mods together</td><td>64, apart from the player’s</td></tr>
 <tr><td>Entries in one <code>sync</code> call</td><td>64</td></tr>
 <tr><td><code>add</code>, <code>target</code> and <code>remove</code> requests waiting for the next update</td><td>64 together</td></tr>
 <tr><td><code>sync</code> calls waiting for the next update</td><td>2</td></tr>
-<tr><td>Materials per entry</td><td>4, each count up to 255</td></tr>
-<tr><td>Name length</td><td>47 bytes and a NUL</td></tr>
-<tr><td>Owner tag</td><td>4 ASCII bytes, never 0</td></tr>
-<tr><td>Derives a chain follows back</td><td>6 parents</td></tr>
-<tr><td>Item IDs kept</td><td>1 up to the game’s last item (2990 in 1.4.0)</td></tr>
 </tbody>
 </table>
 </div>
+<p>Past them, <code>add</code>, <code>target</code>, <code>remove</code> and <code>sync</code> return <code>false</code>. Synced entries past the shared 64 are
+dropped without a report.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="versions"><a class="header" href="#versions">Versions</a></h1>
 <div class="table-wrapper">
@@ -3171,9 +3176,9 @@ uint8_t top_level(uint32_t category, uint16_t number) {
 }
 
 // ANCHOR: line
-// The player's list holds 64 items, so a longer line can't be queued anyway.
+// The longest line in the game has 15 steps. The rest is room for weapons other mods add.
 constexpr uint32_t MAX_STEPS = 64;
-// WishFinder follows derives back six weapons at most, so a line spans seven weapons at most.
+// The game's lines span 5 weapons at most.
 constexpr uint32_t MAX_WEAPONS = 7;
 
 // The highest level from `to` down to just above `owned` that the Forge list makes. 0 for none.
@@ -3736,9 +3741,9 @@ pub fn top_level(category: u32, number: u16) -&gt; u8 {
 }
 
 // ANCHOR: line
-/// The player's list holds 64 items, so a longer line can't be queued anyway.
+/// The longest line in the game has 15 steps. The rest is room for weapons other mods add.
 pub const MAX_STEPS: usize = 64;
-/// WishFinder follows derives back six weapons at most, so a line spans seven weapons at most.
+/// The game's lines span 5 weapons at most.
 pub const MAX_WEAPONS: usize = 7;
 
 /// The highest level from `to` down to just above `owned` that the Forge list makes. 0 for none.

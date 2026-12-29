@@ -97,9 +97,8 @@ keeps the first. Another mod's keys and the player's keys don't clash with yours
 
 ## Limits
 
-Every mod that syncs shares one limit of 64 items, apart from the player's own 64. When a list would
-pass it, WishFinder keeps the items that fit and drops the rest. Up to 2 syncs can wait for one
-update.
+A synced list can have any length. WishFinder r163 and older take 64 items from all mods together, so a
+longer list may not show in full there.
 
 Reference: [`sync`](../functions/sync.md), [`search`](../functions/search.md),
 [Limits](../reference/limits.md)

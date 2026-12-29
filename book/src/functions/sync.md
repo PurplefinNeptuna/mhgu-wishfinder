@@ -21,16 +21,16 @@ Used in: [Your mod's own list](../manual/own-list.md).
 | --- | --- | --- | --- |
 | `owner` | `uint32_t` | `u32` | Your tag: four ASCII bytes read as a little-endian word, never 0. See [Your owner tag](../manual/own-list.md#your-owner-tag). |
 | `entries` | `const WishFinderEntry *` | `&[Entry]` | Your whole list. |
-| `count` | `uint32_t` | (the slice's length) | How many entries, 0 to 64. 0 clears your list. |
+| `count` | `uint32_t` | (the slice's length) | How many entries. 0 clears your list. |
 
 ## Returns
 
 `true` when WishFinder queued the list for its next update. `false` when it was not taken:
 
 - `owner` is 0;
-- `count` is above 64;
-- `entries` is not aligned to 4 bytes, or can't be read in full;
-- two syncs are already waiting for the next update.
+- `entries` is not aligned to 4 bytes, or can't be read in full.
+
+WishFinder r163 and older also refuse a list of more than 64 entries, and a third sync in one update.
 
 ## When to call
 
@@ -44,8 +44,7 @@ every start.
 
 Keys only need to be unique within your own list. When a key repeats, WishFinder keeps the first.
 
-Every mod that syncs shares one limit of 64 items, apart from the player's 64. What would pass it
-is dropped.
+In WishFinder r163 and older, all mods that sync share 64 items. What would pass that is dropped.
 
 ## Example
 

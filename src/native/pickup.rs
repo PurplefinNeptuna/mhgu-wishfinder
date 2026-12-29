@@ -20,7 +20,7 @@ pub static JINGLE: AtomicBool = AtomicBool::new(true);
 /// hunter's pouch, taken by the next jingle request, cleared each update.
 static WISHLISTED: AtomicU32 = AtomicU32::new(0);
 /// Each swap's item, for the update's log line.
-static SWAPPED: Mailbox<u32, 8> = Mailbox::new();
+static SWAPPED: Queue<u32> = Queue::new();
 
 /// Before `0x19b7fc` adds `amount` of `item` to `pouch`.
 pub fn pickup_add(pouch: u32, item: u32, amount: u32) {
@@ -32,7 +32,7 @@ pub fn pickup_add(pouch: u32, item: u32, amount: u32) {
     let listed = (amount as i32) > 0 && needed != 0 && owned < needed;
     if listed {
         // The count before the add, read here because an add the pouch refuses (full) changes nothing.
-        let _ = PICKED.push((item as u16, super::owned(item as u16)));
+        PICKED.push((item as u16, super::owned(item as u16)));
     }
     WISHLISTED.store(if listed { item } else { 0 }, Ordering::Relaxed);
 }
@@ -45,14 +45,14 @@ pub fn pickup_jingle(n: u32) -> u32 {
     if !matches!(n, ITEM_NON | ITEM_GETS) || item == 0 || !JINGLE.load(Ordering::Acquire) {
         return n;
     }
-    let _ = SWAPPED.push(item);
+    SWAPPED.push(item);
     ITEM_GETS02
 }
 
 /// From `forge_onUpdate`: a note no jingle followed in its own call is dropped, and each swap is logged.
 pub fn pickup_update() {
     WISHLISTED.store(0, Ordering::Relaxed);
-    while let Some(item) = SWAPPED.pop() {
+    for item in SWAPPED.drain() {
         log::info!(
             "WishFinder pickup: item {item} is on the wishlist; rare jingle (item_gets02) in place of the game's"
         );

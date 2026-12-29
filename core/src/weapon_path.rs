@@ -20,6 +20,8 @@
 //! a half-written parent and a count that does not fit a material count all fail the whole table
 //! rather than turning into a wrong cost. A row with more than `MAX_ITEMS` items also fails it: an entry cannot hold
 //! it.
+use crate::store::Span;
+use alloc::vec::Vec;
 
 /// Every step row holds at most this many materials.
 pub const MAX_ITEMS: usize = 4;
@@ -253,23 +255,23 @@ impl<'a> Table<'a> {
 }
 
 impl crate::store::Chains for Table<'_> {
-    /// A step on the way to `target`, by the shortest route below it. A forge target (key kind 0 at a
+    /// The steps on the way to `target`, by the shortest route below it. A forge target (key kind 0 at a
     /// level the Forge list makes) is made directly and has no steps. Any other weapon target is an
     /// upgrade: its own line from the level below it down to the nearest level the Forge list makes,
     /// where the chain starts; with no such level, down to level 1 and on into the line its level 1
     /// derives from, from the derive's level down by the same rule. Both must be weapon step keys
     /// (`store::key`, row level counting from 0). Only the target's kind is read: a step's kind is
     /// not compared, so a list saved while every weapon step was keyed as a craft still matches.
-    fn reaches(&self, target: u32, key: u32) -> bool {
-        let fields = |k: u32| (k >> 30, ((k >> 24) & 0x3f) as u16 + 1, ((k >> 16) & 0xff) as u16, k as u16);
-        let (target_kind, top, mut category, mut number) = fields(target);
-        let (key_kind, level, key_category, key_number) = fields(key);
-        if target_kind > 1 || key_kind > 1 || !crate::api::weapon_category(category as u32) {
-            return false;
+    fn steps(&self, target: u32) -> Vec<Span> {
+        let mut spans = Vec::new();
+        let (mut category, mut number) = ((target >> 16 & 0xff) as u16, target as u16);
+        let top = (target >> 24 & 0x3f) as u16 + 1;
+        if target >> 30 > 1 || !crate::api::weapon_category(category as u32) {
+            return spans;
         }
         let (mut forged, mut parent) = self.line(category - 7, number);
-        if target_kind == 0 && forged & (1 << top) != 0 {
-            return false;
+        if target >> 30 == 0 && forged & (1 << top) != 0 {
+            return spans;
         }
         // The highest level of the current line the chain needs.
         let mut highest = top - 1;
@@ -277,15 +279,13 @@ impl crate::store::Chains for Table<'_> {
         // which `weapon_build` breaks before the table is published.
         for _ in 0..=self.rows() {
             let start = (1..=highest).rev().find(|&l| forged & (1 << l) != 0);
-            if key_category == category && key_number == number && level <= highest && level >= start.unwrap_or(1) {
-                return true;
-            }
+            spans.push(Span { category, number, low: start.unwrap_or(1), high: highest });
             let (None, Some((table, parent_number, parent_level))) = (start, parent) else {
-                return false;
+                break;
             };
             (category, number, highest) = (table + 7, parent_number, parent_level as u16);
             (forged, parent) = self.line(table, number);
         }
-        false
+        spans
     }
 }

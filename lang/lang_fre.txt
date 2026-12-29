@@ -192,6 +192,10 @@ fre = Retirer toute cette chaîne d'améliorations de votre liste de souhaits ?
 eng = {name} is ready to craft.
 fre = Vous pouvez fabriquer : {name}
 
+[popup.save_failed]
+eng = Couldn't save your wishlist.\nThe save data may be full.
+fre = Impossible d'enregistrer votre liste de souhaits.\nLa sauvegarde est peut-être pleine.
+
 ## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
 ## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
 ## welcome.popup).

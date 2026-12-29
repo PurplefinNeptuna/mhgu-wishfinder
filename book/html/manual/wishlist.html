@@ -176,8 +176,8 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="the-wishlist"><a class="header" href="#the-wishlist">The wishlist</a></h1>
-<p>WishFinder keeps one list of what the player wants to make. Quest icons and material totals count
-every item on it. This chapter covers what an item is and who can change it.</p>
+<p>WishFinder keeps a list of what the player wants to make, one for each of the game’s three save
+slots. Quest icons and material totals count every item on the loaded slot’s list. This chapter covers what an item is and who can change it.</p>
 <ol>
 <li><a href="#an-entry">An entry</a></li>
 <li><a href="#the-key">The key</a></li>
@@ -245,12 +245,14 @@ sees them.</p>
 <tr><td>Use it when</td><td>the player asks your mod to list something</td><td>your mod keeps a list of its own</td></tr>
 <tr><td>The panel shows</td><td><code>Craft: name</code>, with a Remove button</td><td><code>[TAG] Craft: name</code>, no Remove button</td></tr>
 <tr><td>Saved</td><td>in <code>wishfinder.ini</code></td><td>no, send it after every start</td></tr>
+<tr><td>Per save slot</td><td>yes, each slot has its own</td><td>no, it stays when the player loads another slot</td></tr>
 <tr><td>Leaves when made</td><td>yes, if its key is the Smithy’s</td><td>no, it changes only when you sync</td></tr>
 <tr><td>Holds</td><td>64 items</td><td>64 items, shared by every mod that syncs</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>search(0, key)</code> asks the player’s list. <code>search(tag, key)</code> asks the entries your mod synced under
+<p><code>search(0, key)</code> asks the player’s list for the loaded slot. Within a second of the player loading
+another slot, it answers from that slot’s list. <code>search(tag, key)</code> asks the entries your mod synced under
 its tag. <a href="list-button.html">A list button</a> covers the player’s list, and <a href="own-list.html">Your mod’s own
 list</a> covers yours.</p>
 <h2 id="calls-that-queue-and-calls-that-answer"><a class="header" href="#calls-that-queue-and-calls-that-answer">Calls that queue and calls that answer</a></h2>

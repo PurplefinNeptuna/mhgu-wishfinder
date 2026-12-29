@@ -51,7 +51,7 @@ tick()
 panel_text.clear()
 call(MODULE+names['forge_onImGuiRender'])
 assert "Craft: Giant's Tower lv1" in '\n'.join(panel_text),panel_text
-assert "Upgrade: Giant's Tower lv2" in '\n'.join(panel_text) and 'WishFinder (3/64)' in '\n'.join(panel_text),panel_text
+assert "Upgrade: Giant's Tower lv2" in '\n'.join(panel_text) and 'WishFinder (3)' in '\n'.join(panel_text),panel_text
 # The upgrade made at that row level clears the capture and the craft twin of the same level;
 # the level 1 craft entry stays.
 smithy_row(0x001907,index=1,number=59,level=1,category=7,selected=1)

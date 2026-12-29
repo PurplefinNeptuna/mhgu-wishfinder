@@ -120,10 +120,9 @@ pub(super) fn materials_show(entry: Option<usize>) {
     let mut block = [0u32; 21];
     let mut any = false;
     if let (Some(i), Some(items), Some(text)) =
-        (entry.filter(|&i| i < MAX_ENTRIES), cell(ITEM_CELL), cell(ITEM_TEXT_CELL))
+        (entry, cell(ITEM_CELL), cell(ITEM_TEXT_CELL))
     {
-        for (slot, material) in KEY_ITEMS[i].iter().enumerate() {
-            let material = material.load(Ordering::Relaxed);
+        for (slot, material) in items_at(i).into_iter().enumerate() {
             let (item, count) = ((material >> 8) as u16, material & 0xff);
             if item == 0 || count == 0 || item as u32 > item_max() {
                 continue;

@@ -133,7 +133,10 @@ for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
     assert [read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]==[0,1,0,
             0],[read(POUCH_OBJECT+0x62+i*6+4)&255 for i in range(4)]
     # A chain step counts the steps before it: the upgrade alone is covered (white) until it needs the craft first.
-    before=MODULE+next(v for k,v in names.items() if 'KEY_BEFORE' in k)
+    # The third entry's totals (`lists::Row`: first index and length at +72) run over the first entries' too.
+    block=read(MODULE+next(v for k,v in names.items() if '7ENTRIES' in k))
+    third=read(block+4)+2*84+72
+    alone=read(third),read(third+4)
     flag=lambda i:read(POUCH_OBJECT+0x62+i*6+4)&255
     def refill_entries():
         press(0x200)
@@ -144,10 +147,12 @@ for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
     box.update({862:2,856:4,864:1})
     refill_entries()
     assert flag(2)==1,'the upgrade alone is craftable'
-    word(before+2*8,1)
+    word(third,0)
+    word(third+4,sum(alone))
     refill_entries()
     assert flag(2)==0,'its earlier step is not'
-    word(before+2*8,0)
+    word(third,alone[0])
+    word(third+4,alone[1])
     [box.pop(k) for k in (862,856,864)]
     refill_entries()
     # After the screen's draw, equipment rows show the equipment's own icon from a record: type | level << 5, number.

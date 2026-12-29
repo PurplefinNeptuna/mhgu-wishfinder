@@ -192,6 +192,10 @@ chS = 要从愿望清单中移除整条强化路线吗？
 eng = {name} is ready to craft.
 chS = 可以制作{name}了
 
+[popup.save_failed]
+eng = Couldn't save your wishlist.\nThe save data may be full.
+chS = 无法保存愿望清单。\n存档空间可能已满。
+
 ## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
 ## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
 ## welcome.popup).

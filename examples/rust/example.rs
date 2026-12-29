@@ -188,9 +188,9 @@ pub fn top_level(category: u32, number: u16) -> u8 {
 }
 
 // ANCHOR: line
-/// The player's list holds 64 items, so a longer line can't be queued anyway.
+/// The longest line in the game has 15 steps. The rest is room for weapons other mods add.
 pub const MAX_STEPS: usize = 64;
-/// WishFinder follows derives back six weapons at most, so a line spans seven weapons at most.
+/// The game's lines span 5 weapons at most.
 pub const MAX_WEAPONS: usize = 7;
 
 /// The highest level from `to` down to just above `owned` that the Forge list makes. 0 for none.

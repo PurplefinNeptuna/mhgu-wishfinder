@@ -145,63 +145,26 @@ pub(super) fn owned(item: u16) -> u32 {
     let total = (call2(0x19c21c, pouch, item as u32) as i32).wrapping_add(call2(0x199048, storage, item as u32) as i32);
     total.max(0) as u32
 }
-/// Whether entry `i` can be made now: pouch plus box covers its materials together with those of every
-/// listed step its chain has to make first (a chain's later step is made after its earlier ones).
-pub(super) fn craftable(i: usize) -> bool {
-    craftable_with(i, owned)
-}
-/// `craftable` with `have` giving each material's count in place of `owned`.
-pub(super) fn craftable_with(i: usize, have: impl Fn(u16) -> u32) -> bool {
-    let before =
-        (KEY_BEFORE[i][1].load(Ordering::Relaxed) as u64) << 32 | KEY_BEFORE[i][0].load(Ordering::Relaxed) as u64;
-    let mut totals = [(0u16, 0u32); MAX_ENTRIES * 4];
-    let mut used = 0;
-    for j in (0..MAX_ENTRIES).filter(|&j| j == i || before >> j & 1 != 0) {
-        for m in &KEY_ITEMS[j] {
-            let m = m.load(Ordering::Relaxed);
-            let (item, count) = ((m >> 8) as u16, m & 0xff);
-            if item == 0 || count == 0 {
-                continue;
-            }
-            match totals[..used].iter().position(|t| t.0 == item) {
-                Some(at) => totals[at].1 += count,
-                None if used < totals.len() => {
-                    totals[used] = (item, count);
-                    used += 1;
-                }
-                None => {}
-            }
-        }
-    }
-    totals[..used].iter().all(|&(item, count)| have(item) >= count)
-}
 /// Row `i` of the current list: its item for the icon (0 for equipment, which has no item icon), the
 /// count shown, the count needed (0: no colour rule) and its name.
 pub(super) fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishfinder_core::store::NAME_BYTES])> {
     if list == 1 {
-        let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
-        if i >= count {
-            return None;
-        }
-        let need = NEEDS[i].load(Ordering::Relaxed);
-        let item = (need >> 16) as u16;
+        let need = NEEDS.get().get(i)?;
+        let item = need.item.load(Ordering::Relaxed) as u16;
         return Some((
             item,
             owned(item),
-            need & 0xffff,
+            need.count.load(Ordering::Relaxed),
             item_name(item).unwrap_or([0; wishfinder_core::store::NAME_BYTES]),
         ));
     }
-    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    if i >= count {
-        return None;
-    }
-    let key = KEYS[i].load(Ordering::Relaxed);
+    let row = entries().get(i)?;
+    let key = row.key.load(Ordering::Relaxed);
     let (kind, level, category, number) =
         ((key >> 30) as u8, (key >> 24 & 0x3f) as u8, (key >> 16 & 0xff) as u16, key as u16);
     // The name stored with the entry; the game's lookup only when the entry has none.
     let mut name = [0; wishfinder_core::store::NAME_BYTES];
-    for (chunk, word) in name.chunks_mut(4).zip(&KEY_NAMES[i]) {
+    for (chunk, word) in name.chunks_mut(4).zip(&row.name) {
         chunk.copy_from_slice(&word.load(Ordering::Relaxed).to_le_bytes());
     }
     if kind == KIND_DECORATION {
@@ -212,11 +175,7 @@ pub(super) fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishf
     Some((0, 0, 0, name))
 }
 pub(super) fn list_len(list: u32) -> u32 {
-    if list == 1 {
-        NEED_COUNT.load(Ordering::Acquire).min(MAX_NEEDS as u32)
-    } else {
-        KEY_COUNT.load(Ordering::Acquire).min(MAX_ENTRIES as u32)
-    }
+    (if list == 1 { NEEDS.get().len() } else { entries().len() }) as u32
 }
 /// A row's text: an entry (key != 0) reads "[C] name" for a craft or a decoration and "[U] name" for an upgrade
 /// (no tag when `tagged` is false), with " lvN" for a weapon and for any upgrade, N counted from 1 as the game
@@ -289,29 +248,24 @@ pub(super) fn fill(pouch: u32, cursor: u32) {
             core::ptr::write_volatile((at + 2) as *mut i16, count.min(9999) as i16);
             // +0x66 is the game's "usable" flag: normal colours when set, grey when clear. A material row is
             // always usable; an entry is usable when it can be crafted now on its own.
-            let usable = entry.is_some() && (list == 1 || craftable(index));
+            let usable = entry.is_some() && (list == 1 || entries().get(index).is_some_and(craftable));
             core::ptr::write_volatile((at + 4) as *mut u8, usable as u8);
             core::ptr::write_volatile((at + 5) as *mut u8, 0);
         }
         ROW_ITEMS[row as usize].store((item as u32) << 16 | need.min(0xffff), Ordering::Relaxed);
-        let key = if list == 0 && entry.is_some() { KEYS[index].load(Ordering::Relaxed) } else { 0 };
+        let key = if list == 0 && entry.is_some() { key_at(index) } else { 0 };
         ROW_KEYS[row as usize].store(key, Ordering::Relaxed);
         // Equipment rows keep a record for their icon: type and level at +4, number at +6.
         let gear = unsafe { &mut *core::ptr::addr_of_mut!(ROW_GEAR[row as usize]) };
         gear.0 = [0; 44];
         // A kinsect has no equipment record of its own (it lives on a glaive's): its icon is set by ID after the draw.
-        if list == 0
-            && entry.is_some()
-            && item == 0
-            && (KEYS[index].load(Ordering::Relaxed) >> 30) as u8 != KIND_KINSECT
-        {
-            let key = KEYS[index].load(Ordering::Relaxed);
+        if key != 0 && item == 0 && (key >> 30) as u8 != KIND_KINSECT {
             let (level, category, number) = (key >> 24 & 0x3f, key >> 16 & 0x1f, key & 0xffff);
             gear.0[4..6].copy_from_slice(&((category | level << 5) as u16).to_le_bytes());
             gear.0[6..8].copy_from_slice(&(number as u16).to_le_bytes());
         }
         let text = unsafe { &mut *core::ptr::addr_of_mut!(ROW_NAMES[row as usize]) };
-        label(text, &name, if list == 0 && entry.is_some() { KEYS[index].load(Ordering::Relaxed) } else { 0 }, true);
+        label(text, &name, key, true);
         if let Some(instance) = row_instance(row) {
             call4(0x56e808, pouch, instance, ROW_NAME_PART, text.as_ptr() as u32);
         }
@@ -479,9 +433,10 @@ pub(super) fn notes_step(this: u32) -> Option<u32> {
             } else {
                 wishfinder_core::api::Request::Remove(key)
             };
-            if key == 0 || (!chain && protected(key)) || !REQUESTS.push(request) {
+            if key == 0 || (!chain && protected(key)) {
                 sound(SOUND_DENY);
             } else {
+                REQUESTS.push(request);
                 sound(SOUND_ACCEPT);
             }
             side_menu(this, pouch, false);

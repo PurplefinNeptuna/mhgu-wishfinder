@@ -45,14 +45,14 @@ An API change goes into the book, and its rebuilt `book/html/` (committed, stabl
 `core/tests/examples.rs` checks the table order of `book/src/records/api.md` too.
 Version 2 (r11) adds four calls: `wishfinder_smithy_node` answers the row the player is on, false once the Smithy closed or its list stopped changing more than two updates ago; `wishfinder_weapon_owned` the highest level owned; `wishfinder_weapon_step` one `WishFinderEntry` per step of a chain, its key being that step's; `wishfinder_smithy_sound` plays the Smithy's own accept, cancel or deny tone.
 None of them queues, locks or reads a file, so all four answer on the spot and may be called from a hook.
-`wishfinder_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a two-slot mailbox; nothing locks.
-`wishfinder_add` and `wishfinder_remove` queue requests for the player's own list through a mailbox with one slot per list entry (`api::REQUEST_SLOTS`), so one caller can move a whole line in one update, as R3 does: saved, removable, removed when crafted.
-Each sync owner's entries replace on every sync, share one limit of 64 apart from the player's 64, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
+`wishfinder_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a queue (`core/src/queue.rs`); nothing locks. Syncs are applied even before the list has loaded, so a mod that syncs every update leaves no queue.
+`wishfinder_add` and `wishfinder_remove` queue requests for the player's own list through another, so one caller can move any number of entries in one update, as R3 does: saved, removable, removed when crafted.
+Each sync owner's entries replace on every sync, never save, show tagged in the panel without a Remove button, and are neither toggled by R3 nor removed by the finish hooks.
 
 ## Save files
 
 `src/config.rs` keeps its files in `savedata:/WishFinder/`: `wishfinder.ini` (the list and settings, format in `core/src/text.rs`), `wishfinder_quests.bin` (section [Quest table](wishfinder-tables.md#quest-table)) and `welcome.bin` (section [Welcome window](wishfinder-welcome.md#welcome-window)).
-The two rebuilt files (`config::Saved`) are written only with 1 MiB left free after them.
+The two rebuilt files (`config::Saved`) are written only with 1 MiB left free after them. So is a `wishfinder.ini` over 64 KB; a smaller one saves whatever is free.
 Every write first calls `nn::fs::CreateDirectory` on the folder and ignores its answer (the folder usually exists; a missing one shows up as the file create failing, which is reported).
 MHGU Recomp makes the folder at once with `mkdir` and queues file creates and deletes until the commit (`runtime/services/fs.c`). r72 and earlier kept both at the root: when the folder has no `wishfinder.ini`, the read takes the root one and saves it into the folder, and on any failure keeps using the root file.
 When the folder's `wishfinder.ini` loads, the session's first read deletes a root `wishfinder.ini` and `wishfinder_quests.bin` and commits, with no copy kept; every settings save deletes them again in its own commit, because a host that copies a save back without deleting (both `run.sh` scripts) returns them.

@@ -195,8 +195,8 @@
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> when WishFinder queued the removal for its next update. <code>false</code> when the request queue is
-full: 64 adds, targets and removes together. Try again on a later update.</p>
+<p><code>true</code> when WishFinder queued the removal for its next update. This version always can. WishFinder r163 and older
+return <code>false</code> for a 65th request in one update, so try again on a later one.</p>
 <p>A <code>true</code> doesn’t promise the item goes. WishFinder decides when it applies the removal:</p>
 <ul>
 <li>a key that isn’t listed changes nothing;</li>

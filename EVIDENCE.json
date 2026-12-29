@@ -2063,6 +2063,27 @@
       "[10:16:29.750] [forge] [INFO] WishFinder read 165 downloaded event quests from the save"
     ],
     "user_report": "\"ok its working on DE 6.0.0, i'll try to install 6.1.0 pre4\"",
-    "notes": "Accepted beside Definitive Edition 6.0.0, not itemized. 6.1.0-pre.4 has not run in game."
+    "notes": "Accepted beside Definitive Edition 6.0.0, not itemized. The next record is its 6.1.0-pre.4 run."
+  },
+  "runtime_r170_de_610_pre4_2026_12_29": {
+    "version": "r170",
+    "host": "MHGURecomp, recomplog.txt",
+    "nro_sha256": "5cf101f76de30e78becee95aaab05f0aafc84d1cb4e485135872786371907d7e",
+    "log": [
+      "[10:20:56.099] [forge] [INFO] WishFinder r170 loaded",
+      "[10:21:00.391] [forge] [INFO] WishFinder quest table built: 2225 quest files, 0 skipped, 279 updates",
+      "[10:21:00.391] [forge] [INFO] WishFinder read Definitive Edition's quest list from the mod's code: 232 quests, 40 monsters, 10 maps, 5 added intruders, 13 upgraded monsters, 167 frenzied or Apex monsters",
+      "[10:21:26.353] [forge] [INFO] WishFinder read 165 downloaded event quests from the save",
+      "[10:21:26.353] [forge] [INFO] WishFinder read 15 event quests from Definitive Edition's files"
+    ],
+    "user_report": "\"oh btw i ran with 6.1.0 pre 4 and its working\"",
+    "notes": "Accepted beside Definitive Edition 6.1.0-pre.4, not itemized."
+  },
+  "static_r171": {
+    "version": "r171",
+    "date": "2026-12-29",
+    "nro_sha256": "a4012b72e758288a9898b2b8054c939e4c17c8847917c986803804136f3a15be",
+    "runtime": "NOT RUN",
+    "summary": "build, test and verify passed. Core cases: 65 and 300 entries added, saved and read back with their marks; 65 and 300 synced by one mod and 64 by each of two; 301 materials; chain totals. Adapter cases: a sync of 65 and 300 found again, 300 materials in the panel, 300 adds and 300 removes in one update, a file over 64 KB refused with 512 KB free, a failed save shown once per failure. Host timing of Store::places: 0.6 ms for 300 upgrades that are all targets, 6.2 ms for 1000. The longest weapon line in 1.4.0 has 15 steps over 5 weapons."
   }
 }

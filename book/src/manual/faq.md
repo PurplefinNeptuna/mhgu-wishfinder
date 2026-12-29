@@ -33,9 +33,8 @@ later one. See [Calls that queue and calls that answer](wishlist.md#calls-that-q
 
 ## `add` returned false
 
-WishFinder didn't take the item. Either the player's list is full, or the queue is. The list holds
-64 items, adds queued this update included. The queue holds 64 changes for the next update. Try
-again on a later update. A pointer that isn't aligned to 4 bytes is refused too. See [When it doesn't
+WishFinder didn't take the item. The entry's pointer isn't aligned to 4 bytes, or can't be read.
+WishFinder r163 and older also answer `false` when the player's list has 64 items. See [When it doesn't
 work](adding.md#when-it-doesnt-work).
 
 ## `remove` did nothing

@@ -275,8 +275,8 @@ if flow=='api sync':
         items=list(items)+[(0,0)]*(4-len(items))
         return struct.pack('<I4H4B48s',key,*[i for i,_ in items],*[c for _,c in items],name.encode())
     u.mem_write(buf,api(0x41000008,[(318,5),(321,5)],'Defender')+api(0x41000108,[(323,3)],'Defender'))
-    assert not ret_of('wishfinder_sync',0,buf,2) and not ret_of('wishfinder_sync',owner,buf+2,
-            2) and not ret_of('wishfinder_sync',owner,buf,65)
+    assert not ret_of('wishfinder_sync',0,buf,2) and not ret_of('wishfinder_sync',owner,buf+2,2)
+    assert not ret_of('wishfinder_sync',owner,buf,0x4000001),'a count whose size passes 32 bits'
     assert ret_of('wishfinder_sync',owner,buf,2)
     tick()
     assert ret_of('wishfinder_search',owner,0x41000108) and not ret_of('wishfinder_search',0,0x41000108)
@@ -284,7 +284,7 @@ if flow=='api sync':
     panel_text.clear()
     call(MODULE+names['forge_onImGuiRender'])
     joined='\n'.join(panel_text)
-    assert '[TST] Upgrade: Defender' in joined and f'WishFinder ({own}/64)' in joined,joined
+    assert '[TST] Upgrade: Defender' in joined and f'WishFinder ({own})' in joined,joined
     assert ret_of('wishfinder_sync',owner,buf,0)
     tick()
     assert not ret_of('wishfinder_search',owner,0x41000108)
@@ -299,20 +299,41 @@ if flow=='api sync':
     assert ret_of('wishfinder_remove',0x41000008)
     tick()
     assert not ret_of('wishfinder_search',0,0x41000008) and b'41000008' not in disk
-    # One update carries a whole list each way, and the 65th add is refused rather than lost.
+    # A synced list of any length, each entry with a material of its own.
+    many=lambda count,first:b''.join(api(first+i,[(i+1,1)],'Filler') for i in range(count))
+    for count in (65,300):
+        u.mem_write(buf,many(count,0x41001000))
+        assert ret_of('wishfinder_sync',owner,buf,count)
+        tick()
+        assert ret_of('wishfinder_search',owner,0x41001000+count-1),count
+        assert not ret_of('wishfinder_search',owner,0x41001000+count),count
+    panel_text.clear()
+    call(MODULE+names['forge_onImGuiRender'])
+    materials=panel_text[panel_text.index('Materials (owned / needed)')+1:panel_text.index('Quest pins')]
+    assert len(materials)>=300,'every material is listed: %d'%len(materials)
+    assert ret_of('wishfinder_sync',owner,buf,0)
+    tick()
+    # One update carries a list of any length each way, and it is saved whole.
     saved=entries()
-    room=64-saved
-    for i in range(room):
+    for i in range(300):
         u.mem_write(buf,api(0x42000000+i,[(318,1)],'Filler'))
         assert ret_of('wishfinder_add',buf),i
-    u.mem_write(buf,api(0x420000ff,[(318,1)],'Filler'))
-    assert not ret_of('wishfinder_add',buf),'no room left'
     tick()
-    assert entries()==64,entries()
-    assert not ret_of('wishfinder_add',buf),'a full list refuses at once'
-    assert all(ret_of('wishfinder_remove',0x42000000+i) for i in range(room))
+    assert entries()==saved+300,entries()
+    assert all(ret_of('wishfinder_search',0,0x42000000+i) for i in (0,63,64,255,256,299))
+    assert all(ret_of('wishfinder_remove',0x42000000+i) for i in range(300))
     tick()
     assert entries()==saved,entries()
+    # A list past 64 KB needs the save data's room, and a refused save leaves the file alone and is told once.
+    free_space=1<<19
+    for i in range(1600):
+        u.mem_write(buf,api(0x43000000+i,[(318,1)],'Filler'))
+        assert ret_of('wishfinder_add',buf),i
+    before=disk
+    call(MODULE+names['forge_onUpdate'],0x3f800000)
+    assert disk==before,'nothing written'
+    flag=lambda part:u.mem_read(MODULE+next(v for k,v in names.items() if part in k),1)[0]
+    assert flag('11SAVE_FAILED')==1
     CASES+=1
     raise Finished({'case':label,'api':True})
 if kat:

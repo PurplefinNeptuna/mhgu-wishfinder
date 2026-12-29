@@ -148,6 +148,9 @@ eng = Remove this whole upgrade chain from your wishlist?
 [popup.line]
 eng = {name} is ready to craft.
 
+[popup.save_failed]
+eng = Couldn't save your wishlist.\nThe save data may be full.
+
 ## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and the
 ## help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is welcome.popup).
 

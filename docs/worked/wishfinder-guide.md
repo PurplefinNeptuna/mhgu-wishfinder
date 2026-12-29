@@ -21,8 +21,8 @@ Slots are laid out 3, 2, 0, 1 from the bottom up, above the extras (`0x6442b0`),
 ## Arrival popups
 
 Arrival: the main hunter (`main_player`, as `sPlayer::getMainPlayer` finds it) is in the village or hub when its vtable slot 0x360, the add-item, is `0x28806c` (`uPlayerLobby`, vtable `0x1748534`); every `uPlayerQuestNN` has `0x3015e0` there (both checked by `verify.py`).
-After 90 updates in a row there (`ARRIVAL_UPDATES`), and only when armed (`NOTICE_ARMED`: set at start-up and whenever the main hunter is a quest hunter, used up by the arrival), `notices_update` (from `forge_onUpdate`) builds one line for each own entry that `craftable` passes and that is not `PROTECTED` (a step a chain target needs; the target itself counts), and hands each to the center popup, `cUIOInfoWindow` (UI object 1 of the manager in cell `0x1899458`), through the game's type-2 request `0x65ddc4(0, 99, text, 0)`.
-DialogMsg 99 is `<COL FF0000FF>%s</COL>` in all seven languages, and `text` is formatted into it when the popup builds the line, so the lines are static (`NOTICE_TEXT`) and close the color after the name: `Defender lv1</COL> is ready to craft.<COL FF0000FF>` (`notice_text`, wording in `Words::notice`, one wording for crafts and upgrades because an upgrade is named by the level it reaches, the name and level as `label` gives them without the tag).
+After 90 updates in a row there (`ARRIVAL_UPDATES`), and only when armed (`NOTICE_ARMED`: set at start-up and whenever the main hunter is a quest hunter, used up by the arrival), `notices_update` (from `forge_onUpdate`) builds one line for each own entry that `craftable` passes and that is not `Row::protected` (a step a chain target needs; the target itself counts), and hands each to the center popup, `cUIOInfoWindow` (UI object 1 of the manager in cell `0x1899458`), through the game's type-2 request `0x65ddc4(0, 99, text, 0)`.
+DialogMsg 99 is `<COL FF0000FF>%s</COL>` in all seven languages, and `text` is formatted into it when the popup builds the line, so each line keeps its address (`NOTICE_TEXT`) and closes the color after the name: `Defender lv1</COL> is ready to craft.<COL FF0000FF>` (`notice_text`, wording in `Words::notice`, one wording for crafts and upgrades because an upgrade is named by the level it reaches, the name and level as `label` gives them without the tag).
 A request the game refuses returns -1 and is tried again on the next update; lines not taken when the hunter leaves are dropped.
 Lines share one popup only inside a group: `0x65dce4` begins one (`0x5b4ba0` sets byte `+0x6c` and empties the head window), each request then adds a line to that window and the seventh is refused (`0x5b4d40`: `count > 5` gives no window), and `0x65dd24` ends it (`0x5b4c44` moves the window to the shown list, nothing for an empty one).
 The game's own list popup `0x3f0f24` does the same, a header and five lines.
@@ -31,11 +31,14 @@ WishFinder sends up to six lines (`POPUP_LINES`) per group, one group per update
 The popup runs only when `Settings::popup` is on (`native::POPUP`, default on).
 
 In a quest (main hunter's add-item `0x3015e0`) the same lines come from pickups.
-The pouch-add stub (`pickup_add`, before `0x19b7fc`) tries to queue each add the list still needed (`quest_page::need`, which reads `OWNED`, refreshed once a second) to `PICKED` with the item's pouch-plus-box count before the add (`owned`, so an add the full pouch refuses changes nothing).
-Each quest update `quest_notices` keeps each item's first count and gives a line to every own, not `PROTECTED` entry that `craftable` passes and that fails `craftable_with` those counts, so an entry is announced once per pickup that completes it.
+The pouch-add stub (`pickup_add`, before `0x19b7fc`) queues each add the list still needed (`quest_page::need`, which reads `NeedRow::owned`, refreshed once a second) to `PICKED` with the item's pouch-plus-box count before the add (`owned`, so an add the full pouch refuses changes nothing).
+Each quest update `quest_notices` keeps each item's first count and gives a line to every own, not `Row::protected` entry that `craftable` passes and that fails `craftable_with` those counts, so an entry is announced once per pickup that completes it.
 A chain's step can complete its target, and the target gets the line.
-At 64 pending lines, further matches are silently dropped. Lines follow any still queued and go out through the same group drain (`show_notices`); the first quest update after an arrival drops that arrival's leftovers.
+Lines follow any still queued and go out through the same group drain (`show_notices`); the first quest update after an arrival drops that arrival's leftovers.
 Pickups outside a quest are discarded.
+
+When `wishfinder.ini` cannot be saved, two lines say so (`popup.save_failed`, `queue_save_failure`), in a quest or in town, whatever `[Popup] notify` says.
+The save is tried again each second. The lines come again only after a save worked and a later one failed.
 PICKED and SWAPPED each hold eight pending records.
 When full they silently drop a notice candidate or a swap log.
 The tester reported the popup after a swap in EVIDENCE.json (runtime_r145).

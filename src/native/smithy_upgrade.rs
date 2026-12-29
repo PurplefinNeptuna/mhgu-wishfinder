@@ -35,7 +35,7 @@ const WHY_NO_TARGET: u32 = 4;
 const WHY_BUILT: u32 = 5;
 const WHY_BOX: u32 = 6;
 /// A refused A on the page for the update to log: key, game row (bit 16) and the row's status, warnings, row.
-pub static PAGE_REFUSED: Mailbox<[u32; 4], 4> = Mailbox::new();
+pub static PAGE_REFUSED: Queue<[u32; 4]> = Queue::new();
 /// The message of the upgrade confirm the page shows and whether it shows the price, for its redraws.
 pub(super) static UPGRADE_MESSAGE: AtomicU32 = AtomicU32::new(0);
 pub(super) static UPGRADE_PRICED: AtomicBool = AtomicBool::new(true);
@@ -194,7 +194,8 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
     let sources = if kinsect {
         UPGRADE_TRIED[slot].store((number as u32) << 16 | (level as u32 - 1) << 8, Ordering::Relaxed);
         let kept = page_entry(this, row)
-            .map(|i| KEY_GLAIVES[i].load(Ordering::Relaxed))
+            .and_then(|i| entries().get(i))
+            .map(|row| row.glaive.load(Ordering::Relaxed))
             .and_then(|g| (g as u16).checked_sub(1));
         match kinsect_sources(number, level, kept) {
             Ok(found) => found,
@@ -369,7 +370,7 @@ pub(super) fn upgrade(this: u32, row: u32) -> bool {
 /// One line per refused A on the page, from the update (the hook only queues it): the key, whether the game built
 /// the row, its status and warnings, and for an upgrade where its source lookup ended.
 pub fn log_page_refusals() {
-    while let Some([key, status, warnings, row]) = PAGE_REFUSED.pop() {
+    for [key, status, warnings, row] in PAGE_REFUSED.drain() {
         let slot = (row as usize).min(7);
         let detail = Detail {
             why: UPGRADE_WHY[slot].load(Ordering::Relaxed),

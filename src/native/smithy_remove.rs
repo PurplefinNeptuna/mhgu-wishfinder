@@ -1,5 +1,5 @@
 //! Y on the smithy's Wishlist page: a Yes/No in the help window to take the row's entry off the list, worded for
-//! the whole upgrade chain when the entry is in one (`CHAINED`: a step a chain target needs, or a target with a
+//! the whole upgrade chain when the entry is in one (`Row::chained`: a step a chain target needs, or a target with a
 //! listed step). Yes queues the removal for `forge_onUpdate` (`Request::Remove`, or `Request::RemoveChain`, which
 //! withdraws the chain's target and with it every step no one else needs), and the page refills when the list
 //! changes. The chain's Yes/No starts on No.
@@ -31,8 +31,9 @@ pub(super) fn remove_open(this: u32) {
         sound(SOUND_DENY);
         return;
     };
-    let chain = CHAINED[i].load(Ordering::Relaxed);
-    REMOVING.store(KEYS[i].load(Ordering::Relaxed), Ordering::Relaxed);
+    let key = key_at(i);
+    let chain = chained(key);
+    REMOVING.store(key, Ordering::Relaxed);
     REMOVING_CHAIN.store(chain, Ordering::Relaxed);
     if write_byte(this + 0x43, chain as u8) && write_byte(this + 5, PAGE_REMOVE) {
         ask(this);
@@ -53,7 +54,10 @@ pub(super) fn remove_step(this: u32, pressed: u32) {
             } else {
                 wishfinder_core::api::Request::Remove(key)
             };
-            sound(if key != 0 && REQUESTS.push(request) { SOUND_ACCEPT } else { SOUND_DENY });
+            if key != 0 {
+                REQUESTS.push(request);
+            }
+            sound(if key != 0 { SOUND_ACCEPT } else { SOUND_DENY });
             page_dialog_close(this);
         }
         2 => {

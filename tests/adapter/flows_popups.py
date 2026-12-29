@@ -298,6 +298,23 @@ if flow=='notices':
     assert popups==[],popups
     word(PLAYER_BASE,0)
     press(0)
+    # A save that fails is told once, in a quest or in town, and told again only after a save worked.
+    word(PLAYER_BASE,TOWN_VT)
+    tick(120)
+    failed=[(0,99,"Couldn't save your wishlist.",0),(0,99,'The save data may be full.',0)]
+    def change():
+        assert call(MODULE+names['wishfinder_remove'],0xffffffff) is None
+        u.mem_write(DATA+0x1a0000,struct.pack('<I4H4B48s',0x42000000+len(startup_logs),1,0,0,0,1,0,0,0,b'Filler'))
+        call(MODULE+names['wishfinder_add'],DATA+0x1a0000)
+    for _ in range(2):
+        popups.clear()
+        fs_fail='write'
+        change()
+        tick(120)
+        assert popups==failed,popups
+        fs_fail=''
+        tick(60)
+        assert popups==failed,popups
     CASES+=1
     raise Finished({'case':label,'arrival_lines':len(want)})
 if flow=='pickup jingle':

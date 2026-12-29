@@ -14,7 +14,7 @@ all live state; audit GE and never require APSR_g/APSR_nzcvqg writes. Keep
 native ownership/rollback.
 Use Forge facilities before private substitutes; document any verified gap.
 
-Hooks take no locks and do no file I/O. They use the atomics and mailboxes in
+Hooks take no locks and do no file I/O. They use the atomics and queues in
 `src/native/`; `forge_onUpdate` owns the list and the file.
 
 Settings use closed compact unframed Plugin UI tree rows, stable IDs and paired

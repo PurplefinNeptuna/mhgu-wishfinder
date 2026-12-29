@@ -1,5 +1,5 @@
 //! Forge callbacks own the list, drafts and file I/O under a mutex. Native hooks
-//! never touch this module: they use the atomics and mailboxes in `native`.
+//! never touch this module: they use the atomics and queues in `native`.
 mod assets;
 mod builds;
 mod panel;
@@ -16,7 +16,7 @@ use wishfinder_core::{
     nro,
     quest_build::{self, Builder, Fingerprint},
     quests::{SOURCES, Table},
-    store::{Chains, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, Need, OWN, Store, Toggle},
+    store::{KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, Need, OWN, Store, Toggle},
     text::{self, List, SLOTS, Settings},
     weapon_build, weapon_path,
 };
@@ -72,6 +72,8 @@ struct State {
     /// Mod Options changed a setting since its page last closed.
     options_changed: bool,
     list_changed: bool,
+    /// The last save failed and the player was told.
+    save_failed: bool,
     /// The event quest read's outcome has been logged once.
     events_logged: bool,
     /// `native::WELCOME_OPENS` when the pictures were last read: once per opening.
@@ -117,6 +119,7 @@ pub fn init() {
             dirty: false,
             options_changed: false,
             list_changed: false,
+            save_failed: false,
             events_logged: false,
             icons_read: 0,
             language: None,
@@ -157,61 +160,11 @@ fn chains() -> Option<&'static weapon_path::Table<'static>> {
     // SAFETY: published by `load_weapon_table` from bytes leaked for the whole process.
     unsafe { native::WEAPON_TABLE.load(Ordering::Acquire).as_ref() }
 }
-/// Hide the counts while they change, so a hook sees the old list or the new one.
 fn publish_list(state: &mut State) {
     state.needs = state.store.needs();
-    native::KEY_COUNT.store(0, Ordering::Release);
-    native::EXT_COUNT.store(0, Ordering::Release);
-    native::NEED_COUNT.store(0, Ordering::Release);
-    let chains = chains();
-    state.needed = state.store.own().filter_map(|e| Some((e.key, state.store.needed_by(&chains, e.key)?))).collect();
-    for ((((((slot, protected), chained), items), names), glaive), entry) in native::KEYS
-        .iter()
-        .zip(&native::PROTECTED)
-        .zip(&native::CHAINED)
-        .zip(&native::KEY_ITEMS)
-        .zip(&native::KEY_NAMES)
-        .zip(&native::KEY_GLAIVES)
-        .zip(state.store.own())
-    {
-        slot.store(entry.key, Ordering::Relaxed);
-        glaive.store(entry.glaive as u32, Ordering::Relaxed);
-        for (out, bytes) in names.iter().zip(entry.name.chunks(4)) {
-            out.store(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]), Ordering::Relaxed);
-        }
-        for (out, m) in items.iter().zip(&entry.materials) {
-            out.store((m.item as u32) << 8 | m.count as u32, Ordering::Relaxed);
-        }
-        protected.store(state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
-        // In a chain: a step a target needs, or a target with a listed step.
-        let target = state.store.targets.contains(&entry.key)
-            && state.store.own().any(|e| e.key != entry.key && chains.reaches(entry.key, e.key));
-        chained.store(target || state.needed.iter().any(|(key, _)| *key == entry.key), Ordering::Relaxed);
-    }
-    // Each entry's earlier steps: listed entries its chain passes through, which have to be made first.
-    let own: Vec<u32> = state.store.own().map(|e| e.key).collect();
-    for (i, (mask, &key)) in native::KEY_BEFORE.iter().zip(&own).enumerate() {
-        let bits = own
-            .iter()
-            .enumerate()
-            .filter(|&(j, &step)| j != i && chains.reaches(key, step))
-            .fold(0u64, |bits, (j, _)| bits | 1 << j);
-        mask[0].store(bits as u32, Ordering::Relaxed);
-        mask[1].store((bits >> 32) as u32, Ordering::Relaxed);
-    }
-    let plugins = state.store.entries.iter().filter(|e| e.owner != OWN);
-    for ((key, owner), entry) in native::EXT_KEYS.iter().zip(&native::EXT_OWNERS).zip(plugins.clone()) {
-        key.store(entry.key, Ordering::Relaxed);
-        owner.store(entry.owner, Ordering::Relaxed);
-    }
-    for ((slot, need), owned) in native::NEEDS.iter().zip(&state.needs).zip(&native::OWNED) {
-        slot.store((need.item as u32) << 16 | need.count as u32, Ordering::Relaxed);
-        owned.store(native::OWNED_UNKNOWN, Ordering::Relaxed);
-    }
-    native::KEY_COUNT.store(state.store.own().count() as u32, Ordering::Release);
-    native::EXT_COUNT.store(plugins.count() as u32, Ordering::Release);
-    native::NEED_COUNT.store(state.needs.len() as u32, Ordering::Release);
-    native::GENERATION.fetch_add(1, Ordering::AcqRel);
+    let places = state.store.places(&chains());
+    state.needed = state.store.own().zip(&places).filter_map(|(e, place)| Some((e.key, place.needed_by?))).collect();
+    native::publish(&state.store, &places, &state.needs);
 }
 fn report(state: &mut State, message: &'static str) {
     state.feedback = message;
@@ -267,9 +220,18 @@ fn save(state: &mut State) {
     lists[state.slot] = own_list(&state.store);
     let document = text::format(&state.applied, &lists);
     match text::save(&mut config::Storage::new(), &document) {
-        Ok(()) => state.dirty = false,
+        Ok(()) => {
+            state.dirty = false;
+            state.save_failed = false;
+        }
         Err(text::UNAVAILABLE) => {}
-        Err(reason) => report(state, reason),
+        Err(reason) => {
+            // Told once: the save is tried again every second.
+            if !core::mem::replace(&mut state.save_failed, true) {
+                native::SAVE_FAILED.store(true, Ordering::Release);
+            }
+            report(state, reason);
+        }
     }
 }
 /// One name per update, only while the list needs it. Names are not saved.
@@ -325,6 +287,11 @@ pub fn update() {
         if tick {
             load_language(state);
         }
+        // Before the load too: a sync replaces its owner's entries, so a mod that syncs every update leaves no queue.
+        let mut synced = false;
+        for batch in native::SYNC.drain() {
+            synced |= state.store.sync(batch.owner, &batch.entries);
+        }
         if !state.loaded {
             return;
         }
@@ -357,7 +324,7 @@ pub fn update() {
             state.dirty = true;
             state.retry = 0.0;
         }
-        let mut changed = core::mem::take(&mut state.list_changed);
+        let mut changed = core::mem::take(&mut state.list_changed) | synced;
         // A slot change shows that slot's list. The file already holds every slot's list, so nothing is saved.
         if tick
             && let Some(slot) = crate::save_slot::current()
@@ -368,18 +335,14 @@ pub fn update() {
             native::refresh_owned();
         }
         let chains = chains();
-        while let Some(entry) = native::CAPTURED.pop() {
+        for entry in native::CAPTURED.drain() {
             changed |= matches!(state.store.toggle(&chains, entry), Toggle::Added | Toggle::Removed);
         }
-        while let Some(key) = native::FINISHED.pop() {
+        for key in native::FINISHED.drain() {
             changed |= state.store.remove(key);
         }
-        let dropped = native::FINISHED.take_dropped();
-        if dropped != 0 {
-            log::warn!("WishFinder missed {dropped} finished crafts in one update; their entries stay listed");
-        }
         let mut quiet = true;
-        while let Some(request) = native::REQUESTS.pop() {
+        for request in native::REQUESTS.drain() {
             quiet = false;
             changed |= match request {
                 wishfinder_core::api::Request::Add(entry) => state.store.add(entry),
@@ -393,14 +356,10 @@ pub fn update() {
             state.store.settle(&chains);
             changed = true;
         }
-        while let Some(batch) = native::SYNC.pop() {
-            changed |= state.store.sync(batch.owner, &batch.entries[..batch.count.min(batch.entries.len())]);
-        }
         if changed {
             state.dirty = true;
             publish_list(state);
         }
-        native::ADDS_QUEUED.store(0, Ordering::Relaxed);
         // A change always refreshes, so an emptied list clears its short items too.
         if changed || (tick && !state.needs.is_empty()) {
             native::refresh_owned();

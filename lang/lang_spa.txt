@@ -192,6 +192,10 @@ spa = ¿Quitar toda esta cadena de mejoras de tu lista de deseos?
 eng = {name} is ready to craft.
 spa = Ya puedes fabricar: {name}.
 
+[popup.save_failed]
+eng = Couldn't save your wishlist.\nThe save data may be full.
+spa = No se pudo guardar tu lista de deseos.\nPuede que no quede espacio en los datos guardados.
+
 ## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
 ## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
 ## welcome.popup).

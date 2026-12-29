@@ -224,7 +224,7 @@ pub fn smithy(this: u32) {
     }
     let was_listed = listed(row.key);
     // A step a chain target needs stays until the target goes or the step is made.
-    if !any || (!was_listed && KEY_COUNT.load(Ordering::Acquire) as usize >= MAX_ENTRIES) || protected(row.key) {
+    if !any || protected(row.key) {
         sound(SOUND_DENY);
         return;
     }
@@ -239,13 +239,8 @@ pub fn smithy(this: u32) {
     let glaive =
         if row.kind == KIND_KINSECT { box_cursor_index(this).map_or(0, |slot| slot.saturating_add(1)) } else { 0 };
     let entry = Entry { key: row.key, owner: OWN, materials, name: name.unwrap_or_else(|| name_from(b"?")), glaive };
-    sound(if !CAPTURED.push(entry) {
-        SOUND_DENY
-    } else if was_listed {
-        SOUND_CANCEL
-    } else {
-        SOUND_ACCEPT
-    });
+    CAPTURED.push(entry);
+    sound(if was_listed { SOUND_CANCEL } else { SOUND_ACCEPT });
 }
 /// Called after the smithy's update. A row of the visible list on the list gets a
 /// pin, and any other row loses one. Row checks are syscalls, so this does the full
@@ -253,7 +248,7 @@ pub fn smithy(this: u32) {
 /// opened menu showing the same page.
 pub fn smithy_pins(this: u32) {
     if memory::word(this) != Some(base() + SMITHY_VTABLE)
-        || KEY_COUNT.load(Ordering::Acquire) == 0 && SMITHY_SIGNATURE.load(Ordering::Relaxed) == 0
+        || entries().is_empty() && SMITHY_SIGNATURE.load(Ordering::Relaxed) == 0
     {
         return;
     }

@@ -10,26 +10,27 @@ fn key_fields_stay_separate() {
     assert_ne!(key(0, 7, 59, 0), key(0, 7, 59, 1));
 }
 #[test]
-fn toggle_adds_removes_and_stops_at_the_limit() {
+fn toggle_adds_and_removes_without_a_limit() {
     let mut store = Store::default();
     assert_eq!(store.toggle(&(), entry(1, &[(10, 1)], "a")), Toggle::Added);
     assert_eq!(store.toggle(&(), entry(1, &[(10, 1)], "a")), Toggle::Removed);
-    for i in 0..MAX_ENTRIES as u32 {
+    for i in 0..300 {
         assert_eq!(store.toggle(&(), entry(i, &[], "x")), Toggle::Added);
     }
-    assert_eq!(store.toggle(&(), entry(9999, &[], "y")), Toggle::Full);
+    assert_eq!(store.own().count(), 300);
     assert_eq!(store.toggle(&(), entry(0, &[], "x")), Toggle::Removed);
 }
 /// Keys 1..=3 lead to 3 and 4 is a step of 3 too; 11 leads to 12; 20 leads to 21 through 3.
 struct Lines;
 impl Chains for Lines {
-    fn reaches(&self, target: u32, key: u32) -> bool {
-        match target {
-            3 => matches!(key, 1 | 2 | 4),
-            12 => key == 11,
-            21 => matches!(key, 1 | 2 | 3 | 20),
-            _ => false,
-        }
+    fn steps(&self, target: u32) -> Vec<Span> {
+        let numbers: &[u16] = match target {
+            3 => &[1, 2, 4],
+            12 => &[11],
+            21 => &[1, 2, 3, 20],
+            _ => &[],
+        };
+        numbers.iter().map(|&number| Span { category: 0, number, low: 1, high: 1 }).collect()
     }
 }
 #[test]
@@ -105,29 +106,55 @@ fn sync_replaces_one_owners_entries_and_leaves_the_rest() {
     assert!(store.sync(7, &[]) && store.entries.len() == 2);
 }
 #[test]
-fn add_never_removes_and_stops_at_the_limit() {
+fn add_never_removes_and_has_no_limit() {
     let mut store = Store::default();
     assert!(store.add(owned(7, 1, 10)) && store.entries[0].owner == OWN);
     assert!(!store.add(entry(1, &[(11, 1)], "again")), "a listed key is left as it is");
     assert_eq!(store.entries.len(), 1);
-    for i in 2..MAX_ENTRIES as u32 + 1 {
+    for i in 2..=300 {
         assert!(store.add(entry(i, &[], "x")));
     }
-    assert!(!store.add(entry(999, &[], "y")));
-    assert!(store.remove(1) && store.add(entry(999, &[], "y")));
+    assert_eq!(store.own().count(), 300);
 }
 #[test]
-fn plugins_share_one_limit_apart_from_the_players() {
+fn plugins_sync_lists_of_any_length() {
     let mut store = Store::default();
-    for i in 0..MAX_ENTRIES as u32 {
-        store.toggle(&(), entry(i, &[], "x"));
+    let many = |count: u32| (0..count).map(|i| owned(0, i, 1)).collect::<Vec<Entry>>();
+    assert!(store.sync(1, &many(64)) && store.sync(2, &many(64)));
+    let held = |store: &Store, owner: u32| store.entries.iter().filter(|e| e.owner == owner).count();
+    assert_eq!((held(&store, 1), held(&store, 2)), (64, 64), "two mods with 64 each");
+    for count in [65, 300] {
+        assert!(store.sync(1, &many(count)));
+        assert_eq!((held(&store, 1), held(&store, 2)), (count as usize, 64));
     }
-    let many: Vec<Entry> = (0..MAX_EXTERNAL as u32 + 9).map(|i| owned(0, i, 1)).collect();
-    assert!(store.sync(1, &many[..40]));
-    assert!(store.sync(2, &many));
-    assert_eq!(store.entries.iter().filter(|e| e.owner == 2).count(), MAX_EXTERNAL - 40);
-    assert_eq!(store.toggle(&(), entry(999, &[], "y")), Toggle::Full);
-    assert_eq!(store.needs(), [Need { item: 1, count: MAX_EXTERNAL as u16 }]);
+    assert_eq!(store.needs(), [Need { item: 1, count: 364 }]);
+}
+#[test]
+fn needs_hold_every_material_and_count() {
+    let mut store = Store::default();
+    (0..300).for_each(|i| assert!(store.add(entry(i, &[(i as u16 + 1, 255), (2000, 255)], "x"))));
+    let needs = store.needs();
+    assert_eq!(needs.len(), 301);
+    assert_eq!(needs[300], Need { item: 2000, count: 300 * 255 }, "past 16 bits");
+}
+#[test]
+fn places_name_the_target_the_wait_and_the_totals() {
+    let mut store = Store::default();
+    for (key, count) in [(1, 1), (2, 2), (3, 4), (11, 8)] {
+        assert!(store.add(entry(key, &[(500, count)], "x")));
+    }
+    assert!(store.target(3));
+    let places = store.places(&Lines);
+    let place = |needed_by, waits, chained, count| Place {
+        needed_by,
+        waits,
+        chained,
+        totals: vec![Need { item: 500, count }],
+    };
+    assert_eq!(places[0], place(Some(3), false, true, 1));
+    assert_eq!(places[1], place(Some(3), false, true, 2));
+    assert_eq!(places[2], place(None, true, true, 7), "3 and its listed steps 1 and 2");
+    assert_eq!(places[3], place(None, false, false, 8));
 }
 #[test]
 fn needs_add_up_across_entries_and_skip_blanks() {

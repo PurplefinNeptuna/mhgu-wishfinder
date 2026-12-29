@@ -248,4 +248,4 @@ assert tree_balance==0
 panel_text.clear()
 call(MODULE+names['forge_onImGuiRender'])
 joined='\n'.join(panel_text)
-assert "Craft: Giant's Tower" in joined and 'WishFinder (1/64)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined
+assert "Craft: Giant's Tower" in joined and 'WishFinder (1)' in joined and 'Crisis Jwl 1: 5 / 5' in joined,joined

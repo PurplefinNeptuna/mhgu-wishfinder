@@ -1,5 +1,6 @@
 //! The Wishlist page on the Smithy (state 0x57): its rows, the game-built craft rows and the craft dialogs.
 use super::*;
+use alloc::vec::Vec;
 
 /// WishFinder's page on the smithy's own list screen. It runs in a state of its own, which the smithy update's
 /// switch ignores (its shared tail only updates the preview model), so the game's list code does not run on it.
@@ -9,37 +10,28 @@ use super::*;
 pub(super) const PAGE_STATE: u8 = 0x57;
 pub(super) const SHOW: u32 = 0x65cba0;
 pub(super) const HIDE: u32 = 0x65cbc4;
-/// Entries in page order (`makeable_now` first), as indexes into `KEYS`, and the list generation they came from.
-pub(super) static PAGE_ORDER: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
-pub(super) static PAGE_COUNT: AtomicU32 = AtomicU32::new(0);
+/// Entries in page order (`makeable_now` first), as indexes into `entries`, and the list generation they came from.
+/// Written and read on the game's main thread only.
+static mut PAGE_ORDER: Vec<usize> = Vec::new();
 pub(super) static PAGE_GENERATION: AtomicU32 = AtomicU32::new(0);
 /// The eight rows' names, which the display records point at.
 pub(super) static mut PAGE_NAMES: [[u8; ROW_NAME_BYTES]; 8] = [[0; ROW_NAME_BYTES]; 8];
-/// Whether entry `i` can be made at the smithy now: no listed step of its chain comes first, and its own materials are
-/// covered. Hunter's Notes' `craftable` also counts a chain's earlier steps as makeable along with it; the page does
-/// not,
-/// since only the first step has a row the game builds.
-fn makeable_now(i: usize) -> bool {
-    KEY_BEFORE[i].iter().all(|word| word.load(Ordering::Relaxed) == 0) && craftable(i)
+fn order() -> &'static mut Vec<usize> {
+    // SAFETY: only the smithy's hooks use it, on the game's main thread, and no caller keeps the reference.
+    unsafe { &mut *core::ptr::addr_of_mut!(PAGE_ORDER) }
 }
 pub(super) fn page_order() -> u32 {
-    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    let mut n = 0;
-    for first in [true, false] {
-        for i in (0..count).filter(|&i| makeable_now(i) == first) {
-            PAGE_ORDER[n].store(i as u32, Ordering::Relaxed);
-            n += 1;
-        }
-    }
-    PAGE_COUNT.store(n as u32, Ordering::Relaxed);
+    let (ready, later): (Vec<usize>, Vec<usize>) = (0..entries().len()).partition(|&i| makeable_now(&entries()[i]));
+    let order = order();
+    order.clear();
+    order.extend(ready.into_iter().chain(later));
     PAGE_GENERATION.store(GENERATION.load(Ordering::Acquire), Ordering::Relaxed);
-    n as u32
+    order.len() as u32
 }
-/// The entry shown in a page row, as an index into `KEYS`.
+/// The entry shown in a page row, as an index into `entries`.
 pub(super) fn page_entry(this: u32, row: u32) -> Option<usize> {
     let page = memory::half(this + TOP_CURSOR + 0x10)? as u32;
-    let at = page * ROWS_ON_PAGE + row;
-    (at < PAGE_COUNT.load(Ordering::Relaxed)).then(|| PAGE_ORDER[at as usize].load(Ordering::Relaxed) as usize)
+    order().get((page * ROWS_ON_PAGE + row) as usize).copied()
 }
 /// The smithy's type for an entry's key: its category, 6 (talismans and decorations) for a decoration.
 pub(super) fn page_type(key: u32) -> u16 {
@@ -76,7 +68,7 @@ pub(super) fn page_open(this: u32) {
     }
     let cursor = this + TOP_CURSOR;
     call4(0x54edec, cursor, ROWS_ON_PAGE, 1, 0);
-    call4(0x54ee34, cursor, PAGE_COUNT.load(Ordering::Relaxed), 3, 0);
+    call4(0x54ee34, cursor, order().len() as u32, 3, 0);
     // The detail panels' page arrows as entering a list sets them (`0x6f2d60`: mode 1, the L and R icons); the
     // screen before may have left another mode (2 shows the left stick).
     for slot in [5, 6] {
@@ -166,7 +158,7 @@ pub(super) fn page_craft_ask(this: u32) {
     let ready = game && memory::half(at) == Some(0);
     let picked = ready && value_row(this, row);
     let decoration =
-        page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION);
+        page_entry(this, row).is_some_and(|i| (key_at(i) >> 30) as u8 == KIND_DECORATION);
     let category = memory::half(this + 0x5c).unwrap_or(0) as u32;
     // The decoration list (`0x6f5064`) and the upgrade list (`0x7045dc`) ask for no equip warnings.
     let unwarned = decoration || upgrade_row(row);
@@ -179,7 +171,7 @@ pub(super) fn page_craft_ask(this: u32) {
     let warned =
         !unwarned && (warnings == 0 || warnings & 2 != 0 || (warnings & 0xc != 0 && byte(this + 0x4c) == Some(1)));
     if !ready || warned {
-        let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+        let key = page_entry(this, row).map(key_at).unwrap_or(0);
         let status = memory::half(at).unwrap_or(0) as u32 | (game as u32) << 16;
         PAGE_REFUSED.push([key, status, warnings, row]);
         sound(SOUND_DENY);
@@ -255,7 +247,7 @@ pub(super) fn page_dialog(this: u32, pressed: u32) {
 }
 pub(super) fn crafting_decoration(this: u32) -> bool {
     let row = byte(this + 0x44).unwrap_or(0) as u32;
-    page_entry(this, row).is_some_and(|i| (KEYS[i].load(Ordering::Relaxed) >> 30) as u8 == KIND_DECORATION)
+    page_entry(this, row).is_some_and(|i| (key_at(i) >> 30) as u8 == KIND_DECORATION)
 }
 pub(super) fn page_dialog_close(this: u32) {
     let _ = write_byte(this + 5, 0);
@@ -268,7 +260,7 @@ pub(super) fn page_dialog_close(this: u32) {
 /// list changes.
 pub(super) fn page_craft(this: u32) {
     let row = byte(this + 0x44).unwrap_or(0) as u32;
-    let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+    let key = page_entry(this, row).map(key_at).unwrap_or(0);
     PAGE_CRAFTING.store(key, Ordering::Relaxed);
     if upgrade_row(row) {
         // An upgrade keeps the picker's picks on a value row and plays its own sound.
@@ -315,7 +307,7 @@ pub(super) fn panel_cursor(this: u32) {
 /// show L and R, so mode 5 goes back after it.
 pub(super) fn preview(this: u32) {
     let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
-    let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+    let key = page_entry(this, row).map(key_at).unwrap_or(0);
     // A kinsect entry has type 0, which the game's preview skips; the kinsect window takes its place.
     if key != 0 && (key >> 30) as u8 == KIND_KINSECT {
         if kinsect_panel(this, row, key) {
@@ -338,7 +330,7 @@ pub(super) fn page_fill(this: u32) {
     let mut game = 0u32;
     for row in 0..ROWS_ON_PAGE {
         let block = &mut blocks[row as usize];
-        let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+        let key = page_entry(this, row).map(key_at).unwrap_or(0);
         let built = game_upgrade_row(this, key, row).or_else(|| {
             (key != 0).then(|| game_craft_row(this, key).or_else(|| game_decoration_row(this, key))).flatten()
         });
@@ -349,15 +341,14 @@ pub(super) fn page_fill(this: u32) {
         }
         match page_entry(this, row) {
             Some(i) => {
-                let key = KEYS[i].load(Ordering::Relaxed);
+                let key = key_at(i);
                 // Not a row the game built, so it cannot be made here now (A refuses it): grey, status 8.
                 let status: u16 = 8;
                 block[0..2].copy_from_slice(&status.to_le_bytes());
                 block[2..4].copy_from_slice(&(key as u16).to_le_bytes());
                 block[9] = (key >> 24 & 0x3f) as u8;
                 block[0x10..0x14].copy_from_slice(&price(key).to_le_bytes());
-                for (slot, material) in KEY_ITEMS[i].iter().enumerate() {
-                    let material = material.load(Ordering::Relaxed);
+                for (slot, material) in items_at(i).into_iter().enumerate() {
                     block[0x14 + slot * 4..0x16 + slot * 4].copy_from_slice(&((material >> 8) as u16).to_le_bytes());
                     block[0x16 + slot * 4] = material as u8;
                 }
@@ -489,7 +480,7 @@ pub(super) fn game_decoration_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
 /// row's materials) and the preview (`0x6f9b18(window, 0)`).
 pub(super) fn page_select(this: u32) {
     let row = byte(this + TOP_CURSOR + 0xd).unwrap_or(0) as u32;
-    let key = page_entry(this, row).map(|i| KEYS[i].load(Ordering::Relaxed)).unwrap_or(0);
+    let key = page_entry(this, row).map(key_at).unwrap_or(0);
     let _ = write_half(this + 0x5c, page_type(key)) && write_half(this + 0x5e, key as u16);
     // A decoration shows the decoration list's panel (UI object 20, `cUIOSkillDeco`, bound to +0x30b8: the
     // selected row +0x30bd and the per-row records `0x6f8a08` writes) in place of the equipment panel (5), as
@@ -545,7 +536,7 @@ pub(super) fn page_records(this: u32) {
         let Some(i) = page_entry(this, row) else {
             continue;
         };
-        let key = KEYS[i].load(Ordering::Relaxed);
+        let key = key_at(i);
         let (kind, category, number) = ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16);
         let name = list_row(0, i).map(|(_, _, _, name)| name).unwrap_or([0; wishfinder_core::store::NAME_BYTES]);
         label(&mut names[row as usize], &name, key, true);

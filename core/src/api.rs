@@ -11,7 +11,8 @@
 //! the table for a version above 8). From r142, still version 8, a weapon step answers the forge at
 //! every level the Forge list makes. The smithy node reports no level, because the game carries none on
 //! that screen.
-use crate::store::{Entry, MAX_EXTERNAL, Material, OWN, name_from};
+use crate::store::{Entry, Material, OWN, name_from};
+use alloc::vec::Vec;
 
 pub const VERSION: u32 = 8;
 /// What a plugin exports to be handed the `Api` table.
@@ -87,10 +88,6 @@ pub fn to_entry(owner: u32, api: &ApiEntry, item_max: u16) -> Entry {
     Entry { key: api.key, owner, materials, name: name_from(&api.name), glaive: 0 }
 }
 
-/// Requests one update can carry: the player's whole list, so one caller can add or remove a full
-/// weapon line in a single update.
-pub const REQUEST_SLOTS: usize = crate::store::MAX_ENTRIES;
-
 /// A request for the player's own list, carried to `forge_onUpdate`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Request {
@@ -104,11 +101,9 @@ pub enum Request {
 }
 
 /// One sync, carried from the caller to `forge_onUpdate`.
-#[derive(Clone, Copy)]
 pub struct Batch {
     pub owner: u32,
-    pub count: usize,
-    pub entries: [Entry; MAX_EXTERNAL],
+    pub entries: Vec<Entry>,
 }
 pub const fn valid_owner(owner: u32) -> bool {
     owner != OWN

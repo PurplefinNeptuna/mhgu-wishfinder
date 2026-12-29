@@ -24,11 +24,11 @@ Used in: [Weapon lines](../manual/weapon-lines.md).
 
 ## Returns
 
-`true` when WishFinder queued the request. `false` when it was not taken:
+`true` when WishFinder queued the request. `false` when `entry` is not aligned to
+4 bytes, or can't be read.
 
-- `entry` is not aligned to 4 bytes, or can't be read;
-- the key isn't listed yet and the player's list is full, adds queued this update included;
-- the request queue is full: 64 adds, targets and removes together.
+WishFinder r163 and older also refuse a new key when the player's list has 64 items, and a 65th request in one
+update.
 
 ## When to call
 
@@ -44,7 +44,7 @@ that entry. If the replaced entry was a target, the steps only its chain needed 
 
 Only weapon steps have a chain: key kinds 0 and 1 with a weapon type. A target with any other key
 is listed and marked, but protects nothing. WishFinder works out the chain from its own weapon
-table, following derives back six weapons at most.
+table, following derives back to the weapon the line starts with.
 
 The mark is saved in `wishfinder.ini` as a `target = KEY` line.
 

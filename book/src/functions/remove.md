@@ -22,8 +22,8 @@ Used in: [A list button](../manual/list-button.md), [Weapon lines](../manual/wea
 
 ## Returns
 
-`true` when WishFinder queued the removal for its next update. `false` when the request queue is
-full: 64 adds, targets and removes together. Try again on a later update.
+`true` when WishFinder queued the removal for its next update. This version always can. WishFinder r163 and older
+return `false` for a 65th request in one update, so try again on a later one.
 
 A `true` doesn't promise the item goes. WishFinder decides when it applies the removal:
 

@@ -202,9 +202,8 @@ upgrade</a>.</p>
 <p><code>add</code> only queues the item. The list changes at WishFinder’s next update, so call <code>search</code> on a
 later one. See <a href="wishlist.html#calls-that-queue-and-calls-that-answer">Calls that queue and calls that answer</a>.</p>
 <h2 id="add-returned-false"><a class="header" href="#add-returned-false"><code>add</code> returned false</a></h2>
-<p>WishFinder didn’t take the item. Either the player’s list is full, or the queue is. The list holds
-64 items, adds queued this update included. The queue holds 64 changes for the next update. Try
-again on a later update. A pointer that isn’t aligned to 4 bytes is refused too. See <a href="adding.html#when-it-doesnt-work">When it doesn’t
+<p>WishFinder didn’t take the item. The entry’s pointer isn’t aligned to 4 bytes, or can’t be read.
+WishFinder r163 and older also answer <code>false</code> when the player’s list has 64 items. See <a href="adding.html#when-it-doesnt-work">When it doesn’t
 work</a>.</p>
 <h2 id="remove-did-nothing"><a class="header" href="#remove-did-nothing"><code>remove</code> did nothing</a></h2>
 <p>Either the key isn’t on the player’s list, or a chain target still needs it. <code>protected_</code> tells you

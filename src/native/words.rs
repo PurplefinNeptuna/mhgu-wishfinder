@@ -19,6 +19,8 @@ pub(super) struct Words {
     /// The arrival popup's line around an entry's red name, as (before, after). One wording for every entry: an
     /// upgrade is named by the level it reaches, so it reads as making that level (the tester's choice).
     pub(super) notice: (&'static str, &'static str),
+    /// The popup when the list could not be saved, one popup line per line, unterminated.
+    pub(super) save_failed: &'static str,
     /// The smithy's button guide label for the right stick, worded like the game's own "Weapon on/off" (`buttonName`
     /// 84).
     pub(super) toggle: &'static str,
@@ -59,6 +61,7 @@ pub(super) const ENGLISH: Words = Words {
     toggle: "Toggle Wishlist\0",
     guide: ["Wishlist\0", "Material\0"],
     notice: ("", " is ready to craft."),
+    save_failed: "Couldn't save your wishlist.\nThe save data may be full.",
     smithy_help: "Craft the equipment and decorations on your wishlist.\0",
     remove_ask: ["Remove this from your wishlist?\0", "Remove this whole upgrade chain from your wishlist?\0"],
     quest_title: "Wishlist\0",
@@ -120,6 +123,7 @@ pub fn publish_words(text: &wishfinder_core::lang::Text) {
         row_help: get("notes.row_help", ENGLISH.row_help),
         guide: [get("guide.entries", ENGLISH.guide[0]), get("guide.materials", ENGLISH.guide[1])],
         notice,
+        save_failed: text.get("popup.save_failed").map_or(ENGLISH.save_failed, plain),
         toggle: get("smithy.toggle", ENGLISH.toggle),
         smithy_help: get("smithy.row_help", ENGLISH.smithy_help),
         remove_ask: [get("smithy.remove", ENGLISH.remove_ask[0]), get("smithy.remove_chain", ENGLISH.remove_ask[1])],

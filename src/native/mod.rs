@@ -4,6 +4,7 @@
 //! file access or retained game pointer enters this module.
 mod counter_pages;
 mod equipment;
+mod lists;
 mod menu_width;
 mod notes;
 mod notes_materials;
@@ -21,6 +22,7 @@ mod smithy_upgrade;
 mod words;
 pub use counter_pages::*;
 pub use equipment::*;
+pub use lists::*;
 use menu_width::*;
 pub use notes::*;
 use notes_materials::*;
@@ -44,12 +46,9 @@ use crate::{
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use wishfinder_core::{
     api::weapon_category,
-    mailbox::Mailbox,
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, event_on, shape, source_mask},
-    store::{
-        Entry, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, MAX_NEEDS, Material,
-        OWN, key, name_from,
-    },
+    queue::Queue,
+    store::{Entry, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, Material, OWN, key, name_from},
     weapon_path,
 };
 
@@ -123,46 +122,18 @@ const SMITHY_FULL_PASS: u32 = 8;
 // uUIBlackSmith UI object list at +0x34: the row list.
 const MENU_SLOT: u32 = 2;
 const ROWS_ON_PAGE: u32 = 8;
-pub const OWNED_UNKNOWN: u32 = u32::MAX;
-
-pub static CAPTURED: Mailbox<Entry, 4> = Mailbox::new();
-pub static SYNC: Mailbox<wishfinder_core::api::Batch, 2> = Mailbox::new();
-pub static REQUESTS: Mailbox<wishfinder_core::api::Request, { wishfinder_core::api::REQUEST_SLOTS }> = Mailbox::new();
-/// `wishfinder_add` requests not yet applied, so a batch cannot promise more than the list has room for.
-pub static ADDS_QUEUED: AtomicU32 = AtomicU32::new(0);
+pub static CAPTURED: Queue<Entry> = Queue::new();
+pub static SYNC: Queue<wishfinder_core::api::Batch> = Queue::new();
+pub static REQUESTS: Queue<wishfinder_core::api::Request> = Queue::new();
 /// KatSmithy is installed, by its NRO's name, and owns the smithy's crafting lists.
 pub static KATSMITHY: AtomicBool = AtomicBool::new(false);
-pub static FINISHED: Mailbox<u32, 8> = Mailbox::new();
-// Published by forge_onUpdate, read here: the player's keys, plugins' keys and summed needs.
-pub static KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
-pub static KEY_COUNT: AtomicU32 = AtomicU32::new(0);
-/// Beside `KEYS`: the entry is a step a chain target needs, so the player cannot remove it.
-/// Each own entry's stored name (`Entry::name`, 48 bytes as 12 little-endian words), published beside
-/// `KEYS`. The game's equipment names are unavailable in a quest: their message table, cell
-/// `0x1856b1c`, is 0 there, and the name getters (armor `0xd02c4`) read it.
-pub static KEY_NAMES: [[AtomicU32; 12]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 12] }; MAX_ENTRIES];
-/// Each own entry's earlier chain steps on the list, as a 64-bit mask of list indices (low, high).
-pub static KEY_BEFORE: [[AtomicU32; 2]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 2] }; MAX_ENTRIES];
-/// Each own entry's four materials, `item << 8 | count`, published beside `KEYS`.
-pub static KEY_ITEMS: [[AtomicU32; 4]; MAX_ENTRIES] = [const { [const { AtomicU32::new(0) }; 4] }; MAX_ENTRIES];
-/// Each own entry in a chain: a step a chain target needs, or a target with a listed step (the page's Y).
-pub static CHAINED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
-/// Each own entry's glaive (`Entry::glaive`: equipment-box slot plus 1, 0 none), beside `KEYS`.
-pub static KEY_GLAIVES: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
-pub static PROTECTED: [AtomicBool; MAX_ENTRIES] = [const { AtomicBool::new(false) }; MAX_ENTRIES];
-pub static EXT_KEYS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
-pub static EXT_OWNERS: [AtomicU32; MAX_EXTERNAL] = [const { AtomicU32::new(0) }; MAX_EXTERNAL];
-pub static EXT_COUNT: AtomicU32 = AtomicU32::new(0);
-pub static NEEDS: [AtomicU32; MAX_NEEDS] = [const { AtomicU32::new(0) }; MAX_NEEDS];
-pub static NEED_COUNT: AtomicU32 = AtomicU32::new(0);
+pub static FINISHED: Queue<u32> = Queue::new();
 pub static GENERATION: AtomicU32 = AtomicU32::new(0);
 /// Seconds counted by forge_onUpdate; a quest pin with several shapes shows the next one each step.
 pub static STEP: AtomicU32 = AtomicU32::new(0);
 pub static ENABLED: AtomicU32 = AtomicU32::new(0);
 pub static COLORS: [AtomicU32; SOURCES] = [const { AtomicU32::new(0) }; SOURCES];
 pub static TABLE: AtomicPtr<Table<'static>> = AtomicPtr::new(core::ptr::null_mut());
-// Written by the refresh, read by the settings panel: pouch plus box.
-pub static OWNED: [AtomicU32; MAX_NEEDS] = [const { AtomicU32::new(OWNED_UNKNOWN) }; MAX_NEEDS];
 static SHORT: [AtomicU32; BIT_WORDS] = [const { AtomicU32::new(0) }; BIT_WORDS];
 static SMITHY_SIGNATURE: AtomicU32 = AtomicU32::new(0);
 static SMITHY_CALLS: AtomicU32 = AtomicU32::new(0);
@@ -204,19 +175,6 @@ fn byte(address: u32) -> Option<u8> {
 pub fn sound(code: u32) {
     let f: unsafe extern "C" fn(u32, u32) = unsafe { core::mem::transmute((base() + 0x54f260) as usize) };
     unsafe { f(0, code) };
-}
-pub fn listed(entry: u32) -> bool {
-    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    KEYS[..count].iter().any(|k| k.load(Ordering::Relaxed) == entry)
-}
-pub fn protected(entry: u32) -> bool {
-    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    KEYS[..count].iter().zip(&PROTECTED).any(|(k, p)| k.load(Ordering::Relaxed) == entry && p.load(Ordering::Relaxed))
-}
-/// Whether a listed entry is in a chain (`CHAINED`): its removal is the whole chain's.
-pub(super) fn chained(entry: u32) -> bool {
-    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    KEYS[..count].iter().zip(&CHAINED).any(|(k, c)| k.load(Ordering::Relaxed) == entry && c.load(Ordering::Relaxed))
 }
 fn write_byte(address: u32, value: u8) -> bool {
     memory::writable(address, 1) && {

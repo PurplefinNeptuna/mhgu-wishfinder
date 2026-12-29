@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r170 is a DEVELOPMENT candidate and the last accepted build, on MHGURecomp beside Definitive Edition 6.0.0. The last release is r163, PUBLISHED as the GitHub release `r163`. It finds the map table of Definitive Edition 6.1.0-pre.4 among stray records (`de_scan`). It also reads that version's own event quests for the counter's Event rows (`de_events`). A kinsect level-up tries every matching glaive in the box. Over the installed 6.1.0-pre.4 and 6.0.0 its scan equals each source: 232 and 159 quests. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r171 is a DEVELOPMENT candidate that has not run. The last accepted build is r170, on MHGURecomp beside Definitive Edition 6.0.0 and 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals and the request queues have no size limit; the save data's free space is the only one. A failed save shows a popup. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -12,7 +12,7 @@
 - *[Rare pickup jingle](docs/worked/wishfinder-guide.md#rare-pickup-jingle)*, on unless turned off (`[Pickup] jingle = off`, the panel's "Wishlist pickup sound" or Mod Options): picking up a material the list still needs plays `item_gets02` in place of `item_gets` (section [Rare pickup jingle](docs/worked/wishfinder-guide.md#rare-pickup-jingle)).
 - **Decoration keys**: level 1 is the second of a decoration's two recipes (`native::second_recipe`: the row keeps its recipe index at +4, `decoCreate.dcd` is sorted by item and its 33 two-recipe decorations sit side by side), so each recipe pins, toggles and clears on its own row.
 - **Entry names** in the panel give the kind and, for every weapon key, the level it reaches, level 1 included (`Craft: Defender lv1`, `Upgrade: Petrified Blade lv2`).
-- **Chain targets** (`wishfinder_target`, `wishfinder_protected`, `Store::targets`, saved as `target = KEY` lines): a target's chain comes from the weapon table (`impl Chains for Table`), by the shortest route: a kind-0 target at a level the create file prices has none; any other weapon target takes the same number from the level below it down to the nearest forgeable level, and with none, then each derive parent from its derive level down by the same rule, until a forgeable level or a weapon with no parent; only the target's kind is read. The table build leaves out a derive that leads back to its own weapon, and one whose parent number does not fit a byte, and logs both (`weapon_build::Skipped`). A listed step another target needs refuses removal from the panel, the Smithy's R3 (`native::PROTECTED`, published beside `KEYS`) and `wishfinder_remove`. Removing a target takes every step of its chain that is not a target, not the player's own and that no other target needs (`Store::withdraw`); a finished craft still clears anything (`Store::remove`). The player's own entries (`Store::own`, saved as `own = KEY` lines) are those the Smithy's R3 adds, and a plugin's adds (`Store::fresh`) that no target reaches once an update passes with no request (`Store::settle`), so a chain whose steps and target arrive over two updates keeps its steps. A file without `own` lines keeps the older rule: every step goes with its chain.
+- **Chain targets** (`wishfinder_target`, `wishfinder_protected`, `Store::targets`, saved as `target = KEY` lines): a target's chain comes from the weapon table (`impl Chains for Table`), by the shortest route: a kind-0 target at a level the create file prices has none; any other weapon target takes the same number from the level below it down to the nearest forgeable level, and with none, then each derive parent from its derive level down by the same rule, until a forgeable level or a weapon with no parent; only the target's kind is read. The table build leaves out a derive that leads back to its own weapon, and one whose parent number does not fit a byte, and logs both (`weapon_build::Skipped`). A listed step another target needs refuses removal from the panel, the Smithy's R3 (`Row::protected`) and `wishfinder_remove`. Removing a target takes every step of its chain that is not a target, not the player's own and that no other target needs (`Store::withdraw`); a finished craft still clears anything (`Store::remove`). The player's own entries (`Store::own`, saved as `own = KEY` lines) are those the Smithy's R3 adds, and a plugin's adds (`Store::fresh`) that no target reaches once an update passes with no request (`Store::settle`), so a chain whose steps and target arrive over two updates keeps its steps. A file without `own` lines keeps the older rule: every step goes with its chain.
 
 ## How it works
 
@@ -77,12 +77,14 @@ its header says version 6 so a wrong table is refused.
 | `core/src/weapon_build.rs` | The weapon step table from Smithy records, as `generate_weapon_path.py` builds it; `FromFiles` reads them from the game's archives |
 | `src/smithy_tables.rs` | The game's loaded Smithy and BaseData tables, taken and released through its own lookup |
 | `core/examples/build_weapon_path.rs` | Host run of `FromFiles` over a dump's two archives, compared with `weaponPath.bin` |
-| `core/src/weapon_path.rs` | `weaponPath.bin` reader: refuses a wrong magic or version, any offset past the file and rows out of order, then answers a level's step (the forge first), its upgrade row, its parent, and the shortest-route chain (`reaches`); tests in `core/tests/weapon_path.rs` |
+| `core/src/weapon_path.rs` | `weaponPath.bin` reader: refuses a wrong magic or version, any offset past the file and rows out of order, then answers a level's step (the forge first), its upgrade row, its parent, and the shortest-route chain (`steps`); tests in `core/tests/weapon_path.rs` |
 | `tests/weapon_path.py` | `weaponPath.bin` craft rows, two upgrade steps, no double count, one step per row and no Scrap |
 | `core/src/text.rs` | `wishfinder.ini` format (settings, one list per save slot), load and save order; tests in `core/tests/text.rs` |
 | `src/save_slot.rs` | The save slot the game has loaded, from `sFestaSaveData` |
-| `core/src/mailbox.rs` | Lock-free hook to update hand-off |
-| `src/native/mod.rs` | What the hooks do: shared atomics and mailboxes, memory and call helpers, sound, help line, button guide |
+| `core/src/queue.rs` | Lock-free hook to update hand-off, one allocation per value |
+| `core/src/published.rs` | A lock-free list one writer publishes; it moves to a bigger block and never frees the old one |
+| `src/native/lists.rs` | The published lists: the player's entries, their chain totals, synced entries, material totals |
+| `src/native/mod.rs` | What the hooks do: shared atomics and queues, memory and call helpers, sound, help line, button guide |
 | `src/native/equipment.rs` | Names, owned counts, box records, prices, descriptions, the smithy node for the API |
 | `src/native/smithy.rs` | Smithy R3 toggles, pins, the top menu row, the craft and upgrade reports |
 | `src/native/smithy_top.rs` | The top menu beside a plugin that draws it from its own copy of the labels (the MHGU SDK) |
@@ -115,10 +117,11 @@ its header says version 6 so a wrong table is refused.
 | `scripts/generate_quests.py` | `quests.bin` from a dumped RomFS: the reference the plugin's builder is held to |
 | `scripts/generate_weapon_path.py` | `weaponPath.bin` from a dumped RomFS |
 
-Hooks take no locks and do no file I/O. They read the published atomics and push to two mailboxes; `forge_onUpdate` applies those, publishes, and saves.
+Hooks take no locks and do no file I/O. They read the published lists (`lists.rs`) and push to queues; both allocate, which Forge's heap allows in any thread and hook; `forge_onUpdate` applies those, publishes, and saves.
 
 ## Do not
 
+- **Ask `Chains::reaches` once per pair of entries.** Each call walks the weapon table. `Store::places` walks once per entry: 0.6 ms for 300 upgrades on the host, against 9 ms.
 - **Accept any stage and folder in a Definitive Edition map record.** The base game's own `m01d`..`m27d` exist too, so 104 false records hid 6.0.0's ten maps.
 - **Walk the monster array without the registry ID shape.** Without it, a string-pointer table just before 6.0.0's array passed as an entry, and the scan failed.
 - **Pass `sQuest +0xa4` (`mpQuestData`) to `rQuestData::getData`.** It is the running quest's `cQuestData` already (`mpQuestDataRes` +0xa0 is the resource); through `getData` every quest read as ID 0 and Quest Info in a quest listed nothing.

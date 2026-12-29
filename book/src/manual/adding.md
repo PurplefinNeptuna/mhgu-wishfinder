@@ -175,10 +175,8 @@ panel shows no level for armor.
 
 `add` returns `false` when WishFinder did not take the item:
 
-- The player's list is full. It holds 64 items, and adds queued this update count.
-- WishFinder's queue is full. Up to 64 adds, removes and targets can wait for one update. Try again
-  on the next one.
 - The entry is not aligned to 4 bytes, or cannot be read.
+- The player has WishFinder r163 or older, and the list already has 64 items. Adds queued this update count.
 
 A `true` can still change nothing:
 

@@ -382,10 +382,8 @@ panel shows no level for armor.</p>
 <h2 id="when-it-doesnt-work"><a class="header" href="#when-it-doesnt-work">When it doesn’t work</a></h2>
 <p><code>add</code> returns <code>false</code> when WishFinder did not take the item:</p>
 <ul>
-<li>The player’s list is full. It holds 64 items, and adds queued this update count.</li>
-<li>WishFinder’s queue is full. Up to 64 adds, removes and targets can wait for one update. Try again
-on the next one.</li>
 <li>The entry is not aligned to 4 bytes, or cannot be read.</li>
+<li>The player has WishFinder r163 or older, and the list already has 64 items. Adds queued this update count.</li>
 </ul>
 <p>A <code>true</code> can still change nothing:</p>
 <ul>

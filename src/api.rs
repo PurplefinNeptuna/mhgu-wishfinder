@@ -1,6 +1,6 @@
 //! Exported C API, version 8; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
-//! mailbox that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
+//! queue that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
 use crate::{memory, native};
 use core::sync::atomic::Ordering;
@@ -9,7 +9,7 @@ use wishfinder_core::{
         Api, ApiEntry, Batch, CLIENT_EXPORT, Request, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, SmithyNode, VERSION,
         to_entry, valid_owner, weapon_category,
     },
-    store::{Entry, KIND_CRAFT, KIND_UPGRADE, MAX_ENTRIES, MAX_EXTERNAL, Material, NAME_BYTES, OWN, key},
+    store::{KIND_CRAFT, KIND_UPGRADE, NAME_BYTES, OWN, key},
     weapon_path,
 };
 
@@ -65,19 +65,17 @@ pub unsafe extern "C" fn wishfinder_sync(owner: u32, entries: *const ApiEntry, c
     let address = entries as u32;
     // The caller is another plugin: check the range before reading any of it.
     if !valid_owner(owner)
-        || count > MAX_EXTERNAL
-        || (count > 0 && (address & 3 != 0 || !memory::readable(address, count * size_of::<ApiEntry>())))
+        || (count > 0
+            && (address & 3 != 0
+                || count.checked_mul(size_of::<ApiEntry>()).is_none_or(|bytes| !memory::readable(address, bytes))))
     {
         return false;
     }
-    let blank = Entry { key: 0, owner, materials: [Material::default(); 4], name: [0; 48], glaive: 0 };
-    let mut batch = Batch { owner, count, entries: [blank; MAX_EXTERNAL] };
-    for (i, slot) in batch.entries[..count].iter_mut().enumerate() {
-        // SAFETY: the whole range was checked readable and aligned above.
-        let api = unsafe { core::ptr::read_volatile(entries.add(i)) };
-        *slot = to_entry(owner, &api, native::item_max() as u16);
-    }
-    native::SYNC.push(batch)
+    let item_max = native::item_max() as u16;
+    // SAFETY: the whole range was checked readable and aligned above.
+    let read = |i| to_entry(owner, &unsafe { core::ptr::read_volatile(entries.add(i)) }, item_max);
+    native::SYNC.push(Batch { owner, entries: (0..count).map(read).collect() });
+    true
 }
 
 /// # Safety
@@ -90,13 +88,7 @@ pub unsafe extern "C" fn wishfinder_add(entry: *const ApiEntry) -> bool {
     }
     // SAFETY: the record was checked readable and aligned above.
     let api = unsafe { core::ptr::read_volatile(entry) };
-    let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
-    if listed as usize >= MAX_ENTRIES
-        || !native::REQUESTS.push(Request::Add(to_entry(OWN, &api, native::item_max() as u16)))
-    {
-        return false;
-    }
-    native::ADDS_QUEUED.fetch_add(1, Ordering::Relaxed);
+    native::REQUESTS.push(Request::Add(to_entry(OWN, &api, native::item_max() as u16)));
     true
 }
 
@@ -113,16 +105,7 @@ pub unsafe extern "C" fn wishfinder_target(entry: *const ApiEntry) -> bool {
     }
     // SAFETY: the record was checked readable and aligned above.
     let api = unsafe { core::ptr::read_volatile(entry) };
-    let fresh = !native::listed(api.key);
-    let listed = native::KEY_COUNT.load(Ordering::Acquire) + native::ADDS_QUEUED.load(Ordering::Relaxed);
-    if (fresh && listed as usize >= MAX_ENTRIES)
-        || !native::REQUESTS.push(Request::Target(to_entry(OWN, &api, native::item_max() as u16)))
-    {
-        return false;
-    }
-    if fresh {
-        native::ADDS_QUEUED.fetch_add(1, Ordering::Relaxed);
-    }
+    native::REQUESTS.push(Request::Target(to_entry(OWN, &api, native::item_max() as u16)));
     true
 }
 
@@ -136,20 +119,13 @@ pub extern "C" fn wishfinder_protected(key: u32) -> bool {
 /// The player's removal: refused for a step a chain target needs, and a target takes its chain.
 #[unsafe(no_mangle)]
 pub extern "C" fn wishfinder_remove(key: u32) -> bool {
-    native::REQUESTS.push(Request::Remove(key))
+    native::REQUESTS.push(Request::Remove(key));
+    true
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn wishfinder_search(owner: u32, key: u32) -> bool {
-    if owner == OWN {
-        let count = (native::KEY_COUNT.load(Ordering::Acquire) as usize).min(native::KEYS.len());
-        return native::KEYS[..count].iter().any(|k| k.load(Ordering::Relaxed) == key);
-    }
-    let count = (native::EXT_COUNT.load(Ordering::Acquire) as usize).min(MAX_EXTERNAL);
-    native::EXT_KEYS[..count]
-        .iter()
-        .zip(&native::EXT_OWNERS)
-        .any(|(k, o)| k.load(Ordering::Relaxed) == key && o.load(Ordering::Relaxed) == owner)
+    if owner == OWN { native::listed(key) } else { native::synced(owner, key) }
 }
 
 /// # Safety

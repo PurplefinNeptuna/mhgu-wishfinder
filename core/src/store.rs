@@ -1,13 +1,8 @@
 //! The wishlist and the material totals it adds up to.
 use alloc::vec::Vec;
 
-/// The player's own entries, captured in the smithy and saved.
-pub const MAX_ENTRIES: usize = 64;
-/// Entries other plugins sync through the API, all owners together. Never saved.
-pub const MAX_EXTERNAL: usize = 64;
 /// Owner of the player's own entries; any other value is a plugin's tag.
 pub const OWN: u32 = 0;
-pub const MAX_NEEDS: usize = 256;
 pub const NAME_BYTES: usize = 48;
 
 pub const KIND_CRAFT: u8 = 0;
@@ -66,32 +61,86 @@ pub fn name_from(text: &[u8]) -> [u8; NAME_BYTES] {
 pub enum Toggle {
     Added,
     Removed,
-    Full,
     /// Listed, and a chain target still needs it, so it stays.
     Kept,
 }
 
-/// Which listed steps a chain target needs: `reaches(target, key)` is true when `key` is a step on
-/// the way to `target`, the target itself excluded. WishFinder answers it from `weaponPath.bin`.
+/// One weapon line's levels a chain passes through, `low` to `high`, counted from 1 as the tables do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Span {
+    pub category: u16,
+    pub number: u16,
+    pub low: u16,
+    pub high: u16,
+}
+impl Span {
+    /// Whether `key` is a craft or an upgrade to one of these levels.
+    fn has(&self, key: u32) -> bool {
+        let level = (key >> 24 & 0x3f) as u16 + 1;
+        key >> 30 <= 1
+            && (key >> 16 & 0xff) as u16 == self.category
+            && key as u16 == self.number
+            && (self.low..=self.high).contains(&level)
+    }
+}
+
+/// The steps on the way to a chain target. WishFinder answers from its weapon step table.
 pub trait Chains {
-    fn reaches(&self, target: u32, key: u32) -> bool;
+    /// The steps on the way to `target`, the target itself excluded. Each call walks the table, so code that asks
+    /// about many keys keeps the answer.
+    fn steps(&self, target: u32) -> Vec<Span>;
+    fn reaches(&self, target: u32, key: u32) -> bool {
+        self.steps(target).iter().any(|span| span.has(key))
+    }
 }
 /// No weapon table: no entry is part of a chain.
 impl Chains for () {
-    fn reaches(&self, _: u32, _: u32) -> bool {
-        false
+    fn steps(&self, _: u32) -> Vec<Span> {
+        Vec::new()
     }
 }
 impl<C: Chains> Chains for Option<&C> {
-    fn reaches(&self, target: u32, key: u32) -> bool {
-        self.is_some_and(|chains| chains.reaches(target, key))
+    fn steps(&self, target: u32) -> Vec<Span> {
+        self.map_or(Vec::new(), |chains| chains.steps(target))
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Need {
     pub item: u16,
-    pub count: u16,
+    pub count: u32,
+}
+/// Each item's total over `entries`, sorted by item.
+fn totals<'a>(entries: impl Iterator<Item = &'a Entry>) -> Vec<Need> {
+    let mut needs: Vec<Need> = Vec::new();
+    for material in entries.flat_map(|e| &e.materials) {
+        if material.item == 0 || material.count == 0 {
+            continue;
+        }
+        match needs.binary_search_by_key(&material.item, |n| n.item) {
+            Ok(i) => needs[i].count += material.count as u32,
+            Err(i) => needs.insert(i, Need { item: material.item, count: material.count as u32 }),
+        }
+    }
+    needs
+}
+
+/// The first of `targets` that needs `key` made before it.
+fn needing(targets: &[(u32, Vec<Span>)], key: u32) -> Option<u32> {
+    targets.iter().find(|(target, steps)| *target != key && steps.iter().any(|s| s.has(key))).map(|&(target, _)| target)
+}
+
+/// One of the player's entries among the rest of the list.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Place {
+    /// The first chain target that still needs it.
+    pub needed_by: Option<u32>,
+    /// A listed step of its chain has to be made first.
+    pub waits: bool,
+    /// A step a target needs, or a target with a listed step.
+    pub chained: bool,
+    /// Its materials together with those of every listed step that has to be made first.
+    pub totals: Vec<Need>,
 }
 
 #[derive(Default)]
@@ -117,8 +166,6 @@ impl Store {
         entry.owner = OWN;
         if self.contains(entry.key) {
             if self.withdraw(chains, entry.key) { Toggle::Removed } else { Toggle::Kept }
-        } else if self.own().count() >= MAX_ENTRIES {
-            Toggle::Full
         } else {
             self.own.push(entry.key);
             self.entries.push(entry);
@@ -132,10 +179,10 @@ impl Store {
         (key >> 30 <= 1 && crate::api::weapon_category(key >> 16 & 0xff) && self.contains(twin)).then_some(twin)
     }
     /// Adds one of the player's own entries unless its key is listed, its weapon level is listed by
-    /// the other route (the route listed first stays), or the list is full.
+    /// the other route (the route listed first stays).
     pub fn add(&mut self, mut entry: Entry) -> bool {
         entry.owner = OWN;
-        if self.contains(entry.key) || self.twin(entry.key).is_some() || self.own().count() >= MAX_ENTRIES {
+        if self.contains(entry.key) || self.twin(entry.key).is_some() {
             return false;
         }
         self.fresh.push(entry.key);
@@ -145,8 +192,9 @@ impl Store {
     /// After a quiet moment, every fresh entry no chain target reaches is the player's own: a plugin's single add
     /// (an armor piece, one level). A chain's steps arrive with their target and stay the chain's.
     pub fn settle(&mut self, chains: &impl Chains) {
+        let targets = self.target_steps(chains);
         for key in core::mem::take(&mut self.fresh) {
-            let chained = self.targets.iter().any(|&t| t == key || chains.reaches(t, key));
+            let chained = self.targets.contains(&key) || needing(&targets, key).is_some();
             if self.contains(key) && !chained && !self.own.contains(&key) {
                 self.own.push(key);
             }
@@ -209,14 +257,15 @@ impl Store {
     /// After target `key` left: every step of its chain that is not a target itself, not listed on
     /// its own and that no other target needs.
     fn drop_steps(&mut self, chains: &impl Chains, key: u32) {
+        let (chain, targets) = (chains.steps(key), self.target_steps(chains));
         let steps: Vec<u32> = self
             .own()
             .map(|e| e.key)
             .filter(|&k| {
-                chains.reaches(key, k)
+                chain.iter().any(|span| span.has(k))
                     && !self.targets.contains(&k)
                     && !self.own.contains(&k)
-                    && self.needed_by(chains, k).is_none()
+                    && needing(&targets, k).is_none()
             })
             .collect();
         for step in steps {
@@ -229,18 +278,13 @@ impl Store {
         let target = if self.targets.contains(&key) { Some(key) } else { self.needed_by(chains, key) };
         target.is_some_and(|target| self.withdraw(chains, target))
     }
-    /// Replaces everything `owner` listed with `list`, in order, dropping repeated keys and
-    /// whatever would pass the shared limit. True when the list changed.
+    /// Replaces everything `owner` listed with `list`, in order, dropping repeated keys. True when the list changed.
     pub fn sync(&mut self, owner: u32, list: &[Entry]) -> bool {
         if owner == OWN {
             return false;
         }
-        let others = self.entries.iter().filter(|e| e.owner != OWN && e.owner != owner).count();
         let mut new: Vec<Entry> = Vec::new();
         for entry in list {
-            if others + new.len() >= MAX_EXTERNAL {
-                break;
-            }
             if !new.iter().any(|e| e.key == entry.key) {
                 new.push(Entry { owner, ..*entry });
             }
@@ -253,21 +297,30 @@ impl Store {
         self.entries.extend(new);
         true
     }
-    /// Total per item across every entry, sorted by item, capped at the table size.
+    /// Total per item across every entry, sorted by item.
     pub fn needs(&self) -> Vec<Need> {
-        let mut needs: Vec<Need> = Vec::new();
-        for material in self.entries.iter().flat_map(|e| &e.materials) {
-            if material.item == 0 || material.count == 0 {
-                continue;
-            }
-            match needs.binary_search_by_key(&material.item, |n| n.item) {
-                Ok(i) => needs[i].count = needs[i].count.saturating_add(material.count as u16),
-                Err(i) if needs.len() < MAX_NEEDS => {
-                    needs.insert(i, Need { item: material.item, count: material.count as u16 })
+        totals(self.entries.iter())
+    }
+    /// Each target with its steps.
+    fn target_steps(&self, chains: &impl Chains) -> Vec<(u32, Vec<Span>)> {
+        self.targets.iter().map(|&target| (target, chains.steps(target))).collect()
+    }
+    /// Every own entry's place, in list order. It walks each entry's chain once.
+    pub fn places(&self, chains: &impl Chains) -> Vec<Place> {
+        let targets = self.target_steps(chains);
+        self.own()
+            .map(|entry| {
+                let steps = chains.steps(entry.key);
+                let first = |e: &&Entry| e.key != entry.key && steps.iter().any(|span| span.has(e.key));
+                let waits = self.own().any(|e| first(&e));
+                let needed_by = needing(&targets, entry.key);
+                Place {
+                    needed_by,
+                    waits,
+                    chained: needed_by.is_some() || waits && self.targets.contains(&entry.key),
+                    totals: totals(core::iter::once(entry).chain(self.own().filter(first))),
                 }
-                Err(_) => {}
-            }
-        }
-        needs
+            })
+            .collect()
     }
 }

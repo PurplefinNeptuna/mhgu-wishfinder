@@ -1,5 +1,6 @@
 //! Equipment and item facts: names, owned counts, box records, prices, descriptions, the smithy node.
 use super::*;
+use alloc::{boxed::Box, vec::Vec};
 use wishfinder_core::equip_box;
 
 /// # Safety
@@ -280,9 +281,13 @@ pub(super) fn price(key: u32) -> u32 {
 }
 pub(super) const DESCRIPTION_BYTES: usize = 384;
 /// Each own entry's equipment description, copied while the game's equipment text is loaded (not in a
-/// quest), with the key it belongs to. Written and read on the game's main thread only.
-pub(super) static DESCRIPTION_KEYS: [AtomicU32; MAX_ENTRIES] = [const { AtomicU32::new(0) }; MAX_ENTRIES];
-pub(super) static mut DESCRIPTIONS: [[u8; DESCRIPTION_BYTES]; MAX_ENTRIES] = [[0; DESCRIPTION_BYTES]; MAX_ENTRIES];
+/// quest), with the key it belongs to. A text keeps its address, which the game is given. Written and read on the
+/// game's main thread only.
+static mut DESCRIPTIONS: Vec<(u32, Box<[u8; DESCRIPTION_BYTES]>)> = Vec::new();
+fn descriptions() -> &'static mut Vec<(u32, Box<[u8; DESCRIPTION_BYTES]>)> {
+    // SAFETY: only the game's main thread uses it, and no caller keeps the reference.
+    unsafe { &mut *core::ptr::addr_of_mut!(DESCRIPTIONS) }
+}
 pub(super) static DESCRIPTION_GENERATION: AtomicU32 = AtomicU32::new(u32::MAX);
 /// From `forge_onUpdate`: copy the descriptions of the list's weapons and armor once per list change,
 /// whenever the equipment text table is loaded. A quest keeps the copies made before it.
@@ -291,38 +296,35 @@ pub fn cache_descriptions() {
     if DESCRIPTION_GENERATION.load(Ordering::Relaxed) == generation || cell(0x1856b1c).is_none() {
         return;
     }
-    let count = (KEY_COUNT.load(Ordering::Acquire) as usize).min(MAX_ENTRIES);
-    for i in 0..count {
-        let key = KEYS[i].load(Ordering::Relaxed);
-        if (key >> 30) as u8 == KIND_DECORATION || DESCRIPTION_KEYS.iter().any(|k| k.load(Ordering::Relaxed) == key) {
+    let kept = descriptions();
+    // The slots whose key is no longer listed.
+    let mut free: Vec<usize> = (0..kept.len()).filter(|&i| !listed(kept[i].0)).collect();
+    for row in entries() {
+        let key = row.key.load(Ordering::Relaxed);
+        if (key >> 30) as u8 == KIND_DECORATION || kept.iter().any(|k| k.0 == key) {
             continue;
         }
         let Some(pointer) = equipment_virtual((key >> 16 & 0xff) as u16, key as u16, 0xc0, key >> 24 & 0x3f) else {
             continue;
         };
-        // A free slot: one whose key is no longer listed.
-        let listed_now = |k: u32| KEYS[..count].iter().any(|x| x.load(Ordering::Relaxed) == k);
-        let Some(slot) = DESCRIPTION_KEYS.iter().position(|k| {
-            let k = k.load(Ordering::Relaxed);
-            k == 0 || !listed_now(k)
-        }) else {
-            continue;
-        };
-        let text = unsafe { &mut *core::ptr::addr_of_mut!(DESCRIPTIONS[slot]) };
-        *text = [0; DESCRIPTION_BYTES];
+        let slot = free.pop().unwrap_or_else(|| {
+            kept.push((0, Box::new([0; DESCRIPTION_BYTES])));
+            kept.len() - 1
+        });
+        let (owner, text) = &mut kept[slot];
+        **text = [0; DESCRIPTION_BYTES];
         for (i, out) in text[..DESCRIPTION_BYTES - 1].iter_mut().enumerate() {
             match byte(pointer.wrapping_add(i as u32)) {
                 Some(0) | None => break,
                 Some(value) => *out = value,
             }
         }
-        DESCRIPTION_KEYS[slot].store(key, Ordering::Relaxed);
+        *owner = key;
     }
     DESCRIPTION_GENERATION.store(generation, Ordering::Relaxed);
 }
 pub(super) fn description(key: u32) -> Option<u32> {
-    let slot = DESCRIPTION_KEYS.iter().position(|k| k.load(Ordering::Relaxed) == key)?;
-    let text = unsafe { &*core::ptr::addr_of!(DESCRIPTIONS[slot]) };
+    let (_, text) = descriptions().iter().find(|k| k.0 == key)?;
     (text[0] != 0).then_some(text.as_ptr() as u32)
 }
 
@@ -336,14 +338,13 @@ pub fn refresh_owned() {
     let in_pouch: unsafe extern "C" fn(u32, u32) -> i32 = unsafe { core::mem::transmute((base() + 0x19c21c) as usize) };
     let in_box: unsafe extern "C" fn(u32, u32) -> i32 = unsafe { core::mem::transmute((base() + 0x199048) as usize) };
     let mut short = [0u32; BIT_WORDS];
-    let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
-    for (need, owned_out) in NEEDS[..count].iter().zip(&OWNED) {
-        let need = need.load(Ordering::Relaxed);
-        let item = need >> 16;
+    for need in NEEDS.get() {
+        let item = need.item.load(Ordering::Relaxed);
         // The plain `add` main+0x54ff64 does; a saturating add would emit QADD, which Ryubing cannot run.
         let owned = unsafe { in_pouch(pouch, item) }.wrapping_add(unsafe { in_box(storage, item) });
-        owned_out.store(owned.max(0) as u32, Ordering::Relaxed);
-        if owned < (need & 0xffff) as i32
+        let owned = owned.max(0) as u32;
+        need.owned.store(owned, Ordering::Relaxed);
+        if owned < need.count.load(Ordering::Relaxed)
             && let Some((word, bit)) = bit_index(item as u16)
         {
             short[word] |= bit;

@@ -24,11 +24,10 @@ Used in: [Adding what the player picked](../manual/adding.md), [A list button](.
 ## Returns
 
 `true` when WishFinder queued the item for its next update. The list hasn't changed yet; call
-[`search`](search.md) on a later update to see it. `false` when the item was not taken:
+[`search`](search.md) on a later update to see it. `false` when `entry` is not aligned to 4 bytes, or can't be read.
 
-- `entry` is not aligned to 4 bytes, or can't be read;
-- the player's list is full: 64 items, adds queued this update included;
-- the request queue is full: 64 adds, targets and removes together.
+WishFinder r163 and older also refuse an item when the player's list has 64, adds queued this update included.
+They refuse a 65th request in one update too.
 
 The answer is the only report you get, so check it.
 

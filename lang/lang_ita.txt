@@ -192,6 +192,10 @@ ita = Rimuovere l'intera catena di potenziamenti dalla lista dei desideri?
 eng = {name} is ready to craft.
 ita = Puoi creare {name}.
 
+[popup.save_failed]
+eng = Couldn't save your wishlist.\nThe save data may be full.
+ita = Impossibile salvare la lista dei desideri.\nI dati di salvataggio potrebbero essere pieni.
+
 ## Mod Options (Purple-lib, optional): the toggles' labels, the popup, welcome, pickup jingle and stick rows, and
 ## the help line of every quest pin row (the pin rows are named by welcome.legend*, the popup row's help is
 ## welcome.popup).

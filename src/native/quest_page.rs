@@ -180,16 +180,12 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
     }
 }
 
-/// The item's owned and needed counts from the list's needs (`NEEDS`, `OWNED`), 0 for an item not listed.
+/// The item's owned and needed counts from the list's needs (`NEEDS`), 0 for an item not listed.
 pub(super) fn need(item: u16) -> (u32, u32) {
-    let count = (NEED_COUNT.load(Ordering::Acquire) as usize).min(MAX_NEEDS);
-    NEEDS[..count].iter().zip(&OWNED).find(|(need, _)| need.load(Ordering::Relaxed) >> 16 == item as u32).map_or(
-        (0, 0),
-        |(need, owned)| {
-            let owned = owned.load(Ordering::Relaxed);
-            (if owned == OWNED_UNKNOWN { 0 } else { owned }, need.load(Ordering::Relaxed) & 0xffff)
-        },
-    )
+    NEEDS.get().iter().find(|need| need.item.load(Ordering::Relaxed) == item as u32).map_or((0, 0), |need| {
+        let owned = need.owned.load(Ordering::Relaxed);
+        (if owned == OWNED_UNKNOWN { 0 } else { owned }, need.count.load(Ordering::Relaxed))
+    })
 }
 
 /// `object`'s virtual at `slot`, with the object as its only argument; nothing when the slot holds no code.

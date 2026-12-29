@@ -46,7 +46,6 @@ pub(super) fn level_label(key: u32) -> String {
         String::new()
     }
 }
-pub(super) const REMOVE_LABELS: usize = MAX_ENTRIES;
 /// Forge's free-render pass, every frame on the render thread: while the quest table builds, a small
 /// window at the bottom left with the files read so far, and nothing otherwise. It reads only the
 /// two progress atomics and mints no ImGui object (no font, texture or context call), so MHGU
@@ -91,7 +90,7 @@ pub fn panel() {
     with_state(|state| {
         let mut removed = None;
         let chains = chains();
-        ui::text(&format!("WishFinder ({}/{})", state.store.own().count(), REMOVE_LABELS));
+        ui::text(&format!("WishFinder ({})", state.store.own().count()));
         for (i, entry) in state.store.entries.iter().enumerate() {
             let mut what = format!("{}: {}{}", kind_label(entry.key), entry.name_str(), level_label(entry.key));
             if entry.owner == OWN && state.store.targets.contains(&entry.key) {
@@ -128,7 +127,8 @@ pub fn panel() {
         ui::text("Materials (owned / needed)");
         for (i, need) in state.needs.iter().enumerate() {
             let name = state.names.iter().find(|(item, _)| *item == need.item).map_or("...", |(_, name)| name.as_str());
-            let owned = native::OWNED[i].load(Ordering::Relaxed);
+            let owned =
+                native::NEEDS.get().get(i).map_or(native::OWNED_UNKNOWN, |row| row.owned.load(Ordering::Relaxed));
             if owned == native::OWNED_UNKNOWN {
                 ui::text(&format!("{name}: ? / {}", need.count));
             } else {

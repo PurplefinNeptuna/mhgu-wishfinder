@@ -121,8 +121,9 @@ crafts it, as long as its key is the smithy's (see "Keys"). Adding a key already
 changes nothing, and so does removing one that isn't. A weapon level is listed once, by one route:
 adding a weapon step whose level is listed with the other kind (0 forged, 1 upgraded) changes
 nothing either, so a line queued after another builds on the route already listed. Removing a step a chain target needs is
-refused, and removing a chain target takes its chain (see "Chain targets"). The player's own list holds 64
-items. `wishfinder_add` answers false when the list has no room, counting what is already queued this update; one update carries a whole list of requests, and each call's answer is the only report, so check it.
+refused, and removing a chain target takes its chain (see "Chain targets"). The player's list
+has no size limit, and one update can carry any number of requests. WishFinder r163 and older hold 64 items: there,
+`wishfinder_add` answers false when the list is full, so check each call's answer.
 
 **For your mod: `wishfinder_sync`.** Use this when your mod keeps a list of its own and
 WishFinder should mirror it. Each call replaces everything your mod listed before with
@@ -130,8 +131,9 @@ WishFinder should mirror it. Each call replaces everything your mod listed befor
 little-endian `uint32_t` (`'A' | 'B' << 8 | 'C' << 16` is `ABC`), never 0. The panel
 shows your items as `[TAG] Craft: name` without a Remove button. They are not saved, so
 send your list again after each start. Keys only need to be unique within your own
-entries, and a repeated key is sent once. All mods that sync share one limit of 64
-items, apart from the player's 64. Call it when your list changes, or once a second
+entries, and a repeated key is sent once. A synced list has no size limit.
+In WishFinder r163 and older, all mods that sync share 64 items; a call with more than 64 answers false, and items past
+the shared 64 are dropped. Call it when your list changes, or once a second
 with the full list.
 
 **Asking: `wishfinder_search`.** `wishfinder_search(0, key)` is true when the player's own
@@ -148,7 +150,7 @@ route, worked out from WishFinder's weapon table. A target keyed kind 0 at a lev
 makes is forged directly and has no chain. Any other weapon target is an upgrade: its chain is the
 same weapon from the level below it down to the nearest level the Forge list makes, where the chain
 starts; with none on the way, down to level 1 and on into the weapon its level 1 derives from, from
-the derive's level down by the same rule, as far back as the derives go (six parents at most). So
+the derive's level down by the same rule, as far back as the derives go. So
 Bone Bludgeon 1 keyed kind 1 chains Bone Hammer 1 and 2, keyed kind 0 nothing, and Bone Bludgeon 3
 chains Bone Bludgeon 1 and 2. Only weapon step keys (kind 0 or 1, a weapon category) have a chain,
 and only the target's kind is read: a step's kind is not compared, so a step saved with an older
@@ -242,9 +244,8 @@ same three sounds a right-stick press makes there. False for any other kind.
 `wishfinder_add`, `wishfinder_target`, `wishfinder_remove` and `wishfinder_sync` hand the request to WishFinder's next
 update and return at once. True means the request was queued, not that the list
 changed; use `wishfinder_search` on a later frame to see the result. False means it was
-not taken: the hand-off was full (up to 64 add, target or remove requests and two syncs wait
-at a time), or the arguments were refused (owner 0, more than 64 entries, or an entry
-pointer that is unaligned or not readable). Try again on a later frame.
+not taken: owner 0, or an entry pointer that is unaligned or not readable. WishFinder r163 and older
+also answer false when 64 requests or two syncs are waiting. Try again on a later frame.
 
 `wishfinder_smithy_node`, `wishfinder_smithy_entry`, `wishfinder_armor_piece`, `wishfinder_weapon_owned`, `wishfinder_weapon_step`, `wishfinder_protected` and
 `wishfinder_smithy_sound` answer on the spot: nothing is queued, and a later frame is not

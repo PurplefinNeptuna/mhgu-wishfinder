@@ -197,12 +197,10 @@ steps with it.</p>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> when WishFinder queued the request. <code>false</code> when it was not taken:</p>
-<ul>
-<li><code>entry</code> is not aligned to 4 bytes, or can’t be read;</li>
-<li>the key isn’t listed yet and the player’s list is full, adds queued this update included;</li>
-<li>the request queue is full: 64 adds, targets and removes together.</li>
-</ul>
+<p><code>true</code> when WishFinder queued the request. <code>false</code> when <code>entry</code> is not aligned to
+4 bytes, or can’t be read.</p>
+<p>WishFinder r163 and older also refuse a new key when the player’s list has 64 items, and a 65th request in one
+update.</p>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>After you have added the steps below it with <code>add</code>. At any time after
 <a href="on-register.html"><code>wishfinder_on_register</code></a>, from any thread.</p>
@@ -212,7 +210,7 @@ steps with it.</p>
 that entry. If the replaced entry was a target, the steps only its chain needed leave with it.</p>
 <p>Only weapon steps have a chain: key kinds 0 and 1 with a weapon type. A target with any other key
 is listed and marked, but protects nothing. WishFinder works out the chain from its own weapon
-table, following derives back six weapons at most.</p>
+table, following derives back to the weapon the line starts with.</p>
 <p>The mark is saved in <code>wishfinder.ini</code> as a <code>target = KEY</code> line.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses g_api -->
