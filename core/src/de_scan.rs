@@ -80,8 +80,8 @@ pub struct Scanned {
     pub maps: usize,
     pub tours: usize,
     pub quest_maps: usize,
-    /// By quest: (boss slot from 0, the stand-in it gets).
-    pub guest_adds: BTreeMap<u32, Vec<(usize, u16)>>,
+    /// By quest: (boss slot from 0, the stand-in it gets, its weight in the intruder pool).
+    pub guest_adds: BTreeMap<u32, Vec<(usize, u16, u8)>>,
     /// By quest: (the upgraded ID, its row's slot: 0 every slot, else boss slot + 1).
     pub upgrades: BTreeMap<u32, Vec<(u16, u8)>>,
     pub frenzy: Frenzy,
@@ -344,25 +344,26 @@ pub fn scan(
     Some(out)
 }
 
-/// `s_guest_adds` of the installed guests: each record's quest and ID, then a boss slot of 2 to 4 (`quest.c`). Also
+/// `s_guest_adds` of the installed guests: each record's quest and ID, then a boss slot of 2 to 4 and a weight
+/// (`quest.c`). Also
 /// each guest whose records name more than one slot.
-type GuestAdds = (BTreeMap<u32, Vec<(usize, u16)>>, Vec<(u32, u16)>);
+type GuestAdds = (BTreeMap<u32, Vec<(usize, u16, u8)>>, Vec<(u32, u16)>);
 fn guest_adds(img: &Image, entries: &[Entry], installed: &[bool]) -> GuestAdds {
-    let mut out: BTreeMap<u32, Vec<(usize, u16)>> = BTreeMap::new();
+    let mut out: BTreeMap<u32, Vec<(usize, u16, u8)>> = BTreeMap::new();
     let mut skipped = Vec::new();
     for (e, _) in entries.iter().zip(installed).filter(|(e, on)| **on && e.standin != 0) {
         for &q in e.guests.iter().filter(|&&q| q != 0 && q <= 0xffff) {
             let mut needle = [0; 4];
             needle[..2].copy_from_slice(&(q as u16).to_le_bytes());
             needle[2..].copy_from_slice(&e.em.to_le_bytes());
-            let record = |at: usize| img.u8(at + 4).filter(|s| (2..=4).contains(s)).map(usize::from);
+            let record = |at: usize| Some((img.u8(at + 4).filter(|s| (2..=4).contains(s))? as usize, img.u8(at + 5)?));
             let chunks = img.bytes.chunks_exact(4).enumerate();
             let found = chunks.filter(|(_, c)| *c == needle);
-            let mut slots: Vec<usize> = found.filter_map(|(i, _)| record(4 * i)).collect();
+            let mut slots: Vec<(usize, u8)> = found.filter_map(|(i, _)| record(4 * i)).collect();
             slots.dedup();
             // Most guests are in their quest's file and have no record; one found at two slots is left out.
-            if let [slot] = slots[..] {
-                out.entry(q).or_default().push((slot, e.standin));
+            if let [(slot, weight)] = slots[..] {
+                out.entry(q).or_default().push((slot, e.standin, weight));
             } else if slots.len() > 1 {
                 skipped.push((q, e.em));
             }
@@ -373,11 +374,11 @@ fn guest_adds(img: &Image, entries: &[Entry], installed: &[bool]) -> GuestAdds {
 
 impl Scanned {
     /// The guests `quest`'s file leaves out, as `port_guest_add` puts them: an empty slot of a quest with intruders.
-    pub fn add_guests(&self, quest: u32, monsters: &mut [u16; 5], intruder: &mut [bool; 5]) {
-        for &(slot, standin) in self.guest_adds.get(&quest).into_iter().flatten() {
-            if monsters[slot] == 0 && intruder[2..].contains(&true) {
+    pub fn add_guests(&self, quest: u32, monsters: &mut [u16; 5], weights: &mut [u8; 5]) {
+        for &(slot, standin, weight) in self.guest_adds.get(&quest).into_iter().flatten() {
+            if monsters[slot] == 0 && weights.iter().any(|&w| w != 0) {
                 monsters[slot] = standin;
-                intruder[slot] = true;
+                weights[slot] = weight;
             }
         }
     }

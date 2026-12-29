@@ -139,8 +139,8 @@ def reference(source,roots):
         sys.modules['paths']=ours
     exists=lambda path: any((root/'nativeNX'/path).exists() for root in roots)
     # Guest adds and upgrades of installed entries: quests only for upgrades (the scan's slot is its frenzy row's).
-    guests=lambda: sorted('%d %d %x'%(g['quest'],g['slot'],m['standin_id']) for m in monsters if installed(m)
-                          for g in m.get('guest_add',[]))
+    guests=lambda: sorted('%d %d %x %d'%(g['quest'],g['slot'],m['standin_id'],g['weight'])
+                          for m in monsters if installed(m) for g in m.get('guest_add',[]))
     upgrades=lambda: sorted((q,m['em_id']) for m in monsters if installed(m) for q in m.get('upgrade_in',[]))
     def installed(m):
         em=m['em_id']

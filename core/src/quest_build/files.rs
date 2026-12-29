@@ -153,7 +153,9 @@ pub(super) struct Mib {
     pub(super) fish: u8,
     pub(super) start: u8,
     pub(super) monsters: [u16; 5],
-    pub(super) intruder: [bool; 5],
+    /// The chance that an intruder comes, and each slot's weight in the pool it is picked from.
+    pub(super) stray: u8,
+    pub(super) weights: [u8; 5],
     pub(super) levels: [u8; 5],
 }
 
@@ -174,14 +176,8 @@ pub(super) fn mib(d: &[u8]) -> Option<Mib> {
     // Zako tables, EmSet, BossRush and Appear records end at 165 + 39; then mStrayRand,
     // mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5.
     let stray = d.get(204..213)?;
-    let mut intruder = [false; 5];
-    for k in 0..3 {
-        // Slots 3..5 form a pool main+0x3ab588 weights by mStrayRand_3..5; main+0x3aca9c lets an
-        // intruder come when rand % 100 < mStrayRand. A pool of one at 100 and 100 always comes.
-        let (rand, chance) = (stray[0], stray[6 + k]);
-        intruder[2 + k] = rand > 0 && chance > 0 && !(rand == 100 && chance == 100);
-    }
-    Some(Mib { quest, map, hagi, pick, fish, start, monsters, intruder, levels })
+    let weights = [0, 0, stray[6], stray[7], stray[8]];
+    Some(Mib { quest, map, hagi, pick, fish, start, monsters, stray: stray[0], weights, levels })
 }
 
 /// One fishing table row: the map and area it fishes in, its level and 20 rates.

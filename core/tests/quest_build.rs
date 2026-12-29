@@ -508,7 +508,8 @@ fn a_small_monsters_areas_add_up_over_the_spawn_sets_and_stop_at_the_maps_last()
     let bytes = b.finish(&mut fs).unwrap();
     let ways = Table::parse(&bytes).unwrap().ways(501, u32::MAX, &[1302], |a, b| a == b);
     let areas = 1 << 2 | 1 << 3 | 1 << 7;
-    let way = Way { need: 1302, source: SMALL_MONSTER as u8, how: BODY, percent: 100, monster: 0x1001, areas };
+    let source = SMALL_MONSTER as u8;
+    let way = Way { need: 1302, source, how: BODY, percent: 100, monster: 0x1001, areas, chance: 0 };
     assert_eq!(ways, [way]);
 }
 

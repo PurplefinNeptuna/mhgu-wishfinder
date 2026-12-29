@@ -3,7 +3,7 @@ use wishfinder_core::{quest_page::*, quest_words::*, quests::*, ways::*};
 
 const WIDE: Screen = Screen { lines: 11, width: 5000.0 };
 fn way(need: u16, source: usize, how: u16, percent: u8, monster: u16, areas: u16) -> Way {
-    Way { need, source: source as u8, how, percent, monster, areas }
+    Way { need, source: source as u8, how, percent, monster, areas, chance: 0 }
 }
 fn material(id: u16) -> Material {
     Material { name: format!("Item {id}"), owned: 1, needed: 3 }
@@ -24,11 +24,11 @@ fn every_way_has_its_own_wording() {
         way(2, LARGE_MONSTER, BREAK + 2, 40, 0x56, 0),
         way(2, LARGE_MONSTER, BREAK + 4, 30, 0x5a, 0),
         way(2, LARGE_MONSTER, SEVERED, 9, 0x2c, 0),
-        way(2, LARGE_CHANCE, TAIL, 5, 0x1, 0),
+        Way { chance: 35, ..way(2, LARGE_CHANCE, TAIL, 5, 0x1, 0) },
     ];
     let expected = "Item 1 1/3\r\n  Reward (100%)\r\nItem 2 1/3\r\n  Reward (12%)\r\n  Rajang: break Horn (68%)\r\n  \
                     Ahtal-Ka: break (40%)\r\n  Dalamadur: break Claws (30%)\r\n  Monster: break Head (9%)\r\n  \
-                    Rathian (Intruder): sever Tail (5%)";
+                    Rathian (Intruder 35%): sever Tail (5%)";
     assert_eq!(show(&ways, WIDE), [expected]);
     let ways = [
         way(3, SMALL_MONSTER, BODY, 40, 0x101b, 0b1100),

@@ -286,8 +286,8 @@ eng = {name}: {way}
 spa = {name}: {way}
 
 [quest.intruder]
-eng = {name} (Intruder)
-spa = {name} (intruso)
+eng = {name} (Intruder {n}%)
+spa = {name} (intruso {n}%)
 
 [quest.monster]
 eng = Monster

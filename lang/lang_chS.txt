@@ -286,8 +286,8 @@ eng = {name}: {way}
 chS = {name}：{way}
 
 [quest.intruder]
-eng = {name} (Intruder)
-chS = {name}（乱入）
+eng = {name} (Intruder {n}%)
+chS = {name}（乱入{n}%）
 
 [quest.monster]
 eng = Monster

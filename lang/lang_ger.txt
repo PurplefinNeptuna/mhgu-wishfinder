@@ -286,8 +286,8 @@ eng = {name}: {way}
 ger = {name}: {way}
 
 [quest.intruder]
-eng = {name} (Intruder)
-ger = {name} (Eindringling)
+eng = {name} (Intruder {n}%)
+ger = {name} (Eindringling {n} %)
 
 [quest.monster]
 eng = Monster

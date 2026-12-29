@@ -62,8 +62,8 @@ assert page_texts[(DETAIL,0x16)]=='Wishlist'
 # The dispatcher's closing 0x613d8c runs again after the fill (the game's own code): 2, 0x40, 0x3e by +0x58 and its
 # condition, mode 1 and info+1 set.
 assert list_panes[-3:]==[(DETAIL,2,1),(DETAIL,0x40,1),(DETAIL,0x3e,1)],list_panes[-3:]
-LINES_202=(f'Crisis Jwl 1 {owned(537)}/5\r\n  Barroth (Intruder): carve (40%)\r\n'
-           f'  Barroth (Intruder): break Front Legs (68%)\r\n'
+LINES_202=(f'Crisis Jwl 1 {owned(537)}/5\r\n  Barroth (Intruder 35%): carve (40%)\r\n'
+           f'  Barroth (Intruder 35%): break Front Legs (68%)\r\n'
            f'Crisis Jwl 1 {owned(375)}/1\r\n  Gathering (35%): Areas 2, 5')
 assert page_texts[(DETAIL,0x19)]==f'<COL 4E320BFF>{LINES_202}</COL>',page_texts
 # More pages than one: 15 ways and their material's name on both pages, and a monster with no name.
@@ -75,8 +75,8 @@ first=page_texts[(DETAIL,0x19)]
 draw(4)
 both=[first.split('\r\n'),page_texts[(DETAIL,0x19)].split('\r\n')]
 assert [len(x) for x in both]==[11,6] and all(x[0]==f'<COL 4E320BFF>Crisis Jwl 1 {owned(537)}/5' for x in both),both
-assert '  Rathian (Intruder): break Wings (1%)' in both[0],both
-assert '  Monster (Intruder): break Back (6%)</COL>' in both[1],both
+assert '  Rathian (Intruder 20%): break Wings (1%)' in both[0],both
+assert '  Monster (Intruder 20%): break Back (6%)</COL>' in both[1],both
 assert (DETAIL,0x1b) not in page_texts
 # The game sizes the cursor to three again (a new quest): the row goes back to 0 and WishFinder raises it.
 counter(105)

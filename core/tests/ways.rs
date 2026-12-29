@@ -29,7 +29,7 @@ fn table(start: u8) -> Vec<u8> {
         fish: 4,
         start,
         monsters: [DREAD, 0, 1, 0, 0],
-        intruder: [false, false, true, false, false],
+        intruder: [0, 0, 35, 0, 0],
         levels: [1, 0, 2, 0, 0],
         frenzy: [true, false, false, false, false],
         gather_areas: !(1 << 11),
@@ -91,6 +91,13 @@ fn a_deviant_reads_its_own_level_and_its_crystals() {
     assert_eq!(found[..2], twenty);
     assert_eq!(found[2], (20, LARGE_CHANCE, BREAK + 2, 75, 1, 0));
     assert_eq!(found[3..], [(22, LARGE_MONSTER, DROP, 60, DREAD, 0), (23, LARGE_MONSTER, FRENZY, 60, DREAD, 0)]);
+}
+#[test]
+fn an_intruder_has_its_chance() {
+    let bytes = table(0);
+    let found = Table::parse(&bytes).unwrap().ways(7, ALL, &[20], |a, b| a == b);
+    let chances: Vec<_> = found.iter().map(|w| (w.monster, w.chance)).collect();
+    assert_eq!(chances, [(DREAD, 0), (1, 35), (1, 35)]);
 }
 #[test]
 fn a_small_monster_has_its_areas_and_its_rank() {

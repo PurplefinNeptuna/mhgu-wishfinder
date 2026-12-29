@@ -74,7 +74,7 @@ fn main() {
             println!("de {quest} {swaps:x?} {area:?}");
         }
         for (quest, adds) in &s.guest_adds {
-            adds.iter().for_each(|(slot, standin)| println!("guest {quest} {slot} {standin:x}"));
+            adds.iter().for_each(|(slot, standin, weight)| println!("guest {quest} {slot} {standin:x} {weight}"));
         }
         for (quest, ups) in &s.upgrades {
             ups.iter().for_each(|(id, slot)| println!("upgrade {quest} {id:x} {slot}"));

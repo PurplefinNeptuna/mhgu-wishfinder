@@ -25,7 +25,7 @@ def draw(page):
 rows=lambda:struct.unpack('<H',u.mem_read(CURSOR+0x14,2))[0]
 parts=lambda:{k[2]:v for k,v in icons.items() if k[:2]==(WINDOW,10)}
 # The window is narrower than the counter's panel, so the longest line wraps.
-INFO_202=LINES_202.replace('Front Legs (68%)','Front Legs\r\n    (68%)')
+INFO_202=LINES_202.replace('Front Legs (68%)','Front\r\n    Legs (68%)')
 # Town: the accepted quest, three game pages.
 word(GAME+0x188ae38,QD+0x80)
 info_quest[0]=QD

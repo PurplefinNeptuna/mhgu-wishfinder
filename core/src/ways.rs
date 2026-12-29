@@ -60,6 +60,8 @@ pub struct Way {
     pub percent: u8,
     pub monster: u16,
     pub areas: u16,
+    /// The percent the monster comes as an intruder, 0 for one that is always there.
+    pub chance: u8,
 }
 
 /// A cursor over the table's bytes; past the end every read is None.
@@ -125,7 +127,7 @@ impl Table<'_> {
             }
             for &need in needs {
                 if items.chunks_exact(2).any(|i| matches(need, u16::from_le_bytes([i[0], i[1]]))) {
-                    out.push(Way { need, source: 0, how: 0, percent: 100, monster: 0, areas: 0 });
+                    out.push(Way { need, source: 0, how: 0, percent: 100, monster: 0, areas: 0, chance: 0 });
                 }
             }
         }
@@ -139,8 +141,8 @@ impl Table<'_> {
         for m in &mut monsters {
             *m = r.u16()?;
         }
-        let levels = r.take(5)?;
-        let (intruder, frenzy, gather_areas, fish_areas) = (r.u8()?, r.u8()?, r.u16()?, r.u16()?);
+        let (levels, chances) = (r.take(5)?, r.take(5)?);
+        let (frenzy, gather_areas, fish_areas) = (r.u8()?, r.u16()?, r.u16()?);
         let small = r.u8()? as usize;
         let small = r.take(small * 4)?;
         let mut best = alloc::vec![0; needs.len()];
@@ -151,23 +153,25 @@ impl Table<'_> {
             }
         }
         for (&need, &percent) in needs.iter().zip(&best).filter(|(_, percent)| **percent != 0) {
-            out.push(Way { need, source: REWARD as u8, how: 0, percent, monster: 0, areas: 0 });
+            out.push(Way { need, source: REWARD as u8, how: 0, percent, monster: 0, areas: 0, chance: 0 });
         }
         // Every table of a monster in this quest, for the slots it fills.
-        let mut keys: Vec<(u16, u8, usize, u16)> = Vec::new();
+        let mut keys: Vec<(u16, u8, usize, u16, u8)> = Vec::new();
         for (slot, &monster) in monsters.iter().enumerate().filter(|(_, m)| **m != 0) {
-            let source = if intruder & 1 << slot != 0 { LARGE_CHANCE } else { LARGE_MONSTER };
+            let source = if chances[slot] != 0 { LARGE_CHANCE } else { LARGE_MONSTER };
             let level = if deviant(monster) { levels[slot] } else { 0 };
-            let crystals = (frenzy & 1 << slot != 0).then_some((monster, CRYSTAL_LEVEL, source, 0));
-            for key in [Some((monster, level, source, 0)), crystals].into_iter().flatten() {
-                if !keys.contains(&key) {
-                    keys.push(key);
+            let crystals = (frenzy & 1 << slot != 0).then_some((monster, CRYSTAL_LEVEL, source, 0, chances[slot]));
+            for key in [Some((monster, level, source, 0, chances[slot])), crystals].into_iter().flatten() {
+                // The same intruder in two slots comes as often as both.
+                match keys.iter_mut().find(|k| (k.0, k.1, k.2) == (key.0, key.1, key.2)) {
+                    Some(same) => same.4 += key.4,
+                    None => keys.push(key),
                 }
             }
         }
         for s in small.chunks_exact(4) {
             let half = |i: usize| u16::from_le_bytes([s[i], s[i + 1]]);
-            keys.push((half(0), 0, SMALL_MONSTER, half(2)));
+            keys.push((half(0), 0, SMALL_MONSTER, half(2), 0));
         }
         let [gathering, fishing, origins] = self.sections();
         let mut r = Reader { bytes, at: origins };
@@ -175,12 +179,12 @@ impl Table<'_> {
             let (monster, its_rank, level, lists) = (r.u16()?, r.u8()?, r.u8()?, r.u8()?);
             for _ in 0..lists {
                 let (how, rows) = r.list()?;
-                for &(_, _, source, areas) in
+                for &(_, _, source, areas, chance) in
                     keys.iter().filter(|k| (k.0, k.1) == (monster, level) && its_rank == rank)
                 {
                     for &need in needs {
                         if let Some(percent) = of(need, &mut rows.clone()) {
-                            out.push(Way { need, source: source as u8, how, percent, monster, areas });
+                            out.push(Way { need, source: source as u8, how, percent, monster, areas, chance });
                         }
                     }
                 }
@@ -214,7 +218,8 @@ impl Table<'_> {
                     _ if mask & open != 0 => (source, mask & open),
                     Some(closed) if mask != 0 => (closed, mask),
                     _ if mask == 0 && nowhere[i] != 0 => {
-                        out.push(Way { need, source: source as u8, how: 0, percent: nowhere[i], monster: 0, areas: 0 });
+                        let percent = nowhere[i];
+                        out.push(Way { need, source: source as u8, how: 0, percent, monster: 0, areas: 0, chance: 0 });
                         continue;
                     }
                     _ => continue,
@@ -226,7 +231,7 @@ impl Table<'_> {
                 for percent in percents {
                     let here = (0..16).filter(|&a| reach & 1 << a != 0 && best[i][a] == percent);
                     let areas = here.fold(0, |m, a| m | 1u16 << a);
-                    out.push(Way { need, source: source as u8, how: 0, percent, monster: 0, areas });
+                    out.push(Way { need, source: source as u8, how: 0, percent, monster: 0, areas, chance: 0 });
                 }
             }
             Some(())

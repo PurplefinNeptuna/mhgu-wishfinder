@@ -286,8 +286,8 @@ eng = {name}: {way}
 kor = {name}: {way}
 
 [quest.intruder]
-eng = {name} (Intruder)
-kor = {name} (난입)
+eng = {name} (Intruder {n}%)
+kor = {name} (난입 {n}%)
 
 [quest.monster]
 eng = Monster

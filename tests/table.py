@@ -109,8 +109,9 @@ assert FIRESTONE in quests[903][C] and FIRESTONE in quests[903][A] and FIRESTONE
 from generate_quests import intruder
 assert not intruder(bytes(9),0),'no stray roll'
 assert not intruder(bytes([100,0,100,0,0,0,100,0,0]),0),'sure and alone'
-assert intruder(bytes([100,5,50,0,0,0,20,30,50]),2) and not intruder(bytes([100,5,50,0,0,0,20,30,0]),2)
-assert intruder(bytes([30,5,50,0,0,0,100,0,0]),0),'a 30% roll'
+assert [intruder(bytes([50,5,50,0,0,0,20,30,50]),k) for k in range(3)]==[10,15,25]
+assert intruder(bytes([100,5,50,0,0,0,20,30,50]),2)==50 and not intruder(bytes([100,5,50,0,0,0,20,30,0]),2)
+assert intruder(bytes([30,5,50,0,0,0,100,0,0]),0)==30,'a 30% roll'
 # Small monsters: q0010101's set list holds ems047 Larinoth, from the sample dump.
 assert any(quests[q][S] for q in quests)
 assert sum(bool(q[S]) for q in quests.values())==1201

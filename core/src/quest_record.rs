@@ -34,7 +34,8 @@ pub struct Facts {
     pub fish: u8,
     pub start: u8,
     pub monsters: [u16; 5],
-    pub intruder: [bool; 5],
+    /// Each monster's chance to come as an intruder, 0 for one that is always there (`intruder_chances`).
+    pub intruder: [u8; 5],
     /// Each monster's Deviant level, 0 to 2 (`mEmSubType` modulo 3, `main+0x5c970`).
     pub levels: [u8; 5],
     /// Definitive Edition's frenzied and Apex monsters that roll a crystal.
@@ -45,6 +46,22 @@ pub struct Facts {
     /// Small monster ID (0x10NN) to its areas over every spawn set, one bit per area from 0, the camp.
     pub small: BTreeMap<u16, u16>,
     pub rewards: Rewards,
+}
+
+/// The percent each slot comes as an intruder, 0 for a slot always there. The game first rolls `rand % 100 < stray`
+/// (mStrayRand, `0x3aca9c`), then one slot by its weight (mStrayRand_3..5, `0x3ab588`). `total` is the weights' sum
+/// before Definitive Edition's added intruders: `port_guest_add` raises the first roll so the others keep theirs.
+/// shortcut: a slot's hunter rank limit (113 quests) is left out, since it needs the player's rank.
+pub fn intruder_chances(stray: u8, weights: &[u8; 5], total: u32) -> [u8; 5] {
+    weights.map(|weight| {
+        if stray == 0 || weight == 0 {
+            return 0;
+        }
+        match (stray as u32 * weight as u32 * 2 + total) / (total * 2) {
+            100.. => 0,
+            chance => chance.max(1) as u8,
+        }
+    })
 }
 
 /// (flag, rows of (item, weight)). A frame ends at weight 255; a flag-0 frame takes no rows.
@@ -114,8 +131,8 @@ pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
         body.extend_from_slice(&monster.to_le_bytes());
     }
     body.extend_from_slice(&f.levels);
-    let bits = |flags: &[bool; 5]| flags.iter().enumerate().fold(0u8, |m, (i, &x)| m | (x as u8) << i);
-    body.extend_from_slice(&[bits(&f.intruder), bits(&f.frenzy)]);
+    body.extend_from_slice(&f.intruder);
+    body.push(f.frenzy.iter().enumerate().fold(0, |m, (i, &x)| m | (x as u8) << i));
     for areas in [f.gather_areas, f.fish_areas] {
         body.extend_from_slice(&areas.to_le_bytes());
     }

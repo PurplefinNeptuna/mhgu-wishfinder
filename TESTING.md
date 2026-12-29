@@ -1,6 +1,6 @@
-# Testing WishFinder r174
+# Testing WishFinder r175
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r174 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r175 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## A wishlist per save slot
 
@@ -15,7 +15,7 @@ You need hunters in two save slots, and the `wishfinder.ini` r149 saved. Keep a 
 1. **The lines.** Open a quest's details at the counter and turn past the game's pages. Each material has its own line, then one line per way to get it. No line runs past the panel.
 2. **In a quest.** Quest Info shows the same lines, with monster names.
 3. **Areas.** On two maps, compare one gathering spot, one fishing spot and one small monster with the area numbers on the game's map.
-4. **Parts.** Break a part a line names and see the break message.
+4. **Parts.** Break a part a line names and see the break message. An intruder's line reads `Rajang (Intruder 35%): carve (14%)`, with its own chances.
 
 ## Forge or upgrade (Bone Bludgeon 1 and Super Nova 5 can each be forged or upgraded)
 
@@ -121,7 +121,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0-pre.4 enabled (6.0.0 reads 159 quests), start. The log has `WishFinder r174 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition's quest list from the mod's code: 232 quests, 40 monsters, 10 maps, 5 added intruders, 13 upgraded monsters, 167 frenzied or Apex monsters`, with no `left out` or `could not read` line. With 3.1.1 it reads `51 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters`, and gear that needs a material gathered on Heaven's Mount lists quest 841, a Harvest Tour, among its quests. List a Red Khezu weapon: its quests show their counter icon. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
+1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0-pre.4 enabled (6.0.0 reads 159 quests), start. The log has `WishFinder r175 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition's quest list from the mod's code: 232 quests, 40 monsters, 10 maps, 5 added intruders, 13 upgraded monsters, 167 frenzied or Apex monsters`, with no `left out` or `could not read` line. With 3.1.1 it reads `51 quests, 14 monsters, 3 maps, 0 added intruders, 0 upgraded monsters, 0 frenzied or Apex monsters`, and gear that needs a material gathered on Heaven's Mount lists quest 841, a Harvest Tour, among its quests. List a Red Khezu weapon: its quests show their counter icon. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
 2. **Black Gravios and the Apex.** List a Black Gravios weapon: quest 11430 is among its quests. If a Definitive Edition weapon or armor needs a Zenith Wyvern Gem or a Frenzy Crystal, list it: the Apex quests, or the quests with a frenzied monster, are among its quests.
 3. **G-rank Crimson Fatalis and without it.** With its gear listed, its quests 11497 to 11499 show what it carves or breaks. Then disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 4. **A copy past box slot 2000.** With `MHGU Definitive Edition` 6.1.0-pre.2, keep the only copy of a weapon in a box slot past 2000. In the smithy, press R3 on an upgrade of it, then open the Wishlist page. With its materials in your pouch or box, A on that row upgrades the copy.
@@ -142,7 +142,7 @@ The quest table is built from the game's files the first time, then read from th
    smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
    that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
    icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
-   should now hold `WishFinder/wishfinder_quests.bin`, 703,737 bytes. A table saved by r172 or earlier is built again once.
+   should now hold `WishFinder/wishfinder_quests.bin`, 711,133 bytes. A table saved by r174 or earlier is built again once.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and the icons show at once.
 3. **With MHGU Definitive Edition 4.0.0.** Enable it and start: the table is built again, from
    more than 1854 quest files, and the saved file grows. With a Stygian Zinogre weapon on the list,
@@ -276,7 +276,7 @@ These run anywhere, KatSmithy or not.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 17. **Free Transmog 1.7.3.** Install it without KatSmithy and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
-18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r174 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
+18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r175 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
 
 ## What WishFinder reads for KatSmithy
 
@@ -301,7 +301,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r174 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r175 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |

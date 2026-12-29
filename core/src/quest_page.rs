@@ -74,7 +74,10 @@ fn way_text(way: &Way, words: &Words, monster: &impl Fn(u16) -> Option<String>) 
         return if place.is_empty() { text } else { from(&text, &place) };
     }
     let name = monster(way.monster).unwrap_or_else(|| words.get(Word::Monster).to_string());
-    let name = if source == LARGE_CHANCE { words.get(Word::Intruder).replace("{name}", &name) } else { name };
+    let name = match way.chance {
+        0 => name,
+        chance => words.get(Word::Intruder).replace("{n}", &chance.to_string()).replace("{name}", &name),
+    };
     let how = match how(way.monster, way.how) {
         (verb, Word::Break) => words.get(verb).to_string(),
         (_, part) => words.get(Word::BreakPart).replace("{part}", words.get(part)),

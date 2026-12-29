@@ -57,7 +57,7 @@ pub enum Word {
 pub const WORDS: [(&str, &str); Word::Wings as usize + 1] = [
     ("quest.percent", "{way} ({n}%)"),
     ("quest.from", "{name}: {way}"),
-    ("quest.intruder", "{name} (Intruder)"),
+    ("quest.intruder", "{name} (Intruder {n}%)"),
     ("quest.monster", "Monster"),
     ("quest.reward", "Reward"),
     ("quest.gathering", "Gathering"),

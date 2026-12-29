@@ -282,9 +282,11 @@ impl Builder {
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
         let (mut gather_map, mut fish_areas) = (quest_record::data_stage(m.map), None);
+        let total = m.weights.iter().map(|&w| w as u32).sum();
         if let Some(s) = &self.de_scanned {
-            s.add_guests(m.quest, &mut m.monsters, &mut m.intruder);
+            s.add_guests(m.quest, &mut m.monsters, &mut m.weights);
         }
+        let intruder = quest_record::intruder_chances(m.stray, &m.weights, total);
         let entry = match &self.de_scanned {
             Some(s) => s.quests.get(&m.quest).cloned(),
             None => crate::definitive_edition::quest(m.quest).map(|(swaps, alias)| (swaps.to_vec(), alias)),
@@ -324,12 +326,12 @@ impl Builder {
         let Some(rewards) = quest_record::rewards(&rems, &names) else { return Ok(None) };
         let mut lists: Items = Default::default();
         let mut frenzy = [false; 5];
-        for (slot, (&monster, &intruder)) in m.monsters.iter().zip(&m.intruder).enumerate() {
+        for (slot, (&monster, &chance)) in m.monsters.iter().zip(&intruder).enumerate() {
             if monster == 0 {
                 continue;
             }
             let level = if deviant(monster) { m.levels[slot] } else { 0 };
-            let into = &mut lists[if intruder { 4 } else { 2 }];
+            let into = &mut lists[if chance != 0 { 4 } else { 2 }];
             into.extend(self.monster_items(fs, (monster, m.hagi, level))?);
             let scanned = self.de_scanned.as_ref();
             let crystals = scanned.map_or(&[][..], |s| s.frenzy.crystals(m.quest, slot, monster, m.hagi));
@@ -397,7 +399,7 @@ impl Builder {
             fish: m.fish,
             start: m.start,
             monsters: m.monsters,
-            intruder: m.intruder,
+            intruder,
             levels: m.levels,
             frenzy,
             gather_areas: open,

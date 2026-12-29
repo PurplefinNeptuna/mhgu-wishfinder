@@ -219,12 +219,12 @@ fn a_guest_added_by_the_mod_and_an_upgrade_from_its_frenzy_rows() {
     let packages: Vec<_> = packages.iter().map(|(n, em)| (n.as_bytes().to_vec(), *em)).collect();
     let files = [0x159, 0x15b, 0x139, 0x14c, 0x339].into_iter().map(enemy).collect();
     let s = scan(&img.bytes, BASE, &packages, &[5001, 6001, 7001], &mut Files(files)).expect("table found");
-    assert_eq!(s.guest_adds[&6001], [(3, 0x4c)]);
+    assert_eq!(s.guest_adds[&6001], [(3, 0x4c, 30)]);
     assert_eq!(s.upgrades[&6001], [(0x339, 3)]);
     assert!(!s.upgrades.contains_key(&5001), "a row in the entry's own quest is no upgrade");
-    let (mut monsters, mut intruder) = ([0x39, 0, 0x39, 0, 0], [false, false, true, false, false]);
-    s.add_guests(6001, &mut monsters, &mut intruder);
-    assert_eq!((monsters, intruder), ([0x39, 0, 0x39, 0x4c, 0], [false, false, true, true, false]));
+    let (mut monsters, mut weights) = ([0x39, 0, 0x39, 0, 0], [0, 0, 70, 0, 0]);
+    s.add_guests(6001, &mut monsters, &mut weights);
+    assert_eq!((monsters, weights), ([0x39, 0, 0x39, 0x4c, 0], [0, 0, 70, 30, 0]));
     s.upgrade(6001, &mut monsters);
     assert_eq!(monsters, [0x39, 0, 0x339, 0x4c, 0], "only the row's slot");
 }

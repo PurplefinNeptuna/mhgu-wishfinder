@@ -2130,7 +2130,29 @@
     "version": "r174",
     "date": "2026-12-29",
     "nro_sha256": "03f780c0b0b7c93fe150bd22c056dd444d5c6ff7d7560ae53dc0b786a2ad59e8",
-    "runtime": "Not run.",
+    "runtime": "See runtime_r174_2026_12_29.",
     "summary": "build, test and verify passed. r173 with one changed line on the quest pages: an item a monster drops reads \"shiny drop\"."
+  },
+  "runtime_r174_2026_12_29": {
+    "version": "r174",
+    "date": "2026-12-29",
+    "host": "MHGU Recomp with Definitive Edition 6.1.0-pre.4",
+    "evidence": "recomplog.txt and one screenshot of a counter quest page",
+    "log": [
+      "[11:48:42.778] [forge] [INFO] WishFinder r174 loaded",
+      "[11:48:42.932] [forge] [INFO] WishFinder quest table read from the save",
+      "[11:49:07.032] [forge] [INFO] WishFinder weapon table built from the loaded smithy tables: 18071 rows, 9711 with a material type",
+      "[11:49:28.685] [forge] [INFO] WishFinder read 15 event quests from Definitive Edition's files"
+    ],
+    "screenshot": "Counter page 5/5 shows \"Rajang (Intruder): carve (14%)\" and \"Gathering (15%): Areas 2, 4, 9\".",
+    "tester": "for intruder, its better to give the intruder chance too like (intruder 35%) or something, is this possible?",
+    "not_checked": "The pages in a running quest, area numbers against the map, a part break."
+  },
+  "static_r175": {
+    "version": "r175",
+    "date": "2026-12-29",
+    "nro_sha256": "c64025382409da612627dc5c0b657e8369212711b3c6ece3f77523804a8ee109",
+    "runtime": "Not run.",
+    "summary": "build, test, verify and the Definitive Edition 6.1.0-pre.4 scan passed. Quest page lines give each intruder's chance to appear, from the first roll and the pool's weights; the quest table is layout 6, 711113 bytes."
   }
 }

@@ -221,7 +221,7 @@ eng = {way} ({n}%)
 eng = {name}: {way}
 
 [quest.intruder]
-eng = {name} (Intruder)
+eng = {name} (Intruder {n}%)
 
 [quest.monster]
 eng = Monster
