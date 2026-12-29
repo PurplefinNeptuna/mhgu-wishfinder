@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r170 is a DEVELOPMENT candidate that has not run. The last accepted build is r168, on MHGURecomp beside Definitive Edition 6.0.0. The last release is r163, PUBLISHED as the GitHub release `r163`. It finds the map table of Definitive Edition 6.1.0-pre.4 among stray records (`de_scan`). It also reads that version's own event quests for the counter's Event rows (`de_events`). A kinsect level-up tries every matching glaive in the box. Over the installed 6.1.0-pre.4 and 6.0.0 its scan equals each source: 232 and 159 quests. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r170 is a DEVELOPMENT candidate and the last accepted build, on MHGURecomp beside Definitive Edition 6.0.0. The last release is r163, PUBLISHED as the GitHub release `r163`. It finds the map table of Definitive Edition 6.1.0-pre.4 among stray records (`de_scan`). It also reads that version's own event quests for the counter's Event rows (`de_events`). A kinsect level-up tries every matching glaive in the box. Over the installed 6.1.0-pre.4 and 6.0.0 its scan equals each source: 232 and 159 quests. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 

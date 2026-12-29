@@ -2049,7 +2049,20 @@
     "version": "r170",
     "date": "2026-12-29",
     "nro_sha256": "5cf101f76de30e78becee95aaab05f0aafc84d1cb4e485135872786371907d7e",
-    "runtime": "NOT RUN",
+    "runtime": "See runtime_r170_2026_12_29.",
     "summary": "build, test and verify passed. The adapter case has 40 glaives: a kept one that is match 33 is tried first, and with none kept the only one that builds, match 9, is used. The longest gear or item name in the game's seven languages and the Korean patch is 36 bytes, so the 47-byte limit stays."
+  },
+  "runtime_r170_2026_12_29": {
+    "version": "r170",
+    "host": "MHGURecomp, recomplog.txt",
+    "nro_sha256": "5cf101f76de30e78becee95aaab05f0aafc84d1cb4e485135872786371907d7e",
+    "log": [
+      "[10:15:52.996] [forge] [INFO] WishFinder r170 loaded",
+      "[10:15:57.282] [forge] [INFO] WishFinder quest table built: 2087 quest files, 0 skipped, 261 updates",
+      "[10:15:57.282] [forge] [INFO] WishFinder read Definitive Edition's quest list from the mod's code: 159 quests, 40 monsters, 10 maps, 4 added intruders, 3 upgraded monsters, 136 frenzied or Apex monsters",
+      "[10:16:29.750] [forge] [INFO] WishFinder read 165 downloaded event quests from the save"
+    ],
+    "user_report": "\"ok its working on DE 6.0.0, i'll try to install 6.1.0 pre4\"",
+    "notes": "Accepted beside Definitive Edition 6.0.0, not itemized. 6.1.0-pre.4 has not run in game."
   }
 }
