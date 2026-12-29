@@ -136,6 +136,10 @@ In WishFinder r163 and older, all mods that sync share 64 items; a call with mor
 the shared 64 are dropped. Call it when your list changes, or once a second
 with the full list.
 
+**Material types.** Some upgrades and armor crafts also cost points of a material type, such as Ore. The entry has no
+field for it. WishFinder looks the type up by the entry's key and lists it, so send the smithy's key. A step whose
+four materials are all empty may still cost points.
+
 **Asking: `wishfinder_search`.** `wishfinder_search(0, key)` is true when the player's own
 list has `key`; with your tag it asks about your synced entries.
 

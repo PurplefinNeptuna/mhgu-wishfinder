@@ -1,5 +1,6 @@
 //! The primary file: settings and the list as one small text document.
 use crate::{
+    material_types::{TYPE, type_of},
     quests::SOURCES,
     store::{Entry, Material, name_from},
 };
@@ -68,7 +69,8 @@ const NAMES: [&str; SOURCES] = [
 
 /// Each slot's list follows the settings under its `[Hunter N]` heading. `targets` are the entries marked as chain
 /// targets, one `target = KEY` line each after the entries, and `own` the entries listed on their own, one
-/// `own = KEY` line each; a kinsect level-up's glaive is a `glaive = KEY SLOT` line (the equipment-box slot).
+/// `own = KEY` line each; a kinsect level-up's glaive is a `glaive = KEY SLOT` line (the equipment-box slot), and an
+/// entry's material type a `type = KEY TYPE:POINTS` line.
 pub fn format(settings: &Settings, lists: &[List; SLOTS]) -> String {
     let mut out = String::from("[Sources]\n");
     for (i, name) in NAMES.iter().enumerate() {
@@ -110,6 +112,11 @@ fn format_list(out: &mut String, list: &List) {
     for entry in entries.iter().filter(|e| e.owner == crate::store::OWN && e.glaive != 0) {
         let _ = writeln!(out, "glaive = {:08X} {}", entry.key, entry.glaive - 1);
     }
+    for entry in entries.iter().filter(|e| e.owner == crate::store::OWN) {
+        if let Some(number) = type_of(entry.mtype.item) {
+            let _ = writeln!(out, "type = {:08X} {number}:{}", entry.key, entry.mtype.count);
+        }
+    }
 }
 
 fn parse_entry(value: &str) -> Option<Entry> {
@@ -128,16 +135,27 @@ fn parse_entry(value: &str) -> Option<Entry> {
         key,
         owner: crate::store::OWN,
         materials,
+        mtype: Material::default(),
         name: name_from(name.as_bytes()),
         glaive: 0,
     })
 }
 
-/// One list's lines as read, before the glaives are applied and the stray marks dropped.
+/// The entry and material type of a `type` line's value.
+fn parse_type(value: &str) -> Option<(u32, Material)> {
+    let (entry, cost) = value.split_once(' ')?;
+    let (number, points) = cost.split_once(':')?;
+    let (number, count) = (number.parse::<u16>().ok()?, points.parse::<u8>().ok()?);
+    let known = number != 0 && number & TYPE == 0 && count != 0;
+    known.then_some((u32::from_str_radix(entry, 16).ok()?, Material { item: TYPE | number, count }))
+}
+
+/// One list's lines as read, before the glaives and types are applied and the stray marks dropped.
 #[derive(Clone, Default)]
 struct Read {
     list: List,
     glaives: Vec<(u32, u16)>,
+    types: Vec<(u32, Material)>,
 }
 impl Read {
     /// Returns false for a key that is not a list line.
@@ -169,6 +187,8 @@ impl Read {
             {
                 self.glaives.push((entry, slot + 1));
             }
+        } else if key == "type" {
+            self.types.extend(parse_type(value));
         } else {
             return false;
         }
@@ -180,6 +200,11 @@ impl Read {
         for (key, glaive) in self.glaives {
             if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
                 entry.glaive = glaive;
+            }
+        }
+        for (key, mtype) in self.types {
+            if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
+                entry.mtype = mtype;
             }
         }
         targets.retain(|target| entries.iter().any(|e| e.key == *target));

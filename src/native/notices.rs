@@ -162,7 +162,8 @@ pub fn notices_update() {
         }
         if stayed + 1 == ARRIVAL_UPDATES && NOTICE_ARMED.swap(false, Ordering::Relaxed) && POPUP.load(Ordering::Acquire)
         {
-            queue_ready(craftable);
+            let held = Held::read();
+            queue_ready(|row| craftable(row, &held));
         }
     }
     // The Help topic's request (`purple_lib`), whatever `[Welcome] show` says: after the arrival, with frames drawn
@@ -202,8 +203,9 @@ fn quest_notices() {
     if picked.is_empty() || !POPUP.load(Ordering::Acquire) {
         return;
     }
-    let before = |item: u16| picked.iter().find(|t| t.0 == item).map_or_else(|| owned(item), |t| t.1);
-    queue_ready(|row| craftable(row) && !craftable_with(row, before));
+    let held = Held::read();
+    let before = |item: u16| picked.iter().find(|t| t.0 == item).map_or_else(|| held.count(item), |t| t.1);
+    queue_ready(|row| craftable(row, &held) && !craftable_with(row, before));
 }
 
 /// Hands the queued lines to the centre popup, up to `POPUP_LINES` in one group per update.

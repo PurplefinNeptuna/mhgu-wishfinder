@@ -154,6 +154,16 @@ kor = 강화 계열 제거
 eng = View your wishlist and the materials it needs.
 kor = 찜 목록과 필요한 소재를 확인합니다.
 
+## What follows a material type's name for its high and G ranks, as in "Ore (High)".
+
+[type.high]
+eng = High
+kor = 상위
+
+[type.g]
+eng = G
+kor = G급
+
 ## The page's button guide labels, kept short.
 
 [guide.entries]

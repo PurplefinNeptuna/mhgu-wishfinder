@@ -94,12 +94,14 @@ def fakes_gui(cpu,address,size,r,imported):
         ret(cpu,plugin_allocate(r[0]))
         return True
     if address==imports.get('free'):
+        plugin_release(r[0])
         ret(cpu)
         return True
     if address==imports.get('realloc'):
         new=plugin_allocate(r[1])
         if r[0]:
-            cpu.mem_write(new,bytes(cpu.mem_read(r[0],r[1])))
+            cpu.mem_write(new,bytes(cpu.mem_read(r[0],min(r[1],plugin_sizes[r[0]]))))
+            plugin_release(r[0])
         ret(cpu,new)
         return True
     if address==imports.get('forge_patch_create'):

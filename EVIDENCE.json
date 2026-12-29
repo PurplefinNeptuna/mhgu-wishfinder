@@ -2097,5 +2097,12 @@
     ],
     "user_report": "\"long wishlist works, and the notif too\"",
     "notes": "Accepted beside Definitive Edition 6.1.0-pre.4. The report does not say how many entries were listed or which popup was seen."
+  },
+  "static_r172": {
+    "version": "r172",
+    "date": "2026-12-29",
+    "nro_sha256": "15d9298b45182f672fd88fd3d61df247bbc32a5e3956b144b215ce6e1b64ead5",
+    "runtime": "NOT RUN",
+    "summary": "build, test and verify passed. The plugin's builder finds 9459 weapon and armor recipes with a material type in the 1.4.0 files; a separate count of the files gives the same number. Core cases: a piece its item needs gives no points, a piece fitting two types counts for one, armor kinds share the upgrade table, the type line saved, read back and refused when damaged. Adapter cases: a type-only upgrade listed and removed with R3, a list saved without types filled from the tables, the village's tables freed and overwritten before the quest, the jingle, the ready popup, the Hunter's Notes row and window, the smithy page's row. Not checked: a Definitive Edition recipe with a type."
   }
 }

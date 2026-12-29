@@ -209,6 +209,9 @@ pub struct Entry {
 </div>
 <p>WishFinder empties a material slot when it takes the entry if the item ID is 0, the ID is above the
 game’s last item, or the count is 0.</p>
+<p>Some upgrades and armor crafts also cost points of a material type, such as Ore. The record has no
+field for it: WishFinder finds the type from the key and lists it. A step with four empty slots can
+still cost points.</p>
 <p><code>weapon_step</code>, <code>armor_piece</code> and <code>smithy_entry</code> write all 64 bytes, so you needn’t clear the record
 first. In Rust, <code>Entry::new(key, &amp;[(item, count)], name)</code> builds one, and <code>Entry::EMPTY</code> is a blank
 one.</p>

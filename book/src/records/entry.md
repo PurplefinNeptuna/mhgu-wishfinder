@@ -34,6 +34,10 @@ One item on the list: its key, up to four materials and the name WishFinder's pa
 WishFinder empties a material slot when it takes the entry if the item ID is 0, the ID is above the
 game's last item, or the count is 0.
 
+Some upgrades and armor crafts also cost points of a material type, such as Ore. The record has no
+field for it: WishFinder finds the type from the key and lists it. A step with four empty slots can
+still cost points.
+
 `weapon_step`, `armor_piece` and `smithy_entry` write all 64 bytes, so you needn't clear the record
 first. In Rust, `Entry::new(key, &[(item, count)], name)` builds one, and `Entry::EMPTY` is a blank
 one.

@@ -21,7 +21,9 @@ fn order() -> &'static mut Vec<usize> {
     unsafe { &mut *core::ptr::addr_of_mut!(PAGE_ORDER) }
 }
 pub(super) fn page_order() -> u32 {
-    let (ready, later): (Vec<usize>, Vec<usize>) = (0..entries().len()).partition(|&i| makeable_now(&entries()[i]));
+    let held = Held::read();
+    let (ready, later): (Vec<usize>, Vec<usize>) =
+        (0..entries().len()).partition(|&i| makeable_now(&entries()[i], &held));
     let order = order();
     order.clear();
     order.extend(ready.into_iter().chain(later));
@@ -352,6 +354,13 @@ pub(super) fn page_fill(this: u32) {
                     block[0x14 + slot * 4..0x16 + slot * 4].copy_from_slice(&((material >> 8) as u16).to_le_bytes());
                     block[0x16 + slot * 4] = material as u8;
                 }
+                // The type (+6), its level (+8) and points (+0xa), which the materials fill `0x6fa3d8` shows.
+                let cost = type_at(i);
+                if let Some(number) = type_of(cost.item) {
+                    block[6..8].copy_from_slice(&number.to_le_bytes());
+                    block[8] = types().get(number).map_or(0, |data| data.level);
+                    block[0xa] = cost.count;
+                }
             }
             None => block[0..2].copy_from_slice(&0x10u16.to_le_bytes()),
         }
@@ -522,6 +531,9 @@ pub(super) fn page_select(this: u32) {
         let _ = write_half(this + LIST_BLOCK + 6, count as u16);
     }
     page_records(this);
+    // The type level the materials fill shows (+0x4b), from the selected row (+8) as the lists keep it.
+    let level = byte(this + ROWS + row * ROW_BYTES + 8).unwrap_or(0);
+    let _ = write_byte(this + 0x4b, level);
     call1(0x6fa3d8, this);
     panel_cursor(this);
     preview(this);

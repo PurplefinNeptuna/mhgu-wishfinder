@@ -1,5 +1,7 @@
 //! The Hunter's Notes materials window and the description beside the list.
 use super::*;
+use alloc::vec::Vec;
+use wishfinder_core::store::Need;
 
 /// The smithy's Req. Materials window (`cUIOShopCmnWindow`, vtable `0x176e640`, layout `shop_cmn_win`) beside the
 /// entries list, for the selected entry's own four materials. The game's object factory `0x65c1e0(factory, DTI, 0,
@@ -111,6 +113,29 @@ pub(super) fn materials_make() -> Result<u32, &'static str> {
     call1(0x56dfac, object);
     Ok(object)
 }
+/// The type name the window points at.
+static mut TYPE_TEXT: [u8; wishfinder_core::store::NAME_BYTES] = [0; wishfinder_core::store::NAME_BYTES];
+/// An entry's material type as one of the window's records, points for counts.
+fn type_record(entry: usize) -> Option<[u32; 5]> {
+    let cost = type_at(entry);
+    let number = type_of(cost.item)?;
+    let (data, name) = (types().get(number)?, type_name(number)?);
+    let own = items_at(entry).map(|packed| Need { item: (packed >> 8) as u16, count: packed & 0xff });
+    let mut needs: Vec<Need> = own.into_iter().filter(|need| need.item != 0).collect();
+    needs.push(Need { item: cost.item, count: cost.count as u32 });
+    needs.sort_by_key(|need| need.item);
+    let held = Held::read();
+    let points = types().owned(&needs, |item| held.count(item)).last().copied().unwrap_or(0);
+    let text = unsafe { &mut *core::ptr::addr_of_mut!(TYPE_TEXT) };
+    *text = name;
+    Some([
+        call4(0x560d3c, 0, data.color as u32, 1, 0),
+        data.icon as u32 | 1 << 16,
+        cost.count as u32 | points.min(0xffff) << 16,
+        0,
+        text.as_ptr() as u32,
+    ])
+}
 /// Show entry `entry`'s materials, or hide the window for a row that has none (a material row, an empty row).
 pub(super) fn materials_show(entry: Option<usize>) {
     let object = MATERIALS.load(Ordering::Relaxed);
@@ -144,6 +169,11 @@ pub(super) fn materials_show(entry: Option<usize>) {
             // u16 needed, u16 owned.
             block[at + 2] = count | owned(item).min(0xffff) << 16;
             block[at + 4] = name;
+            any = true;
+        }
+        // After the materials: every recipe with a type has three materials at most.
+        if let (Some(record), Some(slot)) = (type_record(i), (0..4).find(|slot| block[2 + slot * 5] == 0)) {
+            block[1 + slot * 5..6 + slot * 5].copy_from_slice(&record);
             any = true;
         }
     }
@@ -192,7 +222,9 @@ pub(super) fn materials_close() {
 /// item. Its byte +0x18 says whether it is shown.
 pub(super) fn select(pouch: u32, cursor: u32) {
     let row = byte(cursor + 0xd).unwrap_or(0) as usize;
-    let item = ROW_ITEMS.get(row).map(|r| r.load(Ordering::Relaxed) >> 16).unwrap_or(0);
+    // A material type has no description to show.
+    let item = ROW_ITEMS.get(row).map(|r| r.load(Ordering::Relaxed) >> 16).filter(|&id| type_of(id as u16).is_none());
+    let item = item.unwrap_or(0);
     let Some(window) = memory::word(pouch + DESCRIPTION).filter(|&w| w != 0) else {
         return;
     };
@@ -287,9 +319,12 @@ pub(super) fn kinsect_icon_id(id: u16) -> u32 {
     if kind == 0 { 0x2f } else { 49u32.wrapping_sub(kind) }
 }
 pub(super) fn kinsect_icon(object: u32, instance: u32, part: u32, id: u16) {
-    let icon = kinsect_icon_id(id);
+    sheet_icon(object, instance, part, (1, kinsect_icon_id(id)), 0);
+}
+/// Icon `(sheet, id)` in the game's item color `color`; items and material types are on sheet 0.
+pub(super) fn sheet_icon(object: u32, instance: u32, part: u32, (sheet, icon): (u32, u32), color: u8) {
     let set: unsafe extern "C" fn(u32, u32, u32, u32, u32) =
         unsafe { core::mem::transmute((base() + 0x56e6a8) as usize) };
-    unsafe { set(object, instance, part, 1, icon) };
-    call4(0x56e6fc, object, instance, part, call4(0x560d3c, 0, 0, 1, 0));
+    unsafe { set(object, instance, part, sheet, icon) };
+    call4(0x56e6fc, object, instance, part, call4(0x560d3c, 0, color as u32, 1, 0));
 }

@@ -95,6 +95,14 @@ def fakes_screens(cpu,address,size,r,imported):
         sounds.append(r[1])
         ret(cpu)
         return True
+    if address==GAME+0x198f04:
+        # The box's slot count, asked before both stores' slots {item, count} at +0x1a are read in one pass.
+        for store,held_items in ((BOX,box),(POUCH,pouch)):
+            assert len(held_items)<=50
+            slots=b''.join(struct.pack('<Hh',*slot) for slot in held_items.items())
+            u.mem_write(store+0x1a,slots.ljust(200,b'\0'))
+        ret(cpu,50)
+        return True
     if address==GAME+0x19c21c:
         assert r[0]==POUCH
         ret(cpu,pouch.get(r[1],0))
@@ -231,6 +239,10 @@ def fakes_screens(cpu,address,size,r,imported):
         screen.append('materials')
         ret(cpu)
         return True
+    if address==GAME+0x56e6a8:
+        icons[(r[0],r[1],r[2],'sheet')]=(r[3],read(cpu.reg_read(arm.UC_ARM_REG_SP)))
+        ret(cpu)
+        return True
     # The preview re-sizes the panel's page cursor with mode 7 while the smithy's +0x3a is set (0x552988).
     if address==GAME+0x6f9b18:
         assert r[0]==SMITHY
@@ -267,6 +279,11 @@ def fakes_screens(cpu,address,size,r,imported):
     if address==GAME+0xb84114 and r[0]==KINSECT_TEXT:
         assert r[1]==7,r[1]
         ret(cpu,KINSECT_NAME)
+        return True
+    if address==GAME+0xb84114 and r[0]==TYPE_TEXT:
+        # Asked only while the village has the names loaded.
+        assert read(ITEMS+0x3c)==TYPE_TEXT and r[1]<6
+        ret(cpu,TYPE_TEXT+0x100 if r[1] else 0)
         return True
     if address==GAME+0xb84114:
         assert r[0]==ITEM_TEXT

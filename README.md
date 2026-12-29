@@ -39,6 +39,10 @@ Recommended:
 Weapons, armor, decorations and upgrades can go on the list, and each leaves it once you make it.
 Each save slot has its own list.
 
+An upgrade can also ask for points of a material type, such as Ore (High). The type gets its own row
+in the materials list, and every material of that type you own adds its points. Pieces your list
+already needs aren't counted again.
+
 The smithy's menu has a **Wishlist** row where you can craft what's on the list. Hunter's Notes has
 one too, in the village and during quests. Gray entries can't be crafted yet, and a red number means
 you need more of that material.

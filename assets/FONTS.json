@@ -9,15 +9,15 @@
   "fonts": {
     "cjk-hant.ttf": {
       "face": "Noto Sans CJK TC Medium",
-      "characters": 398,
-      "sha256": "aebf4c185e75436dc01525c2d960a677d7dd11312d8bf21cff15c825f8b6a403",
-      "bytes": 243256
+      "characters": 399,
+      "sha256": "8f5a656fee31ff70b33858efdc2760655d59cdb81813a4416153d3d6f0319e2a",
+      "bytes": 244300
     },
     "cjk-hans.ttf": {
       "face": "Noto Sans CJK SC Medium",
-      "characters": 398,
-      "sha256": "b0839ee60daae39284cefb0c64a0e00f78d492a5a2275be854519f15d347b98b",
-      "bytes": 198936
+      "characters": 399,
+      "sha256": "4a8ea0e9241d86f843e83dba43f97719532b871391df78d321abd4e2bbca34d9",
+      "bytes": 199312
     },
     "cjk-kore.ttf": {
       "face": "Noto Sans CJK KR Medium",

@@ -8,6 +8,7 @@ world transforms, bounding-box calculation and actual pixels are not simulated.
 import bisect
 import inspect
 import json
+import multiprocessing
 import struct
 import subprocess
 import sys
@@ -107,12 +108,13 @@ class Finished(BaseException):
     """A part ends its case early, with the case's result."""
 # test_case's body, in order; each part runs in the namespace the parts before it filled.
 PARTS=('setup','fakes','fakes_system','fakes_gui','fakes_game','fakes_screens','start','flows','flows_popups',
+        'flows_types',
         'counter_board','pins',
-        'quest_page','quest_info','smithy_page','picker','smithy_lists','notes','decorations','upgrade','remove',
-            'cleanup')
+        'quest_page','quest_info','smithy_page','picker','smithy_lists','notes','types',
+        'decorations','upgrade','remove','cleanup')
 CODE=[compile(p.read_text(),str(p),
               'exec') for p in (Path(__file__).resolve().parent/'adapter'/f'{n}.py' for n in PARTS)]
-def test_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,
+def run_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mapping=False,fail_at=0,fail_hook=0,
               primary_count=63,gui_identity=5,
               table_ok=True,saved=None,log_level=3,flow='full',kat=False,transmog=False,probe=True,
               weapon='ok',singletons=True,gear=True,gear_kind=14,gear_level=9,gear_number=6,owned=(),bridge=False,
@@ -256,6 +258,24 @@ for p in range(5):
     SMITHY_RESOURCES[0xf4b2+p]=resource
     SMITHY_SIZES[resource]=48
     SMITHY_TABLES.append((resource,armor_create([1]+([7] if p==1 else []),[(519,1),(407,1)] if p==1 else [(200,2)])))
+resource=DATA+0x800000+len(SMITHY_TABLES)*0x1000
+SMITHY_RESOURCES[0xf4c6]=resource
+SMITHY_SIZES[resource]=44
+_step=bytearray(44)
+_step[4:6]=struct.pack('<H',7)
+_step[12:14]=struct.pack('<H',2)
+_step[26:30]=struct.pack('<HH',5,10)
+SMITHY_TABLES.append((resource,bytes(_step)))
+# The material types as a village loads them: 4 is Ore and 5 is Ore (High), icon 9, colors 1 and 2. Item 1300 gives
+# 1 point of both, 1303 gives 3 points of type 5.
+TYPE_DATA,TYPE_TEXT,TYPE_ITEMS=DATA+0x900000,DATA+0x901000,DATA+0x910000
+TYPE_ITEM_COUNT=2991
+TYPE_RECORDS=b''.join(struct.pack('<IIBBBx',0,n,9,max(n-3,0),1 if n==5 else 0) for n in range(6))
+_items=bytearray(56*TYPE_ITEM_COUNT)
+for _item,_value,_kinds in ((1300,1,(4,5)),(1303,3,(5,))):
+    _items[_item*56+0x24]=_value
+    _items[_item*56+0x26:_item*56+0x26+2*len(_kinds)]=struct.pack(f'<{len(_kinds)}H',*_kinds)
+TYPE_ITEM_RECORDS=bytes(_items)
 # The game's icon atlas: a 512x1024 RGBA8 rTexture whose texels hold their own coordinates, tiled in the
 # Tegra block-linear layout (64-byte by 8-row GOBs, 16 to a block), written here independently of core::icons.
 # At twice the base size, 1024x2048, as Modern Weapon Controls ships it: the size that failed in r62.
@@ -378,6 +398,16 @@ for table in (0,1,2,3,4,6,7,8,9,10,11,12,13,14):
 for p in range(5):
     SMITHY_TABLE_FILES[f'armorCreateA0{p}']=('acrd',table_file([armor_rec([1172],[(1300,2),(1303,
             3)])] if p==1 else [armor_rec([1],[(200,2)])]))
+# Piece 1172's step to level 2 asks for 10 points of type 5 alone.
+def armor_process_rec(numbers,level,items,mtype=(0,0)):
+    r=bytearray(38)
+    r[0:2*len(numbers)]=struct.pack(f'<{len(numbers)}H',*numbers)
+    r[8:10]=struct.pack('<H',level)
+    for k,(item,count) in enumerate(items):
+        r[10+k*3:13+k*3]=struct.pack('<HB',item,count)
+    r[22:26]=struct.pack('<HH',*mtype)
+    return bytes(r)
+SMITHY_TABLE_FILES['armorProcessA00']=('apd',table_file([armor_process_rec([1172],2,[],(5,10))]))
 SMITHY_ARCS={'arc/facility/blacksmith.arc':arc_file([('table\\'+n,0,d) for n,(_,d) in SMITHY_TABLE_FILES.items()
                                                      if 'BaseData' not in n]),
              'loc/arc/resident.arc':arc_file([('table\\'+n,0,d) for n,(_,
@@ -397,19 +427,28 @@ NOTICES=(b"[Sources]\nentry = 80060B09 341:1 396:2 0:0 0:0 | Crisis Jwl 1\n"
 NOTICES_WELCOME=NOTICES
 # The popup cases close the welcome window for good, as a player who ticked "Never show again".
 NOTICES+=b"[Welcome]\nshow = off\n"
+TYPES_FILE=(b"[Sources]\nentry = 41020494 0:0 0:0 0:0 0:0 | Vest\nentry = 0107003B 1300:5 0:0 0:0 0:0 | Tower\n"
+            b"[Welcome]\nshow = off\n")
 NOTICES_OFF=NOTICES+b"[Popup]\nnotify = off\n"
 NOTICES_ON=NOTICES
 NOTICES_MANY=NOTICES_ON+b"".join(b"entry = 80060B%02X 341:1 0:0 0:0 0:0 | Jwl %d\n"%(0x10+k,k) for k in range(5))
-results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
+def test_case(label,**options):
+    return label,options
+def run_job(job):
+    return [run_case(label,**{**options,'welcome_saved':options.get('welcome_saved') and WELCOME_FILE})
+            for label,options in job]
+cases=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
          test_case('the rare pickup jingle, and no other sound log',saved=NOTICES_ON,flow='pickup jingle',log_level=1),
+         test_case('material types: found for a listed step, kept in a quest, jingle and popup',saved=TYPES_FILE,
+                   flow='types',log_level=1),
          test_case('a Korean patch: lang_kor.txt and its popup wording',saved=NOTICES_ON,flow='korean',log_level=1,
                    korean=True),
          test_case('arrival popups turned off',saved=NOTICES_OFF,flow='notices off'),
          test_case('welcome window at the first arrival: input blocked, popup held, never again',saved=NOTICES_WELCOME,
                    flow='welcome'),
          test_case('welcome window with its pictures saved: read back, not cut again',saved=NOTICES_WELCOME,
-                   flow='welcome',log_level=1,welcome_saved=WELCOME_FILE),
+                   flow='welcome',log_level=1,welcome_saved=True),
          test_case('arrival popups six to a popup',saved=NOTICES_MANY,flow='notices many'),
          test_case('another plugin child already on every row',foreign=True),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
@@ -460,6 +499,25 @@ results=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('Kat bridge API: no smithy archive at all',kat=True,bridge=True,weapon='missing',steps_ok=False),
          test_case('first malformed trampoline rolls back',
                    fail_hook=1),test_case('last malformed trampoline rolls back all eleven',fail_hook=11)]
+# Any words of a label on the command line run the cases whose labels hold them.
+wanted=' '.join(sys.argv[1:])
+cases=[case for case in cases if wanted in case[0]]
+# Each case has an emulator of its own, so they run side by side; the one that reads the pictures back follows the one
+# that saved them, in its process.
+jobs=[]
+for case in cases:
+    if case[1].get('welcome_saved') and jobs:
+        at=next(i for i,job in enumerate(jobs) if job[0][1].get('flow')=='welcome')
+        jobs[at].append(case)
+    else:
+        jobs.append([case])
+with multiprocessing.get_context('fork').Pool(min(10,len(jobs))) as pool:
+    done=pool.map(run_job,jobs,chunksize=1)
+results=[result for job in done for result in job]
+CASES=len(results)
+if wanted:
+    print('PASS:',CASES,'cases with',repr(wanted))
+    raise SystemExit
 record('native-adapter.json',{'status':'PASSED','compiled_nro':True,'cases':CASES,'results':results,
                               'native_draw_walker':True,'native_cleanup':True,'native_destructors':True,
        'gpu_commands':'doubles','runtime_test':'NOT RUN'})

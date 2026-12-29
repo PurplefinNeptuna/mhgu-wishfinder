@@ -135,7 +135,7 @@ for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
     # A chain step counts the steps before it: the upgrade alone is covered (white) until it needs the craft first.
     # The third entry's totals (`lists::Row`: first index and length at +72) run over the first entries' too.
     block=read(MODULE+next(v for k,v in names.items() if '7ENTRIES' in k))
-    third=read(block+4)+2*84+72
+    third=read(block+4)+2*88+72
     alone=read(third),read(third+4)
     flag=lambda i:read(POUCH_OBJECT+0x62+i*6+4)&255
     def refill_entries():

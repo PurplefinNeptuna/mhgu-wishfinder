@@ -13,6 +13,7 @@ use core::{cell::UnsafeCell, ffi::CStr, sync::atomic::Ordering};
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishfinder_core::{
     api::weapon_category,
+    material_types::Costs,
     nro,
     quest_build::{self, Builder, Fingerprint},
     quests::{SOURCES, Table},
@@ -38,7 +39,7 @@ enum Quests {
 /// Table entries read per update while the weapon table builds from the game's files: 6 updates.
 const WEAPON_ENTRIES_PER_UPDATE: usize = 8;
 
-/// The weapon step table from the game's own files, at every start (47 table entries, so no saved
+/// The weapon step table from the game's own files, at every start (48 table entries, so no saved
 /// copy). It answers until a town load replaces it with the tables the game has loaded.
 enum WeaponFiles {
     Start,
@@ -161,6 +162,9 @@ fn chains() -> Option<&'static weapon_path::Table<'static>> {
     unsafe { native::WEAPON_TABLE.load(Ordering::Acquire).as_ref() }
 }
 fn publish_list(state: &mut State) {
+    if let Some(costs) = native::costs() {
+        costs.fill(&mut state.store.entries);
+    }
     state.needs = state.store.needs();
     let places = state.store.places(&chains());
     state.needed = state.store.own().zip(&places).filter_map(|(e, place)| Some((e.key, place.needed_by?))).collect();
@@ -238,11 +242,12 @@ fn save(state: &mut State) {
 fn resolve_name(state: &mut State) {
     for need in &state.needs {
         if !state.names.iter().any(|(item, _)| *item == need.item) {
-            if let Some(bytes) = native::item_name(need.item) {
+            if let Some(bytes) = native::need_name(need.item) {
                 let entry = wishfinder_core::store::Entry {
                     key: 0,
                     owner: OWN,
                     materials: Default::default(),
+                    mtype: Default::default(),
                     name: bytes,
                     glaive: 0,
                 };
@@ -273,6 +278,7 @@ pub fn update() {
             state.retry = RETRY_SECONDS;
             write_pending(state);
             native::refresh_item_max();
+            native::refresh_types();
             if !state.loaded {
                 load_list(state);
             }
@@ -289,7 +295,11 @@ pub fn update() {
         }
         // Before the load too: a sync replaces its owner's entries, so a mod that syncs every update leaves no queue.
         let mut synced = false;
-        for batch in native::SYNC.drain() {
+        for mut batch in native::SYNC.drain() {
+            // As the listed ones have, or an unchanged list would look changed.
+            if let Some(costs) = native::costs() {
+                costs.fill(&mut batch.entries);
+            }
             synced |= state.store.sync(batch.owner, &batch.entries);
         }
         if !state.loaded {

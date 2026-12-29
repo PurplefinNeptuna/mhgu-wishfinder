@@ -140,9 +140,9 @@ pub(super) fn run_builds(state: &mut State) {
         let step = files.step(&mut config::GameFiles::new(work), WEAPON_ENTRIES_PER_UPDATE);
         match step.and_then(|done| if done { files.finish().map(Some) } else { Ok(None) }) {
             Ok(None) => {}
-            Ok(Some((bytes, skipped))) => {
+            Ok(Some((bytes, skipped, costs))) => {
                 state.weapon_files = WeaponFiles::Done;
-                publish_weapon_table(state, bytes, skipped, "the game's files");
+                publish_weapon_table(state, bytes, skipped, costs, "the game's files");
             }
             Err(error) => {
                 state.weapon_files = WeaponFiles::Done;
@@ -155,7 +155,13 @@ pub(super) fn run_builds(state: &mut State) {
 }
 /// Publish a weapon step table, replacing the one before. The bytes live for the process: readers
 /// keep the table the pointer named when they loaded it.
-pub(super) fn publish_weapon_table(state: &mut State, bytes: Vec<u8>, skipped: weapon_build::Skipped, from: &str) {
+pub(super) fn publish_weapon_table(
+    state: &mut State,
+    bytes: Vec<u8>,
+    skipped: weapon_build::Skipped,
+    costs: Costs,
+    from: &str,
+) {
     if skipped.wide_parents > 0 {
         let n = skipped.wide_parents;
         log::warn!("WishFinder left {n} weapon upgrades out of its chains: each starts from a weapon past number 255");
@@ -167,7 +173,9 @@ pub(super) fn publish_weapon_table(state: &mut State, bytes: Vec<u8>, skipped: w
     let bytes: &'static [u8] = Box::leak(bytes.into_boxed_slice());
     match weapon_path::Table::load(bytes) {
         Ok(table) => {
-            log::info!("WishFinder weapon table built from {from}: {} rows", table.rows());
+            let (rows, with_type) = (table.rows(), costs.len());
+            log::info!("WishFinder weapon table built from {from}: {rows} rows, {with_type} with a material type");
+            native::COSTS.store(Box::into_raw(Box::new(costs)), Ordering::Release);
             native::WEAPON_TABLE.store(Box::into_raw(Box::new(table)), Ordering::Release);
             // Chain targets loaded before the table protect their steps from now on.
             if state.loaded {
@@ -253,7 +261,7 @@ pub(super) fn write_pending(state: &mut State) {
 /// Once a second until built: the Smithy tables load with each town area, so this waits for one.
 pub(super) fn build_weapon_table(state: &mut State) {
     let Smithy::Waiting(last) = state.smithy else { return };
-    let Some((weapons, armor)) = smithy_tables::read() else {
+    let Some((weapons, armor, costs)) = smithy_tables::read() else {
         state.smithy = Smithy::Waiting(0);
         return;
     };
@@ -264,7 +272,7 @@ pub(super) fn build_weapon_table(state: &mut State) {
     }
     state.smithy = Smithy::Done;
     match weapon_build::build(&weapons, &armor) {
-        Ok((bytes, skipped)) => publish_weapon_table(state, bytes, skipped, "the loaded smithy tables"),
+        Ok((bytes, skipped)) => publish_weapon_table(state, bytes, skipped, costs, "the loaded smithy tables"),
         Err(error) => report(state, error.message()),
     }
 }

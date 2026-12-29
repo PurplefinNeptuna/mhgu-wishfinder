@@ -145,18 +145,15 @@ pub(super) fn owned(item: u16) -> u32 {
     let total = (call2(0x19c21c, pouch, item as u32) as i32).wrapping_add(call2(0x199048, storage, item as u32) as i32);
     total.max(0) as u32
 }
-/// Row `i` of the current list: its item for the icon (0 for equipment, which has no item icon), the
+/// Row `i` of the current list: its item for the icon (0 for equipment, `TYPE | number` for a material type), the
 /// count shown, the count needed (0: no colour rule) and its name.
 pub(super) fn list_row(list: u32, i: usize) -> Option<(u16, u32, u32, [u8; wishfinder_core::store::NAME_BYTES])> {
     if list == 1 {
         let need = NEEDS.get().get(i)?;
         let item = need.item.load(Ordering::Relaxed) as u16;
-        return Some((
-            item,
-            owned(item),
-            need.count.load(Ordering::Relaxed),
-            item_name(item).unwrap_or([0; wishfinder_core::store::NAME_BYTES]),
-        ));
+        let count = if type_of(item).is_some() { quest_page::need(item).0 } else { owned(item) };
+        let name = need_name(item).unwrap_or([0; wishfinder_core::store::NAME_BYTES]);
+        return Some((item, count, need.count.load(Ordering::Relaxed), name));
     }
     let row = entries().get(i)?;
     let key = row.key.load(Ordering::Relaxed);
@@ -235,6 +232,7 @@ pub(super) fn fill(pouch: u32, cursor: u32) {
     let list = NOTES_LIST.load(Ordering::Relaxed);
     let page = memory::half(cursor + 0x10).unwrap_or(0) as u32;
     let first = page * ROWS_PER_PAGE;
+    let held = Held::read();
     for row in 0..ROWS_PER_PAGE {
         let index = (first + row) as usize;
         let entry = list_row(list, index);
@@ -244,11 +242,12 @@ pub(super) fn fill(pouch: u32, cursor: u32) {
             return;
         }
         unsafe {
-            core::ptr::write_volatile(at as *mut u16, item);
+            core::ptr::write_volatile(at as *mut u16, if type_of(item).is_some() { 0 } else { item });
             core::ptr::write_volatile((at + 2) as *mut i16, count.min(9999) as i16);
             // +0x66 is the game's "usable" flag: normal colours when set, grey when clear. A material row is
             // always usable; an entry is usable when it can be crafted now on its own.
-            let usable = entry.is_some() && (list == 1 || entries().get(index).is_some_and(craftable));
+            let ready = || entries().get(index).is_some_and(|row| craftable(row, &held));
+            let usable = entry.is_some() && (list == 1 || ready());
             core::ptr::write_volatile((at + 4) as *mut u8, usable as u8);
             core::ptr::write_volatile((at + 5) as *mut u8, 0);
         }
@@ -522,6 +521,15 @@ pub fn notes_pouch_drawn(pouch: u32) {
         }
         let packed = ROW_ITEMS[row as usize].load(Ordering::Relaxed);
         let (item, need) = (packed >> 16, packed & 0xffff);
+        // A material type: its own icon, and the parts the draw hid for having no item.
+        if let Some(data) = type_of(item as u16).and_then(|number| types().get(number))
+            && let Some(instance) = row_instance(row)
+        {
+            for part in [1, ROW_NAME_PART, ROW_COUNT_PART] {
+                call4(0x56e530, pouch, instance, part, 1);
+            }
+            sheet_icon(pouch, instance, 1, (0, data.icon as u32), data.color);
+        }
         // On the entries list a decoration shows no count: the draw shows the count part for any item.
         if NOTES_LIST.load(Ordering::Relaxed) == 0
             && item != 0

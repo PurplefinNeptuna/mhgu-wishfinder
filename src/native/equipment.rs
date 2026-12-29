@@ -1,7 +1,7 @@
 //! Equipment and item facts: names, owned counts, box records, prices, descriptions, the smithy node.
 use super::*;
 use alloc::{boxed::Box, vec::Vec};
-use wishfinder_core::equip_box;
+use wishfinder_core::{equip_box, store::Need};
 
 /// # Safety
 /// `name` is a NUL-terminated singleton class name that Forge only reads.
@@ -328,26 +328,32 @@ pub(super) fn description(key: u32) -> Option<u32> {
     (text[0] != 0).then_some(text.as_ptr() as u32)
 }
 
-/// Pouch plus box per needed item, the same sum as the native "enough" test at
-/// main+0x54ff2c. Both native counters only read their arrays. Called from
-/// forge_onUpdate, so it does nothing until the item singletons exist.
+/// What the player owns toward each need, and the items still wanted: a short item, and every material of a short
+/// type. Called from forge_onUpdate, so it does nothing until the item singletons exist.
 pub fn refresh_owned() {
-    let (Some(pouch), Some(storage)) = (cell(POUCH_CELL), cell(BOX_CELL)) else {
+    if cell(POUCH_CELL).is_none() || cell(BOX_CELL).is_none() {
         return;
+    }
+    let held = Held::read();
+    let rows = NEEDS.get();
+    let read = |row: &NeedRow| Need {
+        item: row.item.load(Ordering::Relaxed) as u16,
+        count: row.count.load(Ordering::Relaxed),
     };
-    let in_pouch: unsafe extern "C" fn(u32, u32) -> i32 = unsafe { core::mem::transmute((base() + 0x19c21c) as usize) };
-    let in_box: unsafe extern "C" fn(u32, u32) -> i32 = unsafe { core::mem::transmute((base() + 0x199048) as usize) };
+    let needs: Vec<Need> = rows.iter().map(read).collect();
     let mut short = [0u32; BIT_WORDS];
-    for need in NEEDS.get() {
-        let item = need.item.load(Ordering::Relaxed);
-        // The plain `add` main+0x54ff64 does; a saturating add would emit QADD, which Ryubing cannot run.
-        let owned = unsafe { in_pouch(pouch, item) }.wrapping_add(unsafe { in_box(storage, item) });
-        let owned = owned.max(0) as u32;
-        need.owned.store(owned, Ordering::Relaxed);
-        if owned < need.count.load(Ordering::Relaxed)
-            && let Some((word, bit)) = bit_index(item as u16)
-        {
+    let mut want = |item: u16| {
+        if let Some((word, bit)) = bit_index(item) {
             short[word] |= bit;
+        }
+    };
+    for ((row, need), owned) in rows.iter().zip(&needs).zip(types().owned(&needs, |item| held.count(item))) {
+        row.owned.store(owned, Ordering::Relaxed);
+        if owned < need.count {
+            match type_of(need.item) {
+                Some(number) => types().fitting(number).iter().for_each(|&(item, _)| want(item)),
+                None => want(need.item),
+            }
         }
     }
     for (out, value) in SHORT.iter().zip(short) {

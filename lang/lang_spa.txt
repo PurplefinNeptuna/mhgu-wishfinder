@@ -154,6 +154,16 @@ spa = Quitar cadena
 eng = View your wishlist and the materials it needs.
 spa = Consulta tu lista de deseos y los materiales que necesita.
 
+## What follows a material type's name for its high and G ranks, as in "Ore (High)".
+
+[type.high]
+eng = High
+spa = Alto
+
+[type.g]
+eng = G
+spa = G
+
 ## The page's button guide labels, kept short.
 
 [guide.entries]

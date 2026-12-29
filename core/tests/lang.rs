@@ -18,13 +18,14 @@ const FILES: [&str; 8] = [
 #[test]
 fn every_shipped_file_translates_every_english_key() {
     let english = parse(FILES[0], "eng");
-    assert_eq!(english.len(), 68);
+    assert_eq!(english.len(), 70);
     for (file, code) in FILES.iter().zip(CODES) {
         assert!(file.len() <= MAX_FILE_BYTES);
         let text = parse(file, code);
         for (key, value) in &english.0 {
             let own = text.get(key).unwrap_or_else(|| panic!("{code} {key}"));
-            assert!(code == "eng" || own != value, "{code} {key} is still the English");
+            // G rank is "G" in most languages.
+            assert!(code == "eng" || key == "type.g" || own != value, "{code} {key} is still the English");
             assert_eq!(own.contains("{name}"), key == "popup.line", "{code} {key}");
             assert_eq!(own.contains("{n}"), key == "quest.reward", "{code} {key}");
         }

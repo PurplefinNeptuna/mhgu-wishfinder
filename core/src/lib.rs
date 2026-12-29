@@ -10,6 +10,7 @@ pub mod definitive_edition;
 pub mod equip_box;
 pub mod imitation;
 pub mod lang;
+pub mod material_types;
 pub mod nro;
 pub mod published;
 pub mod purple_lib;

@@ -7,7 +7,7 @@ if smithy:
         u.mem_write(resource+0x100,records)
     ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
     entry=lambda:struct.unpack('<I4H4B48s',bytes(u.mem_read(ENTRY,64)))
-    tick(6)  # 47 table entries, 8 an update
+    tick(6)  # 48 table entries, 8 an update
     assert ret_of('wishfinder_weapon_step',14,6,2,ENTRY),"the table from the game's files answers before a town load"
     assert not ret_of('wishfinder_weapon_step',14,50,1,ENTRY),'a step only the loaded tables hold'
     smithy_loaded[0]=True
@@ -23,9 +23,9 @@ if smithy:
     assert ret_of('wishfinder_armor_piece',2,7,ENTRY) and entry()[1:9]==(407,519,0,0,1,1,0,0),entry()
     assert not ret_of('wishfinder_weapon_step',14,6,2,ENTRY),'the loaded tables replace the shipped one'
     built=[m for m in startup_logs if m.startswith('WishFinder weapon table built')]
-    assert built==([f"WishFinder weapon table built from the game's files: {STEPS_ROWS} rows",
-            'WishFinder weapon table built from the loaded smithy tables: 22 rows'] if log_level<=1
-                else []),startup_logs[-3:]
+    table_line=lambda source,count:f'WishFinder weapon table built from {source}: {count} rows, 1 with a material type'
+    want=[table_line("the game's files",STEPS_ROWS),table_line('the loaded smithy tables',22)]
+    assert built==(want if log_level<=1 else []),startup_logs[-3:]
     tick(3)
     assert held[0]==released[0]==2*len(SMITHY_RESOURCES),'built once, no reference kept'
     CASES+=1

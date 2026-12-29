@@ -21,6 +21,8 @@ pub struct Row {
     pub items: [AtomicU32; 4],
     /// Its `store::Place::totals` in `TOTALS`: the first index and the length.
     pub totals: [AtomicU32; 2],
+    /// Its material type, `TYPE | number << 8 | points`, packed as a material is.
+    pub mtype: AtomicU32,
     /// A step a chain target needs, so the player cannot remove it.
     pub protected: AtomicBool,
     /// In a chain: a step a target needs, or a target with a listed step. Its removal is the whole chain's.
@@ -30,9 +32,10 @@ pub struct Row {
 }
 #[derive(Default)]
 pub struct NeedRow {
+    /// An item's ID, or `TYPE | number` for a material type.
     pub item: AtomicU32,
     pub count: AtomicU32,
-    /// Pouch plus box, from the refresh; `OWNED_UNKNOWN` until then.
+    /// Pouch plus box, or a type's points (`Types::owned`), from the refresh; `OWNED_UNKNOWN` until then.
     pub owned: AtomicU32,
 }
 #[derive(Default)]
@@ -59,6 +62,11 @@ pub(super) fn key_at(i: usize) -> u32 {
 pub(super) fn items_at(i: usize) -> [u32; 4] {
     entries().get(i).map_or([0; 4], |row| core::array::from_fn(|slot| row.items[slot].load(Ordering::Relaxed)))
 }
+/// Entry `i`'s material type and points, zeros for none.
+pub(super) fn type_at(i: usize) -> Material {
+    let packed = entries().get(i).map_or(0, |row| row.mtype.load(Ordering::Relaxed));
+    Material { item: (packed >> 8) as u16, count: packed as u8 }
+}
 fn row(key: u32) -> Option<&'static Row> {
     entries().iter().find(|row| row.key.load(Ordering::Relaxed) == key)
 }
@@ -78,23 +86,28 @@ pub fn synced(owner: u32, key: u32) -> bool {
     SYNCED.get().iter().any(held)
 }
 
-/// Whether a row can be made now: pouch plus box covers its materials together with those of every
-/// listed step its chain has to make first (a chain's later step is made after its earlier ones).
-pub(super) fn craftable(row: &Row) -> bool {
-    craftable_with(row, owned)
+/// Whether a row can be made now: pouch plus box covers its materials and its type's points together with those of
+/// every listed step its chain has to make first (a chain's later step is made after its earlier ones).
+pub(super) fn craftable(row: &Row, held: &Held) -> bool {
+    craftable_with(row, |item| held.count(item))
 }
-/// `craftable` with `have` giving each material's count in place of `owned`.
+/// `craftable` with `have` giving each material's count.
 pub(super) fn craftable_with(row: &Row, have: impl Fn(u16) -> u32) -> bool {
     let [at, len] = [0, 1].map(|i| row.totals[i].load(Ordering::Relaxed) as usize);
     TOTALS.get().get(at..at + len).is_some_and(|totals| {
-        totals.iter().all(|[item, count]| have(item.load(Ordering::Relaxed) as u16) >= count.load(Ordering::Relaxed))
+        let need = |[item, count]: &[AtomicU32; 2]| Need {
+            item: item.load(Ordering::Relaxed) as u16,
+            count: count.load(Ordering::Relaxed),
+        };
+        let needs: Vec<Need> = totals.iter().map(need).collect();
+        types().owned(&needs, have).iter().zip(&needs).all(|(&owned, need)| owned >= need.count)
     })
 }
 /// Whether the smithy can make it now: no listed step of its chain comes first, and its own materials are covered.
 /// Hunter's Notes' `craftable` also counts a chain's earlier steps as makeable along with it; the smithy's page does
 /// not, since only the first step has a row the game builds.
-pub(super) fn makeable_now(row: &Row) -> bool {
-    !row.waits.load(Ordering::Relaxed) && craftable(row)
+pub(super) fn makeable_now(row: &Row, held: &Held) -> bool {
+    !row.waits.load(Ordering::Relaxed) && craftable(row, held)
 }
 
 /// The lists one change publishes. All are hidden first, and the rows come last because they index the totals.
@@ -128,9 +141,11 @@ pub fn publish(store: &Store, places: &[Place], needs: &[Need]) {
         for (out, bytes) in row.name.iter().zip(entry.name.chunks(4)) {
             put(out, u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]));
         }
+        let pack = |m: &Material| (m.item as u32) << 8 | m.count as u32;
         for (out, m) in row.items.iter().zip(&entry.materials) {
-            put(out, (m.item as u32) << 8 | m.count as u32);
+            put(out, pack(m));
         }
+        put(&row.mtype, pack(&entry.mtype));
         put(&row.totals[0], at);
         put(&row.totals[1], place.totals.len() as u32);
         at += place.totals.len() as u32;

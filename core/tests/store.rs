@@ -167,19 +167,19 @@ fn needs_add_up_across_entries_and_skip_blanks() {
 fn names_cut_at_the_buffer_line_breaks_and_broken_characters() {
     assert_eq!(entry(1, &[], "Giant's Tower").name_str(), "Giant's Tower");
     assert_eq!(
-        Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(b"a\nb"), glaive: 0 }.name_str(),
+        Entry { name: name_from(b"a\nb"), ..entry(0, &[], "") }.name_str(),
         "a"
     );
     let long = [b'x'; 90];
     assert_eq!(
-        Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&long), glaive: 0 }.name_str().len(),
+        Entry { name: name_from(&long), ..entry(0, &[], "") }.name_str().len(),
         NAME_BYTES - 1
     );
     let mut cut = [b'x'; 60];
     cut[46] = 0xe3;
     cut[47] = 0x81;
     assert_eq!(
-        Entry { key: 0, owner: OWN, materials: Default::default(), name: name_from(&cut), glaive: 0 }.name_str().len(),
+        Entry { name: name_from(&cut), ..entry(0, &[], "") }.name_str().len(),
         46
     );
 }

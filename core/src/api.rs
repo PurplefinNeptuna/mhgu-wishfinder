@@ -77,7 +77,7 @@ pub const SOUND_CANCEL: u8 = 1;
 pub const SOUND_DENY: u8 = 2;
 
 /// An entry as the list keeps it. Materials past `item_max`, the loaded item table's last ID, or
-/// with no count, become empty slots.
+/// with no count, become empty slots. The record has no material type; `Costs::fill` looks it up.
 pub fn to_entry(owner: u32, api: &ApiEntry, item_max: u16) -> Entry {
     let mut materials = [Material::default(); 4];
     for (slot, (&item, &count)) in materials.iter_mut().zip(api.items.iter().zip(&api.counts)) {
@@ -85,7 +85,14 @@ pub fn to_entry(owner: u32, api: &ApiEntry, item_max: u16) -> Entry {
             *slot = Material { item, count };
         }
     }
-    Entry { key: api.key, owner, materials, name: name_from(&api.name), glaive: 0 }
+    Entry {
+        key: api.key,
+        owner,
+        materials,
+        mtype: Material::default(),
+        name: name_from(&api.name),
+        glaive: 0,
+    }
 }
 
 /// A request for the player's own list, carried to `forge_onUpdate`.

@@ -222,6 +222,17 @@ pub fn smithy(this: u32) {
             any = true;
         }
     }
+    // A weapon's or armor piece's row names its material type (+6) and the points it needs (+0xa).
+    let mut mtype = Material::default();
+    if matches!(row.kind, KIND_CRAFT | KIND_UPGRADE)
+        && let (Some(number), Some(count)) = (memory::half(row.row + 6), byte(row.row + 0xa))
+        && number != 0
+        && number & TYPE == 0
+        && count != 0
+    {
+        mtype = Material { item: TYPE | number, count };
+        any = true;
+    }
     let was_listed = listed(row.key);
     // A step a chain target needs stays until the target goes or the step is made.
     if !any || protected(row.key) {
@@ -238,7 +249,8 @@ pub fn smithy(this: u32) {
     // A kinsect level-up remembers its glaive: the box slot the screen's box cursor names.
     let glaive =
         if row.kind == KIND_KINSECT { box_cursor_index(this).map_or(0, |slot| slot.saturating_add(1)) } else { 0 };
-    let entry = Entry { key: row.key, owner: OWN, materials, name: name.unwrap_or_else(|| name_from(b"?")), glaive };
+    let name = name.unwrap_or_else(|| name_from(b"?"));
+    let entry = Entry { key: row.key, owner: OWN, materials, mtype, name, glaive };
     CAPTURED.push(entry);
     sound(if was_listed { SOUND_CANCEL } else { SOUND_ACCEPT });
 }

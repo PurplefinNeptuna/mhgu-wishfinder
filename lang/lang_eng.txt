@@ -117,6 +117,14 @@ eng = Remove chain
 [notes.row_help]
 eng = View your wishlist and the materials it needs.
 
+## What follows a material type's name for its high and G ranks, as in "Ore (High)".
+
+[type.high]
+eng = High
+
+[type.g]
+eng = G
+
 ## The page's button guide labels, kept short.
 
 [guide.entries]

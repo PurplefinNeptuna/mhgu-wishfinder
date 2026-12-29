@@ -29,6 +29,8 @@ pub struct Entry {
     pub key: u32,
     pub owner: u32,
     pub materials: [Material; 4],
+    /// The material type its recipe asks for: `material_types::TYPE | number` and the points, empty for none.
+    pub mtype: Material,
     pub name: [u8; NAME_BYTES],
     /// A kinsect level-up's glaive: its equipment-box slot plus 1, 0 for none (any other entry, or one listed
     /// before the glaive was kept).
@@ -110,10 +112,10 @@ pub struct Need {
     pub item: u16,
     pub count: u32,
 }
-/// Each item's total over `entries`, sorted by item.
+/// Each item's and each material type's total over `entries`, sorted by ID, so the types come last.
 fn totals<'a>(entries: impl Iterator<Item = &'a Entry>) -> Vec<Need> {
     let mut needs: Vec<Need> = Vec::new();
-    for material in entries.flat_map(|e| &e.materials) {
+    for material in entries.flat_map(|e| e.materials.iter().chain([&e.mtype])) {
         if material.item == 0 || material.count == 0 {
             continue;
         }
@@ -297,7 +299,7 @@ impl Store {
         self.entries.extend(new);
         true
     }
-    /// Total per item across every entry, sorted by item.
+    /// Total per item and material type across every entry, sorted by ID.
     pub fn needs(&self) -> Vec<Need> {
         totals(self.entries.iter())
     }

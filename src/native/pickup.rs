@@ -1,6 +1,6 @@
-//! The rare pickup jingle: picking up a material the list still needs plays `item_gets02` in place of the usual
-//! `item_gets`. The hunter's get-item `0x2e04d4(player, item, ...)` adds the item through player slot 0x364 (which
-//! reaches the pouch add `0x19b7fc`) and then, in the same call, asks for a realtime jingle through
+//! The rare pickup jingle: picking up a material the list still needs, itself or for its type, plays `item_gets02`
+//! in place of the usual `item_gets`. The hunter's get-item `0x2e04d4(player, item, ...)` adds the item through player
+//! slot 0x364 (which reaches the pouch add `0x19b7fc`) and then, in the same call, asks for a realtime jingle through
 //! `0x4ef090(sound, n)`: n 2 for a plain pickup, the `rt_jNN` number (02 `item_gets`, 03 `item_gets02`). The sound
 //! update loads that jingle into `sSoundControl` +0xd0 and plays its request 1. So the pouch-add stub notes whether
 //! the add just made was wishlisted, and the jingle stub turns a 2 that follows it into a 3. It turns a 1 (`item_non`)
@@ -28,8 +28,7 @@ pub fn pickup_add(pouch: u32, item: u32, amount: u32) {
         return;
     }
     let item = item & 0xffff;
-    let (owned, needed) = quest_page::need(item as u16);
-    let listed = (amount as i32) > 0 && needed != 0 && owned < needed;
+    let listed = (amount as i32) > 0 && wanted(item as u16);
     if listed {
         // The count before the add, read here because an add the pouch refuses (full) changes nothing.
         PICKED.push((item as u16, super::owned(item as u16)));

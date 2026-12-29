@@ -59,9 +59,14 @@ const POSTED_STRIDE: u32 = 0x2858;
 pub(super) fn quest_materials(quest: u32, found: &mut [QuestMaterial]) -> Option<usize> {
     // SAFETY: the table is leaked at publication and never changes.
     let table = unsafe { TABLE.load(Ordering::Acquire).as_ref() }?;
+    // Only materials the list needs themselves: `wanted` also holds every material of a short type.
+    let short = |item: u16| {
+        let (owned, needed) = need(item);
+        owned < needed
+    };
     Some(
         memory::word(quest.wrapping_add(8))
-            .map_or(0, |id| table.materials(id, ENABLED.load(Ordering::Relaxed), wanted, found)),
+            .map_or(0, |id| table.materials(id, ENABLED.load(Ordering::Relaxed), short, found)),
     )
 }
 /// Page `page` of the list at `per` lines a page into `out`, or the still-reading or empty line.

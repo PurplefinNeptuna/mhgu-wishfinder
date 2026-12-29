@@ -280,6 +280,8 @@ info_page=[0]
 # The plugin's bump heap gets the free 4 MiB below the Smithy resources (DATA+0x7f0000), clear of the
 # draw context at DATA+0x150000 that a heap from DATA+0x120000 reached once the start listed one more folder.
 plugin_heap=DATA+0x400000
+plugin_sizes={}
+plugin_free={}
 hook_count=0
 startup_logs=[]
 log_levels=[]
@@ -366,6 +368,23 @@ word(context+4,commands)
 word(context+8,0x1000)
 word(commands+0x124,buffer)
 u.mem_write(commands+0x134,b'\x18')
+def types_load():
+    # Entering a village: sItem's type table and the type names.
+    word(ITEMS+0x1c,ITEM_TABLE)
+    word(ITEM_TABLE+0x64,TYPE_ITEM_COUNT)
+    word(ITEM_TABLE+0x6c,TYPE_ITEMS)
+    u.mem_write(TYPE_ITEMS,TYPE_ITEM_RECORDS)
+    word(ITEMS+0x28,TYPE_DATA)
+    word(TYPE_DATA+0x64,6)
+    word(TYPE_DATA+0x6c,TYPE_DATA+0x100)
+    u.mem_write(TYPE_DATA+0x100,TYPE_RECORDS)
+    word(ITEMS+0x3c,TYPE_TEXT)
+    u.mem_write(TYPE_TEXT+0x100,b'Ore\0')
+def types_unload():
+    # Leaving it: both freed, the freed memory reused.
+    word(ITEMS+0x28,0)
+    word(ITEMS+0x3c,0)
+    u.mem_write(TYPE_DATA,b'\xdd'*0x1200)
 def allocate(size):
     global heap
     p=heap
@@ -375,9 +394,19 @@ def allocate(size):
     return p
 def plugin_allocate(size):
     global plugin_heap
-    pointer=plugin_heap
-    plugin_heap=(pointer+size+15)&~15
+    size=(size+15)&~15
+    if plugin_free.get(size):
+        pointer=plugin_free[size].pop()
+    else:
+        pointer=plugin_heap
+        plugin_heap=pointer+size
+        assert plugin_heap<=DATA+0x7f0000,'the heap ran into the Smithy resources'
+    plugin_sizes[pointer]=size
     return pointer
+def plugin_release(pointer):
+    # A large block goes back for the next request of its size. A small one does not: cases compare their addresses.
+    if pointer and plugin_sizes[pointer]>=4096:
+        plugin_free.setdefault(plugin_sizes.pop(pointer),[]).append(pointer)
 def release(p):
     assert p not in freed,('double free',hex(p))
     freed.append(p)

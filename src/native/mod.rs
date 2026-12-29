@@ -19,6 +19,7 @@ mod smithy_picker;
 mod smithy_remove;
 mod smithy_top;
 mod smithy_upgrade;
+mod types;
 mod words;
 pub use counter_pages::*;
 pub use equipment::*;
@@ -37,6 +38,7 @@ use smithy_picker::*;
 use smithy_remove::*;
 pub use smithy_top::*;
 pub use smithy_upgrade::*;
+pub use types::*;
 pub use words::*;
 
 use crate::{
@@ -46,6 +48,7 @@ use crate::{
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use wishfinder_core::{
     api::weapon_category,
+    material_types::{TYPE, type_of},
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, event_on, shape, source_mask},
     queue::Queue,
     store::{Entry, KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, Material, OWN, key, name_from},

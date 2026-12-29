@@ -1,7 +1,7 @@
 //! Host check: the plugin's weapon step builder over a dump's `arc/facility/blacksmith.arc` and
 //! `loc/arc/resident.arc`, the archives the game loads the Smithy tables from, written out so
 //! `./build.sh test` can compare it with `weaponPath.bin` from `scripts/generate_weapon_path.py`
-//! (which reads the loose `nativeNX/table/` copies of the same 47 entries). The plugin reads them
+//! (which reads the loose `nativeNX/table/` copies of the same 48 entries). The plugin reads them
 //! through `nn::fs` and the game's `nn::util::DecompressZlib`; `std::fs` and the system zlib stand in.
 use std::{
     fs::File,
@@ -43,8 +43,9 @@ fn main() {
     while !files.step(&mut fs, 8).unwrap_or_else(|e| panic!("{}", e.message())) {
         steps += 1;
     }
-    let (table, skipped) = files.finish().unwrap_or_else(|e| panic!("{}", e.message()));
+    let (table, skipped, costs) = files.finish().unwrap_or_else(|e| panic!("{}", e.message()));
     println!("skipped: {skipped:?}");
+    println!("{} recipes with a material type", costs.len());
     std::fs::write(&output, &table).expect("write output");
     println!("{} table entries in {} steps, {} bytes", files.total(), steps + 1, table.len());
 }

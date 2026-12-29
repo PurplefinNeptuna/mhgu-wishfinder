@@ -3,6 +3,8 @@
 //! bytes. The plugin feeds it the tables the game has loaded, so rows a mod appends to them (MHGU
 //! Definitive Edition 2.0.0 does, at every town load) are steps like any other.
 use crate::quest_build::{ArcRecord, ArcTable, Romfs, arc_table, arc_unpack};
+use crate::material_types::Costs;
+use crate::store::{KIND_CRAFT, KIND_UPGRADE};
 use crate::weapon_path::{ARMOR_CLASS, MAGIC, MAX_ITEMS, VERSION};
 use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
 
@@ -11,8 +13,8 @@ use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
 pub const TABLES: [u8; 14] = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 pub const ARMOR_TYPES: usize = 5;
 /// Table entries a build from the game's files reads: create, process and BaseData per weapon table,
-/// and one create table per armor type.
-pub const ENTRIES: usize = TABLES.len() * 3 + ARMOR_TYPES;
+/// one create table per armor type and the armor upgrade table.
+pub const ENTRIES: usize = TABLES.len() * 3 + ARMOR_TYPES + 1;
 
 /// One `cWeaponCreateData`: a Create screen row.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -252,6 +254,7 @@ enum Slot {
     Create(usize),
     Process(usize),
     Armor(usize),
+    ArmorProcess,
     Base(usize),
 }
 
@@ -287,6 +290,8 @@ pub struct FromFiles {
     next: usize,
     weapons: [Weapons; 14],
     armor: [Vec<ArmorCreate>; ARMOR_TYPES],
+    /// The material types the recipes ask for, beside the step table, which holds materials only.
+    costs: Costs,
 }
 
 impl Default for FromFiles {
@@ -300,12 +305,20 @@ impl Default for FromFiles {
         for p in 0..ARMOR_TYPES {
             wanted.push((0, format!("table\\armorCreateA{p:02}"), Slot::Armor(p)));
         }
-        Self { wanted, tables: [None, None], next: 0, weapons: Default::default(), armor: Default::default() }
+        wanted.push((0, String::from("table\\armorProcessA00"), Slot::ArmorProcess));
+        Self {
+            wanted,
+            tables: [None, None],
+            next: 0,
+            weapons: Default::default(),
+            armor: Default::default(),
+            costs: Costs::default(),
+        }
     }
 }
 
 impl FromFiles {
-    /// Table entries in all: 14 create, 14 process and 14 BaseData tables, and 5 armor tables.
+    /// Table entries in all: 14 create, 14 process and 14 BaseData tables, 5 armor create and 1 armor process table.
     pub fn total(&self) -> usize {
         self.wanted.len()
     }
@@ -331,15 +344,28 @@ impl FromFiles {
             match slot {
                 // File layouts: create 38 bytes {mLv, mNo, ..., four {u16 item, u8 count, u8 key} at +6};
                 // process 32 {mNo, mLv, four three-byte {u16 item, u8 count} at +4}; armor 42
-                // {four mNo at +0, ..., four {u16, u8, u8} at +10}; BaseData its derive pairs last.
+                // {four mNo at +0, ..., four {u16, u8, u8} at +10}; armor process 38 {four mNo at +0, mLv at +8};
+                // BaseData its derive pairs last. mCategory (the type) and mRank (its points) follow the items.
                 Slot::Create(i) => {
-                    self.weapons[i].create = file_records(&data, Some(38))?
+                    let rows = file_records(&data, Some(38))?;
+                    let category = TABLES[i] as u16 + 7;
+                    for r in &rows {
+                        let cost = (u16_at(r, 22), u16_at(r, 24));
+                        self.costs.add(KIND_CRAFT, category, u16_at(r, 2), u16_at(r, 0), cost);
+                    }
+                    self.weapons[i].create = rows
                         .iter()
                         .map(|r| Create { level: u16_at(r, 0), number: u16_at(r, 2), items: file_items(r, 6, 4) })
                         .collect()
                 }
                 Slot::Process(i) => {
-                    self.weapons[i].process = file_records(&data, Some(32))?
+                    let rows = file_records(&data, Some(32))?;
+                    let category = TABLES[i] as u16 + 7;
+                    for r in &rows {
+                        let cost = (u16_at(r, 16), u16_at(r, 18));
+                        self.costs.add(KIND_UPGRADE, category, u16_at(r, 0), u16_at(r, 2), cost);
+                    }
+                    self.weapons[i].process = rows
                         .iter()
                         .map(|r| Process { number: u16_at(r, 0), level: u16_at(r, 2), items: file_items(r, 4, 3) })
                         .collect()
@@ -354,7 +380,14 @@ impl FromFiles {
                         .collect()
                 }
                 Slot::Armor(p) => {
-                    self.armor[p] = file_records(&data, Some(42))?
+                    let rows = file_records(&data, Some(42))?;
+                    for r in &rows {
+                        for k in 0..4 {
+                            let cost = (u16_at(r, 26), u16_at(r, 28));
+                            self.costs.add(KIND_CRAFT, p as u16 + 1, u16_at(r, k * 2), 1, cost);
+                        }
+                    }
+                    self.armor[p] = rows
                         .iter()
                         .map(|r| ArmorCreate {
                             numbers: core::array::from_fn(|k| u16_at(r, k * 2)),
@@ -362,13 +395,24 @@ impl FromFiles {
                         })
                         .collect()
                 }
+                Slot::ArmorProcess => {
+                    for r in file_records(&data, Some(38))? {
+                        for k in 0..4 {
+                            let cost = (u16_at(r, 22), u16_at(r, 24));
+                            self.costs.add(KIND_UPGRADE, 0, u16_at(r, k * 2), u16_at(r, 8), cost);
+                        }
+                    }
+                }
             }
             self.next += 1;
         }
         Ok(self.next >= self.wanted.len())
     }
 
-    pub fn finish(&self) -> Result<(Vec<u8>, Skipped), Error> {
-        build(&self.weapons, &self.armor)
+    /// The step table, the derives left out and the material types.
+    pub fn finish(&mut self) -> Result<(Vec<u8>, Skipped, Costs), Error> {
+        let (bytes, skipped) = build(&self.weapons, &self.armor)?;
+        self.costs.sort();
+        Ok((bytes, skipped, core::mem::take(&mut self.costs)))
     }
 }

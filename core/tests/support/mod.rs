@@ -35,5 +35,5 @@ pub fn entry(key: u32, materials: &[(u16, u8)], name: &str) -> Entry {
     for (slot, &(item, count)) in out.iter_mut().zip(materials) {
         *slot = Material { item, count };
     }
-    Entry { key, owner: OWN, materials: out, name: name_from(name.as_bytes()), glaive: 0 }
+    Entry { key, owner: OWN, materials: out, mtype: Material::default(), name: name_from(name.as_bytes()), glaive: 0 }
 }

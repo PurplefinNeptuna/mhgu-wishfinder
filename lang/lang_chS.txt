@@ -154,6 +154,16 @@ chS = 移除强化路线
 eng = View your wishlist and the materials it needs.
 chS = 可由此查看愿望清单与所需素材。
 
+## What follows a material type's name for its high and G ranks, as in "Ore (High)".
+
+[type.high]
+eng = High
+chS = 上位
+
+[type.g]
+eng = G
+chS = G级
+
 ## The page's button guide labels, kept short.
 
 [guide.entries]

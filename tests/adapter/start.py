@@ -255,14 +255,14 @@ if stale_root:
     assert old_disk is None and not old_cache and commits==2,(commits,old_disk,old_cache)
 if overlay:
     # One bar for both builds: the weapon table started an update before the list (no save needed),
-    # so 3 x 8 of its 47 entries and 2 x 8 of the 22 quest files are read: 40 of 69.
+    # so 3 x 8 of its 48 entries and 2 x 8 of the 22 quest files are read: 40 of 70.
     panel_text.clear()
     call(MODULE+names['forge_onImGuiFreeRender'])
     pos=drawn_windows[0]
     assert pos[0]=='pos' and pos[1:]==(16.0,704.0,1,0.0,1.0),drawn_windows
     assert drawn_windows[1][:2]==('begin','##wishfinder-quest-table') and drawn_windows[-1]==('end',),drawn_windows
-    assert panel_text==["WishFinder is reading the game's files (40 of 69)"],panel_text
-    assert abs(drawn_windows[2][1]-40/69)<1e-6,drawn_windows
+    assert panel_text==["WishFinder is reading the game's files (40 of 70)"],panel_text
+    assert abs(drawn_windows[2][1]-40/70)<1e-6,drawn_windows
     # -FLT_MIN wide: the bar fills the content width, so its right margin matches the left one.
     assert drawn_windows[2][2]==-1.1754943508222875e-38 and drawn_windows[2][3]==0.0,drawn_windows[2]
     tick()
