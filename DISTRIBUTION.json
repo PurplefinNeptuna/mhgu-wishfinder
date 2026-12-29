@@ -12,7 +12,7 @@
   "version": "r172",
   "package_name": "wishfinder",
   "archive": "wishfinder-r172-candidate.zip",
-  "runtime_test": "r172 has not run. See EVIDENCE.json.",
+  "runtime_test": "r172 accepted on MHGURecomp beside Definitive Edition 6.1.0-pre.4. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,

@@ -2102,7 +2102,21 @@
     "version": "r172",
     "date": "2026-12-29",
     "nro_sha256": "15d9298b45182f672fd88fd3d61df247bbc32a5e3956b144b215ce6e1b64ead5",
-    "runtime": "NOT RUN",
+    "runtime": "See runtime_r172_2026_12_29.",
     "summary": "build, test and verify passed. The plugin's builder finds 9459 weapon and armor recipes with a material type in the 1.4.0 files; a separate count of the files gives the same number. Core cases: a piece its item needs gives no points, a piece fitting two types counts for one, armor kinds share the upgrade table, the type line saved, read back and refused when damaged. Adapter cases: a type-only upgrade listed and removed with R3, a list saved without types filled from the tables, the village's tables freed and overwritten before the quest, the jingle, the ready popup, the Hunter's Notes row and window, the smithy page's row. Not checked: a Definitive Edition recipe with a type."
+  },
+  "runtime_r172_2026_12_29": {
+    "version": "r172",
+    "host": "MHGURecomp, recomplog.txt",
+    "nro_sha256": "15d9298b45182f672fd88fd3d61df247bbc32a5e3956b144b215ce6e1b64ead5",
+    "log": [
+      "[11:04:57.063] [forge] [INFO] WishFinder r172 loaded",
+      "[11:04:57.221] [forge] [INFO] WishFinder quest table read from the save",
+      "[11:04:57.375] [forge] [INFO] WishFinder weapon table built from the game's files: 17078 rows, 9459 with a material type",
+      "[11:05:46.478] [forge] [INFO] WishFinder weapon table built from the loaded smithy tables: 18071 rows, 9711 with a material type",
+      "[11:05:39.853] [forge] [INFO] WishFinder: materials window made"
+    ],
+    "user_report": "\"ok material types works\"",
+    "notes": "Accepted beside Definitive Edition 6.1.0-pre.4 and KatSmithy. The tester's screenshot shows the materials list in the village with Monster (G) 482/10, Glavenus (G) 217/12 and Valstrax (G) 144/8, icons included. The jingle, a short type in a quest and making a type-only upgrade are not itemized."
   }
 }
