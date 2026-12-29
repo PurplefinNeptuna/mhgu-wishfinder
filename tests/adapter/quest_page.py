@@ -92,6 +92,18 @@ assert page_texts[(DETAIL,0x19)]=='<COL 4E320BFF>No wishlist materials from this
 word(INFO+0x38,0)
 draw()
 assert not page_fills and not page_texts
+# An intruder above the hunter rank gives no line, and the other one takes its share. The page follows a new rank.
+player_before=u.mem_read(GAME+0x1885b58,4)
+word(GAME+0x1885b58,PLAYER)
+counter(406)
+for hunter_rank,intruders in ((4,{'(Intruder 60%)'}),(5,{'(Intruder 30%)'})):
+    u.mem_write(PLAYER+0x7c+0x554,struct.pack('<H',hunter_rank))
+    draw()
+    draw(3)
+    lines=page_texts[(DETAIL,0x19)]
+    assert ('Rathian' in lines)==(hunter_rank==5),(hunter_rank,lines)
+    assert set(re.findall(r'\(Intruder \d+%\)',lines))==intruders,(hunter_rank,lines)
+u.mem_write(GAME+0x1885b58,bytes(player_before))
 # The quest board: the posted quest of the selected slot, unless its hide bit is set.
 word(GAME+0x188ae38,SELECTOR)
 word(GAME+0x1897f78,CLEAR)

@@ -1,6 +1,7 @@
 //! Tests for `wishfinder_core::ways`: the ways a quest page reads, over a table `quest_record::write` made.
 use std::collections::BTreeMap;
 use wishfinder_core::{
+    intruders::Pool,
     quest_record::{Facts, Lists, Rewards, write},
     quests::*,
     ways::*,
@@ -29,7 +30,8 @@ fn table(start: u8) -> Vec<u8> {
         fish: 4,
         start,
         monsters: [DREAD, 0, 1, 0, 0],
-        intruder: [0, 0, 35, 0, 0],
+        intruders: Pool { roll: 35, weights: [0, 0, 100, 0, 0], limits: [0; 5] },
+        limited: BTreeMap::new(),
         levels: [1, 0, 2, 0, 0],
         frenzy: [true, false, false, false, false],
         gather_areas: !(1 << 11),
@@ -75,7 +77,7 @@ fn table(start: u8) -> Vec<u8> {
 /// The ways of `needs` as (need, source, how, percent, monster, areas).
 fn ways(start: u8, enabled: u32, needs: &[u16]) -> Vec<(u16, usize, u16, u8, u16, u16)> {
     let bytes = table(start);
-    let found = Table::parse(&bytes).unwrap().ways(7, enabled, needs, |need, item| need == item);
+    let found = Table::parse(&bytes).unwrap().ways(7, enabled, 1, needs, |need, item| need == item);
     found.iter().map(|w| (w.need, w.source as usize, w.how, w.percent, w.monster, w.areas)).collect()
 }
 
@@ -95,7 +97,7 @@ fn a_deviant_reads_its_own_level_and_its_crystals() {
 #[test]
 fn an_intruder_has_its_chance() {
     let bytes = table(0);
-    let found = Table::parse(&bytes).unwrap().ways(7, ALL, &[20], |a, b| a == b);
+    let found = Table::parse(&bytes).unwrap().ways(7, ALL, 1, &[20], |a, b| a == b);
     let chances: Vec<_> = found.iter().map(|w| (w.monster, w.chance)).collect();
     assert_eq!(chances, [(DREAD, 0), (1, 35), (1, 35)]);
 }
@@ -121,7 +123,7 @@ fn a_type_adds_up_its_materials_within_one_list() {
     let bytes = table(0);
     let t = Table::parse(&bytes).unwrap();
     // Need 100 takes items 11 and 12, 43 and 40, 20 and 21.
-    let found = t.ways(7, ALL, &[100], |_, item| [11, 12, 20, 21, 40, 43].contains(&item));
+    let found = t.ways(7, ALL, 1, &[100], |_, item| [11, 12, 20, 21, 40, 43].contains(&item));
     let short: Vec<_> = found.iter().map(|w| (w.source as usize, w.how, w.percent, w.areas)).collect();
     let monsters = [(LARGE_MONSTER, BODY, 5, 0), (LARGE_CHANCE, BODY, 9, 0), (LARGE_CHANCE, BREAK + 2, 75, 0)];
     assert_eq!(short[0], (REWARD, 0, 25, 0), "one frame's 5 and 20, not the best of each");
@@ -134,7 +136,7 @@ fn needs_come_by_surest_source_and_a_disabled_source_is_left_out() {
     assert_eq!(order, [10, 11, 22, 40, 40, 50]);
     assert_eq!(ways(0, ALL & !(1 << GUARANTEED), &[10]), [(10, REWARD, 0, 30, 0, 0)]);
     let bytes = table(0);
-    assert_eq!(Table::parse(&bytes).unwrap().ways(8, ALL, &[10], |a, b| a == b), []);
+    assert_eq!(Table::parse(&bytes).unwrap().ways(8, ALL, 1, &[10], |a, b| a == b), []);
 }
 #[test]
 fn a_named_twice_item_adds_up_and_nothing_counts() {

@@ -85,6 +85,16 @@ pub(super) fn main_player() -> Option<u32> {
     memory::word(players.checked_add(index * 4 + PLAYER_ARRAY)?).filter(|&p| p != 0)
 }
 
+/// The player's hunter rank, read as the game's intruder roll reads it (`0x3ab594`): the hunter or Palico block
+/// `0x275a30` picks from `sPlayer`, and 0 without one.
+pub(super) fn hunter_rank() -> u16 {
+    cell(PLAYER_CELL)
+        .map(|players| call1(0x275a30, players))
+        .filter(|&block| block != 0)
+        .and_then(|block| memory::half(block.wrapping_add(0x554)))
+        .unwrap_or(0)
+}
+
 /// The highest level of `category`/`number` the player owns: the equipment-box records and the
 /// weapon in hand, never the WishFinder list. `0` means none, and is also the answer when a read
 /// fails, which is the safe side of the start rule.

@@ -20,6 +20,7 @@ pub(super) fn pin_rows(ui: u32, quests: [u32; 8]) {
     // SAFETY: the table is leaked at publication and never changes.
     let table = unsafe { &*table };
     let enabled = ENABLED.load(Ordering::Relaxed);
+    let rank = hunter_rank();
     let step = STEP.load(Ordering::Relaxed);
     for (row, data) in rows.rows.into_iter().zip(quests) {
         let Some(row) = row else {
@@ -29,7 +30,7 @@ pub(super) fn pin_rows(ui: u32, quests: [u32; 8]) {
         let source = Some(data)
             .filter(|&data| data != 0 && memory::readable(data, 0x110))
             .and_then(|data| memory::word(data + 8))
-            .and_then(|id| cycle(&table.best_by_shape(id, enabled, wanted), step));
+            .and_then(|id| cycle(&table.best_by_shape(id, enabled, rank, wanted), step));
         match source {
             Some(source) => {
                 let color = COLORS[source].load(Ordering::Relaxed);

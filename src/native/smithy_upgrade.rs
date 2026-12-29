@@ -14,7 +14,7 @@ use alloc::{vec, vec::Vec};
 const BOX_CURSOR: u32 = 0x20bc;
 const BOX_CURSOR_BYTES: usize = 6;
 /// sPlayer, whose +0x7c block (`0x277454`) is the main hunter's status: the worn indices `0x144590` compares.
-const PLAYER_CELL: u32 = 0x1885b58;
+pub(super) const PLAYER_CELL: u32 = 0x1885b58;
 /// The weapon records' cell `0x162b54` registers an upgraded weapon in, as `0x702e48` does.
 const WEAPON_LOG_CELL: u32 = 0x1857668;
 /// Each page row's source box index plus 1 (0 none), set when the row is built; bit 31 for a kinsect level-up.

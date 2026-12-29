@@ -2,6 +2,7 @@
 //! items with their percents, and the reader the quest pages use (`Table::ways`). A percent is for one try: one
 //! draw, one carve, one break, one drop, one gather or one catch.
 use crate::{
+    intruders::Pool,
     quest_record::data_stage,
     quests::*,
 };
@@ -96,10 +97,18 @@ impl Table<'_> {
     /// Every way `quest` gives each of `needs`, from the `enabled` sources. `matches(need, item)` says whether an item
     /// serves a need: a material type takes several, whose percents add up within one list. A need's ways stay
     /// together in source order, and needs come in the order of their surest source, then their number. A reward that
-    /// is guaranteed gets only that way. A damaged record gives what was read before the damage.
-    pub fn ways(&self, quest: u32, enabled: u32, needs: &[u16], matches: impl Fn(u16, u16) -> bool) -> Vec<Way> {
+    /// is guaranteed gets only that way. An intruder above the hunter rank `rank` gives nothing. A damaged record gives
+    /// what was read before the damage.
+    pub fn ways(
+        &self,
+        quest: u32,
+        enabled: u32,
+        rank: u16,
+        needs: &[u16],
+        matches: impl Fn(u16, u16) -> bool,
+    ) -> Vec<Way> {
         let mut out = Vec::new();
-        self.collect(quest, needs, matches, &mut out);
+        self.collect(quest, rank, needs, matches, &mut out);
         out.retain(|w: &Way| enabled & 1 << w.source != 0);
         let mut first = BTreeMap::new();
         for w in &out {
@@ -113,6 +122,7 @@ impl Table<'_> {
     fn collect(
         &self,
         quest: u32,
+        player_rank: u16,
         needs: &[u16],
         matches: impl Fn(u16, u16) -> bool,
         out: &mut Vec<Way>,
@@ -122,6 +132,10 @@ impl Table<'_> {
         for source in 0..SOURCES {
             let n = r.u16()? as usize;
             let items = r.take(n * 2)?;
+            if source == LARGE_CHANCE {
+                let limited = r.u16()? as usize;
+                r.take(limited * 3)?;
+            }
             if source != GUARANTEED {
                 continue;
             }
@@ -141,7 +155,7 @@ impl Table<'_> {
         for m in &mut monsters {
             *m = r.u16()?;
         }
-        let (levels, chances) = (r.take(5)?, r.take(5)?);
+        let (levels, intruders) = (r.take(5)?, Pool::read(r.take(11)?)?);
         let (frenzy, gather_areas, fish_areas) = (r.u8()?, r.u16()?, r.u16()?);
         let small = r.u8()? as usize;
         let small = r.take(small * 4)?;
@@ -158,10 +172,16 @@ impl Table<'_> {
         // Every table of a monster in this quest, for the slots it fills.
         let mut keys: Vec<(u16, u8, usize, u16, u8)> = Vec::new();
         for (slot, &monster) in monsters.iter().enumerate().filter(|(_, m)| **m != 0) {
-            let source = if chances[slot] != 0 { LARGE_CHANCE } else { LARGE_MONSTER };
+            let (source, chance) = match intruders.intruder(slot) {
+                false => (LARGE_MONSTER, 0),
+                true => match intruders.chance(slot, player_rank) {
+                    Some(chance) => (LARGE_CHANCE, chance),
+                    None => continue,
+                },
+            };
             let level = if deviant(monster) { levels[slot] } else { 0 };
-            let crystals = (frenzy & 1 << slot != 0).then_some((monster, CRYSTAL_LEVEL, source, 0, chances[slot]));
-            for key in [Some((monster, level, source, 0, chances[slot])), crystals].into_iter().flatten() {
+            let crystals = (frenzy & 1 << slot != 0).then_some((monster, CRYSTAL_LEVEL, source, 0, chance));
+            for key in [Some((monster, level, source, 0, chance)), crystals].into_iter().flatten() {
                 // The same intruder in two slots comes as often as both.
                 match keys.iter_mut().find(|k| (k.0, k.1, k.2) == (key.0, key.1, key.2)) {
                     Some(same) => same.4 += key.4,

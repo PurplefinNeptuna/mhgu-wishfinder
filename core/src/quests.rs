@@ -2,21 +2,27 @@
 //! builds it from the game's files (`quest_build`); `scripts/generate_quests.py` writes the same
 //! bytes from a dump as `quests.bin`, the test input it is held to.
 //!
-//! Little-endian. Header `WLQT`, u32 version 6, u32 quest count, then the offsets of the gathering lists, the
+//! Little-endian. Header `WLQT`, u32 version 7, u32 quest count, then the offsets of the gathering lists, the
 //! fishing lists and the monster lists; then count pairs of {u32 quest ID, u32 record offset} sorted by ID.
 //!
 //! - **A list** is u16 tag, u8 n, n {u16 item, u8 percent} (`ways::write_list`).
-//! - **A record** is, for every source in order, u16 length and that many u16 item IDs. Then the quest's facts:
-//!   u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16 large monsters, their five u8 Deviant
-//!   levels and five u8 intruder chances (0 always there), u8 frenzy slot bits, u16 gathering areas, u16 fishing
-//!   areas, u8 small monster count and that many {u16 ID, u16 area bits}. Then u8 reward frame count and a list
-//!   per frame, tag 0.
+//! - **A record** is, for every source in order, u16 length and that many u16 item IDs. After the intruders' items
+//!   come a u16 count and that many {u16 item, u8 limit}: the ones only a monster with a hunter rank limit gives
+//!   (`intruders::RANKS`). Then the quest's facts:
+//!   - u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16 large monsters and their five u8
+//!     Deviant levels;
+//!   - the intruder roll (`intruders::Pool`): u8 roll, five u8 weights, five u8 limits;
+//!   - u8 frenzy slot bits, u16 gathering areas, u16 fishing areas, u8 small monster count and that many {u16 ID,
+//!     u16 area bits};
+//!   - u8 reward frame count and a list per frame, tag 0.
 //! - **Gathering lists**: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv) {u8 map,
 //!   u8 level, u16 n, n lists}, one per gathering point, the tag its area bits. Bit 0 is area 0, the camp.
 //! - **Fishing lists**: the same without the secret areas, per (map, mFishingLv), one list per row of the game's table.
 //! - **Monster lists**: u32 count, then per (monster, rank, level) {u16 monster (mEmType, 0x10NN for a small one), u8
 //!   rank, u8 level, u8 n, n lists}, the tag how it gives them (`ways::BODY` ..). Level is the Deviant level, 0 for
 //!   every other monster, or `ways::CRYSTAL_LEVEL` for a frenzied monster's crystals.
+
+use crate::intruders::RANKS;
 
 /// Sources in priority order: a lower index is the surer way to get the item.
 pub const SOURCES: usize = 8;
@@ -41,7 +47,7 @@ pub const fn shape(source: usize) -> usize {
     }
 }
 pub const MAGIC: &[u8; 4] = b"WLQT";
-pub const VERSION: u32 = 6;
+pub const VERSION: u32 = 7;
 pub const HEADER: usize = 24;
 pub const PAIR: usize = 8;
 
@@ -121,8 +127,15 @@ impl<'a> Table<'a> {
         None
     }
     /// Per shape, the first enabled source in the order above holding an item `wanted`
-    /// accepts. A record cut short keeps what was found before the cut.
-    pub fn best_by_shape(&self, quest: u32, enabled: u32, wanted: impl Fn(u16) -> bool) -> [Option<usize>; SHAPES] {
+    /// accepts. An item only intruders above the hunter rank `rank` give does not count. A record cut short keeps what
+    /// was found before the cut.
+    pub fn best_by_shape(
+        &self,
+        quest: u32,
+        enabled: u32,
+        rank: u16,
+        wanted: impl Fn(u16) -> bool,
+    ) -> [Option<usize>; SHAPES] {
         let mut best = [None; SHAPES];
         let Some(mut at) = self.record(quest) else {
             return best;
@@ -132,10 +145,11 @@ impl<'a> Table<'a> {
                 break;
             };
             at += 2;
+            let limits = at + length as usize * 2;
             if enabled & (1 << source) != 0 && best[shape(source)].is_none() {
                 for i in 0..length as usize {
                     match half(self.bytes, at + i * 2) {
-                        Some(item) if wanted(item) => {
+                        Some(item) if wanted(item) && (source != LARGE_CHANCE || self.open(limits, item, rank)) => {
                             best[shape(source)] = Some(source);
                             break;
                         }
@@ -144,9 +158,20 @@ impl<'a> Table<'a> {
                     }
                 }
             }
-            at += length as usize * 2;
+            at = limits;
+            if source == LARGE_CHANCE {
+                at += 2 + half(self.bytes, at).unwrap_or(0) as usize * 3;
+            }
         }
         best
+    }
+    /// Whether `rank` meets an intruder that gives `item`: the limited items at `at`.
+    fn open(&self, at: usize, item: u16, rank: u16) -> bool {
+        let count = half(self.bytes, at).unwrap_or(0) as usize;
+        let mut rows = (0..count).map(|i| at + 2 + i * 3);
+        let Some(row) = rows.find(|&row| half(self.bytes, row) == Some(item)) else { return true };
+        let limit = self.bytes.get(row + 2).and_then(|&limit| RANKS.get(limit as usize));
+        limit.is_some_and(|&least| rank >= least)
     }
 }
 

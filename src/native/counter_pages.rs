@@ -140,7 +140,8 @@ pub fn list_pages(counter: u32) {
     }
     // SAFETY: the table is leaked at publication and never changes.
     let table = unsafe { &*table };
-    let page = Page { table, counter, info: counter + 0x3c, enabled: ENABLED.load(Ordering::Relaxed) };
+    let enabled = ENABLED.load(Ordering::Relaxed);
+    let page = Page { table, counter, info: counter + 0x3c, enabled, rank: hunter_rank() };
     let now = UPDATES.load(Ordering::Relaxed);
     if now.wrapping_sub(COUNTER_SEEN.swap(now, Ordering::Relaxed)) > 2 {
         OPEN_ROW.store(0, Ordering::Relaxed);
@@ -161,7 +162,8 @@ pub fn list_pages(counter: u32) {
     if back {
         EVENT_WANTED.store(true, Ordering::Release);
     }
-    let mut key = Key::new([kind as u32, page.enabled, counter, EVENT_GENERATION.load(Ordering::Acquire)]);
+    let mut key = Key::new([kind as u32, page.enabled, page.rank as u32, counter]);
+    key.mix([EVENT_GENERATION.load(Ordering::Acquire)]);
     key.mix(SHORT.iter().map(|word| word.load(Ordering::Relaxed)));
     let found = match kind {
         Kind::Rank => {
@@ -232,6 +234,7 @@ struct Page<'a> {
     counter: u32,
     info: u32,
     enabled: u32,
+    rank: u16,
 }
 impl Page<'_> {
     /// Each row's sources, worked out again when the key changes or the page opens.
@@ -240,7 +243,7 @@ impl Page<'_> {
             for (row, sources) in PAGE_SOURCES.iter().enumerate() {
                 let mut found = 0;
                 row_quests(row, &mut |quest| {
-                    found |= source_mask(&self.table.best_by_shape(quest, self.enabled, wanted));
+                    found |= source_mask(&self.table.best_by_shape(quest, self.enabled, self.rank, wanted));
                 });
                 sources.store(found, Ordering::Relaxed);
             }

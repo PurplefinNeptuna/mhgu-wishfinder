@@ -1,5 +1,9 @@
 """Read a quest table (layout in core/src/quests.rs) for the Python checks."""
 import struct
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from generate_quests import intruder
 SOURCES=8
 BODY,TAIL,SEVERED,CAPTURE,FRENZY,DROP,SHED,BREAK=1,2,3,4,5,0x10,0x20,0x30
 CRYSTALS=3
@@ -8,7 +12,7 @@ class Table:
     """quests: ID -> facts with `lists` (item sets by source) and `frames`; gathering and fishing: (map, level) ->
     [(areas, {item: percent})]; monsters: (monster, rank, level) -> [(how, {item: percent})]."""
     def __init__(self,data):
-        assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==6
+        assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==7
         self.data=data
         count,gather_at,fish_at,monsters_at=struct.unpack_from('<4I',data,8)
         self.quests={}
@@ -43,16 +47,21 @@ class Table:
         return out
     def record(self,at):
         data,items=self.data,[]
-        for _ in range(SOURCES):
+        for source in range(SOURCES):
             n=struct.unpack_from('<H',data,at)[0]
             items.append(set(struct.unpack_from('<%dH'%n,data,at+2)))
             at+=2+n*2
+            if source==4:
+                n=struct.unpack_from('<H',data,at)[0]
+                limited=dict(struct.unpack_from('<HB',data,at+2+i*3) for i in range(n))
+                at+=2+n*3
         keys=('map','gather_map','hagi','pick','fish','start')
-        q=dict(zip(keys,data[at:]),lists=items)
+        q=dict(zip(keys,data[at:]),lists=items,limited=limited)
         q['monsters'],q['levels']=struct.unpack_from('<5H',data,at+6),tuple(data[at+16:at+21])
-        q['intruders']=tuple(data[at+21:at+26])
-        q['frenzy'],q['gather_areas'],q['fish_areas'],n=struct.unpack_from('<BHHB',data,at+26)
-        at+=32
+        q['roll'],q['weights'],q['limits']=data[at+21],tuple(data[at+22:at+27]),tuple(data[at+27:at+32])
+        q['intruders']=tuple(intruder(q['roll'],q['weights'],k) for k in range(5))
+        q['frenzy'],q['gather_areas'],q['fish_areas'],n=struct.unpack_from('<BHHB',data,at+32)
+        at+=38
         q['small']=dict(struct.unpack_from('<HH',data,at+i*4) for i in range(n))
         at+=n*4
         q['frames']=[rows for _,rows in self.lists(at+1,data[at])[0]]

@@ -15,7 +15,7 @@ fn want(items: &'static [u16]) -> impl Fn(u16) -> bool {
     move |item| items.contains(&item)
 }
 fn best(t: &Table, quest: u32, enabled: u32, items: &'static [u16]) -> [Option<usize>; SHAPES] {
-    t.best_by_shape(quest, enabled, want(items))
+    t.best_by_shape(quest, enabled, 0, want(items))
 }
 #[test]
 fn each_shape_gets_its_surest_source() {
@@ -97,10 +97,10 @@ fn unknown_quests_and_every_id_are_found_by_search() {
     let t = Table::parse(&bytes).unwrap();
     assert_eq!(t.len(), 3);
     for quest in [0, 100, 102, 408, 901, u32::MAX] {
-        assert_eq!(t.best_by_shape(quest, ALL, |_| true), [None; SHAPES]);
+        assert_eq!(t.best_by_shape(quest, ALL, 0, |_| true), [None; SHAPES]);
     }
     for quest in [101, 409] {
-        assert!(t.best_by_shape(quest, ALL, |_| true).iter().any(Option::is_some));
+        assert!(t.best_by_shape(quest, ALL, 0, |_| true).iter().any(Option::is_some));
     }
 }
 #[test]
@@ -146,7 +146,7 @@ fn a_truncated_record_gives_no_items_instead_of_a_panic() {
         cut[at..at + 4].copy_from_slice(&end);
     }
     let t = Table::parse(&cut).unwrap();
-    assert_eq!(t.best_by_shape(900, ALL, |_| true), [None; SHAPES]);
+    assert_eq!(t.best_by_shape(900, ALL, 0, |_| true), [None; SHAPES]);
 }
 #[test]
 fn bit_index_covers_real_ids_and_refuses_the_rest() {

@@ -10,8 +10,9 @@ pub fn sample(records: &[(u32, [&[u16]; SOURCES])]) -> Vec<u8> {
     out.extend_from_slice(&VERSION.to_le_bytes());
     out.extend_from_slice(&(records.len() as u32).to_le_bytes());
     let mut offset = HEADER + records.len() * PAIR;
-    let end =
-        offset + records.iter().map(|(_, lists)| lists.iter().map(|l| 2 + l.len() * 2).sum::<usize>()).sum::<usize>();
+    // Every list, and the empty count of limited items.
+    let size = |lists: &[&[u16]; SOURCES]| 2 + lists.iter().map(|l| 2 + l.len() * 2).sum::<usize>();
+    let end = offset + records.iter().map(|(_, lists)| size(lists)).sum::<usize>();
     for _ in 0..3 {
         out.extend_from_slice(&(end as u32).to_le_bytes());
     }
@@ -19,13 +20,16 @@ pub fn sample(records: &[(u32, [&[u16]; SOURCES])]) -> Vec<u8> {
     for (id, lists) in records {
         out.extend_from_slice(&id.to_le_bytes());
         out.extend_from_slice(&(offset as u32).to_le_bytes());
-        for list in lists {
+        for (source, list) in lists.iter().enumerate() {
             body.extend_from_slice(&(list.len() as u16).to_le_bytes());
             for item in *list {
                 body.extend_from_slice(&item.to_le_bytes());
             }
-            offset += 2 + list.len() * 2;
+            if source == LARGE_CHANCE {
+                body.extend_from_slice(&[0; 2]);
+            }
         }
+        offset += size(lists);
     }
     out.extend(body);
     out

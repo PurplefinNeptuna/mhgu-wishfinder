@@ -27,6 +27,7 @@
 use alloc::{collections::{BTreeMap, BTreeSet}, format, vec::Vec};
 
 use crate::de_frenzy::{Frenzy, plausible};
+use crate::intruders::Pool;
 use crate::quest_build::{ENEMY_DIR, Romfs};
 
 /// `port_monster` offsets that every release shares: name pointer, em_id, standin_id, quests[12].
@@ -374,11 +375,11 @@ fn guest_adds(img: &Image, entries: &[Entry], installed: &[bool]) -> GuestAdds {
 
 impl Scanned {
     /// The guests `quest`'s file leaves out, as `port_guest_add` puts them: an empty slot of a quest with intruders.
-    pub fn add_guests(&self, quest: u32, monsters: &mut [u16; 5], weights: &mut [u8; 5]) {
+    pub fn add_guests(&self, quest: u32, monsters: &mut [u16; 5], pool: &mut Pool) {
         for &(slot, standin, weight) in self.guest_adds.get(&quest).into_iter().flatten() {
-            if monsters[slot] == 0 && weights.iter().any(|&w| w != 0) {
+            if monsters[slot] == 0 && pool.weights.iter().any(|&w| w != 0) {
                 monsters[slot] = standin;
-                weights[slot] = weight;
+                pool.add(slot, weight);
             }
         }
     }

@@ -2,8 +2,9 @@
 //! quest's facts, and the bytes `quest_build::Builder::finish` writes for it (layout in `quests`).
 //! `scripts/generate_quests.py` (`rewards`, `quest_record`) follows the same rules.
 use crate::{
+    intruders::Pool,
     quest_build::u16_at,
-    quests::SOURCES,
+    quests::{LARGE_CHANCE, SOURCES},
     ways::{Drops, drops, write_list},
 };
 use alloc::{
@@ -34,8 +35,9 @@ pub struct Facts {
     pub fish: u8,
     pub start: u8,
     pub monsters: [u16; 5],
-    /// Each monster's chance to come as an intruder, 0 for one that is always there (`intruder_chances`).
-    pub intruder: [u8; 5],
+    pub intruders: Pool,
+    /// The intruders' items that only monsters with a hunter rank limit give, with the lowest limit.
+    pub limited: BTreeMap<u16, u8>,
     /// Each monster's Deviant level, 0 to 2 (`mEmSubType` modulo 3, `main+0x5c970`).
     pub levels: [u8; 5],
     /// Definitive Edition's frenzied and Apex monsters that roll a crystal.
@@ -46,22 +48,6 @@ pub struct Facts {
     /// Small monster ID (0x10NN) to its areas over every spawn set, one bit per area from 0, the camp.
     pub small: BTreeMap<u16, u16>,
     pub rewards: Rewards,
-}
-
-/// The percent each slot comes as an intruder, 0 for a slot always there. The game first rolls `rand % 100 < stray`
-/// (mStrayRand, `0x3aca9c`), then one slot by its weight (mStrayRand_3..5, `0x3ab588`). `total` is the weights' sum
-/// before Definitive Edition's added intruders: `port_guest_add` raises the first roll so the others keep theirs.
-/// shortcut: a slot's hunter rank limit (113 quests) is left out, since it needs the player's rank.
-pub fn intruder_chances(stray: u8, weights: &[u8; 5], total: u32) -> [u8; 5] {
-    weights.map(|weight| {
-        if stray == 0 || weight == 0 {
-            return 0;
-        }
-        match (stray as u32 * weight as u32 * 2 + total) / (total * 2) {
-            100.. => 0,
-            chance => chance.max(1) as u8,
-        }
-    })
 }
 
 /// (flag, rows of (item, weight)). A frame ends at weight 255; a flag-0 frame takes no rows.
@@ -112,8 +98,8 @@ pub fn rewards(rems: &BTreeMap<&[u8], &[u8]>, names: &BTreeMap<&str, &[u8]>) -> 
     Some(out)
 }
 
-/// The record: every source's u16 count and sorted u16 items, then the facts, then the reward frames as a u8 count
-/// and that many lists (`ways::write_list`, tag 0).
+/// The record: every source's u16 count and sorted u16 items, the intruders' also their limited items. Then the facts,
+/// then the reward frames as a u8 count and that many lists (`ways::write_list`, tag 0).
 pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
     for (source, items) in lists.iter().enumerate() {
         let items = match source {
@@ -125,13 +111,22 @@ pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
         for item in items {
             body.extend_from_slice(&item.to_le_bytes());
         }
+        if source == LARGE_CHANCE {
+            body.extend_from_slice(&(f.limited.len() as u16).to_le_bytes());
+            for (item, limit) in &f.limited {
+                body.extend_from_slice(&item.to_le_bytes());
+                body.push(*limit);
+            }
+        }
     }
     body.extend_from_slice(&[f.map, f.gather_map, f.hagi, f.pick, f.fish, f.start]);
     for monster in f.monsters {
         body.extend_from_slice(&monster.to_le_bytes());
     }
     body.extend_from_slice(&f.levels);
-    body.extend_from_slice(&f.intruder);
+    body.push(f.intruders.roll);
+    body.extend_from_slice(&f.intruders.weights);
+    body.extend_from_slice(&f.intruders.limits);
     body.push(f.frenzy.iter().enumerate().fold(0, |m, (i, &x)| m | (x as u8) << i));
     for areas in [f.gather_areas, f.fish_areas] {
         body.extend_from_slice(&areas.to_le_bytes());

@@ -80,16 +80,13 @@ def mib(d):
     stray=d[p+39:p+48]
     # mStartType, runtime +17 (main+0x3ad988 reads it): 1 is a random start.
     return dict(quest=quest,map=map_no,hagi=hagi,pick=pick,fish=fish,monsters=monsters,start=d[8+8+5],levels=levels,
-                intruder=[0,0]+[intruder(stray,k) for k in range(3)])
+                roll=stray[0],weights=[0,0,*stray[6:9]],limits=[0,0,*stray[3:6]])
 
-def intruder(stray,k):
-    """The percent slot 3+k comes as an intruder, 0 when it is always there. main+0x3aca9c lets one come when
-    rand%100 < mStrayRand, and main+0x3ab588 picks its slot by mStrayRand_3..5."""
-    rand,weight,total=stray[0],stray[6+k],sum(stray[6:9])
-    if not rand or not weight:
-        return 0
-    chance=(rand*weight*2+total)//(total*2)
-    return max(chance,1) if chance<100 else 0
+def intruder(roll,weights,slot):
+    """Whether a slot's monster comes by chance: main+0x3aca9c lets one come when rand%100 < mStrayRand, and
+    main+0x3ab588 picks its slot by mStrayRand_3..5. One that always comes is an ordinary monster."""
+    total=sum(weights)
+    return bool(roll and weights[slot]) and (roll*weights[slot]*2+total)//(total*2)<100
 
 def frames(d):
     """Yield (flag, [(item,amount,weight)]). A frame ends at weight 255, past its count."""
@@ -444,13 +441,17 @@ def quest_record(path,sources):
     names=dict(zip(LINK,[link[8+i*20+4:8+i*20+20].split(b'\0')[0].decode() for i in range(15)]))
     rems={n.split('\\')[-1]:d for n,k,d in found if k==TYPE_REM}
     guaranteed,possible,frame_lists=rewards(names,rems)
-    large,chance=set(),set()
-    for monster,intruder,level in zip(m['monsters'],m['intruder'],m['levels']):
+    large,chance,limited=set(),set(),{}
+    for slot,(monster,level) in enumerate(zip(m['monsters'],m['levels'])):
         if monster:
             items=sources.monster_items(monster,m['hagi'],level if variant(monster)==4 else 0)
-            if intruder:
+            if intruder(m['roll'],m['weights'],slot):
                 chance|=items
-            else:large|=items
+                for item in items:
+                    limited[item]=min(limited.get(item,255),m['limits'][slot])
+            else:
+                large|=items
+    limited={item:limit for item,limit in limited.items() if limit}
     gathered=sources.gathering(gather_map,m['pick'])
     # A few arena quests' sets name areas their map does not have, where nothing spawns.
     on_map=(1<<sources.areas.get(gather_map,16))-1
@@ -476,13 +477,14 @@ def quest_record(path,sources):
         if m['start']==RANDOM_START:
             secret=only
     facts=dict(map=m['map'],gather_map=gather_map,hagi=m['hagi'],pick=m['pick'],fish=m['fish'],start=m['start'],
-               monsters=m['monsters'],intruder=m['intruder'],small=small,frames=frame_lists,levels=m['levels'],
+               monsters=m['monsters'],roll=m['roll'],weights=m['weights'],limits=m['limits'],
+               limited=limited,small=small,frames=frame_lists,levels=m['levels'],
                gather_areas=reach,fish_areas=0xffff if fish_areas is None else sum(1<<a for a in fish_areas))
     fishing=sources.fishing(stage,m['fish'],fish_areas)
     return m['quest'],[guaranteed,possible,large,small_items,chance,gathering,fishing,secret],facts
 
-NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,intruder=[0]*5,small={},
-              frames=[],levels=[0]*5,gather_areas=0,fish_areas=0)
+NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,roll=0,weights=[0]*5,limits=[0]*5,
+              limited={},small={},frames=[],levels=[0]*5,gather_areas=0,fish_areas=0)
 
 def pack_list(tag,found):
     return struct.pack('<HB',tag,len(found))+b''.join(struct.pack('<HB',item,percent) for item,percent in found)
@@ -505,11 +507,15 @@ def pack(records,gathering=None,fishing=None,monsters=None):
         quest,lists=record[0],record[1]
         f=record[2] if len(record)>2 else NO_FACTS
         index+=struct.pack('<II',quest,offset+len(body))
-        for items in lists:
+        for source,items in enumerate(lists):
             ordered=sorted(items)
             body+=struct.pack('<H',len(ordered))+b''.join(struct.pack('<H',i) for i in ordered)
+            # The intruders' items that only monsters with a hunter rank limit give.
+            if source==4:
+                body+=struct.pack('<H',len(f['limited']))
+                body+=b''.join(struct.pack('<HB',*x) for x in sorted(f['limited'].items()))
         body+=struct.pack('<6B5H',f['map'],f['gather_map'],f['hagi'],f['pick'],f['fish'],f['start'],*f['monsters'])
-        body+=bytes(f['levels'])+bytes(f['intruder'])
+        body+=bytes([*f['levels'],f['roll'],*f['weights'],*f['limits']])
         # The frenzy bits: this generator reads no Definitive Edition code.
         body+=struct.pack('<BHHB',0,f['gather_areas'],
                           f['fish_areas'],len(f['small']))
@@ -525,7 +531,7 @@ def pack(records,gathering=None,fishing=None,monsters=None):
     sections+=struct.pack('<I',len(tables))
     for (mon,rank,level),lists in tables:
         sections+=struct.pack('<HBBB',mon,rank,level,len(lists))+b''.join(pack_list(*x) for x in lists)
-    head=b'WLQT'+struct.pack('<IIIII',6,count,gather_at,fish_at,monsters_at)
+    head=b'WLQT'+struct.pack('<IIIII',7,count,gather_at,fish_at,monsters_at)
     return bytes(head+index+body+sections)
 
 def build(romfs):

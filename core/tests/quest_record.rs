@@ -30,12 +30,3 @@ fn each_reward_frame_keeps_its_own_percents() {
     // Item 0 counts toward the total and has no row of its own; a rounded-down 0.4 still shows 1.
     assert_eq!(r.frames, [vec![(10, 18), (11, 72)], vec![(10, 20), (12, 1), (13, 80)]]);
 }
-#[test]
-fn an_intruders_chance_is_its_share_of_the_first_roll() {
-    assert_eq!(intruder_chances(50, &[0, 0, 20, 30, 50], 100), [0, 0, 10, 15, 25]);
-    assert_eq!(intruder_chances(100, &[0, 0, 100, 0, 0], 100), [0; 5], "sure and alone is no intruder");
-    assert_eq!(intruder_chances(100, &[0, 0, 20, 30, 50], 100), [0, 0, 20, 30, 50]);
-    assert_eq!(intruder_chances(0, &[0, 0, 100, 0, 0], 100), [0; 5]);
-    // Quest 11370 beside Definitive Edition: 21% over 40 and 30, and an added 30.
-    assert_eq!(intruder_chances(21, &[0, 0, 40, 30, 30], 70), [0, 0, 12, 9, 9]);
-}

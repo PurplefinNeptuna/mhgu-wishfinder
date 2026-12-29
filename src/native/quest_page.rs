@@ -89,11 +89,13 @@ pub(super) fn quest_pages(quest: u32, screen: Screen) -> &'static [String] {
     let id = memory::word(quest.wrapping_add(8)).unwrap_or(0);
     let enabled = ENABLED.load(Ordering::Relaxed);
     let types = types();
+    let rank = hunter_rank();
     let mut key = alloc::vec![
         id,
         screen.lines as u32,
         table as u32,
         enabled,
+        rank as u32,
         words as *const Words as u32,
         types as *const _ as u32,
         GENERATION.load(Ordering::Acquire),
@@ -123,7 +125,7 @@ pub(super) fn quest_pages(quest: u32, screen: Screen) -> &'static [String] {
     let pages = match unsafe { table.as_ref() } {
         None => quest_page::note(words.quest_reading, screen),
         Some(table) => {
-            let ways = table.ways(id, enabled, &needs, matches);
+            let ways = table.ways(id, enabled, rank, &needs, matches);
             quest_page::pages(&ways, screen, &words.quest, material, monster_name)
         }
     };

@@ -9,7 +9,8 @@
 //! u32 offset}; every entry read here is one zlib stream whose unpacked size is
 //! `flags & 0x1fff_ffff` (all 14,154 of them in 1.4.0 plus MHGU Definitive Edition 2.0.0).
 use crate::quest_record::{self, Facts, Lists as Items};
-use crate::quests::{MAGIC, SECRET_GATHERING, VERSION};
+use crate::intruders::Pool;
+use crate::quests::{LARGE_CHANCE, LARGE_MONSTER, MAGIC, SECRET_GATHERING, VERSION};
 use crate::ways::*;
 use alloc::{
     collections::{BTreeMap, BTreeSet},
@@ -282,11 +283,9 @@ impl Builder {
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
         let (mut gather_map, mut fish_areas) = (quest_record::data_stage(m.map), None);
-        let total = m.weights.iter().map(|&w| w as u32).sum();
         if let Some(s) = &self.de_scanned {
-            s.add_guests(m.quest, &mut m.monsters, &mut m.weights);
+            s.add_guests(m.quest, &mut m.monsters, &mut m.intruders);
         }
-        let intruder = quest_record::intruder_chances(m.stray, &m.weights, total);
         let entry = match &self.de_scanned {
             Some(s) => s.quests.get(&m.quest).cloned(),
             None => crate::definitive_edition::quest(m.quest).map(|(swaps, alias)| (swaps.to_vec(), alias)),
@@ -326,21 +325,31 @@ impl Builder {
         let Some(rewards) = quest_record::rewards(&rems, &names) else { return Ok(None) };
         let mut lists: Items = Default::default();
         let mut frenzy = [false; 5];
-        for (slot, (&monster, &chance)) in m.monsters.iter().zip(&intruder).enumerate() {
+        let mut limited: BTreeMap<u16, u8> = BTreeMap::new();
+        for (slot, &monster) in m.monsters.iter().enumerate() {
             if monster == 0 {
                 continue;
             }
             let level = if deviant(monster) { m.levels[slot] } else { 0 };
-            let into = &mut lists[if chance != 0 { 4 } else { 2 }];
-            into.extend(self.monster_items(fs, (monster, m.hagi, level))?);
+            let mut items: Vec<u16> = self.monster_items(fs, (monster, m.hagi, level))?.collect();
             let scanned = self.de_scanned.as_ref();
             let crystals = scanned.map_or(&[][..], |s| s.frenzy.crystals(m.quest, slot, monster, m.hagi));
             if !crystals.is_empty() {
                 frenzy[slot] = true;
-                into.extend(crystals.iter().map(|(item, _)| item));
+                items.extend(crystals.iter().map(|(item, _)| item));
                 self.monsters.insert((monster, m.hagi, CRYSTAL_LEVEL), vec![(FRENZY, crystals.to_vec())]);
             }
+            if m.intruders.intruder(slot) {
+                let limit = m.intruders.limits[slot];
+                for &item in &items {
+                    limited.entry(item).and_modify(|least| *least = limit.min(*least)).or_insert(limit);
+                }
+                lists[LARGE_CHANCE].extend(items);
+            } else {
+                lists[LARGE_MONSTER].extend(items);
+            }
         }
+        limited.retain(|_, limit| *limit != 0);
         let gathered = self.gather(fs, gather_map, m.pick)?;
         // A few arena quests' sets name areas their map does not have, where nothing spawns.
         let on_map = self.areas.get(&gather_map).map_or(u16::MAX, |&n| ((1u32 << n) - 1) as u16);
@@ -399,7 +408,8 @@ impl Builder {
             fish: m.fish,
             start: m.start,
             monsters: m.monsters,
-            intruder,
+            intruders: m.intruders,
+            limited,
             levels: m.levels,
             frenzy,
             gather_areas: open,

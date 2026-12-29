@@ -107,11 +107,15 @@ assert FIRESTONE in quests[517][R] and FIRESTONE in quests[517][L] and FIRESTONE
 # "You're under a Rath", quest 903: Firestone from an intruder and gathering.
 assert FIRESTONE in quests[903][C] and FIRESTONE in quests[903][A] and FIRESTONE not in quests[903][L]
 from generate_quests import intruder
-assert not intruder(bytes(9),0),'no stray roll'
-assert not intruder(bytes([100,0,100,0,0,0,100,0,0]),0),'sure and alone'
-assert [intruder(bytes([50,5,50,0,0,0,20,30,50]),k) for k in range(3)]==[10,15,25]
-assert intruder(bytes([100,5,50,0,0,0,20,30,50]),2)==50 and not intruder(bytes([100,5,50,0,0,0,20,30,0]),2)
-assert intruder(bytes([30,5,50,0,0,0,100,0,0]),0)==30,'a 30% roll'
+assert not intruder(0,[0,0,100,0,0],2),'no stray roll'
+assert not intruder(100,[0,0,100,0,0],2),'sure and alone'
+assert [intruder(100,[0,0,50,0,50],k) for k in range(5)]==[False,False,True,False,True]
+assert intruder(30,[0,0,100,0,0],2),'a 30% roll'
+# Hunter rank limits (indexes 4, 5, 10 and 14: ranks 5, 6, 11 and 35) in 113 quests, and only where intruders come.
+limited=[q for q in facts.values() if any(q['limits'][k] for k in range(5) if q['weights'][k])]
+assert len(limited)==113 and {l for q in limited for l in q['limits']}=={0,4,5,10,14}
+assert all(q['limited'].keys()<=q['lists'][C] for q in facts.values())
+assert not any(q['limited'] for q in facts.values() if q not in limited)
 # Small monsters: q0010101's set list holds ems047 Larinoth, from the sample dump.
 assert any(quests[q][S] for q in quests)
 assert sum(bool(q[S]) for q in quests.values())==1201

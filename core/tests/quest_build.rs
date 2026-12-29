@@ -6,6 +6,7 @@ use std::{
     vec,
     vec::Vec,
 };
+use wishfinder_core::quests::LARGE_CHANCE;
 use wishfinder_core::quest_build::*;
 use wishfinder_core::quests::{GATHERING, SECRET_GATHERING, SMALL_MONSTER, SOURCES, Table};
 use wishfinder_core::ways::*;
@@ -17,10 +18,13 @@ fn decode(bytes: &[u8]) -> BTreeMap<u32, Vec<Vec<u16>>> {
         .map(|i| {
             let (q, mut at) = (u32_at(bytes, 24 + i * 8).unwrap(), u32_at(bytes, 28 + i * 8).unwrap() as usize);
             let lists = (0..SOURCES)
-                .map(|_| {
+                .map(|source| {
                     let len = u16_at(bytes, at).unwrap() as usize;
                     let v = (0..len).map(|k| u16_at(bytes, at + 2 + k * 2).unwrap()).collect();
                     at += 2 + len * 2;
+                    if source == LARGE_CHANCE {
+                        at += 2 + u16_at(bytes, at).unwrap() as usize * 3;
+                    }
                     v
                 })
                 .collect();
@@ -506,7 +510,7 @@ fn a_small_monsters_areas_add_up_over_the_spawn_sets_and_stop_at_the_maps_last()
     let mut b = Builder::new([String::from("q0000501.arc")]);
     assert_eq!(b.step(&mut fs, 1), Ok(true));
     let bytes = b.finish(&mut fs).unwrap();
-    let ways = Table::parse(&bytes).unwrap().ways(501, u32::MAX, &[1302], |a, b| a == b);
+    let ways = Table::parse(&bytes).unwrap().ways(501, u32::MAX, 1, &[1302], |a, b| a == b);
     let areas = 1 << 2 | 1 << 3 | 1 << 7;
     let source = SMALL_MONSTER as u8;
     let way = Way { need: 1302, source, how: BODY, percent: 100, monster: 0x1001, areas, chance: 0 };

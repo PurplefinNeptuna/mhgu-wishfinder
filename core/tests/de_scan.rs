@@ -1,6 +1,6 @@
 //! Tests for `de_scan`: Definitive Edition's quest table read from a module image built here in its layout.
 use std::collections::BTreeMap;
-use wishfinder_core::{de_scan::scan, quest_build::Romfs};
+use wishfinder_core::{de_scan::scan, intruders::Pool, quest_build::Romfs};
 
 const BASE: u32 = 0x1000_0000;
 const ENTRIES: usize = 0x400;
@@ -222,9 +222,10 @@ fn a_guest_added_by_the_mod_and_an_upgrade_from_its_frenzy_rows() {
     assert_eq!(s.guest_adds[&6001], [(3, 0x4c, 30)]);
     assert_eq!(s.upgrades[&6001], [(0x339, 3)]);
     assert!(!s.upgrades.contains_key(&5001), "a row in the entry's own quest is no upgrade");
-    let (mut monsters, mut weights) = ([0x39, 0, 0x39, 0, 0], [0, 0, 70, 0, 0]);
-    s.add_guests(6001, &mut monsters, &mut weights);
-    assert_eq!((monsters, weights), ([0x39, 0, 0x39, 0x4c, 0], [0, 0, 70, 30, 0]));
+    let mut monsters = [0x39, 0, 0x39, 0, 0];
+    let mut pool = Pool { roll: 21, weights: [0, 0, 70, 0, 0], limits: [0; 5] };
+    s.add_guests(6001, &mut monsters, &mut pool);
+    assert_eq!((monsters, pool.weights, pool.roll), ([0x39, 0, 0x39, 0x4c, 0], [0, 0, 70, 30, 0], 30));
     s.upgrade(6001, &mut monsters);
     assert_eq!(monsters, [0x39, 0, 0x339, 0x4c, 0], "only the row's slot");
 }

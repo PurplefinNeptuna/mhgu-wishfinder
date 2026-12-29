@@ -9,6 +9,7 @@ pub mod de_scan;
 pub mod definitive_edition;
 pub mod equip_box;
 pub mod imitation;
+pub mod intruders;
 pub mod lang;
 pub mod material_types;
 pub mod nro;

@@ -73,7 +73,7 @@ you've opened it, until you close the game.
 The quest details at the counter, on the quest board and in Quest Info have extra pages after the
 game's own. They list the missing materials the quest can give and how to get each one, such as
 `Rajang: break Horn (90%)` or `Gathering (35%): Areas 1, 2, 6, 10`. The percentage is the chance for
-each try.
+each try. `(Intruder 35%)` is the chance that monster appears at your hunter rank.
 
 ### Settings
 

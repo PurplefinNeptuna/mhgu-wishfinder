@@ -2152,7 +2152,15 @@
     "version": "r175",
     "date": "2026-12-29",
     "nro_sha256": "c64025382409da612627dc5c0b657e8369212711b3c6ece3f77523804a8ee109",
-    "runtime": "Not run.",
+    "runtime": "Not run; replaced by r176 first.",
     "summary": "build, test, verify and the Definitive Edition 6.1.0-pre.4 scan passed. Quest page lines give each intruder's chance to appear, from the first roll and the pool's weights; the quest table is layout 6, 711113 bytes."
+  },
+  "static_r176": {
+    "version": "r176",
+    "date": "2026-12-29",
+    "nro_sha256": "156da32f2241c7b2309c1461e9a5b08f56025de9994e50dcf144b4c59236e1a9",
+    "runtime": "Not run.",
+    "tester": "skip felyne gamechanger then, I thought its because other trigger, but yes make chance follow hunter rank",
+    "summary": "build, test, verify and the Definitive Edition 6.1.0-pre.4 scan passed. Page lines and marks leave out intruders above the hunter rank and share their chance among the others; quest 622 reads 57 and 43% below rank 5, 40, 30 and 30% from it. The quest table is layout 7, 729163 bytes."
   }
 }
