@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "PUBLISHED",
   "runtime_platform": "switch",
   "reason": "Reads MHGU Definitive Edition 6.1.0's own quest list, of any size, so every quest shows its real monsters",
   "publication": {
-    "published": false,
-    "url": null,
-    "date": null
+    "published": true,
+    "url": "https://github.com/PurplefinNeptuna/mhgu-wishfinder/releases/tag/r181",
+    "date": "2026-12-29"
   },
   "version": "r181",
   "package_name": "wishfinder",

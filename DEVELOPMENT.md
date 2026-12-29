@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r181 is READY_TO_DISTRIBUTE at `build/wishfinder/releases/r181/`, unpublished. It reads MHGU Definitive Edition 6.1.0's own list of its quests, `mhgu_de/quest_spawns.bin`, instead of scanning that mod's code. Beside an older Definitive Edition its quests keep the game monsters their files name, and the window says that 6.1.0 is needed. It is accepted on MHGURecomp beside Definitive Edition 6.1.0. The last published release is r179, on GitHub. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; only the save data's free space does. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r181 is PUBLISHED as the GitHub release `r181`. It reads MHGU Definitive Edition 6.1.0's own list of its quests, `mhgu_de/quest_spawns.bin`, instead of scanning that mod's code. Beside an older Definitive Edition its quests keep the game monsters their files name, and the window says that 6.1.0 is needed. It is accepted on MHGURecomp beside Definitive Edition 6.1.0. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; only the save data's free space does. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
