@@ -56,11 +56,11 @@ fn the_same_line_shows_once() {
 #[test]
 fn a_material_stays_on_one_page_when_it_fits() {
     let many = |need, n| (0..n).map(move |i| way(need, REWARD, 0, i + 1, 0, 0));
-    // 6 lines, then 6: the second would cross the page's end. Then one that fits under it.
+    // 6, 6 and 5 lines: the last fits under the first.
     let ways: Vec<Way> = many(1, 5).chain(many(2, 5)).chain(many(3, 4)).collect();
     let pages = show(&ways, WIDE);
-    assert_eq!(pages.iter().map(|p| p.lines().count()).collect::<Vec<_>>(), [6, 11]);
-    assert!(pages[1].starts_with("Item 2 1/3\r\n"));
+    assert_eq!(pages.iter().map(|p| p.lines().count()).collect::<Vec<_>>(), [11, 6]);
+    assert!(pages[0].contains("\r\nItem 3 1/3\r\n") && pages[1].starts_with("Item 2 1/3\r\n"));
     // 26 lines do not fit on any page: each page it takes starts with its name.
     let pages = show(&many(1, 25).collect::<Vec<_>>(), WIDE);
     assert_eq!(pages.iter().map(|p| p.lines().count()).collect::<Vec<_>>(), [11, 11, 6]);

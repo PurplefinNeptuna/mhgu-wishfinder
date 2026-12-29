@@ -77,6 +77,7 @@ Twelve lines a page (`quest_page::INFO`).
    - The secret area counts only in a quest with a random start.
 3. `quest_page::pages` writes a material's line, then one line per way. Equal lines show once, so both sides of a part are one.
 4. A material stays on one page when it fits on one. A longer one starts each of its pages with its name.
+5. `pack::order` puts the materials in the order that takes the fewest pages, then leaves the last page shortest, then keeps the surest source first. Materials whose first monster is the same stay next to each other. It is exact until a step has over 256 orders to keep; past that only the ones with the fewest blank lines go on.
 
 Neither text wraps or clips, so `push_lines` wraps by itself. It counts 22 pixels for a CJK character and 10 for any other.
 A line holds 510 pixels on the detail panel and 410 in Quest Info.

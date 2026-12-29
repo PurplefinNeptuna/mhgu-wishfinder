@@ -1,6 +1,6 @@
 //! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the start
 //! menu's Quest Info): each material on its own line, then one line per way the quest gives it, a page at a time.
-use crate::{quest_words::*, quests::*, ways::Way, wrap::wrap};
+use crate::{pack::{Block, order}, quest_words::*, quests::*, ways::Way, wrap::wrap};
 use alloc::{
     format,
     string::{String, ToString},
@@ -86,9 +86,42 @@ fn way_text(way: &Way, words: &Words, monster: &impl Fn(u16) -> Option<String>) 
     if place.is_empty() { text } else { format!("{text} - {place}") }
 }
 
+/// A material's lines: its name, then each way's own, which stay together.
+struct Entry {
+    head: Vec<String>,
+    ways: Vec<Vec<String>>,
+    /// The first monster that gives it, whose materials stay next to each other.
+    monster: Option<u16>,
+}
+impl Entry {
+    /// Puts the lines on the last page of `pages` when all fit there, else on new ones. Past a page's length, each page
+    /// it takes starts with its name.
+    fn write<'a>(&'a self, pages: &mut Vec<Vec<&'a str>>, lines: usize) {
+        let all = self.head.len() + self.ways.iter().map(Vec::len).sum::<usize>();
+        let head = || self.head.iter().map(String::as_str);
+        if pages.last().is_none_or(|page| page.len() + all > lines) {
+            pages.push(Vec::new());
+        }
+        let mut page = pages.pop().unwrap_or_default();
+        page.extend(head());
+        for way in &self.ways {
+            if page.len() + way.len() > lines {
+                pages.push(core::mem::replace(&mut page, head().collect()));
+            }
+            page.extend(way.iter().map(String::as_str));
+        }
+        pages.push(page);
+    }
+    fn rows(&self, lines: usize) -> usize {
+        let mut pages = Vec::new();
+        self.write(&mut pages, lines);
+        (pages.len() - 1) * lines + pages.last().map_or(0, Vec::len)
+    }
+}
+
 /// The pages of `ways` (`Table::ways`: a need's ways together) on `screen`, none for no ways. A material's lines stay
-/// on one page when they fit on one; past that, each page it takes starts with its name. Equal lines show once, so
-/// the left and right of a part are one.
+/// on one page when they fit on one. The materials of one monster are next to each other, in the order that takes the
+/// fewest pages (`pack::order`). Equal lines show once, so the left and right of a part are one.
 pub fn pages(
     ways: &[Way],
     screen: Screen,
@@ -96,7 +129,7 @@ pub fn pages(
     material: impl Fn(u16) -> Material,
     monster: impl Fn(u16) -> Option<String>,
 ) -> Vec<String> {
-    let mut pages: Vec<Vec<String>> = Vec::new();
+    let mut entries = Vec::new();
     for ways in ways.chunk_by(|a, b| a.need == b.need) {
         let Material { name, owned, needed } = material(ways[0].need);
         let mut head = Vec::new();
@@ -108,28 +141,19 @@ pub fn pages(
                 texts.push(text);
             }
         }
-        // Each way's lines, which stay together too.
-        let ways: Vec<Vec<String>> = texts
-            .iter()
-            .map(|text| {
-                let mut lines = Vec::new();
-                push_lines(&mut lines, text, 2, screen);
-                lines
-            })
-            .collect();
-        let all = head.len() + ways.iter().map(Vec::len).sum::<usize>();
-        if pages.last().is_none_or(|page| page.len() + all > screen.lines) {
-            pages.push(Vec::new());
-        }
-        let mut page = pages.pop().unwrap_or_default();
-        page.extend_from_slice(&head);
-        for lines in ways {
-            if page.len() + lines.len() > screen.lines {
-                pages.push(core::mem::replace(&mut page, head.clone()));
-            }
-            page.extend(lines);
-        }
-        pages.push(page);
+        let lines = |text: &String| {
+            let mut lines = Vec::new();
+            push_lines(&mut lines, text, 2, screen);
+            lines
+        };
+        let monster = ways.iter().map(|w| w.monster).find(|&m| m != 0);
+        entries.push(Entry { head, ways: texts.iter().map(lines).collect(), monster });
+    }
+    let blocks: Vec<Block> =
+        entries.iter().map(|e| Block { rows: e.rows(screen.lines), group: e.monster }).collect();
+    let mut pages = Vec::new();
+    for i in order(&blocks, screen.lines) {
+        entries[i].write(&mut pages, screen.lines);
     }
     pages.iter().map(|page| page.join(BREAK)).collect()
 }
