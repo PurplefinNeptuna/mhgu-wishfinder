@@ -7,6 +7,7 @@
 //! level-up is the same on an Insect Glaive whose kinsect is one level down (`kinsect_sources`), with the screen's
 //! kinsect mode (+0x4a 1) and its builder `0x70181c`.
 use super::*;
+use alloc::{vec, vec::Vec};
 
 /// The upgrade screen's box cursor: column +0x20bc, row +0x20bd, columns +0x20be, rows +0x20bf, u16 page +0x20c0. The
 /// upgrade, its row builder and its re-equip all index the box as page * columns * rows + (columns * row + column).
@@ -21,8 +22,6 @@ static UPGRADE_SOURCE: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
 const SOURCE_KINSECT: u32 = 1 << 31;
 /// The kinsect mode byte of the upgrade screen: 1 on a glaive's kinsect lists, read by `0x70301c` and `0x702d9c`.
 const KINSECT_MODE: u32 = 0x4a;
-/// Glaives a kinsect level-up tries as its source, each a row build.
-const KINSECT_TRIES: usize = 8;
 /// Why each page row has its upgrade row or not, for the refusal log: the reason (`WHY_*`) in bits 0..7, the
 /// targets the game built in 8..15, and the first target's level (from 0) and number in 16..23 and 24..31 masked.
 static UPGRADE_WHY: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
@@ -56,34 +55,29 @@ fn is_kinsect(key: u32) -> bool {
 /// The glaives (type 20) a kinsect level-up to `level` (from 0, the kinsect level byte +0x11's base, as
 /// `kinsect_owned` counts) can start from: those whose kinsect is at `level - 1`; first the glaive the entry was
 /// listed from (`kept`, its box slot) while that slot still holds one, then the worn one, then those with kinsect
-/// `id` (+0x10), at most `KINSECT_TRIES`. A sorted box moves the slot; then the others are tried as if none was kept.
-fn kinsect_sources(id: u16, level: u8, kept: Option<u16>) -> Result<([(u16, bool); KINSECT_TRIES], usize), u32> {
+/// `id` (+0x10). A sorted box moves the slot; then the others are tried as if none was kept.
+fn kinsect_sources(id: u16, level: u8, kept: Option<u16>) -> Result<Vec<(u16, bool)>, u32> {
     let equip_box = cell(EQUIP_BOX_CELL).ok_or(WHY_BOX)?;
-    let mut found = [(0u16, false, 0u8); 32];
-    let (mut count, mut index) = (0usize, 0u32);
+    // (rank, box index, worn)
+    let mut found = Vec::new();
+    let mut index = 0u32;
     let read = each_box_record(|kind, _, _, record| {
-        if kind == 20 && record.get(0x11).copied() == Some(level - 1) && count < found.len() {
+        if kind == 20 && record.get(0x11).copied() == Some(level - 1) {
             let worn = call2(0x144590, equip_box, index) == 1;
             let rank = if kept == Some(index as u16) {
                 0
             } else {
                 1 + (!worn as u8) * 2 + (record.get(0x10).copied() != Some(id as u8)) as u8
             };
-            found[count] = (index as u16, worn, rank);
-            count += 1;
+            found.push((rank, index as u16, worn));
         }
         index += 1;
     });
     if !read {
         return Err(WHY_BOX);
     }
-    found[..count].sort_unstable_by_key(|&(index, _, rank)| (rank, index));
-    let mut out = [(0u16, false); KINSECT_TRIES];
-    let taken = count.min(KINSECT_TRIES);
-    for (slot, &(index, worn, _)) in out.iter_mut().zip(&found[..taken]) {
-        *slot = (index, worn);
-    }
-    if taken == 0 { Err(WHY_NO_COPY) } else { Ok((out, taken)) }
+    found.sort_unstable();
+    if found.is_empty() { Err(WHY_NO_COPY) } else { Ok(found.into_iter().map(|(_, i, worn)| (i, worn)).collect()) }
 }
 
 /// The (number, 0-based record level) an upgrade starts from: one level down, or a weapon's parent for its first
@@ -197,7 +191,7 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
     UPGRADE_WHY[slot].store(0, Ordering::Relaxed);
     let (_, category, number, level) = parts(key);
     let kinsect = is_kinsect(key);
-    let (sources, count) = if kinsect {
+    let sources = if kinsect {
         UPGRADE_TRIED[slot].store((number as u32) << 16 | (level as u32 - 1) << 8, Ordering::Relaxed);
         let kept = page_entry(this, row)
             .map(|i| KEY_GLAIVES[i].load(Ordering::Relaxed))
@@ -216,7 +210,7 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
         };
         UPGRADE_TRIED[slot].store((source_number as u32) << 16 | (source_level as u32) << 8, Ordering::Relaxed);
         match source_index(category, source_number, source_level) {
-            Ok(found) => ([found; KINSECT_TRIES], 1),
+            Ok(found) => vec![found],
             Err(why) => {
                 UPGRADE_WHY[slot].store(why, Ordering::Relaxed);
                 return None;
@@ -227,7 +221,7 @@ pub(super) fn game_upgrade_row(this: u32, key: u32, row: u32) -> Option<[u8; 0x3
     };
     write_half(this + 0x5c, category).then_some(())?;
     let mut why = WHY_NO_TARGET;
-    for &(index, worn) in &sources[..count] {
+    for (index, worn) in sources {
         let tried = UPGRADE_TRIED[slot].load(Ordering::Relaxed) & !1;
         UPGRADE_TRIED[slot].store(tried | worn as u32, Ordering::Relaxed);
         let (found, built, first, first_level) = build_from(this, index, kinsect, number, level);

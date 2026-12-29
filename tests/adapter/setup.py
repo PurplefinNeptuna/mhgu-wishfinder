@@ -267,6 +267,8 @@ worn=set()
 UPGRADE_RECORD_OF=[0]
 deco_status=[0]
 kinsect_copy=[0]
+# Box slots whose glaive levels up into another kinsect ID than its own.
+kinsect_into={}
 kinsect_window=[]
 page_fills=[]
 page_texts={}

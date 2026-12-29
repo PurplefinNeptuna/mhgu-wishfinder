@@ -47,6 +47,7 @@ def fakes_screens(cpu,address,size,r,imported):
         col,row,cols,rows=struct.unpack('<4B',cpu.mem_read(c,4))
         index=(struct.unpack('<H',cpu.mem_read(c+4,2))[0]*cols*rows+((cols*row+col)&255))&0xffff
         kin_id,_=struct.unpack('<BB',cpu.mem_read(EQUIP_BOX+0x1c+index*44+0x10,2))
+        kin_id=kinsect_into.get(index,kin_id)
         kin_level=read(SMITHY+0x60)&0xffff
         crafting.append(('kinsect-rows',index))
         cpu.mem_write(SMITHY+0x28d4,bytes(0x180))

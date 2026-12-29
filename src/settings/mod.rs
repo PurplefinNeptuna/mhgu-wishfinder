@@ -374,6 +374,10 @@ pub fn update() {
         while let Some(key) = native::FINISHED.pop() {
             changed |= state.store.remove(key);
         }
+        let dropped = native::FINISHED.take_dropped();
+        if dropped != 0 {
+            log::warn!("WishFinder missed {dropped} finished crafts in one update; their entries stay listed");
+        }
         let mut quiet = true;
         while let Some(request) = native::REQUESTS.pop() {
             quiet = false;

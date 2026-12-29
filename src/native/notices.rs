@@ -1,5 +1,6 @@
 //! The arrival popup, the welcome trigger and the pad clearing while the welcome is open.
 use super::*;
+use alloc::vec::Vec;
 
 /// Arrival popups, when the player turns them on: once the main hunter has stood in the village or hub for
 /// `ARRIVAL_UPDATES`
@@ -84,6 +85,7 @@ pub fn notices_update() {
     }
     // Pickups outside a quest are the arrival's business.
     while PICKED.pop().is_some() {}
+    PICKED.take_dropped();
     if kind != Some(TOWN_ADD_ITEM) {
         TOWN_UPDATES.store(0, Ordering::Relaxed);
         // Lines not yet taken when the hunter leaves are dropped, not carried into a quest.
@@ -156,19 +158,21 @@ pub fn notices_update() {
 /// (it can be made now, and could not with the counts those items had before their first add) gets a popup line,
 /// after any lines still queued.
 fn quest_notices() {
-    let mut picked = [(0u16, 0u32); 8];
-    let mut used = 0;
+    let dropped = PICKED.take_dropped();
+    if dropped != 0 {
+        log::warn!("WishFinder missed {dropped} pickups in one update; a ready line may be missing");
+    }
+    let mut picked: Vec<(u16, u32)> = Vec::new();
     while let Some((item, count)) = PICKED.pop() {
         // A second add of the same item keeps the first count, the one before this update's adds.
-        if used < picked.len() && !picked[..used].iter().any(|t| t.0 == item) {
-            picked[used] = (item, count);
-            used += 1;
+        if !picked.iter().any(|t| t.0 == item) {
+            picked.push((item, count));
         }
     }
-    if used == 0 || !POPUP.load(Ordering::Acquire) {
+    if picked.is_empty() || !POPUP.load(Ordering::Acquire) {
         return;
     }
-    let before = |item: u16| picked[..used].iter().find(|t| t.0 == item).map_or_else(|| owned(item), |t| t.1);
+    let before = |item: u16| picked.iter().find(|t| t.0 == item).map_or_else(|| owned(item), |t| t.1);
     if NOTICE_NEXT.load(Ordering::Relaxed) >= NOTICE_COUNT.load(Ordering::Relaxed) {
         NOTICE_COUNT.store(0, Ordering::Relaxed);
         NOTICE_NEXT.store(0, Ordering::Relaxed);

@@ -2044,5 +2044,12 @@
     "nro_sha256": "20eda853ac6c25bf8fcafd30606d5c140c796eab89eb6d8ae0dbe110a9aa3f60",
     "runtime": "NOT RUN",
     "summary": "build, test and verify passed. tests/de_scan.py --source passed on 6.1.0-pre.4 (232 quests, 5 guest adds, 13 upgrades, 176 frenzy rows, 15 event quests) and on 6.0.0 (159, 4, 3, 145, 0). Other Definitive Edition releases were not checked again with the new map table search."
+  },
+  "static_r170": {
+    "version": "r170",
+    "date": "2026-12-29",
+    "nro_sha256": "5cf101f76de30e78becee95aaab05f0aafc84d1cb4e485135872786371907d7e",
+    "runtime": "NOT RUN",
+    "summary": "build, test and verify passed. The adapter case has 40 glaives: a kept one that is match 33 is tried first, and with none kept the only one that builds, match 9, is used. The longest gear or item name in the game's seven languages and the Korean patch is 36 bytes, so the 47-byte limit stays."
   }
 }

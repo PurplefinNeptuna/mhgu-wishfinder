@@ -137,7 +137,29 @@ tick()
 press(0)
 u.mem_write(SMITHY+0x4a,b'\0')
 assert b'entry =' not in disk,disk
-# Back to the smithy's own state, the box as it was.
+# Forty glaives with a level 6 kinsect. The kept one is the 33rd and is tried first; with none kept, only the 9th
+# leads to the entry, and it is found.
 worn.clear()
+for i in range(1950,1990):
+    half(EQUIP_BOX+0x1c+i*44+4,20|2<<5)
+    half(EQUIP_BOX+0x1c+i*44+6,3)
+    u.mem_write(EQUIP_BOX+0x1c+i*44+0x10,bytes([21,6]))
 for i in (1997,1998):
+    u.mem_write(EQUIP_BOX+0x1c+i*44,bytes(44))
+for kept,source,tried in ((1982,1982,[1982]),(1990,1958,list(range(1950,1959)))):
+    kinsect_into.clear()
+    kinsect_into[source]=20
+    list_kinsect(kept)
+    assert b'entry = C7140014 ' in disk,disk
+    crafting.clear()
+    word(SMITHY+0x2e20,0)
+    open_page()
+    rows=[c[1] for c in crafting if isinstance(c,tuple) and c[0]=='kinsect-rows']
+    assert rows and rows==tried*(len(rows)//len(tried)),(kept,rows)
+    page(0x4000)
+    word(SMITHY+4,5)
+    list_kinsect(kept)
+    assert b'entry =' not in disk,disk
+# Back to the smithy's own state, the box as it was.
+for i in range(1950,1990):
     u.mem_write(EQUIP_BOX+0x1c+i*44,bytes(44))

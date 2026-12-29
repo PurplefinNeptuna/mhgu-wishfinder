@@ -8,7 +8,7 @@ pub struct Rows {
 }
 /// A GUI instance by index: the holder's own table, then the added one past its count.
 fn instance_at(holder: u32, index: u32) -> Option<u32> {
-    let count = memory::word(holder + 0x298).filter(|&c| c <= 512)?;
+    let count = memory::word(holder + 0x298)?;
     let (table, local) = if index < count {
         (memory::word(holder + 0xf8)?, index)
     } else {
