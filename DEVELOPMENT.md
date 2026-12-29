@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r168 is a DEVELOPMENT candidate, accepted on MHGURecomp beside Definitive Edition 6.0.0. On 6.1.0-pre.4 its quest scan fails and the built-in list is used. It reads the rank rows' labels by their letter nodes alone; r167 matched none, so an added row left the whole page unmarked. It ships its Chinese and Korean fonts as TrueType. It drops My Weapon Tree support and marks each quest counter row by the quests that row lists, told by its label. It also marks the Deviant names. It reads Definitive Edition 6.1.0's quest table: over the installed 6.1.0-pre.2 its scan equals the mod's source, 232 quests. The last release is r163, PUBLISHED as the GitHub release `r163`. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r169 is a DEVELOPMENT candidate that has not run. The last accepted build is r168, on MHGURecomp beside Definitive Edition 6.0.0. The last release is r163, PUBLISHED as the GitHub release `r163`. r169 finds the map table of Definitive Edition 6.1.0-pre.4 among stray records (`de_scan`). It also reads that version's own event quests for the counter's Event rows (`de_events`). Over the installed 6.1.0-pre.4 and 6.0.0 its scan equals each source: 232 and 159 quests. When the scan fails, WishFinder uses its built-in 3.1.1 quest list. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 

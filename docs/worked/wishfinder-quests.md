@@ -43,6 +43,7 @@ Research and addresses: `work/wishfinder/COUNTER_PAGES.md`.
 - **Deviants.** `Page::deviant` stops at a Deviant's first locked quest, as the game's list does. The Deviant page marks each name from the live groups, so it also serves the page inside the Apex row.
 - **A Deviant's quests.** The game draws them with `0x618324`, not the hooked row builder, so `Page::quest_rows` marks them after the list draw. Pages 8 and 9 use the same row elements and only drop the pins.
 - **Event row (15).** The game lists event quests only while the row is open, so `config::read_event_quests` reads the slot headers of the save file `system` read-only from `forge_onUpdate` when the gap between eligible draws exceeds two updates (`EVENT_WANTED`); `quests::event_slot` counts a slot only with the ARC magic and an event ID, and `quests::event_on` is `0x3bc234`'s listing rule.
+  Definitive Edition 6.1.0-pre.4 adds 15 event quests of its own. They are not in the save: `de_events` reads their IDs from chunk `EVTQ` of `mhgu_de/events.bin`.
 - **Marks.** Take the first matching enabled source per shape within each quest.
   OR those masks across quests, then cycle the resulting source bits. Two quests can contribute different colors for one shape.
   Recompute on changes to page, rows, enabled sources, short items, counter or event generation, or a draw gap over two updates.

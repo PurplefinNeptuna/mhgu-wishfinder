@@ -8,7 +8,9 @@
 //!   that ID is an entry. The hits share one stride, the entry size (200 bytes in 3.x, 208 in 4.0.0, 160 in
 //!   6.1.0). The table is the array that holds the most hits (`array`), so a stray hit a whole number of strides
 //!   away is left out. The entry size picks its field offsets (`Layout`).
-//! - `port_stages`: a name pointer, the GU stage and the area folder, whose `arc/stage/m<folder>d` files exist.
+//! - `port_stages`: a name pointer, the GU stage and the area folder, whose `arc/stage/m<folder>d` files exist. Text
+//!   pointers elsewhere can read as such records, any distance apart (6.1.0-pre.4 has several). So each gap between
+//!   two records is tried as the entry size, and the longest array wins.
 //! - `port_quest_maps`: the longest run of records whose quest files exist.
 //! - `port_tours`: the longest run of records whose fields fit, holding a quest file. A quest 6.1.0 drops keeps its
 //!   record but ships no file, so it adds no quest.
@@ -22,7 +24,7 @@
 //! field after it sits 48 bytes earlier. The table follows the mod's own rules (`module/main.c` `standin_swap`,
 //! `module/port.c` `port_quest_stage`).
 //! Any check that fails gives None, and the builder keeps `definitive_edition::QUESTS`.
-use alloc::{collections::BTreeMap, format, vec::Vec};
+use alloc::{collections::{BTreeMap, BTreeSet}, format, vec::Vec};
 
 use crate::de_frenzy::{Frenzy, plausible};
 use crate::quest_build::{ENEMY_DIR, Romfs};
@@ -141,14 +143,12 @@ fn stride(hits: &[usize]) -> Option<usize> {
     (step > 0 && gaps.iter().all(|g| g % step == 0)).then_some(step)
 }
 
-/// The array that holds the most `hits`. Each hit is walked back and forward by `step` while `like` holds, and
-/// hits inside one walk share an array. A stray hit a whole number of steps away gets an array of its own.
-/// Returns the first offset and length; None when two arrays hold equally many hits.
-fn array(hits: &[usize], step: usize, like: impl Fn(usize) -> bool) -> Option<(usize, usize)> {
-    // (first, last, hits inside), in offset order.
+/// The arrays of `step`-byte entries that hold `hits`, as (first, last, hits inside). Each hit is walked back and
+/// forward by `step` while `like` holds, and hits inside one walk share an array. A stray hit gets one of its own.
+fn runs(hits: &[usize], step: usize, like: impl Fn(usize) -> bool) -> Vec<(usize, usize, usize)> {
     let mut runs: Vec<(usize, usize, usize)> = Vec::new();
     for &hit in hits {
-        if let Some(run) = runs.last_mut().filter(|run| hit <= run.1) {
+        if let Some(run) = runs.iter_mut().find(|run| hit <= run.1 && (hit - run.0) % step == 0) {
             run.2 += 1;
             continue;
         }
@@ -162,6 +162,12 @@ fn array(hits: &[usize], step: usize, like: impl Fn(usize) -> bool) -> Option<(u
         }
         runs.push((first, last, 1));
     }
+    runs
+}
+
+/// The array that holds the most `hits`: its first offset and length. None when two hold equally many.
+fn array(hits: &[usize], step: usize, like: impl Fn(usize) -> bool) -> Option<(usize, usize)> {
+    let runs = runs(hits, step, like);
     let most = runs.iter().map(|run| run.2).max()?;
     let mut best = runs.iter().filter(|run| run.2 == most);
     let (first, last, _) = *best.next()?;
@@ -391,6 +397,27 @@ impl Scanned {
     }
 }
 
+/// The longest array of `likes` that holds a hit, as (first, step, length), with each gap between two `likes` tried
+/// as its step. At equal lengths the smaller step wins, since twice the real step finds half the array again. None
+/// when two arrays of one step share the longest length.
+fn longest_array(likes: &[usize], hits: &[usize], like: impl Fn(usize) -> bool) -> Option<(usize, usize, usize)> {
+    let steps: BTreeSet<usize> = likes.windows(2).map(|w| w[1] - w[0]).filter(|&gap| gap >= 8).collect();
+    let (mut most, mut found) = (1, None);
+    for step in steps {
+        for (first, last, count) in runs(likes, step, &like) {
+            if !hits.iter().any(|&hit| (first..=last).contains(&hit) && (hit - first) % step == 0) {
+                continue;
+            }
+            if count > most {
+                (most, found) = (count, Some((first, step, count)));
+            } else if count == most && found.is_some_and(|(_, s, _)| s == step) {
+                found = None;
+            }
+        }
+    }
+    found
+}
+
 /// `port_stages` as (GU stage, area folder, its stage file exists), in index order. Empty when no entry names one.
 fn stages(img: &Image, entries: &[Entry], fs: &mut impl Romfs) -> Option<Vec<(u8, u8, bool)>> {
     let needed = entries.iter().map(|e| e.stage).max().unwrap_or(0) as usize;
@@ -400,25 +427,23 @@ fn stages(img: &Image, entries: &[Entry], fs: &mut impl Romfs) -> Option<Vec<(u8
             && img.u8(at + 5).is_some_and(|f| (BASE_STAGES + 1..=99).contains(&f))
     };
     let mut folder_ok = BTreeMap::new();
-    let mut hits = Vec::new();
+    // Every offset that reads as a record, and those whose map is installed.
+    let (mut likes, mut hits) = (Vec::new(), Vec::new());
     for at in (0..img.bytes.len().saturating_sub(8)).step_by(4) {
         if !like(at) {
             continue;
         }
+        likes.push(at);
         let folder = img.u8(at + 5)?;
         let path = format!("arc/stage/m{folder:02}d/m{folder:02}d.arc");
         if *folder_ok.entry(folder).or_insert_with(|| exists(fs, &path)) {
             hits.push(at);
         }
     }
-    let (first, step, count) = match (hits.len(), stride(&hits)) {
-        (0, _) => return (needed == 0).then(Vec::new),
-        (1, _) => (hits[0], 0, 1),
-        (_, Some(step)) if step >= 8 => {
-            let (first, count) = array(&hits, step, like)?;
-            (first, step, count)
-        }
-        _ => return None,
+    let (first, step, count) = match hits[..] {
+        [] => return (needed == 0).then(Vec::new),
+        [only] if needed <= 1 => (only, 0, 1),
+        _ => longest_array(&likes, &hits, like)?,
     };
     if needed > count {
         return None;

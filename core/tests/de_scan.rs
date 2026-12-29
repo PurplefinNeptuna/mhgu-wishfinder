@@ -176,6 +176,23 @@ fn a_stray_map_record_whole_strides_away_is_not_part_of_the_table() {
 }
 
 #[test]
+fn stray_map_records_at_other_distances_do_not_hide_the_table() {
+    const STEP: usize = 256;
+    let (mut bytes, packages, quests, mut fs) = image(160);
+    // The table's second and third maps; only the first and third are installed.
+    map_record(&mut bytes, STAGES + STEP, 0x110, "mapy", 13, 31);
+    map_record(&mut bytes, STAGES + 2 * STEP, 0x118, "mapz", 18, 34);
+    fs.0.push("arc/stage/m34d/m34d.arc".into());
+    // 6.1.0-pre.4's case: two text pointers 12 bytes apart that read as records of an installed folder.
+    map_record(&mut bytes, STAGES - 0x80, 0x100, "Z", 4, 30);
+    map_record(&mut bytes, STAGES - 0x80 + 12, 0x108, "ar", 20, 30);
+    // The image's tours and quest maps sit where the second and third records went.
+    let s = scan(&bytes, BASE, &packages, &quests, &mut fs).expect("table found");
+    assert_eq!(s.maps, 3);
+    assert_eq!(s.quests[&5001].1, Some((24, 30)), "stage 1 is the table's first map");
+}
+
+#[test]
 fn a_guest_added_by_the_mod_and_an_upgrade_from_its_frenzy_rows() {
     let mut img = Image::new(&["alpha", "alpha_tail", "beta", "gamma", "delta", "mapx"], 208);
     let at = |i: usize| ENTRIES + i * 208;

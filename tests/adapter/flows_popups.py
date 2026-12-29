@@ -3,8 +3,9 @@
 # A part of `test_case` in tests/native_adapter.py: it runs in the case's namespace, after the parts before it.
 if flow=='welcome':
     # The first arrival after start-up opens the welcome window, once per launch; the ready lines wait for it.
-    # LLVM may give a static it rewrote a `.N` suffix (`13WELCOME_ASKED.0`).
-    native=lambda n:MODULE+next(v for k,v in names.items() if re.sub(r'\.\d+$','',k).endswith(n) and '6native' in k)
+    # LLVM may give a static it rewrote a suffix (`13WELCOME_ASKED.0`, `12WELCOME_OPEN.llvm.N`).
+    native=lambda n:MODULE+next(v for k,v in names.items()
+                                if re.sub(r'(\.\d+)?(\.llvm\.\d+)?$','',k).endswith(n) and '6native' in k)
     flag=lambda n:u.mem_read(native(n),1)[0]
     word(TOWN_VT+0x360,GAME+0x28806c)
     word(QUEST_VT+0x360,GAME+0x3015e0)

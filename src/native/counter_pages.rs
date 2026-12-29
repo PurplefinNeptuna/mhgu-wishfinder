@@ -59,11 +59,17 @@ static PAGE_KIND: AtomicU32 = AtomicU32::new(0);
 static PAGE_KEY: AtomicU32 = AtomicU32::new(0);
 /// Per row, `quests::source_mask` of every source its quests have.
 static PAGE_SOURCES: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
-/// The downloaded event quests, read from the game's save file by `forge_onUpdate` when a counter page
-/// opens (`config::read_event_quests`), because the game loads them only when an Event row is opened.
-pub static EVENT_QUESTS: [AtomicU32; wishfinder_core::quests::EVENT_SLOTS] =
-    [const { AtomicU32::new(0) }; wishfinder_core::quests::EVENT_SLOTS];
-pub static EVENT_COUNT: AtomicU32 = AtomicU32::new(0);
+/// The event quests, read by `forge_onUpdate` when a counter page opens: the downloaded ones from the game's save
+/// file (`config::read_event_quests`), because the game loads them only when an Event row is opened, and Definitive
+/// Edition's own (`de_events`).
+static EVENT_QUESTS: AtomicPtr<Vec<u32>> = AtomicPtr::new(core::ptr::null_mut());
+pub fn publish_event_quests(quests: Vec<u32>) {
+    let old = EVENT_QUESTS.swap(Box::into_raw(Box::new(quests)), Ordering::AcqRel);
+    if !old.is_null() {
+        // SAFETY: only `Box::into_raw` stores a pointer, and the swap gave this call the only copy.
+        drop(unsafe { Box::from_raw(old) });
+    }
+}
 /// Bumped after each read, so the pages are worked out again with the new quests.
 pub static EVENT_GENERATION: AtomicU32 = AtomicU32::new(0);
 pub static EVENT_WANTED: AtomicBool = AtomicBool::new(false);
@@ -79,22 +85,23 @@ static COUNTER_SEEN: AtomicU32 = AtomicU32::new(0);
 /// The opened row has listed nothing yet, so what it listed before still stands.
 static OPEN_NEW: AtomicBool = AtomicBool::new(false);
 static OPEN_KEY: AtomicU32 = AtomicU32::new(0);
-/// What each added row's pages listed when it was last opened, until the game closes. Only the
-/// counter's draw uses it, and takes it out while it does.
+/// What each added row's pages listed when it was last opened, until the game closes. Only the counter's draw
+/// uses it.
 static OPENED: AtomicPtr<Vec<Opened>> = AtomicPtr::new(core::ptr::null_mut());
 struct Opened {
     label: u32,
     quests: Vec<u32>,
 }
-fn with_opened<T>(f: impl FnOnce(&mut Vec<Opened>) -> T) -> T {
-    let taken = OPENED.swap(core::ptr::null_mut(), Ordering::Acquire);
-    // SAFETY: only `Box::into_raw` below stores a pointer, and the swap gave this call the only copy.
-    let mut opened = if taken.is_null() { Box::default() } else { unsafe { Box::from_raw(taken) } };
-    let result = f(&mut opened);
-    let old = OPENED.swap(Box::into_raw(opened), Ordering::Release);
-    if !old.is_null() {
-        // SAFETY: as above.
-        drop(unsafe { Box::from_raw(old) });
+/// Takes the list out of `cell` while `f` uses it, then puts it back unless a newer one was published meanwhile.
+fn with_list<E, T>(cell: &AtomicPtr<Vec<E>>, f: impl FnOnce(&mut Vec<E>) -> T) -> T {
+    let taken = cell.swap(core::ptr::null_mut(), Ordering::Acquire);
+    // SAFETY: only `Box::into_raw` stores a pointer, and the swap gave this call the only copy.
+    let mut list = if taken.is_null() { Box::default() } else { unsafe { Box::from_raw(taken) } };
+    let result = f(&mut list);
+    let mine = Box::into_raw(list);
+    if cell.compare_exchange(core::ptr::null_mut(), mine, Ordering::Release, Ordering::Relaxed).is_err() {
+        // SAFETY: `mine` was not stored, so this is still the only copy.
+        drop(unsafe { Box::from_raw(mine) });
     }
     result
 }
@@ -249,7 +256,7 @@ impl Page<'_> {
         if label == 0 || OPEN_KEY.swap(key.0, Ordering::Relaxed) == key.0 {
             return;
         }
-        with_opened(|opened| {
+        with_list(&OPENED, |opened| {
             let at = opened.iter().position(|o| o.label == label).unwrap_or_else(|| {
                 opened.push(Opened { label, quests: Vec::new() });
                 opened.len() - 1
@@ -346,7 +353,7 @@ impl Page<'_> {
     /// A row a mod added: what it listed when it was last opened. Definitive Edition's Apex Deviants is
     /// known before that when it is the only added row, and always follows the game's current unlocks.
     fn added(&self, label: u32, alone: bool, each: Each) {
-        with_opened(|opened| {
+        with_list(&OPENED, |opened| {
             let quests = opened.iter().find(|o| o.label == label).map_or(&[][..], |o| &o.quests);
             let apex = |&quest: &u32| quest / 100_000 == APEX_QUEST_BASE / 100_000 && self.table.contains(quest);
             if quests.is_empty() && alone || !quests.is_empty() && quests.iter().all(apex) {
@@ -438,12 +445,11 @@ impl Page<'_> {
             }
         }
     }
-    /// A rank's Event row: the downloaded event quests on that code's row (`quests::event_on`). The game
-    /// fills its lists 15..17 only when the row is opened (`0x54dcac`, `0x3bc234`), so they come from the
-    /// save file's copy (`EVENT_QUESTS`); event quests skip the availability test, as the game's does.
+    /// A rank's Event row: the event quests on that code's row (`quests::event_on`). The game fills its lists
+    /// 15..17 only when the row is opened (`0x54dcac`, `0x3bc234`), so they come from `EVENT_QUESTS`. They skip the
+    /// availability test, as the game's list does.
     fn event(&self, code: u8, each: Each) {
-        let count = (EVENT_COUNT.load(Ordering::Acquire) as usize).min(EVENT_QUESTS.len());
-        EVENT_QUESTS[..count].iter().map(|q| q.load(Ordering::Relaxed)).filter(|&q| event_on(q, code)).for_each(each);
+        with_list(&EVENT_QUESTS, |quests| quests.iter().copied().filter(|&q| event_on(q, code)).for_each(each));
     }
     /// The star page's row bytes.
     fn star_rows(&self) -> [u8; 8] {

@@ -2037,5 +2037,12 @@
     "version": "r168",
     "result": "FAILED",
     "summary": "tests/de_scan.py on an installed 6.1.0-pre.4: 'FAIL: the scan found no table'. Stray bytes at 1839116 and 1839128 of its module read as port_stages records 12 bytes apart, so stride() finds no common step. A scratch copy that tries each gap and keeps the array with the most hits passed: 232 quests on 6.1.0-pre.4 and 159 on 6.0.0, equal to each source. Its events package keeps 15 event quests in mhgu_de/events.bin (section EVTQ), not in the save, so event rows miss them."
+  },
+  "static_r169": {
+    "version": "r169",
+    "date": "2026-12-29",
+    "nro_sha256": "20eda853ac6c25bf8fcafd30606d5c140c796eab89eb6d8ae0dbe110a9aa3f60",
+    "runtime": "NOT RUN",
+    "summary": "build, test and verify passed. tests/de_scan.py --source passed on 6.1.0-pre.4 (232 quests, 5 guest adds, 13 upgrades, 176 frenzy rows, 15 event quests) and on 6.0.0 (159, 4, 3, 145, 0). Other Definitive Edition releases were not checked again with the new map table search."
   }
 }

@@ -37,7 +37,7 @@ The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_
 - **Start**, once a second after the list loads, up to 30 tries: list `app:/nativeNX/loc/arc/quest`, `arc/enemy` and `loc/arc/stage/map_com` (`nn::fs::OpenDirectory`, files only, 32 entries a call) and take the sizes of `loc/arc/quest.arc` and `loc/arc/result.arc`.
   Hash the table and cache versions, sorted directory entries (name, size), both file paths and sizes and the optional mhgu_de listing with FNV-1a 64.
   When a DE image is available, mix the fingerprint with its code mapping (src/settings/builds.rs).
-  A saved `savedata:/WishFinder/wishfinder_quests.bin` (`WLQC`, u32 cache version 13, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
+  A saved `savedata:/WishFinder/wishfinder_quests.bin` (`WLQC`, u32 cache version 14, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
 - **Building**, every update: 8 `q*.arc` files in name order, 232 updates for 1.4.0's 1,854.
   Each archive's table is read, then only the wanted entries at their offsets, unpacked by the game's `nn::util::DecompressZlib` (sdk `0x42024`) with a 64 KiB work buffer (zlib 1.2.8 inflate state and 32 KiB window, bump-allocated by `0x41ee0`, NULL past the end).
   Unpacked size is flags & 0x1fff_ffff. All 34,111 entries in those quest archives inflate to their declared sizes.
@@ -61,7 +61,8 @@ The plugin reads that table from the mod's loaded code (`core/src/de_scan.rs`, f
 - Fields grew at the end from 3.0.0 to 6.0.1: em_id +4, standin_id +10, quests[12] +20, owner +120 (a companion's owner index, -1 for a monster), stage +124 (1 + its map's index), standin_alt +146 and its quest mask +148, guest_in[12] +152, and from 4.0.0 stage_mask +200, read only when the entry holds it. 6.1.0 drops `quest_slots[12]` after quests, so every field after it is 48 bytes earlier: owner +72, stage +76, standin_alt +98 and +100, guest_in +104, stage_mask +152.
   Require a four-byte stride multiple.
   At least 200 bytes selects the first layout, 156 through 196 the second.
-- `port_stages` entries are a name pointer, the GU stage (1 to 27, the base game's `m01d`..`m27d`) and a folder above them (28 to 99, two digits in the path) whose `arc/stage/m<folder>d/m<folder>d.arc` exists, found by the same stride and array rule.
+- `port_stages` entries are a name pointer, the GU stage (1 to 27, the base game's `m01d`..`m27d`) and a folder above them (28 to 99, two digits in the path) whose `arc/stage/m<folder>d/m<folder>d.arc` exists.
+  Stray text pointers can read as such records at any distance, so each gap between two records is tried as the entry size. The longest array that holds an installed map wins, the smaller size at a tie (`longest_array`).
   Tours (`{quest, stage, after, tour}`) are the longest run of 8-byte records whose fields fit and that holds a quest file.
   A quest 6.1.0 drops keeps its record but ships no file, so it adds nothing.
   Quest maps (`{quest, stage}`) are the longest run whose quests have a quest file; quest maps are read only with stage_mask, since a table of u16 pairs passes for one record in 3.1.1.
@@ -87,7 +88,8 @@ The plugin reads that table from the mod's loaded code (`core/src/de_scan.rs`, f
   Those blocks repeat at the record size; the ID's distance before them is the one whose IDs best match the rows, by ID for species and by em for Apex.
 - When the scan fails, the builder uses `core/src/definitive_edition.rs`, 3.1.1's 51 quests from its `allocations.toml`.
   `tests/de_scan.py` checks both ends on installed releases: over 3.1.1 the scanned table builds the same bytes as that file, and over 4.0.0 and 4.0.1 its 108 quests, 3 guest adds and 3 upgrades equal `allocations.toml` read with the mod's rules, and its 113 rows `frenzy.c`'s.
-  Over 6.1.0-pre.2 its 232 quests, 4 guest adds, 13 upgrades and 175 frenzy rows equal its source, which skips its `dropped` quests.
+  Over 6.0.0 its 159 quests, 4 guest adds, 3 upgrades and 145 frenzy rows equal its source.
+  Over 6.1.0-pre.4 its 232 quests, 5 guest adds, 13 upgrades, 176 frenzy rows and 15 event quests do. That source skips its `dropped` quests.
 
 The plugin's builder and `scripts/generate_quests.py`, which reads only `definitive_edition.rs`, apply an entry the same way:
 - An entry applies only when every stand-in it names is one of the quest's boss records, after the guest adds (all 51 do in 3.1.0's and 3.1.1's quest files; a tour names none); then each stand-in record reads as its monster for carves.

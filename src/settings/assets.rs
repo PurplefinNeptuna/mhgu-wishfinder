@@ -115,30 +115,31 @@ pub(super) fn read_imitation(state: &mut State) {
     let assets = native::Imitation { pixels: core::sync::atomic::AtomicPtr::new(pixels), places, names };
     native::IMITATION.store(Box::into_raw(Box::new(assets)), Ordering::Release);
 }
-/// The downloaded event quests, once each time a counter page opens: one read of the game's save file's
-/// slot headers. The first failure is logged; the rows then go without event quests.
+/// The event quests, once each time a counter page opens: one read of the game's save file's slot headers, and
+/// Definitive Edition's own list. The first failure is logged; the rows then go without downloaded event quests.
 pub(super) fn read_event_quests(state: &mut State) {
     if !native::EVENT_WANTED.swap(false, Ordering::AcqRel) {
         return;
     }
+    let log = !core::mem::replace(&mut state.events_logged, true);
     let mut quests = alloc::vec::Vec::new();
-    match config::read_event_quests(&mut quests) {
-        Ok(()) => {
-            for (slot, &quest) in native::EVENT_QUESTS.iter().zip(&quests) {
-                slot.store(quest, Ordering::Relaxed);
-            }
-            native::EVENT_COUNT.store(quests.len() as u32, Ordering::Release);
-            if !state.events_logged {
-                state.events_logged = true;
-                log::info!("WishFinder read {} downloaded event quests from the save", quests.len());
-            }
-        }
-        Err(reason) => {
-            if !state.events_logged {
-                state.events_logged = true;
-                log::error!("WishFinder: no event quests for the counter's Event rows: {reason}");
-            }
-        }
+    let saved = config::read_event_quests(&mut quests);
+    match saved {
+        Ok(()) if log => log::info!("WishFinder read {} downloaded event quests from the save", quests.len()),
+        Err(reason) if log => log::error!("WishFinder: no event quests for the counter's Event rows: {reason}"),
+        _ => {}
+    }
+    if saved.is_err() {
+        quests.clear();
+    }
+    let added = wishfinder_core::de_events::de_events(&mut config::GameFiles::new(&mut []));
+    if log && !added.is_empty() {
+        log::info!("WishFinder read {} event quests from Definitive Edition's files", added.len());
+    }
+    // A failed read keeps what an earlier one found, unless Definitive Edition's list is there to show.
+    if saved.is_ok() || !added.is_empty() {
+        quests.extend(added);
+        native::publish_event_quests(quests);
     }
     native::EVENT_GENERATION.fetch_add(1, Ordering::Release);
 }

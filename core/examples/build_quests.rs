@@ -5,7 +5,7 @@
 //!
 //! `--layer DIR` puts another RomFS over the dump, as a mod's files are (Definitive Edition's), and
 //! `--de-image FILE` passes that mod's module image, linked at 0, for `de_scan`. It prints what the scan read,
-//! one line each: `de`, `guest`, `upgrade`, `frenzy` and `crystals`.
+//! one line each: `de`, `guest`, `upgrade`, `frenzy`, `crystals` and `event`.
 use std::{
     fs::File,
     io::{Read, Seek, SeekFrom},
@@ -86,6 +86,7 @@ fn main() {
             table.iter().for_each(|(id, groups)| println!("crystals {kind} {id:x} {groups:?}"));
         }
     }
+    wishfinder_core::de_events::de_events(&mut fs).iter().for_each(|quest| println!("event {quest}"));
     println!(
         "{} quest files in {} steps, {} skipped, {} bytes",
         builder.total(),

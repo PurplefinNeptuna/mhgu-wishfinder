@@ -5,7 +5,8 @@
                                                definitive_edition.rs (for the release that table was made from)
     tests/de_scan.py DE_FOLDER --source DIR    the scan equals the mod's allocations.toml in its source
                                                checkout DIR, read with the mod's rules (module/main.c, module/port.c),
-                                               its guest adds and upgrades too, and its frenzy rows module/frenzy.c's
+                                               its guest adds and upgrades too, its frenzy rows module/frenzy.c's,
+                                               and its event quests shared/mhxx/events/events.toml's
 
 DE_FOLDER holds the mod's exefs/subsdk1 and romfs/. The base RomFS is build.local.json's romfs.
 """
@@ -176,15 +177,17 @@ def main():
                 print(q,'allocations.toml',want.get(q),'scan',found.get(q))
             ups=sorted((int(q),int(em,16)) for q,em,_ in map(str.split,lines(out,'upgrade')))
             rows=frenzy_rows(args.source)
+            toml=args.source/'shared/mhxx/events/events.toml'
+            events=sorted(str(q['id']) for q in tomllib.loads(toml.read_text())['quest']) if toml.exists() else []
             checks=[('guest adds',guests,lines(out,'guest')),('upgrades',upgrades,ups),
-                    ('frenzy rows',rows,lines(out,'frenzy'))]
+                    ('frenzy rows',rows,lines(out,'frenzy')),('event quests',events,lines(out,'event'))]
             for name,source_side,scan_side in checks:
                 if source_side!=scan_side:
                     print(name,'source',source_side,'scan',scan_side)
             if diff or any(a!=b for _,a,b in checks):
                 sys.exit('FAIL: %d quests differ from allocations.toml, or the other tables differ'%len(diff))
-            print('PASS: %d quests, %d guest adds, %d upgrades and %d frenzy rows equal the source'
-                  %(len(found),len(guests),len(upgrades),len(rows)))
+            print('PASS: %d quests, %d guest adds, %d upgrades, %d frenzy rows and %d event quests equal '
+                  'the source'%(len(found),len(guests),len(upgrades),len(rows),len(events)))
         else:
             build(romfs,args.de,tmp/'builtin.bin')
             if (tmp/'scanned.bin').read_bytes()!=(tmp/'builtin.bin').read_bytes():
