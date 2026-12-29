@@ -65,7 +65,6 @@ The mod writes the result of all this into `mhgu_de/quest_spawns.bin` from 6.1.0
 - `SPWN`: {u32 quest, u16 monster, u16 stand-in, u16 drops, u8 slot, u8 state, u8 weight}, one per large monster, 686 of them.
   Stand-in 0 is a slot the file leaves empty and the mod fills. Weight 0 is no intruder.
 - `DROP`: five {u8 chance, u8 count, u16 item}, the frenzy crystals. One item can fill two entries with different counts.
-- A file over 1 MiB is not read; 6.1.0's is 14,518 bytes.
 
 `Quest::apply` puts the list's monsters, intruder roll and weights in place of the file's:
 - It applies only when the quest file has the listed stage and exactly the listed stand-ins. Any other file belongs to another mod: it keeps what it names, and the build counts and logs it.

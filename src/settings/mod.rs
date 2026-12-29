@@ -7,14 +7,14 @@ use assets::*;
 use builds::*;
 pub use panel::*;
 
-use crate::{config, memory, native, smithy_tables};
+use crate::{config, native, smithy_tables};
 use alloc::{boxed::Box, format, string::String, vec, vec::Vec};
 use core::{cell::UnsafeCell, ffi::CStr, sync::atomic::Ordering};
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishfinder_core::{
     api::weapon_category,
     material_types::Costs,
-    quest_build::{self, Builder, Fingerprint},
+    quest_build::{self, Builder, Fingerprint, Romfs},
     quest_spawns,
     quests::{SOURCES, Table},
     store::{KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, Need, OWN, Store, Toggle},

@@ -2,17 +2,15 @@
 //! file of the mod names game monsters and maps as stand-ins; this list gives the real ones. The format is in the
 //! mod's `COMPATIBILITY.md`, "Quest data for other mods": rows only grow at their end, unknown sections are skipped,
 //! and a table's version changes only when a field changes its meaning.
-use alloc::{collections::BTreeMap, string::String, vec, vec::Vec};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
 use crate::{
     intruders::Pool,
-    quest_build::{Romfs, u16_at, u32_at},
+    quest_build::{u16_at, u32_at},
     ways::{Drops, drops},
 };
 
-const FILE: &str = "mhgu_de/quest_spawns.bin";
-/// Larger than any list the format can need; 6.1.0's is 14,518 bytes. Anything longer is not read.
-const FILE_MAX: usize = 1 << 20;
+pub const FILE: &str = "mhgu_de/quest_spawns.bin";
 const TABLE_VERSION: u32 = 1;
 
 /// One large monster of a quest.
@@ -44,22 +42,6 @@ pub struct Spawns {
     pub quests: BTreeMap<u32, Quest>,
 }
 
-/// The file's bytes, None without the file or with a header that does not fit it.
-pub fn load(fs: &mut impl Romfs) -> Option<Vec<u8>> {
-    let mut head = [0; 32];
-    if !fs.read(FILE, 0, &mut head) || &head[..4] != b"MH4P" {
-        return None;
-    }
-    let mut table = vec![0; u16_at(&head, 6)? as usize * 12];
-    if !fs.read(FILE, 32, &mut table) {
-        return None;
-    }
-    let ends = table.chunks_exact(12).map(|s| u32_at(s, 4)?.checked_add(u32_at(s, 8)?));
-    let end = ends.collect::<Option<Vec<_>>>()?.into_iter().max()? as usize;
-    let mut bytes = vec![0; Some(end).filter(|&end| end <= FILE_MAX)?];
-    fs.read(FILE, 0, &mut bytes).then_some(bytes)
-}
-
 fn section<'a>(bytes: &'a [u8], tag: &[u8; 4]) -> Option<&'a [u8]> {
     let count = u16_at(bytes, 6)? as usize;
     let entry = bytes.get(32..32 + count * 12)?.chunks_exact(12).find(|s| s[..4] == *tag)?;
@@ -79,6 +61,9 @@ fn rows<'a>(bytes: &'a [u8], tag: &[u8; 4], width: usize) -> Option<core::slice:
 
 /// The list in `bytes`; None when any table is missing, damaged or of an unknown version.
 pub fn parse(bytes: &[u8]) -> Option<Spawns> {
+    if !bytes.starts_with(b"MH4P") {
+        return None;
+    }
     let release = section(bytes, b"RELE")?.split(|&b| b == 0).next()?;
     let mut out = Spawns { release: String::from_utf8_lossy(release).into_owned(), ..Default::default() };
     for r in rows(bytes, b"QUST", 7)? {

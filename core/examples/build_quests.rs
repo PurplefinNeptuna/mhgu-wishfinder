@@ -56,8 +56,9 @@ fn main() {
         names.flatten().filter_map(|e| e.ok()?.file_name().into_string().ok()).collect::<Vec<_>>()
     };
     let builder = Builder::new(list(QUEST_DIR)).with_de_packages(list(wishfinder_core::quest_build::DE_DIR));
+    let listed = roots.iter().find_map(|root| std::fs::read(root.join(quest_spawns::FILE)).ok());
+    let spawns = listed.and_then(|bytes| quest_spawns::parse(&bytes));
     let mut fs = Dump(roots);
-    let spawns = quest_spawns::load(&mut fs).and_then(|bytes| quest_spawns::parse(&bytes));
     let mut builder = builder.with_spawns(spawns.unwrap_or_default());
     let mut steps = 0;
     while !builder.step(&mut fs, 8).unwrap_or_else(|e| panic!("{}", e.message())) {

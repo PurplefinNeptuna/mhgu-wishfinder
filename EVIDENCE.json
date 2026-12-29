@@ -2260,5 +2260,12 @@
     "nro_sha256": "e74cd3229de31b265e3008fa6568c99559b7d5c03c93822499f3193f182d4719",
     "runtime": "Not run.",
     "summary": "build, test and verify passed. tests/definitive_edition.py on the installed 6.1.0: 385 quests, 686 monsters and 170 crystal rolls equal quest_spawns.bin, 0 mismatched. Against the table r179's scan gives over the same files, quests 750, 846, 10437, 11135, 11252, 11253, 11264, 11271 and 11272 change one monster each, and 1058, 10779, 10785 and 11426 drop intruder weights of slots without a monster. The adapter covers an older Definitive Edition without the list."
+  },
+  "static_r181": {
+    "version": "r181",
+    "date": "2026-12-29",
+    "nro_sha256": "9cc32de91df903aabcbf1d0d46f73b9f9bd1079e0c8819165bed15f24b530994",
+    "runtime": "Not run.",
+    "summary": "build, test and verify passed, and tests/definitive_edition.py on the installed 6.1.0 (385 quests, 0 mismatched). The quest list is read at its file's size, with no cap, and a damaged list is reported apart from a missing one; the adapter covers both messages."
   }
 }

@@ -45,7 +45,11 @@ pub(super) fn start_quests(state: &mut State) {
         return;
     };
     // A changed list builds the table again, even at the same size.
-    let listed = quest_spawns::load(&mut config::GameFiles::new(&mut []));
+    let size = config::file_size(&format!("app:/nativeNX/{}", quest_spawns::FILE));
+    let listed = size.and_then(|size| {
+        let mut bytes = vec![0; size as usize];
+        config::GameFiles::new(&mut []).read(quest_spawns::FILE, 0, &mut bytes).then_some(bytes)
+    });
     let spawns = listed.as_deref().and_then(quest_spawns::parse);
     if let Some(bytes) = &listed {
         fingerprint.bytes(bytes);
@@ -54,7 +58,7 @@ pub(super) fn start_quests(state: &mut State) {
     if !packages.is_empty() && spawns.is_none() {
         report(
             state,
-            if listed.is_none() {
+            if size.is_none() {
                 "MHGU Definitive Edition must be 6.1.0 or later for its quests to show the right monsters"
             } else {
                 "MHGU Definitive Edition's quest list could not be read; its quests may show the wrong monsters"

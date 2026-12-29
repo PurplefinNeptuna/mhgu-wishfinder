@@ -418,15 +418,10 @@ fn quest_list() -> Vec<u8> {
 
 #[test]
 fn a_damaged_or_newer_quest_list_is_not_read() {
-    let mut files = Files::default();
-    assert_eq!(quest_spawns::load(&mut files), None, "no file");
-    let path = format!("{DE_DIR}/quest_spawns.bin");
     let good = quest_list();
-    files.0.insert(path.clone(), good.clone());
-    assert_eq!(quest_spawns::load(&mut files).as_ref(), Some(&good));
     assert_eq!(quest_spawns::parse(&good).unwrap().release, "6.1.0");
-    files.0.insert(path, good[..good.len() - 1].to_vec());
-    assert_eq!(quest_spawns::load(&mut files), None, "cut short");
+    assert_eq!(quest_spawns::parse(&good[..good.len() - 1]), None, "cut short");
+    assert_eq!(quest_spawns::parse(&[]), None, "empty");
     // The version word of the quest table.
     let at = good.windows(12).position(|w| w[..4] == *b"QUST").unwrap();
     let table = u32_at(&good, at + 4).unwrap() as usize;
