@@ -275,7 +275,7 @@ chS = 正在读取任务...
 
 ## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
 ## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
-## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
+## secret stands in place of the areas. dropped is a shiny item the monster drops, shed a piece that falls off it.
 
 [quest.percent]
 eng = {way} ({n}%)
@@ -338,7 +338,7 @@ eng = frenzy
 chS = 狂龙化
 
 [quest.dropped]
-eng = dropped
+eng = shiny drop
 chS = 掉落物
 
 [quest.shed]

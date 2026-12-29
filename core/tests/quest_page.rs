@@ -41,7 +41,7 @@ fn every_way_has_its_own_wording() {
         way(3, GATHERING, 0, 2, 0, 0),
         way(3, SECRET_GATHERING, 0, 90, 0, 1 << 9),
     ];
-    let expected = "Item 3 1/3\r\n  Zamite: carve (40%) - Areas 2, 3\r\n  Zamite: dropped (7%) - Area 1\r\n  \
+    let expected = "Item 3 1/3\r\n  Zamite: carve (40%) - Areas 2, 3\r\n  Zamite: shiny drop (7%) - Area 1\r\n  \
                     Zamite: shed (6%)\r\n  Rajang: capture (20%)\r\n  Rajang: frenzy (60%)\r\n  \
                     Gathering (35%): Areas 2, 5, 7\r\n  Fishing (8%): Camp, Area 1\r\n  Gathering (2%)\r\n  \
                     Gathering (90%): Secret area";

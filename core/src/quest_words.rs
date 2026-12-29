@@ -70,7 +70,7 @@ pub const WORDS: [(&str, &str); Word::Wings as usize + 1] = [
     ("quest.sever", "sever Tail"),
     ("quest.capture", "capture"),
     ("quest.frenzy", "frenzy"),
-    ("quest.dropped", "dropped"),
+    ("quest.dropped", "shiny drop"),
     ("quest.shed", "shed"),
     ("quest.break", "break"),
     ("quest.break_part", "break {part}"),
