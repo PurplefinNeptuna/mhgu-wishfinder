@@ -12,7 +12,7 @@
   "version": "r168",
   "package_name": "wishfinder",
   "archive": "wishfinder-r168-candidate.zip",
-  "runtime_test": "r168 has not run. See EVIDENCE.json.",
+  "runtime_test": "r168 was accepted on MHGURecomp beside Definitive Edition 6.0.0. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,
