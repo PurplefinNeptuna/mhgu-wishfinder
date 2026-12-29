@@ -2208,5 +2208,20 @@
     "screenshot": "Two materials on 12 lines, all inside the panel, with the monster named: \"Seregios: sever Tail (11%)\", \"Seregios: break Legs (90%)\".",
     "tester": "looks normal",
     "not_checked": "Area numbers against the map (no such line on this page), and whether a named break gives its material."
+  },
+  "runtime_r177_wrap_2026_12_29": {
+    "version": "r177",
+    "date": "2026-12-29",
+    "host": "MHGU Recomp with Definitive Edition enabled",
+    "evidence": "Screenshot of Quest Info in the running quest Battle of 1001 Blades, page 8 of 11",
+    "screenshot": "\"Diablos (Intruder 18%): shiny drop\" wraps before \"(23%)\" with room left. Five measured texts are 0.88 to 0.89 of the font's advances; 22 of 24 pixels is 0.917.",
+    "tester": "the text warp are too aggressive?"
+  },
+  "static_r178": {
+    "version": "r178",
+    "date": "2026-12-29",
+    "nro_sha256": "e6c1028cb02967c9be623e1610b7d6464ba842c5f33e67c9efa5682a10a31f4a",
+    "runtime": "Not run.",
+    "summary": "build, test, verify and the Definitive Edition 6.1.0-pre.4 scan passed. Letter widths equal font_festa.gfd's in all seven languages of 1.4.0. The Korean patch 1.0.5's digits are 14 wide."
   }
 }

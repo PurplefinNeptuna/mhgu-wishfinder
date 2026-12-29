@@ -79,7 +79,7 @@ Twelve lines a page (`quest_page::INFO`).
 4. A material stays on one page when it fits on one. A longer one starts each of its pages with its name.
 5. `pack::order` puts the materials in the order that takes the fewest pages, then leaves the last page shortest, then keeps the surest source first. Materials whose first monster is the same stay next to each other. It is exact until a step has over 256 orders to keep; past that only the ones with the fewest blank lines go on.
 
-Neither text wraps or clips, so `push_lines` wraps by itself. It counts 22 pixels for a CJK character and 10 for any other.
+Neither text wraps or clips, so `push_lines` wraps by itself. It measures with the game font's own advances (`core/src/letters.rs`, at 22 of the font's 24 pixels), which come out 3% wider than the lines seen in play. Under the Korean patch, whose font has wider digits, a digit counts 14 instead of 12.
 A line holds 510 pixels on the detail panel and 410 in Quest Info.
 
 - **Monster names.** `0x55bda4(texts, monster)` gives an index and `0x55bc4c(texts, 3, index)` the text, with `texts` in cell `0x1899220`. The file is resident, so both work in a quest. Definitive Edition hooks the first for its own monsters.

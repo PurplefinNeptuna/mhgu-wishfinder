@@ -1,6 +1,6 @@
 //! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the start
 //! menu's Quest Info): each material on its own line, then one line per way the quest gives it, a page at a time.
-use crate::{pack::{Block, order}, quest_words::*, quests::*, ways::Way, wrap::wrap};
+use crate::{letters, pack::{Block, order}, quest_words::*, quests::*, ways::Way, wrap::wrap};
 use alloc::{
     format,
     string::{String, ToString},
@@ -29,16 +29,19 @@ pub struct Material {
     pub needed: u32,
 }
 
-/// The width of `text` in the pages' 22-pixel font: CJK characters are square, the rest about 9.5 pixels.
-fn width(text: &str) -> f32 {
-    text.chars().map(|c| if c as u32 >= 0x2e80 { 22.0 } else { 10.0 }).sum()
-}
+/// The size both screens draw the pages' text at.
+const TEXT_SIZE: f32 = 22.0;
 /// `text` as lines of `screen`, each after `indent` spaces and a wrapped rest two further in.
 fn push_lines(out: &mut Vec<String>, text: &str, indent: usize, screen: Screen) {
-    let room = screen.width - 10.0 * (indent + 2) as f32;
-    for (i, line) in wrap(text, room, width).into_iter().enumerate() {
-        let indent = indent + if i == 0 { 0 } else { 2 };
-        out.push(format!("{:indent$}{line}", ""));
+    let korean = text.chars().any(|c| matches!(c, '\u{ac00}'..='\u{d7a3}'));
+    let measure = |text: &str| letters::width(text, TEXT_SIZE, korean);
+    let room = |indent: usize| screen.width - indent as f32 * measure(" ");
+    let Some(first) = wrap(text, room(indent), measure).into_iter().next() else { return };
+    out.push(format!("{:indent$}{first}", ""));
+    let rest = text[first.len()..].trim_start();
+    if !rest.is_empty() {
+        let indent = indent + 2;
+        out.extend(wrap(rest, room(indent), measure).iter().map(|line| format!("{:indent$}{line}", "")));
     }
 }
 /// The areas of `mask`, bit 0 the camp: "Camp, Areas 2, 5".

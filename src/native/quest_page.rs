@@ -134,7 +134,8 @@ pub(super) fn quest_pages(quest: u32, screen: Screen) -> &'static [String] {
     &shown.pages
 }
 
-/// A page's text for the setter, written each frame the page shows. A line is at most 51 Latin or 23 CJK characters.
+/// A page's text for the setter, written each frame the page shows. A line of 510 pixels takes about 85 bytes in every
+/// language.
 pub(super) const PAGE_BYTES: usize = quest_page::INFO.lines * 128;
 static mut PAGE_TEXT: [u8; PAGE_BYTES] = [0; PAGE_BYTES];
 /// `parts` in that buffer, as the pointer the setter takes. The two screens never draw in the same frame.

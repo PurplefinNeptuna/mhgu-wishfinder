@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r177 is a DEVELOPMENT candidate, accepted by the tester. Its quest pages show every way a quest gives a material, with percents, areas, part names and each intruder's chance to appear at the player's hunter rank, and list material types too. They keep each monster's materials together on the fewest pages. It ran on MHGURecomp beside Definitive Edition 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; the save data's free space is the only one. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal line in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r178 is a DEVELOPMENT candidate that has not run. Its quest pages show every way a quest gives a material, with percents, areas, part names and each intruder's chance to appear at the player's hunter rank, and list material types too. They keep each monster's materials together on the fewest pages, and wrap lines by the game font's own letter widths. The last accepted build is r177, on MHGURecomp beside Definitive Edition 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; only the save data's free space does. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal line in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -120,6 +120,7 @@ its header says version 6 so a wrong table is refused.
 | `core/src/lang.rs` | The text files' format and parser |
 | `core/src/texture.rs` | Cutting pieces from a streamed `rTexture` (RGBA8, BC1, BC3, block-linear, any multiple of the base size) |
 | `core/src/imitation.rs` | The pictures' pieces and example names, the GMD reader, the atlas packing |
+| `core/src/letters.rs` | The game font's letter widths, for the quest pages' wrapping |
 | `core/src/wrap.rs` | Line wrapping: Latin and Korean at spaces, Chinese between characters |
 | `scripts/cjk_fonts.py` | Cuts `assets/cjk-hant.ttf`, `assets/cjk-hans.ttf` and `assets/cjk-kore.ttf` from Noto Sans CJK Medium to the characters the Chinese and Korean text files and example names show (Korean's names from the MHGU-Korean 1.0.5 archives in the inputs' `korean-1.0.5/`); `assets/FONTS.json` records the sources and hashes |
 | `lang/lang_<code>.txt` | Every word WishFinder shows in the game, English beside each translation |
@@ -185,7 +186,7 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 
 ## Open items
 
-- The new quest page lines are accepted at the counter and in a quest. Open: whether area numbers match the in-game map, whether a named break gives its material, and whether the longest lines stay inside both screens.
+- The new quest page lines are accepted at the counter and in a quest. Open: whether area numbers match the in-game map, whether a named break gives its material, and whether the longest lines, now measured by the font's widths, stay inside both screens.
 
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
 - Runs on Ryujinx and Switch hardware, and game languages other than English.

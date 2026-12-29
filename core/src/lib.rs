@@ -11,6 +11,7 @@ pub mod equip_box;
 pub mod imitation;
 pub mod intruders;
 pub mod lang;
+pub mod letters;
 pub mod material_types;
 pub mod nro;
 pub mod pack;

@@ -1,5 +1,5 @@
 //! Tests for `wishfinder_core::quest_page` and `quest_words`.
-use wishfinder_core::{quest_page::*, quest_words::*, quests::*, ways::*};
+use wishfinder_core::{letters::width, quest_page::*, quest_words::*, quests::*, ways::*};
 
 const WIDE: Screen = Screen { lines: 11, width: 5000.0 };
 fn way(need: u16, source: usize, how: u16, percent: u8, monster: u16, areas: u16) -> Way {
@@ -72,12 +72,25 @@ fn long_lines_wrap_inside_the_screen() {
     let ways = [way(1, GATHERING, 0, 35, 0, 0b0111_1111_1111_1110)];
     assert_eq!(
         show(&ways, INFO),
-        ["Item 1 1/3\r\n  Gathering (35%): Areas 1, 2, 3, 4, 5,\r\n    6, 7, 8, 9, 10, 11, 12, 13, 14"]
+        ["Item 1 1/3\r\n  Gathering (35%): Areas 1, 2, 3, 4, 5, 6, 7, 8,\r\n    9, 10, 11, 12, 13, 14"]
     );
     let chinese = "此任務無法獲得願望清單中的素材。此任務無法獲得願望清單中的素材。";
     let page = &note(chinese, INFO)[0];
     assert_eq!(page.replace("\r\n  ", ""), chinese);
-    assert!(page.lines().all(|l| l.trim_start().chars().count() * 22 <= 410), "{page}");
+    assert!(page.lines().all(|l| width(l, 22.0, false) <= 410.0), "{page}");
+    // The Korean patch's font has wider digits.
+    let korean = &note("채집 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15", INFO)[0];
+    assert!(korean.lines().count() == 2 && korean.lines().all(|l| width(l, 22.0, true) <= 410.0), "{korean}");
+}
+#[test]
+fn a_line_that_fits_is_not_wrapped() {
+    // Lines of a page seen in play, which has room for each in Quest Info.
+    for line in ["shiny drop (23%)", "break Back (50%)", "sever Tail (55%)", "capture (20%)"] {
+        let text = format!("Diablos (Intruder 18%): {line}");
+        assert_eq!(note(&text, INFO), [text]);
+    }
+    let long = "Savage Deviljho (Intruder 11%): shiny drop (23%)";
+    assert_eq!(note(long, INFO), ["Savage Deviljho (Intruder 11%): shiny drop\r\n  (23%)"]);
 }
 #[test]
 fn the_text_for_the_game_ends_at_a_whole_character() {

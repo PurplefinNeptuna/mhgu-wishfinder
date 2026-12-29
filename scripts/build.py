@@ -149,7 +149,8 @@ def test():
     WORK_ROOT.mkdir(parents=True,exist_ok=True)
     listing=WORK_ROOT/'symbols.txt'
     listing.write_text(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True))
-    env.update(WISHFINDER_NRO=str(staged),WISHFINDER_SYMBOLS=str(listing))
+    env.update(WISHFINDER_NRO=str(staged),WISHFINDER_SYMBOLS=str(listing),
+               WISHFINDER_ROMFS=str(CONFIG['romfs']))
     # The Rust API example goes into a forge-rs plugin, so it must build without std.
     nostd=WORK_ROOT/'example-no-std'
     nostd.mkdir(parents=True,exist_ok=True)
