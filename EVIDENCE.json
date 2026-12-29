@@ -2083,7 +2083,19 @@
     "version": "r171",
     "date": "2026-12-29",
     "nro_sha256": "a4012b72e758288a9898b2b8054c939e4c17c8847917c986803804136f3a15be",
-    "runtime": "NOT RUN",
+    "runtime": "See runtime_r171_2026_12_29.",
     "summary": "build, test and verify passed. Core cases: 65 and 300 entries added, saved and read back with their marks; 65 and 300 synced by one mod and 64 by each of two; 301 materials; chain totals. Adapter cases: a sync of 65 and 300 found again, 300 materials in the panel, 300 adds and 300 removes in one update, a file over 64 KB refused with 512 KB free, a failed save shown once per failure. Host timing of Store::places: 0.6 ms for 300 upgrades that are all targets, 6.2 ms for 1000. The longest weapon line in 1.4.0 has 15 steps over 5 weapons."
+  },
+  "runtime_r171_2026_12_29": {
+    "version": "r171",
+    "host": "MHGURecomp, recomplog.txt",
+    "nro_sha256": "a4012b72e758288a9898b2b8054c939e4c17c8847917c986803804136f3a15be",
+    "log": [
+      "[10:38:02.472] [forge] [INFO] WishFinder r171 loaded",
+      "[10:38:02.654] [forge] [INFO] WishFinder quest table read from the save",
+      "[10:41:33.461] [forge] [INFO] WishFinder: materials window made"
+    ],
+    "user_report": "\"long wishlist works, and the notif too\"",
+    "notes": "Accepted beside Definitive Edition 6.1.0-pre.4. The report does not say how many entries were listed or which popup was seen."
   }
 }

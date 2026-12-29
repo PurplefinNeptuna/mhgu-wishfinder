@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r171 is a DEVELOPMENT candidate that has not run. The last accepted build is r170, on MHGURecomp beside Definitive Edition 6.0.0 and 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals and the request queues have no size limit; the save data's free space is the only one. A failed save shows a popup. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r171 is a DEVELOPMENT candidate and the last accepted build, on MHGURecomp beside Definitive Edition 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals and the request queues have no size limit; the save data's free space is the only one. A failed save shows a popup. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
