@@ -185,7 +185,7 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 
 ## Open items
 
-- The new quest page lines are accepted at the counter. Open: whether area numbers match the in-game map, whether monster names show in a quest, and whether the estimated character widths keep long lines inside both screens.
+- The new quest page lines are accepted at the counter and in a quest. Open: whether area numbers match the in-game map, whether a named break gives its material, and whether the longest lines stay inside both screens.
 
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
 - Runs on Ryujinx and Switch hardware, and game languages other than English.

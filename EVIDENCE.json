@@ -2196,5 +2196,17 @@
     ],
     "tester": "its working, what's next?",
     "not_checked": "The tester did not say which screens they opened. The pages in a running quest, area numbers against the map, a part break."
+  },
+  "runtime_r177_in_quest_2026_12_29": {
+    "version": "r177",
+    "date": "2026-12-29",
+    "host": "MHGU Recomp with Definitive Edition enabled",
+    "evidence": "recomplog.txt and one screenshot of Quest Info in the running quest Battle of 1001 Blades, page 5 of 11",
+    "log": [
+      "[15:26:20.300] [forge] [INFO] WishFinder r177 loaded"
+    ],
+    "screenshot": "Two materials on 12 lines, all inside the panel, with the monster named: \"Seregios: sever Tail (11%)\", \"Seregios: break Legs (90%)\".",
+    "tester": "looks normal",
+    "not_checked": "Area numbers against the map (no such line on this page), and whether a named break gives its material."
   }
 }
