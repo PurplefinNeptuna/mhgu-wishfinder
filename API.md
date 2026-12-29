@@ -1,6 +1,6 @@
 # WishFinder API for other mods
 
-WishFinder exports fifteen C functions (r7 the first five, r18 all of them). Another Forge plugin can use them to
+WishFinder exports fifteen C functions. Another Forge plugin can use them to
 put items on the player's wishlist, keep its own items there, ask what is listed, or
 read the Smithy screen the player is standing on. Quest icons and material totals then
 include those items like any other.
@@ -28,9 +28,9 @@ bool wishfinder_remove(uint32_t key);
 bool wishfinder_sync(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
 bool wishfinder_search(uint32_t owner, uint32_t key);
 
-// version 3: reading the Smithy. Version 2 (WishFinder r11) added these four calls and the
-// node below; version 3 (r12) rebuilt the weapon steps and added wishfinder_weapon_parent;
-// version 4 (r14) keys each step as the Smithy makes it.
+// version 3: reading the Smithy. Version 2 added these four calls and the
+// node below; version 3 rebuilt the weapon steps and added wishfinder_weapon_parent;
+// version 4 keys each step as the Smithy makes it.
 typedef struct {
     uint32_t state;      // uUIBlackSmith +4, the whole state word
     uint16_t category;   // +0x5c, the equipment type: weapon table + 7
@@ -48,14 +48,14 @@ bool wishfinder_weapon_parent(uint32_t category, uint16_t number, uint8_t level,
                             uint32_t *out);  // version 3: (category << 16) | (number << 8) | level
 bool wishfinder_smithy_sound(uint8_t kind);  // 0 accept, 1 cancel, 2 deny
 
-// version 5 (r16): chain targets.
+// version 5: chain targets.
 bool wishfinder_target(const WishFinderEntry *entry);
 bool wishfinder_protected(uint32_t key);
 
-// version 6 (r17): the armor piece under the forge-list cursor.
+// version 6: the armor piece under the forge-list cursor.
 bool wishfinder_smithy_entry(WishFinderEntry *out);
 
-// version 7 (r18): any armor piece's craft, from WishFinder's table.
+// version 7: any armor piece's craft, from WishFinder's table.
 bool wishfinder_armor_piece(uint32_t category, uint16_t number, WishFinderEntry *out);
 
 // version 8 (r70): the functions above as a table, handed to your plugin.
@@ -76,7 +76,7 @@ typedef struct {
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
 } WishFinderApi;    // 56 bytes on the Switch's 32-bit ARM
 
-// r142, still version 8: wishfinder_weapon_step answers the forge at every level the Forge list
+// r146 and later, still version 8: wishfinder_weapon_step answers the forge at every level the Forge list
 // makes, not only at level 1.
 
 // Your plugin defines and exports this. WishFinder calls it.
@@ -108,7 +108,7 @@ is switched off or is older than r70.
 The entry layout hasn't changed since version 1. Older WishFinders still export these functions by
 name, with two differences: version 2 put a level in the node where version 3 keeps two reserved
 bytes, version 3 keys every weapon step as a craft where version 4 keys each one as the Smithy
-makes it, and before r142 `wishfinder_weapon_step` answers the upgrade at a level above 1 that
+makes it, and before r146 `wishfinder_weapon_step` answers the upgrade at a level above 1 that
 the Forge list also makes.
 
 ## Two ways to list items
@@ -221,7 +221,7 @@ pointer is unaligned or not writable.
 
 **Walking a line down.** A chain takes the shortest route below the level the player picked: on each
 weapon, start at the highest level still needed that `wishfinder_weapon_step` answers with kind 0,
-and go below it only when there is none. Before r142 that can only be level 1; from r142 it
+and go below it only when there is none. Before r146 that can only be level 1; from r146 it
 can be any level. To list the upgrade of a level the Forge list also makes (the player chose it on
 your screen), build that entry yourself: key kind 1, the upgrade materials from your own screen's recipe
 (no call returns them for such a level), and the steps below it. Bone Bludgeon 1 (type 9, number 38) is
@@ -294,7 +294,7 @@ The category is the game's equipment type, the same number the equipment box sto
 | Forge Armor | 0 | armor type | armor (series) number | the row's level, counted from 0 |
 | Decorations | 2 | 6 | decoration's item ID | 0, or 1 for the second recipe of a decoration that has two |
 | Upgrade Equipment | 1 | the piece's type | weapon or armor number | level after the upgrade, counted from 0 |
-| Kinsect level up (r99) | 3 | 20 | the kinsect's ID (`insectData` index, 20 Bullshroud) | the kinsect's level after it, counted from 0 |
+| Kinsect level up | 3 | 20 | the kinsect's ID (`insectData` index, 20 Bullshroud) | the kinsect's level after it, counted from 0 |
 
 Where these come from in the game (MHGU 1.4.0, main-relative):
 

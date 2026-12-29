@@ -142,7 +142,7 @@ The quest table is built from the game's files the first time, then read from th
    smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
    that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
    icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
-   should now hold `WishFinder/wishfinder_quests.bin`, 729,183 bytes. A table saved by r174 or earlier is built again once.
+   should now hold `WishFinder/wishfinder_quests.bin`, 729,183 bytes. A table saved by r163 or earlier is built again once.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and the icons show at once.
 3. **With MHGU Definitive Edition 4.0.0.** Enable it and start: the table is built again, from
    more than 1854 quest files, and the saved file grows. With a Stygian Zinogre weapon on the list,
@@ -305,7 +305,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
-| `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as the bridges r9 and r18. Older bridges still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
+| `WishFinder: wishfinder_on_register called in N plugins` | At the first update WishFinder handed its API table to N plugins that export `wishfinder_on_register`, such as KatSmithy. Older plugins still find WishFinder their own way and are not counted. Forge's default filter hides this one. |
 | `WishFinder read N downloaded event quests from the save` | The first time a counter page opens: N event quests found in the game's save file, which the Event rows use. Logged once per start; hidden by the default filter. |
 | `WishFinder read N event quests from Definitive Edition's files` | The first time a counter page opens beside Definitive Edition 6.1.0-pre.4 (N is 15). Event rows use them too. Hidden by the default filter. |
 | `WishFinder: Not enough save data space for the wishlist` | A list over 64 KB (about 1,000 entries) and less than 1 MiB free. The game shows a popup too. Report this line. |

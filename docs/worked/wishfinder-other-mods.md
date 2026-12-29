@@ -12,7 +12,7 @@ A later install, such as the smithy hook after KatSmithy's, re-checks only its o
 
 `scripts/verify.py` checks all 149 windows, 32 bytes each, against the pinned NSO, and that every hook site lies inside one.
 The plugin never compares the rest, so another plugin's hook on a function WishFinder only calls cannot turn it off.
-The MHGU SDK hooks `0x56e810`, 8 bytes into the `0x56e808` window, which turned r151 off when the SDK loaded first.
+The MHGU SDK hooks `0x56e810`, 8 bytes into the `0x56e808` window, so a check of that window fails when the SDK loads first.
 
 MHGU Definitive Edition 3.0.0's, 3.1.0's, 3.1.1's, 4.0.0's and 4.0.1's IPS (`FB08F1D20FD1204FE7070672777F869B.ips`, 286, 321, 324, 461 and 607 records, file offset - 0x100 = main offset) write no record on a hook site or the build note.
 The three changes described below affect functions called by WishFinder. Those changes alone do not block its site checks.

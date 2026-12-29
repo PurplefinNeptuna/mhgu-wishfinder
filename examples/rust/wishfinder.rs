@@ -4,7 +4,7 @@
 //! Copy this file into your plugin's `src/` and declare it in `lib.rs` with `mod wishfinder;`.
 //! It builds without `std`.
 //!
-//! Your plugin doesn't link against WishFinder. WishFinder r70 and later find the exported
+//! Your plugin doesn't link against WishFinder. WishFinder r72 and later find the exported
 //! `wishfinder_on_register` in your plugin and call it once, on their first `forge_onUpdate`, with
 //! the table. This module exports that function and keeps the table. `api()` returns it once
 //! WishFinder has handed it over, and `None` without WishFinder.

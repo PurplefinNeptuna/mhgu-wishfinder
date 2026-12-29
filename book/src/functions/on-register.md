@@ -38,7 +38,7 @@ Check `version` before you use the table. Version 8 is the first that WishFinder
 it has every function in this book. A later version only adds entries at the end.
 
 If your second `forge_onUpdate` comes and this function hasn't been called, WishFinder is missing,
-switched off or older than r70.
+switched off or older than r72.
 
 ## Example
 

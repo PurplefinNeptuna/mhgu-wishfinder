@@ -201,7 +201,7 @@ it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 8, which WishFinder r70 and later provide.</p>
+<p>This book describes API version 8, which WishFinder r72 and later provide.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
 <p>Your plugin talks to WishFinder through a table of functions that WishFinder hands it once. This
@@ -293,7 +293,7 @@ usual. So check for the table before each use, and let your mod do its own job w
 <blockquote class="blockquote-tag blockquote-tag-tip">
 <p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"></path></svg>Tip</p>
 <p>If your second <code>forge_onUpdate</code> comes and you still have no table, WishFinder is missing,
-switched off or older than r70.</p>
+switched off or older than r72.</p>
 </blockquote>
 <p>Check <code>version</code> too. Version 8 is the first that hands the table over, and it has every function in
 this book. A later version only adds functions at the end of the table. Call only the ones this
@@ -336,7 +336,7 @@ work</a>.</p>
 the second case. Remove the target instead, and its steps go with it. See <a href="#items-a-chain-target-keeps">Items a chain target
 keeps</a>.</p>
 <h2 id="wishfinder_on_register-is-never-called"><a class="header" href="#wishfinder_on_register-is-never-called"><code>wishfinder_on_register</code> is never called</a></h2>
-<p>Your plugin doesn’t export it, or WishFinder is missing, switched off or older than r70. WishFinder
+<p>Your plugin doesn’t export it, or WishFinder is missing, switched off or older than r72. WishFinder
 calls it on its first update. So if your second <code>forge_onUpdate</code> comes without a table, it won’t
 come. See <a href="#getting-started">Getting started</a>.</p>
 <h2 id="smithy_node-returns-false"><a class="header" href="#smithy_node-returns-false"><code>smithy_node</code> returns false</a></h2>
@@ -482,7 +482,7 @@ by itself.</p>
 <pre><code class="language-cpp">// wishfinder.h comes with this book's examples.
 #include "wishfinder.h"
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r70.
+// WishFinder's table. It stays null when WishFinder is missing or older than r72.
 const WishFinderApi *g_api = nullptr;
 
 // Export this next to forge_onInit. WishFinder calls it once, on its first update.
@@ -1665,7 +1665,7 @@ runs, so keep the pointer. It is 56 bytes on the Switch.</p>
 </tbody>
 </table>
 </div>
-<p><code>version</code> is the installed WishFinder’s API version: 8 from r70 on.</p>
+<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>Each entry is also a function WishFinder exports, named <code>wishfinder_</code> and the entry’s name:
 <code>api-&gt;add</code> is <code>wishfinder_add</code>. <code>protected_</code> is <code>wishfinder_protected</code>, because <code>protected</code> is a C++
@@ -1703,7 +1703,7 @@ C++, add it to your export list beside <code>forge_onInit</code>. In Rust, <code
 <p>Check <code>version</code> before you use the table. Version 8 is the first that WishFinder hands over, and
 it has every function in this book. A later version only adds entries at the end.</p>
 <p>If your second <code>forge_onUpdate</code> comes and this function hasn’t been called, WishFinder is missing,
-switched off or older than r70.</p>
+switched off or older than r72.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <pre><code class="language-cpp">#include "wishfinder.h"
 
@@ -2327,8 +2327,8 @@ Equipment makes it, and reports kind 1 at the same level.</li>
 </ul>
 <p>Some levels can be made both ways, and for those <code>weapon_step</code> gives the forge. In the 1.4.0 tables,
 that is level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1. It is also 127
-levels above 1, such as Super Nova 5, which Great Nova 4 upgrades into. Before r142, the forge came
-back only at level 1.</p>
+levels above 1, such as Super Nova 5, which Great Nova 4 upgrades into. WishFinder
+r135 and older give the forge only at level 1.</p>
 <p>No function gives the upgrade’s materials for such a level. <a href="#forge-or-upgrade">Forge or
 upgrade</a> shows how to list the upgrade, and
 <a href="#keys">Keys</a> what each finish clears.</p>
@@ -2882,10 +2882,9 @@ dropped without a report.</p>
 <tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r142 and later</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
-<tr><td>r70 to r141</td><td>8</td><td>Everything in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
-<tr><td>r18 to r69</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
-<tr><td>r7 to r17</td><td>1 to 6</td><td>Fewer functions, exported by name only</td></tr>
+<tr><td>r146 and later</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
+<tr><td>r72 to r135</td><td>8</td><td>Everything in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
+<tr><td>r69 and older</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -2908,7 +2907,7 @@ working with later WishFinder releases. It must call only the entries this book 
  * - WishFinder calls wishfinder_on_register once, from its first forge_onUpdate. Every plugin's
  *   forge_onInit has run by then, so load order doesn't matter.
  * - Keep the table: it stays valid for as long as the game runs. If your second forge_onUpdate
- *   comes without it, WishFinder is missing, switched off or older than r70.
+ *   comes without it, WishFinder is missing, switched off or older than r72.
  * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later version only
  *   adds entries at the end. Call only the entries this header names.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
@@ -3036,7 +3035,7 @@ it defines <code>wishfinder_on_register</code> and imports nothing.</p>
 
 namespace example {
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r70.
+// WishFinder's table. It stays null when WishFinder is missing or older than r72.
 const WishFinderApi *g_api = nullptr;
 
 // The player's own list, as search's owner. A mod never syncs under it.
@@ -3352,7 +3351,7 @@ It also exports <code>wishfinder_on_register</code> and keeps the table for you.
 //! Copy this file into your plugin's `src/` and declare it in `lib.rs` with `mod wishfinder;`.
 //! It builds without `std`.
 //!
-//! Your plugin doesn't link against WishFinder. WishFinder r70 and later find the exported
+//! Your plugin doesn't link against WishFinder. WishFinder r72 and later find the exported
 //! `wishfinder_on_register` in your plugin and call it once, on their first `forge_onUpdate`, with
 //! the table. This module exports that function and keeps the table. `api()` returns it once
 //! WishFinder has handed it over, and `None` without WishFinder.

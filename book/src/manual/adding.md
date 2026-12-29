@@ -24,7 +24,7 @@ This adds Bone Bludgeon 1. Hammers are equipment type 9, and Bone Bludgeon is ha
 // wishfinder.h comes with this book's examples.
 #include "wishfinder.h"
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r70.
+// WishFinder's table. It stays null when WishFinder is missing or older than r72.
 const WishFinderApi *g_api = nullptr;
 
 // Export this next to forge_onInit. WishFinder calls it once, on its first update.

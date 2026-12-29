@@ -102,7 +102,7 @@ usual. So check for the table before each use, and let your mod do its own job w
 
 > [!TIP]
 > If your second `forge_onUpdate` comes and you still have no table, WishFinder is missing,
-> switched off or older than r70.
+> switched off or older than r72.
 
 Check `version` too. Version 8 is the first that hands the table over, and it has every function in
 this book. A later version only adds functions at the end of the table. Call only the ones this

@@ -55,7 +55,7 @@ The sound update's loader (`0x4e9370`, state at +0xd4) then loads `rt_jNN` (reso
 The pouch-add stub stores the item when the list still needed it before the add (`quest_page::need`, owned below needed, amount above 0), else 0; the `0x4ef090` stub takes that note and, for n 2 or 1 with the setting on, writes 3 (`rt_j03` `item_gets02`) into the saved r1 before the original runs.
 After an add, n 1 is result 3 (stack at its maximum) or 5; in a quest the pouch add `0x19c2a0` gives 5 for a full pouch with an item the hunter does not carry, after `0x670500(item, amount)`, the swap prompt (tester: "if my pouch is full, i got prompt to swap any item from inside pouch").
 A listed result 3 needs a list asking for more than a stack holds, and takes the rare jingle too.
-After the swap the material goes in through `0x19b7fc` again: the in-quest ready popup, which only that hook feeds, showed for it (tester, r145).
+After the swap the material goes in through `0x19b7fc` again: the in-quest ready popup, which only that hook feeds, showed for it (tester).
 Each update clears a note no jingle followed.
 `0x4ef090` is two instructions; Forge's eight bytes cover it whole and its moved `bx lr` returns as the original does (verify's prologue rule exempts BX/BLX on a non-PC register).
-Heard on a gather (Yukumo Hardwood) and on a carve (r145); mining, bugs and fishing are static reading, not run.
+Heard on a gather (Yukumo Hardwood) and on a carve; mining, bugs and fishing are static reading, not run.

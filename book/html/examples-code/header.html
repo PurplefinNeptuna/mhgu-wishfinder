@@ -190,7 +190,7 @@
  * - WishFinder calls wishfinder_on_register once, from its first forge_onUpdate. Every plugin's
  *   forge_onInit has run by then, so load order doesn't matter.
  * - Keep the table: it stays valid for as long as the game runs. If your second forge_onUpdate
- *   comes without it, WishFinder is missing, switched off or older than r70.
+ *   comes without it, WishFinder is missing, switched off or older than r72.
  * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later version only
  *   adds entries at the end. Call only the entries this header names.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is

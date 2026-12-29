@@ -12,7 +12,7 @@
   - The game loads the type table and names only in a village, so `native::refresh_types` copies both there. Until the first village of a launch a type reads 0 points and has no name.
   - A quest that gives any material of a short type gets its icon. The quest pages give the type its own lines.
 - *[Hunter's Notes](docs/worked/wishfinder-notes.md#hunters-notes)* gets a seventh row, "WishFinder", opening the game's own Item Pouch screen: entries on L, materials as owned/needed on R (`native::owned_needed`, written over the count text the pouch draw `0x56fde0` sets each frame), in the game's language, closing with the menu on (+) (section [Hunter's Notes](docs/worked/wishfinder-notes.md#hunters-notes)).
-- **Arrival popup**, on unless turned off (`[Popup] notify = off`; an older file's `ready` line is ignored, because r42 to r44 saved their default of off there): after loading a save and after each quest, every own entry that can be made now and is not a chain's step, up to six to a popup, "**Giant's Tower lv5** is ready to craft." for crafts and upgrades alike; in a quest, also each such entry a wishlisted pickup just completed (section [Arrival popups](docs/worked/wishfinder-guide.md#arrival-popups)).
+- **Arrival popup**, on unless turned off (`[Popup] notify = off`; an old file's `ready` line is ignored): after loading a save and after each quest, every own entry that can be made now and is not a chain's step, up to six to a popup, "**Giant's Tower lv5** is ready to craft." for crafts and upgrades alike; in a quest, also each such entry a wishlisted pickup just completed (section [Arrival popups](docs/worked/wishfinder-guide.md#arrival-popups)).
 - *[Welcome window](docs/worked/wishfinder-welcome.md#welcome-window)*, once per launch at the first arrival after loading a save, unless `[Welcome] show = off` (its "Never show this window again", or the panel's "Welcome window after loading a save"): four pages on using the smithy, the Wishlist page and the quest icons, in the game's language (section [Welcome window](docs/worked/wishfinder-welcome.md#welcome-window)). Loading a file that lacks a setting's line (`text::complete`) marks the list dirty, so the next save tick writes every setting.
 - *[Rare pickup jingle](docs/worked/wishfinder-guide.md#rare-pickup-jingle)*, on unless turned off (`[Pickup] jingle = off`, the panel's "Wishlist pickup sound" or Mod Options): picking up a material the list still needs plays `item_gets02` in place of `item_gets` (section [Rare pickup jingle](docs/worked/wishfinder-guide.md#rare-pickup-jingle)).
 - **Decoration keys**: level 1 is the second of a decoration's two recipes (`native::second_recipe`: the row keeps its recipe index at +4, `decoCreate.dcd` is sorted by item and its 33 two-recipe decorations sit side by side), so each recipe pins, toggles and clears on its own row.
@@ -139,9 +139,8 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 - **Hide the list's pane 16 for "Displaying".** Pane 16 is the card under the rows for armor below the head and for decorations; hiding it took their card away. The page writes kind 1 instead.
 - **Wait for the last welcome texture to be destroyed before opening again.** A build that did opened nothing seen from the Help topic on Eden and MHGU Recomp; `welcome::atlas_texture` keeps or replaces that texture, which works on both.
 - **Remove the CJK font on close (`ImFontAtlas_RemoveFont`).** MHGU Recomp 0.17.2 and 0.17.5 pull the font's fields back after the call has freed it (`m_after(a1)` in `ig_ImFontAtlas_RemoveFont`, `runtime/forge_imgui_thunks.inc`) and crash in host libc; in both crash logs r12 held WishFinder's GOT slot for that function.
-- **Swap the gather sound in the motion events or at `0x3015e0`.** A gather adds through `0x19b7fc`, not `0x3015e0` (r39, r40), and the hunter's motion sound events do not depend on the item (r136). The popup's own show sound is `0x54f260(0, 5)` from `0x5b3d6c` (r137); `0x54f260(0, 43)` played nothing in a quest (r40). Notes in `work/wishfinder/NOTICES.md`.
-- **Count a hook's silence as a negative.** r37's `0x4eef00` hook logged no call all session and was read as "a gather never calls it", which sent r39 to r137 elsewhere. Log one known call of the same hook before trusting its absence.
-
+- **Swap the gather sound in the motion events or at `0x3015e0`.** A gather adds through `0x19b7fc`, not `0x3015e0`, and the hunter's motion sound events do not depend on the item. The popup's own show sound is `0x54f260(0, 5)` from `0x5b3d6c`; `0x54f260(0, 43)` plays nothing in a quest. Notes in `work/wishfinder/NOTICES.md`.
+- **Count a hook's silence as a negative.** The `0x4eef00` hook logged no call in a session, and the jingle was then sought in the wrong places. Log one known call of the same hook before trusting its absence.
 - **Read the row's map or cache with a fixed size.** Other plugins add children. Key Quest Markers r19 and earlier did, and crash beside this mod when this mod inserts first.
 - **Hook `0x65f808`.** It starts with PC-relative loads.
 - **Find Definitive Edition's stand-ins from the quest files alone.** Its own table gives 4 quests no file rule gets right (10776, 10778, 10780, 10782).
@@ -164,7 +163,7 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 - **Read a selected level from the smithy window or its rows.** The window holds the equipment type and the weapon
   number only, and another plugin replaces the display rows, leaving their level byte pointing at another weapon.
 - **Decode `weaponNNLevelData.wNNd` for the smithy tree.** Its records are per-level stats (`cWeaponLevelData`: `mNo`, `mLevel`, `mAttack`, `mDefense`, `mAffinity`), not a tree. The parent links come from the last ten bytes of each `weaponNNBaseData.wNNd` record.
-- **Read a gear pack at `sPlayer::Instance + 0x7c`.** Nothing verified what that member holds: r11's line printed `kind=255` for it, and the run's `owned` answers came from the box and the in-hand copy instead.
+- **Read a gear pack at `sPlayer::Instance + 0x7c`.** It read as kind 255 in a run, and nothing says what that member holds. The box and the in-hand copy give the owned levels.
 - **Use `uPlayerBase + 0x13c4` as the gear block.** It is a pointer to a 1376-byte `cPlayerParam`
   (`base + 0x5bdc + player*1376` at `main+0x275d44`); reading it directly logs kinds of 150 and 255.
 - **Key a weapon step off its level.** Version 3 keyed every step kind 0; version 4 keys kind 0
@@ -174,7 +173,7 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 - **Clear a craft finish's kind 1 twin.** The Upgrade Equipment capture of the level *above* sits at
   the same row byte, so clearing it would delete an entry for a step the player has not made. Only
   the upgrade finish clears the other kind, and only at its own row level.
-- **Raise the API version without appending a table entry.** KatSmithy 1.5.0 calls the slot at +0x38 for any version above 8 (`katsmithy.nro` `0x6b3ac`, a language read); r142's version 9 crashed it.
+- **Raise the API version without appending a table entry.** KatSmithy 1.5.0 calls the slot at +0x38 for any version above 8 (`katsmithy.nro` `0x6b3ac`, a language read), so a version 9 without that entry crashes it.
 - **Read KatSmithy's state in WishFinder.** Its bss moves with each build. KatSmithy hands WishFinder what it needs through the API.
 - **Key behaviour off KatSmithy's file name, ini keys, log lines or hook list.** The shipped name moved
   from `smithyrise.nro` to `katsmithy.nro`, the hook set moved with it, and the ini is user-editable.
@@ -187,12 +186,10 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 ## Open items
 
 - The new quest page lines are accepted at the counter and in a quest. Open: whether area numbers match the in-game map, whether a named break gives its material, and whether the longest lines, now measured by the font's widths, stay inside both screens.
-
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
-- Runs on Ryujinx and Switch hardware, and game languages other than English.
-- The welcome window's input block ran on Eden (r62, r63); the imitation pages, the text files and the release on close have run only in the adapter and as host ImGui renders of every page and language (`work/wishfinder/welcome-harness/`). Unverified in play: whether a stick at rest reads 0 in the pad records (from the DTI type), anything reading input outside them, and touch, which is not cleared.
-- On Eden beside Definitive Edition 3.0.0 the weapon table built from the loaded tables holds 17083 rows, against 1.4.0's 16,698 (10,911 weapon steps, 5,787 armor pieces) (`EVIDENCE.json`). Which `TESTING.md` steps that run covered is not itemized. Open: chains through a bridge on its gear, the loaded-tables build on MHGU Recomp, and both builds on Ryubing.
-- The weapon table from the game's files has run only on the host and in the adapter; its time in the game is unmeasured.
+- Runs on Ryujinx and Switch hardware, and quest pages in languages other than English.
+- The welcome window is accepted in English, French and Korean; the other five languages are host ImGui renders only (`work/wishfinder/welcome-harness/`). Unverified in play: whether a stick at rest reads 0 in the pad records (from the DTI type), anything reading input outside them, and touch, which is not cleared.
+- On Eden beside Definitive Edition 3.0.0 the weapon table built from the loaded tables holds 17083 rows, against 1.4.0's 16,698 (10,911 weapon steps, 5,787 armor pieces) (`EVIDENCE.json`). MHGU Recomp beside 6.1.0-pre.4 built both weapon tables. Open: both builds on Ryubing.
 - The quest table build runs in the game on Eden (1,902 files with Definitive Edition 3.0.0, 238 updates) and on MHGU Recomp (1,854 files without it, 232 updates; `app:/` listing works there), and a save table whose fingerprint differs from the game's files is rebuilt (`EVIDENCE.json`). Unmeasured: its time per update, and any run on Ryubing.
 - Beside KatSmithy, KatSmithy's guarded probes install and its smithy window probe runs through WishFinder's hook (`EVIDENCE.json`). Open there: the item-by-item check of R3 and pins on the weapon upgrade screen, which no log line marks. The fallback path, the hook after 90 updates with the probe switched off in `katsmithy.ini`, is host-tested only.
 - The slot read followed every slot loaded on Eden and Recomp. That `sFestaSaveData +0x40` never changes in a menu during play is read from the bytes alone, and Ryubing has not run it.
@@ -201,6 +198,6 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
   would hold (`00140012`, `01140012`, and `42140012` for the game's own screen, which also clears the kind 0 key), but that
   weapon was not on the list. Item costs against the game's upgrade screen, and whether a row's three piece slots add to them,
   are also still to compare.
-- Not built: the refresh button, a smithy menu row, and on the Hunter's Notes page the equipment detail panel (the
+- Not built: the refresh button, and on the Hunter's Notes page the equipment detail panel (the
   decoration skills panel has no start menu object). Costed in `work/wishfinder/PLAN.md` (Native pages, cost study).
 - The screen has exactly 8 row instances (`menu_itemPouch.gui` `Anm_mesM00`..`Anm_mesM07`, ids 17..24, table `0x1770bb0`); more rows per page would need new GUI instances built into the native tree.

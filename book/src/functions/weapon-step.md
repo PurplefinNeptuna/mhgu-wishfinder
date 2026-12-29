@@ -50,8 +50,8 @@ The key holds the step's kind and its level counted from 0, which is `level - 1`
 
 Some levels can be made both ways, and for those `weapon_step` gives the forge. In the 1.4.0 tables,
 that is level 1 of 253 weapons that can also be derived, such as Bone Bludgeon 1. It is also 127
-levels above 1, such as Super Nova 5, which Great Nova 4 upgrades into. Before r142, the forge came
-back only at level 1.
+levels above 1, such as Super Nova 5, which Great Nova 4 upgrades into. WishFinder
+r135 and older give the forge only at level 1.
 
 No function gives the upgrade's materials for such a level. [Forge or
 upgrade](../manual/adding.md#forge-or-upgrade) shows how to list the upgrade, and

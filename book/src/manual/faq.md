@@ -45,7 +45,7 @@ keeps](list-button.md#items-a-chain-target-keeps).
 
 ## `wishfinder_on_register` is never called
 
-Your plugin doesn't export it, or WishFinder is missing, switched off or older than r70. WishFinder
+Your plugin doesn't export it, or WishFinder is missing, switched off or older than r72. WishFinder
 calls it on its first update. So if your second `forge_onUpdate` comes without a table, it won't
 come. See [Getting started](getting-started.md).
 

@@ -5,7 +5,7 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 ## Game knowledge for KatSmithy
 
 WishFinder owns the game knowledge; KatSmithy 8f93b and later read it through the API themselves (the retired `wishfinder-katsmithy-bridge` did before).
-`wishfinder_api_version()` is 8 (from r142 `wishfinder_weapon_step` answers the forge above level 1 too), the version 1 calls and the 64-byte entry are unchanged, and the contract is `API.md`.
+`wishfinder_api_version()` is 8 (`wishfinder_weapon_step` answers the forge above level 1 too), the version 1 calls and the 64-byte entry are unchanged, and the contract is `API.md`.
 It builds its weapon table, version 6, from the game's files and reads it (`core/src/weapon_path.rs`).
 A level the game prices both ways has two rows, the forge and the upgrade: level 1 of 253 weapons that can be forged or derived (Bone Bludgeon 1, or from Bone Hammer 2) and 127 create rows above level 1 (Great Nova's level-5 create row makes Super Nova Lv5, seen in game; its level 1 only derives from Petrified Hammer 4).
 KatSmithy showed that row on the Lv1 node (`work/wishfinder/FORGE_ROUTE_PLAN.md`).
@@ -29,7 +29,7 @@ KatSmithy showed that row on the Lv1 node (`work/wishfinder/FORGE_ROUTE_PLAN.md`
 ## Plugin API
 
 Exports in `src/api.rs`, types in `core/src/api.rs`; the contract for other mods' authors, with keys and examples, is `API.md`.
-Version 8 (r70) hands them to callers, as Purple-lib does: on its first `forge_onUpdate`, WishFinder walks the readable and executable mappings (`memory::code_mappings`), reads each NRO's symbol table (`core/src/nro.rs`, Purple-lib's reader) for `wishfinder_on_register`, and calls each word-aligned, executable one with the static `api::API` table (56 bytes, the exports in `API.md` order), then logs how many it called.
+Version 8 hands them to callers, as Purple-lib does: on its first `forge_onUpdate`, WishFinder walks the readable and executable mappings (`memory::code_mappings`), reads each NRO's symbol table (`core/src/nro.rs`, Purple-lib's reader) for `wishfinder_on_register`, and calls each word-aligned, executable one with the static `api::API` table (56 bytes, the exports in `API.md` order), then logs how many it called.
 Forge runs every plugin's `forge_onInit` before any update, so load order does not matter.
 Forge exports no plugin symbol lookup and `nn::ro::LookupSymbol` resolves only the game's own modules, which is why the reader exists; its host test runs it over this build's own NRO against `nm`.
 The exports stay for callers built before version 8.
@@ -43,7 +43,7 @@ After a version bump, `python3 book/build.py --sync` renames that entry and list
 An API change goes into the book, and its rebuilt `book/html/` (committed, stable file names), in the same commit.
 `python3 book/build.py` compiles every C block in the book as C11 and C++20 against the header (a block names what it relies on in a `<!-- check: uses ... -->` comment; `<!-- check: copy -->` requires the block to appear in the header as is), compares each copied struct with the header's, fails on any mdBook error, checks every local link and anchor, and checks the `archives` entry.
 `core/tests/examples.rs` checks the table order of `book/src/records/api.md` too.
-Version 2 (r11) adds four calls: `wishfinder_smithy_node` answers the row the player is on, false once the Smithy closed or its list stopped changing more than two updates ago; `wishfinder_weapon_owned` the highest level owned; `wishfinder_weapon_step` one `WishFinderEntry` per step of a chain, its key being that step's; `wishfinder_smithy_sound` plays the Smithy's own accept, cancel or deny tone.
+Version 2 adds four calls: `wishfinder_smithy_node` answers the row the player is on, false once the Smithy closed or its list stopped changing more than two updates ago; `wishfinder_weapon_owned` the highest level owned; `wishfinder_weapon_step` one `WishFinderEntry` per step of a chain, its key being that step's; `wishfinder_smithy_sound` plays the Smithy's own accept, cancel or deny tone.
 None of them queues, locks or reads a file, so all four answer on the spot and may be called from a hook.
 `wishfinder_sync` checks the range is readable and aligned, converts it, and hands it to `forge_onUpdate` through a queue (`core/src/queue.rs`); nothing locks. Syncs are applied even before the list has loaded, so a mod that syncs every update leaves no queue.
 `wishfinder_add` and `wishfinder_remove` queue requests for the player's own list through another, so one caller can move any number of entries in one update, as R3 does: saved, removable, removed when crafted.
