@@ -2223,5 +2223,17 @@
     "nro_sha256": "e6c1028cb02967c9be623e1610b7d6464ba842c5f33e67c9efa5682a10a31f4a",
     "runtime": "Not run.",
     "summary": "build, test, verify and the Definitive Edition 6.1.0-pre.4 scan passed. Letter widths equal font_festa.gfd's in all seven languages of 1.4.0. The Korean patch 1.0.5's digits are 14 wide."
+  },
+  "runtime_r178_2026_12_29": {
+    "version": "r178",
+    "date": "2026-12-29",
+    "host": "MHGU Recomp with Definitive Edition enabled",
+    "evidence": "recomplog.txt and one screenshot of Quest Info in the running quest Battle of 1001 Blades, page 9 of 10",
+    "log": [
+      "[15:37:13.429] [forge] [INFO] WishFinder r178 loaded"
+    ],
+    "screenshot": "Twelve lines, none wrapped, all inside the panel; the widest is \"Diablos (Intruder 18%): break Back (50%)\". The quest took 11 pages in r177.",
+    "tester": "it works",
+    "not_checked": "The counter's pages in r178, a line near the limit, area numbers against the map, whether a named break gives its material."
   }
 }
