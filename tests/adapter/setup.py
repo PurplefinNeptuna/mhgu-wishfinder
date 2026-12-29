@@ -317,6 +317,8 @@ if korean:
     files['eng/arc/resident_eng.arc']=ICON_ARC_KOREAN
 if overlay:
     files.update({f'loc/arc/quest/q0000{900+k}.arc':quest_arc(900+k,0,0) for k in range(20)})
+    # One package of a Definitive Edition older than its quest list: a header with no chunk, for monster 0x59.
+    files['mhgu_de/old.bin']=b'MH4P'+bytes(24)+struct.pack('<I',0x59)
 drawn_windows=[]
 if table_ok is False:
     files['loc/arc/quest.arc']=arc_file([])

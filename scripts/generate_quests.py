@@ -31,11 +31,6 @@ DE_DIR='mhgu_de'
 # rStageAreaInfo: per area, points of a kind; kinds 10 and 11 are fishing spots (24 of the fish table's 25
 # map-area pairs have one, no other area does).
 TYPE_SIS,FISHING_SPOTS=0x065375d5,(10,11)
-# MHGU Definitive Edition 3.1.0's stand-in quests, from core/src/definitive_edition.rs (the plugin's copy).
-DEFINITIVE={int(q):([(int(a,16),int(b,16)) for a,b in re.findall(r'\(0x([0-9a-f]+), 0x([0-9a-f]+)\)',swaps)],
-                    (int(stage),int(folder)) if stage else None)
-            for q,swaps,stage,folder in re.findall(r'^    \((\d+), &\[(.*?)\], (?:None|Some\(\((\d+), (\d+)\)\))\),',
-                (Path(__file__).resolve().parents[1]/'core/src/definitive_edition.rs').read_text(),re.M)}
 # questLink slots, 20 bytes each after an 8-byte header.
 LINK=['b1','b2','b3','b4','b5','z1','z2','z3','rem1','rem2','add1','add2','sub','supp','plus']
 GATHER_FILE={0:'easy',1:'low',2:'high',3:'tuto',4:'clct1',5:'clct2',6:'clct3',9:'g'}
@@ -432,12 +427,6 @@ def quest_record(path,sources):
     link=links[0]
     stage=data_stage(m['map'])
     gather_map,fish_areas=stage,None
-    swaps,alias=DEFINITIVE.get(m['quest'],([],None))
-    if m['quest'] in DEFINITIVE and all(stand in m['monsters'] for stand,_ in swaps):
-        # The mod swaps each stand-in boss for its monster at spawn, and on the alias stage loads its own area.
-        m['monsters']=[dict(swaps).get(x,x) for x in m['monsters']]
-        if alias and alias[0]==m['map'] and (sources.root/f'loc/arc/stage/map_com/m{alias[1]:02d}.arc').exists():
-            gather_map,fish_areas=alias[1],sources.fishing_spots(alias[1])
     names=dict(zip(LINK,[link[8+i*20+4:8+i*20+20].split(b'\0')[0].decode() for i in range(15)]))
     rems={n.split('\\')[-1]:d for n,k,d in found if k==TYPE_REM}
     guaranteed,possible,frame_lists=rewards(names,rems)

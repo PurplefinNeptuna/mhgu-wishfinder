@@ -18,9 +18,6 @@ License; see `examples/LICENSE.txt`.
   The Rust toolchain itself is an externally supplied build tool.
 - The native GUI insertion in `src/gui.rs` follows this workspace's Key Quest
   Markers, by the same project owner.
-- `core/src/definitive_edition.rs` lists quest, monster, stand-in and area numbers taken from
-  MHGU Definitive Edition's `allocations.toml` (https://github.com/Scrimas/MHGU-Definitive-Edition,
-  commit e38a25d, GPL-3.0-or-later). Only those numbers are used; none of its code or data is copied.
 - The Wilds-style pin idea follows Monster Hunter Wilds' wishlist, as described at
   https://www.monsterhunterwiki.org/wiki/WishFinder_(MHWilds). No Wilds asset is used.
 - `assets/cjk-hant.ttf`, `assets/cjk-hans.ttf` and `assets/cjk-kore.ttf` are subsets of Noto Sans CJK TC, SC and KR Medium

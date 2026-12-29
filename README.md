@@ -9,6 +9,8 @@ pins the quests that can give you what you're short of.
 - [Fexty's Forge 1.5.1](https://github.com/Fexty12573/forge/releases/tag/v1.5.1).
 - If you also use Key Quest Markers, version r20 or later. Earlier versions
   can crash the quest counter.
+- If you also use MHGU Definitive Edition, version 6.1.0 or later. With earlier versions its
+  quests show the wrong monsters.
 
 Recommended:
 

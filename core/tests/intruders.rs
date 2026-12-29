@@ -1,4 +1,4 @@
-//! Tests for `wishfinder_core::intruders`, with rolls from the game's and Definitive Edition's quests.
+//! Tests for `wishfinder_core::intruders`, with rolls from the game's quests.
 use wishfinder_core::{
     intruders::Pool,
     quest_record::{Facts, Lists, write},
@@ -28,13 +28,6 @@ fn a_limit_above_the_hunter_rank_gives_its_share_to_the_others() {
     let only = Pool { roll: 50, weights: [0, 0, 0, 0, 100], limits: [0, 0, 0, 0, 4] };
     assert_eq!((only.chance(4, 4), only.chance(4, 5)), (None, Some(50)));
     assert!(only.intruder(4));
-}
-#[test]
-fn definitive_editions_added_one_keeps_the_others_chance() {
-    // Quest 11370: 21% over 40 and 30, and an added 30.
-    let mut pool = Pool { roll: 21, weights: [0, 0, 40, 30, 0], limits: [0; 5] };
-    pool.add(4, 30);
-    assert_eq!((pool.roll, chances(pool, 1)), (30, [Some(12), Some(9), Some(9)]));
 }
 #[test]
 fn a_mark_and_a_page_line_follow_the_hunter_rank() {

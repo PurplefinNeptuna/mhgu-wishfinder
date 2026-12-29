@@ -3,7 +3,7 @@ use super::*;
 
 /// The files the table is built from, fingerprinted by name and size, and the quest and Definitive Edition
 /// package file names. `DE_DIR` exists only with Definitive Edition installed; absent, it lists as empty.
-pub(super) fn list_quest_files() -> Option<(u64, Vec<String>, Vec<String>)> {
+pub(super) fn list_quest_files() -> Option<(Fingerprint, Vec<String>, Vec<String>)> {
     let mut fingerprint = Fingerprint::default();
     let mut quests = None;
     for dir in [quest_build::QUEST_DIR, quest_build::ENEMY_DIR, quest_build::MAP_DIR] {
@@ -18,7 +18,7 @@ pub(super) fn list_quest_files() -> Option<(u64, Vec<String>, Vec<String>)> {
     }
     let mut packages = config::list_files(&format!("app:/nativeNX/{}", quest_build::DE_DIR)).unwrap_or_default();
     fingerprint.directory(quest_build::DE_DIR, &mut packages);
-    Some((fingerprint.value(), quests?, packages.into_iter().map(|(name, _)| name).collect()))
+    Some((fingerprint, quests?, packages.into_iter().map(|(name, _)| name).collect()))
 }
 pub(super) fn publish_table(bytes: Vec<u8>) -> bool {
     // The bytes and view live for the process: rows read them from hooks.
@@ -37,25 +37,30 @@ pub(super) fn start_quests(state: &mut State) {
         return;
     }
     state.table_tries += 1;
-    let Some((fingerprint, names, packages)) = list_quest_files() else {
+    let Some((mut fingerprint, names, packages)) = list_quest_files() else {
         if state.table_tries >= TABLE_TRIES {
             state.quests = Quests::Done;
             report(state, "the game's quest files could not be listed; quest pins are off");
         }
         return;
     };
-    // Definitive Edition's code decides its quests too: a new build of it builds the table again.
-    let image = de_image(&packages);
-    let fingerprint = match &image {
-        Some((base, bytes)) => {
-            let code = bytes.get(..memory::mapping_size(*base) as usize).unwrap_or(bytes);
-            let mut mixed = Fingerprint::default();
-            mixed.bytes(&fingerprint.to_le_bytes());
-            mixed.bytes(code);
-            mixed.value()
-        }
-        None => fingerprint,
-    };
+    // A changed list builds the table again, even at the same size.
+    let listed = quest_spawns::load(&mut config::GameFiles::new(&mut []));
+    let spawns = listed.as_deref().and_then(quest_spawns::parse);
+    if let Some(bytes) = &listed {
+        fingerprint.bytes(bytes);
+    }
+    let fingerprint = fingerprint.value();
+    if !packages.is_empty() && spawns.is_none() {
+        report(
+            state,
+            if listed.is_none() {
+                "MHGU Definitive Edition must be 6.1.0 or later for its quests to show the right monsters"
+            } else {
+                "MHGU Definitive Edition's quest list could not be read; its quests may show the wrong monsters"
+            },
+        );
+    }
     let mut saved = Vec::new();
     if let Ok(true) = config::read_saved(&config::QUESTS, &mut saved)
         && let Some(table) = quest_build::cache_table(&saved, fingerprint)
@@ -65,56 +70,9 @@ pub(super) fn start_quests(state: &mut State) {
         state.quests = Quests::Done;
         return;
     }
-    let mut builder = Builder::new(names).with_de_packages(packages);
-    if let Some((base, bytes)) = image {
-        builder = builder.with_de_image(base, bytes);
-    }
+    let builder = Builder::new(names).with_de_packages(packages).with_spawns(spawns.unwrap_or_default());
     log::info!("WishFinder building the quest table from {} quest files", builder.total());
     state.quests = Quests::Building { builder, fingerprint, work: vec![0; config::ZLIB_WORK], updates: 0 };
-}
-/// A copy of the module that holds Definitive Edition's code, found by one of its package names (`<name>\0` after a
-/// zero byte), and its base. The game's own code is skipped. None without the mod or when no module holds the name.
-/// The copy ends where the module's uninitialized data starts, so it holds what its file holds (as `tests/de_scan.py`
-/// reads it), and no buffer the mod fills at run time or mapping after it can pass for one of its tables.
-fn de_image(packages: &[String]) -> Option<(u32, Vec<u8>)> {
-    let stem = packages.iter().find_map(|name| name.strip_suffix(".bin").filter(|stem| !stem.is_empty()))?;
-    let needle: Vec<u8> = [&[0], stem.as_bytes(), &[0]].concat();
-    let main = memory::BASE.load(Ordering::Relaxed);
-    let mut found = None;
-    memory::code_mappings(|base| {
-        if found.is_some() || base == main {
-            return;
-        }
-        let Some(size) = nro::module_data_size(&mut memory::Process, base).filter(|&s| s <= memory::module_size(base))
-        else {
-            return;
-        };
-        if holds(base, size, &needle) {
-            let mut bytes = vec![0; size as usize];
-            found = memory::copy_across(base, &mut bytes).then_some((base, bytes));
-        }
-    });
-    found
-}
-/// Whether `size` bytes at `base` hold `needle`, read 64 KiB at a time.
-fn holds(base: u32, size: u32, needle: &[u8]) -> bool {
-    const CHUNK: u32 = 0x10000;
-    let mut chunk = vec![0; CHUNK as usize + needle.len()];
-    let mut at = 0;
-    while at < size {
-        let n = (size - at).min(chunk.len() as u32) as usize;
-        if !memory::copy_across(base + at, &mut chunk[..n]) {
-            return false;
-        }
-        // Every loaded module is searched at each start: compare whole windows only where the first two bytes match.
-        let found = (0..n.saturating_sub(needle.len() - 1))
-            .any(|i| chunk[i] == 0 && chunk[i + 1] == needle[1] && chunk[i..i + needle.len()] == *needle);
-        if found {
-            return true;
-        }
-        at += CHUNK;
-    }
-    false
 }
 /// One progress bar for the start's work, shown only while the quest table builds: the weapon
 /// table's entries and the quest files together, so it only ever fills.
@@ -200,21 +158,8 @@ pub(super) fn build_quests(state: &mut State) {
         Ok(None) => {}
         Ok(Some(table)) => {
             let (files, skipped) = (builder.total(), builder.skipped);
-            let scanned = builder.de_scanned.as_ref().map(|s| {
-                let added = s.guest_adds.values().map(Vec::len).sum::<usize>();
-                let upgraded = s.upgrades.values().map(Vec::len).sum::<usize>();
-                (s.quests.len(), s.monsters, s.maps, added, upgraded, s.frenzy.monsters())
-            });
-            let de = builder.has_de().then_some(scanned);
-            if let Some(s) = &builder.de_scanned {
-                for &(quest, id) in &s.skipped_guests {
-                    let lead = "WishFinder left out Definitive Edition's added intruder";
-                    log::warn!("{lead} {id:#x} in quest {quest}: its record names two slots");
-                }
-                for message in &s.frenzy.skipped {
-                    log::warn!("WishFinder {message}");
-                }
-            }
+            let (release, listed) = (builder.spawns().release.clone(), builder.spawns().quests.len());
+            let mismatched = builder.mismatched;
             state.quests = Quests::Done;
             let saved = quest_build::cache_bytes(fingerprint, &table);
             if !publish_table(table) {
@@ -222,17 +167,11 @@ pub(super) fn build_quests(state: &mut State) {
                 return;
             }
             log::info!("WishFinder quest table built: {files} quest files, {skipped} skipped, {updates} updates");
-            match de {
-                Some(Some((quests, monsters, maps, added, upgraded, frenzied))) => log::info!(
-                    "WishFinder read Definitive Edition's quest list from the mod's code: {quests} quests, \
-                     {monsters} monsters, {maps} maps, {added} added intruders, {upgraded} upgraded monsters, \
-                     {frenzied} frenzied or Apex monsters"
-                ),
-                Some(None) => log::warn!(
-                    "WishFinder could not read Definitive Edition's quest list from the mod's code; it uses its \
-                     built-in list from version 3.1.1"
-                ),
-                None => {}
+            if listed != 0 {
+                log::info!("WishFinder read Definitive Edition {release}'s quest list: {listed} quests");
+            }
+            if mismatched != 0 {
+                log::warn!("WishFinder: {mismatched} of those quests have another mod's file and show what it names");
             }
             write_or_keep(state, &config::QUESTS, saved);
         }

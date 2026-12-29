@@ -271,5 +271,6 @@ if overlay:
     assert not drawn_windows,'nothing is drawn once the table is built'
     built=[m for m in startup_logs if m.startswith('WishFinder quest table built')]
     assert built==['WishFinder quest table built: 22 quest files, 0 skipped, 3 updates'],startup_logs[-3:]
+    assert sum('Definitive Edition must be 6.1.0 or later' in m for m in startup_logs)==1,startup_logs
     CASES+=1
     raise Finished({'case':label,'overlay':True})

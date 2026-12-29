@@ -10,6 +10,7 @@
 //! `flags & 0x1fff_ffff` (all 14,154 of them in 1.4.0 plus MHGU Definitive Edition 2.0.0).
 use crate::quest_record::{self, Facts, Lists as Items};
 use crate::intruders::Pool;
+use crate::quest_spawns::Spawns;
 use crate::quests::{LARGE_CHANCE, LARGE_MONSTER, MAGIC, SECRET_GATHERING, VERSION};
 use crate::ways::*;
 use alloc::{
@@ -94,10 +95,10 @@ pub struct Builder {
     /// `DE_DIR` file names to read, and per monster its packages' `BUI` chunks by tag byte.
     de_files: Vec<String>,
     de: BTreeMap<u16, BTreeMap<u8, Lists>>,
-    /// A copy of the module Definitive Edition's code runs from and its base, until the first step scans it.
-    de_image: Option<(u32, Vec<u8>)>,
-    /// Its quest table as `de_scan` read it; None keeps `definitive_edition::QUESTS`.
-    pub de_scanned: Option<crate::de_scan::Scanned>,
+    /// Definitive Edition's quest list; empty without it.
+    spawns: Spawns,
+    /// Its quests whose files name something else than the list says; they keep what the file names.
+    pub mismatched: u32,
     carves: BTreeMap<String, Carves>,
     gathering: BTreeMap<u8, Gathering>,
     spots: BTreeMap<u8, BTreeSet<u8>>,
@@ -122,8 +123,8 @@ impl Builder {
             breaks: None,
             de_files: Vec::new(),
             de: BTreeMap::new(),
-            de_image: None,
-            de_scanned: None,
+            spawns: Spawns::default(),
+            mismatched: 0,
             carves: BTreeMap::new(),
             gathering: BTreeMap::new(),
             spots: BTreeMap::new(),
@@ -142,15 +143,13 @@ impl Builder {
         self
     }
 
-    /// The module Definitive Edition's code runs from, copied, and the address it is mapped at.
-    pub fn with_de_image(mut self, base: u32, bytes: Vec<u8>) -> Self {
-        self.de_image = Some((base, bytes));
+    pub fn with_spawns(mut self, spawns: Spawns) -> Self {
+        self.spawns = spawns;
         self
     }
 
-    /// Whether a Definitive Edition package was read, after the first step.
-    pub fn has_de(&self) -> bool {
-        !self.de.is_empty()
+    pub fn spawns(&self) -> &Spawns {
+        &self.spawns
     }
 
     pub fn total(&self) -> usize {
@@ -169,19 +168,13 @@ impl Builder {
         if self.breaks.is_none() {
             let breaks = self.bui_tables(fs)?;
             self.breaks = Some(breaks);
-            let mut packages = Vec::new();
             for name in core::mem::take(&mut self.de_files) {
                 match de_package(fs, &format!("{DE_DIR}/{name}")) {
                     Some((monster, chunks)) => {
                         self.de.entry(monster).or_insert(chunks);
-                        packages.push((name.trim_end_matches(".bin").as_bytes().to_vec(), monster));
                     }
                     None => self.skipped += 1,
                 }
-            }
-            if let Some((base, bytes)) = self.de_image.take() {
-                let quests: Vec<u32> = self.files.iter().filter_map(|n| n.get(1..8)?.parse().ok()).collect();
-                self.de_scanned = crate::de_scan::scan(&bytes, base, &packages, &quests, fs);
             }
         }
         for _ in 0..budget {
@@ -283,32 +276,16 @@ impl Builder {
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
         let (mut gather_map, mut fish_areas) = (quest_record::data_stage(m.map), None);
-        if let Some(s) = &self.de_scanned {
-            s.add_guests(m.quest, &mut m.monsters, &mut m.intruders);
+        let mut listed = self.spawns.quests.get(&m.quest).cloned();
+        if listed.as_ref().is_some_and(|quest| !quest.apply(m.map, &mut m.monsters, &mut m.intruders)) {
+            self.mismatched += 1;
+            listed = None;
         }
-        let entry = match &self.de_scanned {
-            Some(s) => s.quests.get(&m.quest).cloned(),
-            None => crate::definitive_edition::quest(m.quest).map(|(swaps, alias)| (swaps.to_vec(), alias)),
-        };
-        if let Some((swaps, alias)) = entry
-            && swaps.iter().all(|(stand, _)| m.monsters.contains(stand))
+        if let Some(folder) = listed.as_ref().map(|quest| quest.folder).filter(|&folder| folder != 0)
+            && fs.read(&format!("{MAP_DIR}/m{folder:02}.arc"), 0, &mut [0; 4])
         {
-            // The mod swaps each stand-in boss for its monster at spawn, and on the alias stage loads its area.
-            for monster in m.monsters.iter_mut() {
-                if let Some(&(_, real)) = swaps.iter().find(|(stand, _)| stand == monster) {
-                    *monster = real;
-                }
-            }
-            if let Some((stage, folder)) = alias
-                && stage == m.map
-                && fs.read(&format!("{MAP_DIR}/m{folder:02}.arc"), 0, &mut [0; 4])
-            {
-                gather_map = folder;
-                fish_areas = Some(self.fishing_spots(fs, folder)?);
-            }
-        }
-        if let Some(s) = &self.de_scanned {
-            s.upgrade(m.quest, &mut m.monsters);
+            gather_map = folder;
+            fish_areas = Some(self.fishing_spots(fs, folder)?);
         }
         let mut names: BTreeMap<&str, &[u8]> = BTreeMap::new();
         for (i, slot) in LINK.iter().enumerate() {
@@ -332,8 +309,7 @@ impl Builder {
             }
             let level = if deviant(monster) { m.levels[slot] } else { 0 };
             let mut items: Vec<u16> = self.monster_items(fs, (monster, m.hagi, level))?.collect();
-            let scanned = self.de_scanned.as_ref();
-            let crystals = scanned.map_or(&[][..], |s| s.frenzy.crystals(m.quest, slot, monster, m.hagi));
+            let crystals = listed.as_ref().map_or(&[][..], |quest| quest.crystals(slot));
             if !crystals.is_empty() {
                 frenzy[slot] = true;
                 items.extend(crystals.iter().map(|(item, _)| item));

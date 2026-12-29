@@ -21,16 +21,6 @@ impl Pool {
         let (roll, rest) = bytes.split_first()?;
         Some(Self { roll: *roll, weights: rest.get(..5)?.try_into().ok()?, limits: rest.get(5..10)?.try_into().ok()? })
     }
-    /// Definitive Edition's `port_guest_add`: `slot` gets `weight` and no limit, and the roll rises so the others keep
-    /// their chance.
-    pub fn add(&mut self, slot: usize, weight: u8) {
-        let all: u32 = self.weights.iter().map(|&w| w as u32).sum();
-        if all != 0 {
-            self.roll = ((self.roll as u32 * (all + weight as u32) * 2 + all) / (all * 2)) as u8;
-            self.weights[slot] = weight;
-            self.limits[slot] = 0;
-        }
-    }
     fn open(&self, slot: usize, rank: u16) -> bool {
         self.weights[slot] != 0 && RANKS.get(self.limits[slot] as usize).is_some_and(|&least| rank >= least)
     }

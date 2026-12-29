@@ -2253,5 +2253,12 @@
     ],
     "screenshot": "The help line reads \"The equipment and decorations you want to craft. Gray means you can't craft it yet.\"",
     "tester": "The screenshot, with no words."
+  },
+  "static_r180": {
+    "version": "r180",
+    "date": "2026-12-29",
+    "nro_sha256": "e74cd3229de31b265e3008fa6568c99559b7d5c03c93822499f3193f182d4719",
+    "runtime": "Not run.",
+    "summary": "build, test and verify passed. tests/definitive_edition.py on the installed 6.1.0: 385 quests, 686 monsters and 170 crystal rolls equal quest_spawns.bin, 0 mismatched. Against the table r179's scan gives over the same files, quests 750, 846, 10437, 11135, 11252, 11253, 11264, 11271 and 11272 change one monster each, and 1058, 10779, 10785 and 11426 drop intruder weights of slots without a monster. The adapter covers an older Definitive Edition without the list."
   }
 }

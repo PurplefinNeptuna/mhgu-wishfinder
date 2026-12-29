@@ -57,48 +57,22 @@ The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_
 **Definitive Edition's stand-in quests.** The mod's quests name a game boss it swaps for its own monster at spawn (Kushala 0x18 for Gogmazios 0x59, Zinogre 0x39 for Stygian Zinogre 0x139, Gendrome 0xf for Dalamadur's tail, Crimson Fatalis 0x10d for G-rank Crimson Fatalis 0x60d ...).
 Some run on an area of its own in place of a game stage: the Fortress (26) loads `m28` (Battlequarters), the Sanctuary (18) `m29` (Speartip Crag), the Ruined Pinnacle (24) `m30` (Heaven's Mount) and in 4.0.0 the Primal Forest (13) `m31` (Sunken Hollow).
 Their map files keep the game stage's internal names.
-The plugin reads that table from the mod's loaded code (`core/src/de_scan.rs`, found by `settings::de_image`, which copies the module only up to its bss start: MOD0's word +8, `nro::module_data_size`), so a release that keeps one of the two entry layouts below works without a WishFinder update:
-- The mod compiles `allocations.toml` into `port_monsters`, `port_stages`, `port_tours` and `port_quest_maps` (`module/port.h`).
-  A `port_monster` entry starts with a pointer to its name and its monster ID, which its package `mhgu_de/<name>.bin` also holds (header +0x1c).
-  The scan takes words that point at `<name>\0` and are followed by that ID; the hits share one stride, the entry size (200 bytes in 3.x, 208 in 4.0.0, 160 in 6.1.0).
-  Each hit is walked back and forward by the stride while the records still look like entries (a name pointer, an ID of the registry's shape with nothing above bit 12, an owner of -1 or more), and hits inside one walk share an array.
-  The scan keeps the array that holds the most hits, and gives up when two tie.
-  A stray hit a whole number of strides away gets an array of its own: in 4.0.1 a pointer to `ready` reads as a stage record 46 records before `port_stages`.
-- Fields grew at the end from 3.0.0 to 6.0.1: em_id +4, standin_id +10, quests[12] +20, owner +120 (a companion's owner index, -1 for a monster), stage +124 (1 + its map's index), standin_alt +146 and its quest mask +148, guest_in[12] +152, and from 4.0.0 stage_mask +200, read only when the entry holds it. 6.1.0 drops `quest_slots[12]` after quests, so every field after it is 48 bytes earlier: owner +72, stage +76, standin_alt +98 and +100, guest_in +104, stage_mask +152.
-  Require a four-byte stride multiple.
-  At least 200 bytes selects the first layout, 156 through 196 the second.
-- `port_stages` entries are a name pointer, the GU stage (1 to 27, the base game's `m01d`..`m27d`) and a folder above them (28 to 99, two digits in the path) whose `arc/stage/m<folder>d/m<folder>d.arc` exists.
-  Stray text pointers can read as such records at any distance, so each gap between two records is tried as the entry size. The longest array that holds an installed map wins, the smaller size at a tie (`longest_array`).
-  Tours (`{quest, stage, after, tour}`) are the longest run of 8-byte records whose fields fit and that holds a quest file.
-  A quest 6.1.0 drops keeps its record but ships no file, so it adds nothing.
-  Quest maps (`{quest, stage}`) are the longest run whose quests have a quest file; quest maps are read only with stage_mask, since a table of u16 pairs passes for one record in 3.1.1.
-- The rules are the mod's own (`module/main.c` `standin_swap`, `module/port.c` `port_quest_stage`): in an installed owner's quest, each entry it owns swaps its stand-in (standin_alt where its mask has the quest), and each installed guest swaps its standin_id.
-  The map is the quest map, else the owner's while its stage_mask bit is set (every quest before 4.0.0), and tours run on theirs.
-  Installed is the mod's test: `arc/enemy/emNNN_VV.arc` and the map's stage file.
-- `quest.c`'s `s_guest_adds` (`guest_add`, 36-byte records {u16 quest, u16 ID, u8 slot, u8 weight, ..}) puts a guest the quest file leaves out into an empty intruder slot as its stand-in, while the guest is installed. 4.0.0 has three: Tigerstripe Zamtrios in 11370, Azure Rathalos in 11430, Pink Rathian in 11493.
-  The scan finds each by its quest and the installed guest's ID (4-aligned, boss slot 2 to 4 as `quest.c` writes it).
-  A guest whose record names two slots is left out and logged, and the builder fills the slot before the swaps, in a quest that has intruders.
-- `frenzy.c`'s `s_quests` (`de_frenzy.rs`) gives a monster a 4U state: 8-byte rows {u32 quest, u16 ID, u8 state, u8 slot} ended by a zero quest.
-  States 1 to 5 are frenzy, 9 to 24 Apex, 255 area files only; slot 0 is every monster of that ID, else boss slot + 1.
-  It is the longest run of rows whose quests have a file and that ends with a zero quest: 113 in 4.0.0, none before.
-  Rows with no zero quest after them, or crystal tables not found exactly once, are logged (`UNENDED`, `NO_CRYSTALS`).
-- `main.c`'s upgrades (`upgrade_in`) sit in a three-entry array the compiler folds into code.
-  Every upgrade in 4.0.0 is an Apex, and an Apex needs its row, so the rows give them: a row naming an installed entry in a quest that is neither the entry's nor a guest's turns the boss of the same em in that slot into it, after the swaps.
-  That gives Tidal Najarala to Apex in 11453, Rajang in 11138 and Seregios in 11430.
-  Not read: `upgrade_only`, which takes 11430's Seregios out of the roll while Apex Seregios is not installed.
-- A monster with a state that is killed or captured adds one roll of its crystal group (`frenzy_tally_c`, `frenzy_crystal_group_c`), so its items join that monster's carves and breaks.
-  The rank is the quest file's mHagiLv (4 G, 2 or 3 High, else Low), the byte the mod reads.
-  `frenzy_species` (160-byte records in 4.0.0, 41 of them) holds Frenzy Shards and Crystals; an Apex ID (variant 3) rolls its `frenzy_apex` record (70 bytes, 8) instead, the Zenith Wyvern Gems.
-  A monster rolls only with a species record for its ID, or for its Apex's base.
-  Each record ends with three ranks of five {u8 chance, u8 count, u16 item} entries, each closed by chance 255 with zeros after and its chances adding up to 100.
-  Those blocks repeat at the record size; the ID's distance before them is the one whose IDs best match the rows, by ID for species and by em for Apex.
-- When the scan fails, the builder uses `core/src/definitive_edition.rs`, 3.1.1's 51 quests from its `allocations.toml`.
-  `tests/de_scan.py` checks both ends on installed releases: over 3.1.1 the scanned table builds the same bytes as that file, and over 4.0.0 and 4.0.1 its 108 quests, 3 guest adds and 3 upgrades equal `allocations.toml` read with the mod's rules, and its 113 rows `frenzy.c`'s.
-  Over 6.0.0 its 159 quests, 4 guest adds, 3 upgrades and 145 frenzy rows equal its source.
-  Over 6.1.0-pre.4 its 232 quests, 5 guest adds, 13 upgrades, 176 frenzy rows and 15 event quests do. That source skips its `dropped` quests.
+The mod writes the result of all this into `mhgu_de/quest_spawns.bin` from 6.1.0 on, and the plugin reads only that (`core/src/quest_spawns.rs`). Its `COMPATIBILITY.md`, "Quest data for other mods", gives the format:
+- A 32-byte `MH4P` header with the section count at +6, then {char[4] tag, u32 offset, u32 size} entries. `RELE` is the release as text.
+- `QUST`, `SPWN` and `DROP` are tables: u32 version, count and row size, then the rows.
+  Step by the row size: later releases add fields at a row's end. A table of another version than 1 refuses the whole list.
+- `QUST`: {u32 quest, u8 stage, u8 folder, u8 chance}. Folder 0 keeps the game's area. 6.1.0 lists 385 quests.
+- `SPWN`: {u32 quest, u16 monster, u16 stand-in, u16 drops, u8 slot, u8 state, u8 weight}, one per large monster, 686 of them.
+  Stand-in 0 is a slot the file leaves empty and the mod fills. Weight 0 is no intruder.
+- `DROP`: five {u8 chance, u8 count, u16 item}, the frenzy crystals. One item can fill two entries with different counts.
+- A file over 1 MiB is not read; 6.1.0's is 14,518 bytes.
 
-The plugin's builder and `scripts/generate_quests.py`, which reads only `definitive_edition.rs`, apply an entry the same way:
-- An entry applies only when every stand-in it names is one of the quest's boss records, after the guest adds (all 51 do in 3.1.0's and 3.1.1's quest files; a tour names none); then each stand-in record reads as its monster for carves.
+`Quest::apply` puts the list's monsters, intruder roll and weights in place of the file's:
+- It applies only when the quest file has the listed stage and exactly the listed stand-ins. Any other file belongs to another mod: it keeps what it names, and the build counts and logs it.
+- The list has no hunter rank limits. A slot keeps the file's, and a slot the mod fills has none.
+- A crystal roll joins that monster's carves and breaks, at the quest's mHagiLv. In 6.1.0 each monster has one roll per rank.
+- Without the list (before 6.1.0), nothing is applied, and the window and log say so.
+- `scripts/generate_quests.py` reads the base game only.
 - On the alias stage, with `m<folder>` installed, gathering comes from that map file, and fishing keeps the stage's fish rows (the mod keeps the stage number) only for areas whose `m<folder>` area info (`rStageAreaInfo`, type `0x065375d5`) holds a fishing spot.
   Fishing spots are points of kind 10 or 11 (points from +0x1c, 28 bytes, kind at +16): 24 of the fish table's 25 map-area pairs hold one and no other area does (map 12 area 2 is the exception, so the rule stays off for game stages).
   The original three alias maps had none.
@@ -113,7 +87,7 @@ The plugin's builder and `scripts/generate_quests.py`, which reads only `definit
 - The file test (a clear target no quest's boss record spawns) missed 10776 and 10782 and picked the wrong stand-in in 10778 (`0x439`) and 10780 (`0x4`), so it is not used.
 - `quest_build::CACHE_VERSION` names these rules; a table saved under other rules is built again.
 
-On the dump the builder gives `quests.bin`'s bytes (729,163, 1,854 files, 1,849 quests). Over Definitive Edition 6.1.0-pre.4 every monster list adds up to 100.
+On the dump the builder gives `quests.bin`'s bytes (729,163, 1,854 files, 1,849 quests). Over Definitive Edition 6.1.0 every monster list adds up to 100, and all 385 quests match its list (`tests/definitive_edition.py`).
 `Builder::finish` writes the sections in the last building update from the monster, map and bui data the quests already loaded.
 Definitive Edition ships no `result.arc`.
 A mod's edit that keeps every file size is not seen until the saved file is deleted.

@@ -8,6 +8,7 @@ use std::{
 };
 use wishfinder_core::quests::LARGE_CHANCE;
 use wishfinder_core::quest_build::*;
+use wishfinder_core::quest_spawns;
 use wishfinder_core::quests::{GATHERING, SECRET_GATHERING, SMALL_MONSTER, SOURCES, Table};
 use wishfinder_core::ways::*;
 
@@ -381,6 +382,59 @@ fn an_alias_map_finds_its_pop_set_by_the_lists_own_name() {
     assert_eq!(section(&bytes, 12), [(vec![30, 1], vec![(1 << 2, vec![(1303, 100)])])]);
 }
 
+/// Definitive Edition's list: one Low Rank Fortress quest, 11491, whose Kushala (0x18) is Gogmazios (0x59) in area
+/// folder 28. The mod adds Rajang (0x17) to slot 4, frenzied: item 1900 at 60% or 1901 at 40%.
+fn quest_list() -> Vec<u8> {
+    let table = |size: u32, rows: &[Vec<u8>]| {
+        let head = [1, rows.len() as u32, size].map(u32::to_le_bytes).concat();
+        [head, rows.concat()].concat()
+    };
+    let quest = 11491u32.to_le_bytes();
+    let spawn = |monster: u16, stand_in: u16, drops: u16, tail: [u8; 6]| {
+        let ids = [monster, stand_in, drops].map(u16::to_le_bytes).concat();
+        [&quest[..], &ids, &tail].concat()
+    };
+    let mut drop = vec![60, 1, 0, 0, 40, 1, 0, 0];
+    drop[2..4].copy_from_slice(&1900u16.to_le_bytes());
+    drop[6..8].copy_from_slice(&1901u16.to_le_bytes());
+    drop.resize(20, 0);
+    let sections = [
+        (*b"RELE", b"6.1.0\0".to_vec()),
+        (*b"NEW ", vec![9; 4]),
+        // Two bytes past the row this version has, as a later release may add.
+        (*b"QUST", table(10, &[[&quest[..], &[26, 28, 30, 0, 9, 9]].concat()])),
+        (*b"SPWN", table(16, &[spawn(0x59, 0x18, 0, [0; 6]), spawn(0x17, 0, 1, [4, 1, 100, 0, 0, 0])])),
+        (*b"DROP", table(20, &[drop])),
+    ];
+    let mut d = vec![0; 32 + sections.len() * 12];
+    d[..8].copy_from_slice(&[b'M', b'H', b'4', b'P', 2, 0, sections.len() as u8, 0]);
+    for (i, (tag, bytes)) in sections.into_iter().enumerate() {
+        let entry = [&tag[..], &(d.len() as u32).to_le_bytes(), &(bytes.len() as u32).to_le_bytes()].concat();
+        d[32 + i * 12..44 + i * 12].copy_from_slice(&entry);
+        d.extend(bytes);
+    }
+    d
+}
+
+#[test]
+fn a_damaged_or_newer_quest_list_is_not_read() {
+    let mut files = Files::default();
+    assert_eq!(quest_spawns::load(&mut files), None, "no file");
+    let path = format!("{DE_DIR}/quest_spawns.bin");
+    let good = quest_list();
+    files.0.insert(path.clone(), good.clone());
+    assert_eq!(quest_spawns::load(&mut files).as_ref(), Some(&good));
+    assert_eq!(quest_spawns::parse(&good).unwrap().release, "6.1.0");
+    files.0.insert(path, good[..good.len() - 1].to_vec());
+    assert_eq!(quest_spawns::load(&mut files), None, "cut short");
+    // The version word of the quest table.
+    let at = good.windows(12).position(|w| w[..4] == *b"QUST").unwrap();
+    let table = u32_at(&good, at + 4).unwrap() as usize;
+    let mut newer = good;
+    newer[table] = 2;
+    assert_eq!(quest_spawns::parse(&newer), None);
+}
+
 /// Area info with one point of `kind` (`rStageAreaInfo` v6: points from +0x1c, kind at +16).
 fn sis(kind: u16) -> Vec<u8> {
     let mut d = vec![0u8; 0x1c + 28 + 12];
@@ -402,6 +456,7 @@ fn a_definitive_edition_quest_takes_its_monster_and_area_only_with_its_stand_in(
     gog[28..30].copy_from_slice(&2977u16.to_le_bytes());
     fs.0.insert(format!("{ENEMY_DIR}/em089_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, gog)]));
     fs.0.insert(format!("{ENEMY_DIR}/em024_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, hagi())]));
+    fs.0.insert(format!("{ENEMY_DIR}/em023_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, hagi())]));
     let mut ipl28 = ipl();
     ipl28[0x24 + 10..0x24 + 12].copy_from_slice(&1716u16.to_le_bytes());
     fs.0.insert(format!("{MAP_DIR}/m26.arc"), arc(&[("m26\\m26_low", TYPE_IPL, ipl())]));
@@ -413,11 +468,14 @@ fn a_definitive_edition_quest_takes_its_monster_and_area_only_with_its_stand_in(
     fish[8] = 26; // the fishing row now fishes in the Fortress, area 0
     fs.0.insert(QUEST_LIST.into(), arc(&[("fish", TYPE_FISH, fish)]));
     let build = |fs: &mut Files| {
-        let mut b = Builder::new([String::from("q0011491.arc")]);
+        let list = quest_spawns::parse(&quest_list()).unwrap();
+        let mut b = Builder::new([String::from("q0011491.arc")]).with_spawns(list);
         assert_eq!(b.step(fs, 1), Ok(true));
-        decode(&b.finish(fs).unwrap())[&11491].clone()
+        (decode(&b.finish(fs).unwrap())[&11491].clone(), b.mismatched)
     };
-    let swapped = build(&mut fs);
+    let (swapped, mismatched) = build(&mut fs);
+    assert_eq!(mismatched, 0);
+    assert_eq!(swapped[LARGE_CHANCE], [1302, 1900, 1901], "the intruder the mod adds, with its frenzy crystals");
     assert_eq!(swapped[2], [2977], "Gogmazios' carves, not Kushala's");
     assert_eq!(swapped[5], [1716], "its own area's gathering");
     assert_eq!(swapped[6], Vec::<u16>::new(), "no fishing spot in that area");
@@ -425,7 +483,8 @@ fn a_definitive_edition_quest_takes_its_monster_and_area_only_with_its_stand_in(
     let mut other = quest(11491, 7);
     other[mib_at + 20] = 26;
     fs.0.insert(format!("{QUEST_DIR}/q0011491.arc"), other);
-    let plain = build(&mut fs);
+    let (plain, mismatched) = build(&mut fs);
+    assert_eq!(mismatched, 1);
     assert_eq!((plain[2].clone(), plain[5].clone(), plain[6].clone()), (vec![1302, 1400, 1401], vec![1303], vec![364]));
 }
 
