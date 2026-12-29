@@ -47,7 +47,7 @@ eng = Press it again to remove the item. Anything you craft leaves the list on i
 eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Manual.
 
 [welcome.list2]
-eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+eng = White items can be crafted now; gray ones can't yet. To remove one, press A and choose Remove.
 
 [welcome.list3]
 eng = Press R to see the materials as owned/needed. A red number means you need more. Press L to go back.
@@ -103,7 +103,7 @@ eng = Wishlist
 eng = Wishlist Materials
 
 [notes.help]
-eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+eng = The equipment and decorations you want to craft.\nGray means you can't craft it yet.
 
 [notes.help_materials]
 eng = The materials your wishlist needs and how many you own.\nA red number means you need more.

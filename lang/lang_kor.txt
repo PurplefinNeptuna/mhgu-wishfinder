@@ -61,7 +61,7 @@ eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Man
 kor = 메뉴를 열고 헌터 노트로 이동한 다음, 아래 행에서 찜 목록을 선택하세요.
 
 [welcome.list2]
-eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+eng = White items can be crafted now; gray ones can't yet. To remove one, press A and choose Remove.
 kor = 흰색 아이템은 지금 제작할 수 있지만, 회색 아이템은 아직 불가능합니다. 하나를 제외하려면 A를 누른 후 제거를 선택하세요.
 
 [welcome.list3]
@@ -135,7 +135,7 @@ eng = Wishlist Materials
 kor = 필요한 소재
 
 [notes.help]
-eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+eng = The equipment and decorations you want to craft.\nGray means you can't craft it yet.
 kor = 제작하고 싶은 장비와 장식주 목록입니다.\n회색 글자는 아직 제작할 수 없습니다.
 
 [notes.help_materials]

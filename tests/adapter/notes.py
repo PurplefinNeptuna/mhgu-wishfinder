@@ -120,7 +120,7 @@ for vtable,where in [(0x177e424,'lobby'),(0x177aeb8,'quest')]:
         # A quest has no shop texts: the window is made all the same, and gets the titles copied in the lobby.
         assert calls.count('materials-made')==1 and window_shown()==1 and 'materials-drawn' in calls
         assert titles_set=={1:text(u,ITEM_NAME),2:text(u,ITEM_NAME)},titles_set
-    assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet."
+    assert help_lines[-1]=="The equipment and decorations you want to craft.\r\nGray means you can't craft it yet."
     # The guide names the other list's button only: R for the materials here; the swapped L/R setting shows ZR.
     assert extras()==[(15,'Help'),(5,'Material'),None,None],extras()
     swapped[0]=1

@@ -61,7 +61,7 @@ eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Man
 ger = Öffne das Menü, geh zu Jägernotizen und wähle Wunschliste, die Zeile unter Anleitung.
 
 [welcome.list2]
-eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+eng = White items can be crafted now; gray ones can't yet. To remove one, press A and choose Remove.
 ger = Weiße Einträge kannst du jetzt schmieden, graue noch nicht. Zum Entfernen drück A und wähle Entfernen.
 
 [welcome.list3]
@@ -135,7 +135,7 @@ eng = Wishlist Materials
 ger = Benötigte Materialien
 
 [notes.help]
-eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+eng = The equipment and decorations you want to craft.\nGray means you can't craft it yet.
 ger = Ausrüstung und Dekorationen, die du schmieden willst.\nGrau: noch nicht schmiedbar.
 
 [notes.help_materials]

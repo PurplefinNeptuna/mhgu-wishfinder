@@ -61,7 +61,7 @@ eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Man
 spa = Abre el menú, ve a Notas de cazador y elige Lista de deseos, debajo de Manual.
 
 [welcome.list2]
-eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+eng = White items can be crafted now; gray ones can't yet. To remove one, press A and choose Remove.
 spa = Los objetos blancos se pueden fabricar ya; los grises, todavía no. Para quitar uno, pulsa A y elige Quitar.
 
 [welcome.list3]
@@ -135,7 +135,7 @@ eng = Wishlist Materials
 spa = Materiales necesarios
 
 [notes.help]
-eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+eng = The equipment and decorations you want to craft.\nGray means you can't craft it yet.
 spa = El equipo y las joyas que quieres fabricar.\nGris: aún no se puede fabricar.
 
 [notes.help_materials]

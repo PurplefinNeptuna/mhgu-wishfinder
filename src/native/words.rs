@@ -43,7 +43,7 @@ pub(super) const ENGLISH: Words = Words {
     label: "Wishlist\0",
     titles: ["Wishlist\0", "Wishlist Materials\0"],
     help: [
-        "The equipment and decorations you want to craft.\r\nGrey means you can't craft it yet.\0",
+        "The equipment and decorations you want to craft.\r\nGray means you can't craft it yet.\0",
         "The materials your wishlist needs and how many you own.\r\nA red number means you need more.\0",
     ],
     remove: "Remove\0",
@@ -64,7 +64,7 @@ pub(super) const ENGLISH: Words = Words {
 /// The words from the game language's text file (`settings::load_language`), leaked for the process once read.
 pub(super) static LOADED_WORDS: AtomicPtr<Words> = AtomicPtr::new(core::ptr::null_mut());
 /// Every set published this session, never freed: the game's UI may still point at an earlier set's text after a
-/// language change, and `ours`-style checks recognise WishFinder's text by its address.
+/// language change, and `ours`-style checks recognize WishFinder's text by its address.
 pub(super) static PUBLISHED: [AtomicPtr<Words>; 8] = [const { AtomicPtr::new(core::ptr::null_mut()) }; 8];
 pub(super) fn words() -> &'static Words {
     // SAFETY: published once built and never freed.
@@ -120,7 +120,7 @@ pub fn publish_words(text: &wishfinder_core::lang::Text) {
         quest: quest_words::Words(quest_words::WORDS.map(|(key, english)| text.get(key).map_or(english, plain))),
     };
     let words = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(words));
-    // shortcut: past eight language changes in one session the oldest set stops being recognised; a session changes
+    // shortcut: past eight language changes in one session the oldest set stops being recognized; a session changes
     // language at most once in play.
     if let Some(slot) = PUBLISHED.iter().find(|p| p.load(Ordering::Relaxed).is_null()) {
         slot.store(words, Ordering::Release);

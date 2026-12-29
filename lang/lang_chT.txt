@@ -61,7 +61,7 @@ eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Man
 chT = 打開選單，進入獵人筆記，選擇使用說明書下方的願望清單。
 
 [welcome.list2]
-eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+eng = White items can be crafted now; gray ones can't yet. To remove one, press A and choose Remove.
 chT = 白色項目現在就能製作，灰色則還不行。要移除時，按 A 並選擇移除。
 
 [welcome.list3]
@@ -135,7 +135,7 @@ eng = Wishlist Materials
 chT = 所需素材
 
 [notes.help]
-eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+eng = The equipment and decorations you want to craft.\nGray means you can't craft it yet.
 chT = 想製作的裝備與裝飾品。\n灰色表示目前還無法製作。
 
 [notes.help_materials]

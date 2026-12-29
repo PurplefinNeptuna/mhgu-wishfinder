@@ -2235,5 +2235,12 @@
     "screenshot": "Twelve lines, none wrapped, all inside the panel; the widest is \"Diablos (Intruder 18%): break Back (50%)\". The quest took 11 pages in r177.",
     "tester": "it works",
     "not_checked": "The counter's pages in r178, a line near the limit, area numbers against the map, whether a named break gives its material."
+  },
+  "static_r179": {
+    "version": "r179",
+    "date": "2026-12-29",
+    "nro_sha256": "f02a2c9d0f01c26b7edec819dde08253e7aa9902410012b93337c7c75f2051a8",
+    "runtime": "Not run.",
+    "summary": "build, test, verify and the Definitive Edition 6.1.0-pre.4 scan passed. Only two English texts differ from r178: the Wishlist help line and one welcome line now say gray."
   }
 }

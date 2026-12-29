@@ -61,7 +61,7 @@ eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Man
 fre = Ouvrez le menu, allez dans Compendium et choisissez Liste de souhaits, sous Mode d'emploi.
 
 [welcome.list2]
-eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+eng = White items can be crafted now; gray ones can't yet. To remove one, press A and choose Remove.
 fre = Les objets blancs sont fabricables maintenant, les gris pas encore. Pour en retirer un, appuyez sur A et choisissez Retirer.
 
 [welcome.list3]
@@ -135,7 +135,7 @@ eng = Wishlist Materials
 fre = Matériaux nécessaires
 
 [notes.help]
-eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+eng = The equipment and decorations you want to craft.\nGray means you can't craft it yet.
 fre = L'équipement et les joyaux que vous voulez fabriquer.\nGris : pas encore fabricable.
 
 [notes.help_materials]

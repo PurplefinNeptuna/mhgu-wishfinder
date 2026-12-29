@@ -61,7 +61,7 @@ eng = Open the menu, go to Hunter's Notes and choose Wishlist, the row under Man
 ita = Apri il menu, vai in Note di caccia e scegli Lista dei desideri, la riga sotto Manuale.
 
 [welcome.list2]
-eng = White items can be crafted now; grey ones can't yet. To remove one, press A and choose Remove.
+eng = White items can be crafted now; gray ones can't yet. To remove one, press A and choose Remove.
 ita = Le voci bianche si possono creare ora, quelle grigie non ancora. Per toglierne una, premi A e scegli Rimuovi.
 
 [welcome.list3]
@@ -135,7 +135,7 @@ eng = Wishlist Materials
 ita = Materiali necessari
 
 [notes.help]
-eng = The equipment and decorations you want to craft.\nGrey means you can't craft it yet.
+eng = The equipment and decorations you want to craft.\nGray means you can't craft it yet.
 ita = L'equipaggiamento e le decorazioni che vuoi creare.\nGrigio: non ancora creabile.
 
 [notes.help_materials]
