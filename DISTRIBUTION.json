@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "runtime_platform": "switch",
-  "reason": "Spell gray the American way in the game's text",
+  "reason": "Quest pages list every way to get a material, material types count, the list has no size limit, and Definitive Edition 6.1.0-pre.4 is supported",
   "publication": {
     "published": false,
     "url": null,
@@ -11,8 +11,8 @@
   },
   "version": "r179",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r179-candidate.zip",
-  "runtime_test": "r179 ran on MHGU Recomp. See EVIDENCE.json.",
+  "archive": "wishfinder-r179.zip",
+  "runtime_test": "r179 accepted on MHGU Recomp. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,
@@ -260,57 +260,59 @@
   "payloads": {
     "manifest.json": {
       "source": "build/wishfinder/candidates/r179/package/manifest.json",
-      "sha256": ""
+      "sha256": "f2de7b848159767455eeb96ea8e2abf13f33948cab3aea67db7b05733e919e8c"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf",
-      "sha256": ""
+      "sha256": "0632bad84d5d1c8cf926fc0ba6a262d0538852a57c906270cd2a5f9aca0ec2b1"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf",
-      "sha256": ""
+      "sha256": "9ee7378ade1182fe908fa55949d9649ddc0b4b800f6b5aef6779ae42a8461de2"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf",
-      "sha256": ""
+      "sha256": "6449b099a95185a31ed836cd4d96d9981242418357b50eab546ee46c9bcdd6e7"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": ""
+      "sha256": "82d275758eb952ddbfa7bc812b398b022a3ea8bb92e0ace407f0fde283baa472"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": ""
+      "sha256": "bac1c1936b8cc34f090f787a33d7a427f0edac8967953974a626e9685f0c03b3"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": ""
+      "sha256": "f0762a786e44382cf1a667fcac326f4a839bd8470903c7dbb1ba80f81fb30376"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": ""
+      "sha256": "32d71d4c9808f1096878aa0895366916c0eb071da795836c4f963f29570e7cb3"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": ""
+      "sha256": "a256da9959fa89cbc43c54bd9a26acd4f68e7394ab79e0a861b59092786db50d"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": ""
+      "sha256": "8eae260689ab31358ce0e7e5d06052f606696afae2e5cc8959272e1500173df9"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": ""
+      "sha256": "e97f7d2410054f36e5d06848fc8cb36d1efcf29952cb7c01d963d57965bdd327"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": ""
+      "sha256": "7b46cb1b72abc7e8e1d388838a369ff29a290d4beb675c6b32fd8cdda770f1df"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
       "source": "build/wishfinder/candidates/r179/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": ""
+      "sha256": "f02a2c9d0f01c26b7edec819dde08253e7aa9902410012b93337c7c75f2051a8"
     }
   },
-  "candidate": "build/wishfinder/candidates/r179/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-12-29",
+    "basis": "The tester said \"it works\" of r178 and \"yeah\" to promoting r179 after its MHGU Recomp run on 2026-12-29. Installed NRO SHA-256 f02a2c9d0f01c26b7edec819dde08253e7aa9902410012b93337c7c75f2051a8."
+  }
 }
