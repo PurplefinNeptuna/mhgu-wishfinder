@@ -12,7 +12,7 @@
   "version": "r179",
   "package_name": "wishfinder",
   "archive": "wishfinder-r179-candidate.zip",
-  "runtime_test": "r179 has not run. See EVIDENCE.json.",
+  "runtime_test": "r179 ran on MHGU Recomp. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,
