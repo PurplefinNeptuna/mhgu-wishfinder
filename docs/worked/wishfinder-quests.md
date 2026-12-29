@@ -85,4 +85,4 @@ A line holds 510 pixels on the detail panel and 410 in Quest Info.
 - **Break names.** `quest_words::how` turns a monster and break number into a part. The table's facts are in `mhgu-understanding`, [monster parts](../../../../.agents/skills/mhgu-understanding/references/monster-parts.md#part-names-and-breaks). An unknown part shows only "break".
 - **Areas.** Bit 0 is the camp and bit n area n. Only small monsters, gathering and fishing have any. An item in a spot no area places has none.
 
-With every item in the game needed, quest 11484 takes the most pages: 54.
+With every item in the game needed and long names, no quest of 1.4.0 or Definitive Edition 6.1.0-pre.4 takes more than 65 pages (11302 and 11404).
