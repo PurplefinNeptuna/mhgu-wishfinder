@@ -12,7 +12,7 @@
   "version": "r181",
   "package_name": "wishfinder",
   "archive": "wishfinder-r181-candidate.zip",
-  "runtime_test": "r181 has not run. See EVIDENCE.json.",
+  "runtime_test": "r181 ran on MHGU Recomp beside Definitive Edition 6.1.0. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,

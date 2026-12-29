@@ -2267,5 +2267,22 @@
     "nro_sha256": "9cc32de91df903aabcbf1d0d46f73b9f9bd1079e0c8819165bed15f24b530994",
     "runtime": "Not run.",
     "summary": "build, test and verify passed, and tests/definitive_edition.py on the installed 6.1.0 (385 quests, 0 mismatched). The quest list is read at its file's size, with no cap, and a damaged list is reported apart from a missing one; the adapter covers both messages."
+  },
+  "runtime_r181_2026_12_29": {
+    "version": "r181",
+    "date": "2026-12-29",
+    "host": "MHGU Recomp with Definitive Edition 6.1.0",
+    "evidence": "recomplog.txt and three counter screenshots",
+    "log": [
+      "[18:34:54.529] [forge] [INFO] WishFinder r181 loaded",
+      "[18:34:54.590] [forge] [INFO] WishFinder quest table read from the save"
+    ],
+    "screenshots": [
+      "Quest 10136: G.Jaggi Claw carve 5%, King's Frill break Head 70%, Jaggi Scale+ 34, 18 and 55%, as the mod's files say.",
+      "Quest 10437: Purple Gypceros (Intruder 20%), carve 28, shed 23, capture 10; carve 20, shed 15, capture 25%.",
+      "Quest 846: Red Khezu (Intruder 23%), carve 30, break Head 52, break Body 45; carve 24, capture 32%."
+    ],
+    "tester": "The screenshots, with no words on the last two.",
+    "notes": "Khezu Helm U and Gypceros Helm U were added to the tester's wishfinder.ini on request, with the keys of the mod's own armor rows. An older Definitive Edition and a damaged list have only host tests."
   }
 }
