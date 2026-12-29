@@ -7,8 +7,8 @@ use std::{
     vec::Vec,
 };
 use wishfinder_core::quest_build::*;
-use wishfinder_core::quests::{GATHERING, SOURCES, Table};
-use wishfinder_core::quests::SECRET_GATHERING;
+use wishfinder_core::quests::{GATHERING, SECRET_GATHERING, SMALL_MONSTER, SOURCES, Table};
+use wishfinder_core::ways::*;
 
 /// The built bytes back as quest -> eight item lists, by the format `finish` writes.
 fn decode(bytes: &[u8]) -> BTreeMap<u32, Vec<Vec<u16>>> {
@@ -172,8 +172,8 @@ fn builds_every_source_in_steps() {
         [vec![1300], vec![1300], vec![1302, 1400, 1401], vec![], vec![], vec![1303], vec![364], vec![]]
     );
     // em007_00 at rank 0: 1302 a body carve, 1400 the capture, 1401 a break of part 1.
-    let origins = section(&bytes, 20);
-    assert_eq!(origins, [(7u32, 0u8, vec![(1302, BODY), (1400, CAPTURE), (1401, BREAK)])]);
+    let lists = vec![(BODY, vec![(1302, 100)]), (CAPTURE, vec![(1400, 100)]), (BREAK + 1, vec![(1401, 100)])];
+    assert_eq!(section(&bytes, 20), [(vec![7, 0, 0, 0], lists)]);
     assert_eq!(t[&102][2], Vec::<u16>::new(), "no monster, no carves");
 }
 
@@ -186,7 +186,7 @@ fn a_bui_section_starts_after_every_earlier_pair_and_only_its_first_code_is_reac
         r[38 + k * 4] = rate;
         r[38 + k * 4 + 2..38 + k * 4 + 4].copy_from_slice(&item.to_le_bytes());
     }
-    assert_eq!(bui_record(&r).into_iter().collect::<Vec<_>>(), [(1, CAPTURE), (2, BREAK)]);
+    assert_eq!(bui_lists(&r), [(10, vec![(1, 100)]), (20, vec![(2, 100)])]);
 }
 
 #[test]
@@ -205,28 +205,26 @@ fn an_intruders_captures_and_breaks_count_as_chance() {
     assert_eq!((t[&104][2].clone(), t[&104][4].clone()), (vec![], vec![1302, 1400, 1401]));
 }
 
-/// A section's tables back as (key, second key, pairs): the offset word at `head`; gathering skips its
-/// 28 secret-area bytes, origins have a u16 first key.
-fn section(bytes: &[u8], head: usize) -> Vec<(u32, u8, Vec<(u16, u16)>)> {
+/// A section's tables back as (key bytes, lists): the offset word at `head`; gathering skips its 28 secret-area bytes,
+/// and monsters have a 4-byte key and a u8 count.
+type Lists = Vec<(u16, Drops)>;
+fn section(bytes: &[u8], head: usize) -> Vec<(Vec<u8>, Lists)> {
     let mut at = u32_at(bytes, head).unwrap() as usize + if head == 12 { 28 } else { 0 };
-    let n = u32_at(bytes, at).unwrap() as usize;
-    at += 4;
+    let mut take = |n: usize| {
+        at += n;
+        &bytes[at - n..at]
+    };
+    let half = |b: &[u8]| u16::from_le_bytes([b[0], b[1]]);
+    let n = u32::from_le_bytes(take(4).try_into().unwrap());
     (0..n)
         .map(|_| {
-            let (key, second) = if head == 20 {
-                at += 3;
-                (u16_at(bytes, at - 3).unwrap() as u32, bytes[at - 1])
-            } else {
-                at += 2;
-                (bytes[at - 2] as u32, bytes[at - 1])
-            };
-            let count = u16_at(bytes, at).unwrap() as usize;
-            at += 2;
-            let pairs = (0..count)
-                .map(|k| (u16_at(bytes, at + k * 4).unwrap(), u16_at(bytes, at + k * 4 + 2).unwrap()))
-                .collect();
-            at += count * 4;
-            (key, second, pairs)
+            let key = take(if head == 20 { 4 } else { 2 }).to_vec();
+            let count = if head == 20 { take(1)[0] as u16 } else { half(take(2)) };
+            let lists = (0..count).map(|_| {
+                let (tag, n) = (half(take(2)), take(1)[0] as usize);
+                (tag, take(n * 3).chunks_exact(3).map(|r| (half(r), r[2])).collect())
+            });
+            (key, lists.collect())
         })
         .collect()
 }
@@ -308,10 +306,10 @@ fn secret_area_gathering_needs_a_random_start_and_the_areas_are_kept() {
         "a camp start never gets there"
     );
     assert_eq!((t[&202][GATHERING].clone(), t[&202][SECRET_GATHERING].clone()), (vec![1303], vec![332]));
-    assert_eq!(section(&bytes, 12), [(5, 1, vec![(332, 1 << 11), (1303, 1 << 1)])]);
+    assert_eq!(section(&bytes, 12), [(vec![5, 1], vec![(1 << 1, vec![(1303, 100)]), (1 << 11, vec![(332, 100)])])]);
     assert_eq!(bytes[u32_at(&bytes, 12).unwrap() as usize + 5], 11, "Dunes' secret area");
     // The fishing table's row: map 1, area 0, level 0, fish 364.
-    assert_eq!(section(&bytes, 16), [(1, 0, vec![(364, 1)])]);
+    assert_eq!(section(&bytes, 16), [(vec![1, 0], vec![(1, vec![(364, 100)])])]);
 }
 
 /// An MH4P package for `monster` holding `BUI` chunks of one capture section each: (tag byte, item).
@@ -356,7 +354,8 @@ fn a_definitive_edition_package_answers_before_the_game_by_rank_then_for_every_r
     let (t, origins) = build(&mut fs, &["em007.bin", "notes.txt"]);
     assert_eq!(t[&101][2], [1302, 1500], "rank 0 has no BUI0, so BUI answers; the game's record is not read");
     assert_eq!(t[&301][2], [1504], "rank 4 takes BUI4 (no carve table at rank 4)");
-    assert!(origins.contains(&(7, 0, vec![(1302, BODY), (1500, CAPTURE)])));
+    let lists = vec![(BODY, vec![(1302, 100)]), (CAPTURE, vec![(1500, 100)])];
+    assert!(origins.contains(&(vec![7, 0, 0, 0], lists)));
     let (t, _) = build(&mut fs, &[]);
     assert_eq!(t[&101][2], [1302, 1400, 1401], "without the package, the game's record");
 }
@@ -375,7 +374,7 @@ fn an_alias_map_finds_its_pop_set_by_the_lists_own_name() {
     let mut b = Builder::new([String::from("q0000401.arc")]);
     assert_eq!(b.step(&mut fs, 8), Ok(true));
     let bytes = b.finish(&mut fs).unwrap();
-    assert_eq!(section(&bytes, 12), [(30, 1, vec![(1303, 1 << 2)])]);
+    assert_eq!(section(&bytes, 12), [(vec![30, 1], vec![(1 << 2, vec![(1303, 100)])])]);
 }
 
 /// Area info with one point of `kind` (`rStageAreaInfo` v6: points from +0x1c, kind at +16).
@@ -468,4 +467,62 @@ fn the_cache_holds_only_its_own_fingerprint_and_length() {
     let mut c = Fingerprint::default();
     c.directory(QUEST_DIR, &mut [("q1.arc".into(), 4), ("q2.arc".into(), 6)]);
     assert_ne!(a.value(), c.value(), "a size change does");
+}
+
+/// One 14-slot spawn set placing `monster` once in each of `areas`.
+fn spawns(monster: u16, areas: &[u8]) -> Vec<u8> {
+    let mut d = vec![0u8; 8 + 14 * 4];
+    for &area in areas {
+        let (slot, at) = (8 + (area as usize - 1) * 4, d.len() as u32);
+        d[slot..slot + 4].copy_from_slice(&at.to_le_bytes());
+        d.extend_from_slice(b"ESD\0\0\0\0\0\x01\0");
+        let mut spawn = [0u8; 36];
+        spawn[..2].copy_from_slice(&monster.to_le_bytes());
+        spawn[5] = area;
+        d.extend_from_slice(&spawn);
+    }
+    d
+}
+#[test]
+fn a_small_monsters_areas_add_up_over_the_spawn_sets_and_stop_at_the_maps_last() {
+    const TYPE_ESL: u32 = 0x32ca_92f8;
+    let mut fs = romfs();
+    let mut q = quest(501, 0);
+    q[12 + 3 * ENTRY + 20] = 5;
+    // The quest's own three entries again, then two sets. The map has 12 areas, 0 to 11.
+    let records = [("q\\data", TYPE_MIB), ("q\\link", TYPE_LINK), ("quest\\rem\\rem_a", TYPE_REM)];
+    let at = |i: usize| {
+        let entry = 12 + i * ENTRY;
+        let (size, offset) = (u32_at(&q, entry + 68).unwrap() as usize, u32_at(&q, entry + 76).unwrap() as usize);
+        q[offset..offset + size].to_vec()
+    };
+    let mut entries: Vec<_> = records.iter().enumerate().map(|(i, (name, kind))| (*name, *kind, at(i))).collect();
+    entries.push(("a", TYPE_ESL, spawns(0x1001, &[2, 3])));
+    entries.push(("b", TYPE_ESL, spawns(0x1001, &[3, 7, 12])));
+    fs.0.insert(format!("{QUEST_DIR}/q0000501.arc"), arc(&entries));
+    fs.0.insert(format!("{ENEMY_DIR}/ems001_00.arc"), arc(&[("em\\hagi_s0", TYPE_HAGI, hagi())]));
+    let map = [("m05d\\m05d_low", TYPE_IPL, pop_list(&[&[1303]])), ("s\\m05d", TYPE_SET, pop_set(&[(1, 0)]))];
+    fs.0.insert(format!("{MAP_DIR}/m05.arc"), arc(&map));
+    let mut b = Builder::new([String::from("q0000501.arc")]);
+    assert_eq!(b.step(&mut fs, 1), Ok(true));
+    let bytes = b.finish(&mut fs).unwrap();
+    let ways = Table::parse(&bytes).unwrap().ways(501, u32::MAX, &[1302], |a, b| a == b);
+    let areas = 1 << 2 | 1 << 3 | 1 << 7;
+    let way = Way { need: 1302, source: SMALL_MONSTER as u8, how: BODY, percent: 100, monster: 0x1001, areas };
+    assert_eq!(ways, [way]);
+}
+
+#[test]
+fn a_deviant_takes_its_levels_lists() {
+    // Slots and codes with one item each: the slot or code number, so a reader's choice shows.
+    let reach = |monster, level| -> Vec<u8> { (1..22).filter(|&s| slot_way(monster, level, s).is_some()).collect() };
+    assert_eq!(reach(0x401, 1), [2, 5, 8, 11, 16, 17, 18, 19, 20, 21]);
+    assert_eq!(reach(0x439, 2), [3, 6, 9, 12, 18], "Thunderlord Zinogre's shed list takes the level");
+    assert_eq!(reach(0x44f, 1)[..5], [2, 5, 8, 12, 13], "Nightcloak Malfestio has two drop lists a level");
+    assert_eq!(reach(0x43c, 2)[..9], [3, 6, 9, 10, 11, 12, 13, 14, 15], "Redhelm Arzuros keeps all its drop lists");
+    assert_eq!(reach(0x3c, 2)[..9], [1, 4, 7, 10, 11, 12, 13, 14, 15], "no Deviant: the level is not read");
+    assert_eq!((slot_way(0x44f, 1, 12), slot_way(0x44f, 1, 13)), (Some(DROP), Some(DROP + 1)));
+    let codes = |rank, level| [10, 11, 12, 30, 31].map(|code| code_way(0x401, rank, level, code));
+    assert_eq!(codes(4, 1), [None, Some(CAPTURE), None, None, Some(BREAK + 2)]);
+    assert_eq!(codes(1, 1), [Some(CAPTURE), None, None, Some(BREAK + 2), None], "only ranks 2 and 4 add the level");
 }

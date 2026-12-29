@@ -39,6 +39,17 @@ if flow=='types':
     tick()
     assert [p[2] for p in popups]==['Vest lv2</COL> is ready to craft.<COL FF0000FF>'],popups
     assert needs()[1]==(0x8005,10,9),needs()
+    # A quest page: the type's own line, its two materials' percents in the one reward list added up.
+    QP=DATA+0xd00000
+    word(QP+0x50,QP+0x3000)
+    word(QP+0x100+0x38,QP+0x2000)
+    word(QP+0x2100+8,405)
+    call(GAME+0x54edec,QP+0x28,4,9,0)
+    u.mem_write(QP+0x28+0xd,b'\3')
+    page_texts.clear()
+    call(MODULE+names['wl_counter_detail'],QP,QP+0x100,0)
+    page=page_texts[(QP+0x3000,0x19)]
+    assert page.startswith('<COL 4E320BFF>') and '(High) 9/10\r\n  Reward (50%)</COL>' in page,page
     # The type covered, only the tower's own material still counts as wanted.
     box[1303]=4
     tick()

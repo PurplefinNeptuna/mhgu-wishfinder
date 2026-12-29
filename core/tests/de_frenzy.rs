@@ -57,19 +57,19 @@ fn a_frenzied_monster_rolls_its_species_group_at_the_quest_rank() {
     let (b, quests) = image();
     let f = Frenzy::scan(&b, &quests);
     assert_eq!((f.monsters(), f.species.len(), f.apex.len()), (4, 3, 2));
-    assert_eq!(f.crystals(431, 0, 0x3, 1), [2134, 2135], "low rank");
-    assert_eq!(f.crystals(431, 1, 0x3, 2), [2135], "slot 0 is every slot; high rank");
-    assert_eq!(f.crystals(431, 0, 0x3, 4), [2136, 3070], "G rank");
+    assert_eq!(f.crystals(431, 0, 0x3, 1), [(2134, 75), (2135, 25)], "low rank");
+    assert_eq!(f.crystals(431, 1, 0x3, 2), [(2135, 100)], "slot 0 is every slot; high rank");
+    assert_eq!(f.crystals(431, 0, 0x3, 4), [(2136, 50), (3070, 50)], "G rank");
     assert!(f.crystals(432, 0, 0x2, 4).is_empty(), "area files only: no state");
     assert!(f.crystals(434, 0, 0x3, 4).is_empty(), "its row is for boss slot 1");
-    assert_eq!(f.crystals(434, 1, 0x3, 4), [2136, 3070]);
+    assert_eq!(f.crystals(434, 1, 0x3, 4), [(2136, 50), (3070, 50)]);
 }
 
 #[test]
 fn an_apex_rolls_its_own_group() {
     let (b, quests) = image();
     let f = Frenzy::scan(&b, &quests);
-    assert_eq!(f.crystals(433, 2, 0x317, 4), [3079, 3080]);
+    assert_eq!(f.crystals(433, 2, 0x317, 4), [(3079, 60), (3080, 40)]);
     assert!(f.crystals(433, 3, 0x317, 4).is_empty(), "another slot");
     assert!(f.crystals(435, 0, 0x320, 4).is_empty(), "no species record for Tigrex: no state, no roll");
 }

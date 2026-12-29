@@ -1,6 +1,6 @@
 //! WishFinder's pages on the quest detail panel (`cUIOQuestCounterDetail`, vtable `0x1774a24`) of the quest counter
-//! and of the quest board: after the game's three pages, one page per `quest_page::COUNTER_LINES` wishlist
-//! materials the quest gives. Static research: `work/wishfinder/QUEST_PAGE_PLAN.md`, Known facts.
+//! and of the quest board: after the game's three pages, as many as the wishlist materials the quest gives need, with
+//! every way it gives each. Static research: `work/wishfinder/QUEST_PAGE_PLAN.md`, Known facts.
 //!
 //! Both screens keep the panel's page as the row of a 36-byte cursor (`0x54edec`): `+0xd` the row, `+0x14` the row
 //! count, `+0x18` the row mode. The game sizes it to 3 and its draws fill rows 0..2 only, so a row past them is drawn
@@ -8,16 +8,15 @@
 //! again on the next frame, the row clamped by the game's own `keep`), and on one of its rows fills the panel with the
 //! game's page 2 fill, then writes the title and its lines and hides page 2's other rows.
 use super::*;
+use alloc::{string::String, vec::Vec};
 use wishfinder_core::{
-    quest_page::{self, Writer},
-    quests::QuestMaterial,
+    material_types::type_of,
+    quest_page::{self, Material, Screen},
     store::NAME_BYTES,
 };
 
 /// The game's pages on both screens; WishFinder's start at this row.
 const GAME_PAGES: u32 = 3;
-/// Materials listed at most: twelve pages.
-pub(super) const MAX_LINES: usize = 96;
 const CURSOR_ROW: u32 = 0xd;
 const CURSOR_ROWS: u32 = 0x14;
 const CURSOR_ROW_MODE: u32 = 0x18;
@@ -35,8 +34,8 @@ const SET_TEXT: u32 = 0x56fc28;
 /// text (colour 27, 42, 52); the lines take the value text's brown (78, 50, 11) through a `<COL>` tag.
 const TITLE_TEXT: u32 = 0x16;
 const LINES_TEXT: u32 = 0x19;
-const VALUE_COLOR: &[u8] = b"<COL 4E320BFF>";
-const COLOR_END: &[u8] = b"</COL>";
+const VALUE_COLOR: &str = "<COL 4E320BFF>";
+const COLOR_END: &str = "</COL>";
 /// Page 2's other rows: the stars (0x17, 0x39, 0x3c), the monsters (0x1b), Requirements (0x1e, 0x1f, 0x3a), Failure
 /// (0x22, 0x23). The page 2 fill sets each of them again.
 const HIDDEN: [u32; 9] = [0x17, 0x39, 0x3c, 0x1b, 0x1e, 0x1f, 0x3a, 0x22, 0x23];
@@ -54,41 +53,95 @@ const BOARD_SLOT: u32 = 0x1359;
 const BOARD_PLAYER_BIT: u32 = 0x13cc;
 const POSTED_STRIDE: u32 = 0x2858;
 
-/// The quest's material lines into `found` (`quests::Table::materials` over the short items and enabled sources);
-/// None while the quest table is not published.
-pub(super) fn quest_materials(quest: u32, found: &mut [QuestMaterial]) -> Option<usize> {
-    // SAFETY: the table is leaked at publication and never changes.
-    let table = unsafe { TABLE.load(Ordering::Acquire).as_ref() }?;
-    // Only materials the list needs themselves: `wanted` also holds every material of a short type.
-    let short = |item: u16| {
-        let (owned, needed) = need(item);
-        owned < needed
-    };
-    Some(
-        memory::word(quest.wrapping_add(8))
-            .map_or(0, |id| table.materials(id, ENABLED.load(Ordering::Relaxed), short, found)),
-    )
+/// Monster names: `(texts, u32 monster) -> index`, which Definitive Edition hooks for its own monsters, and
+/// `(texts, table 3, index) -> char*`. The table is resident, so it reads in a quest too.
+const MONSTER_INDEX: u32 = 0x55bda4;
+const MESSAGE: u32 = 0x55bc4c;
+const MONSTER_NAMES: u32 = 3;
+
+/// The pages last asked for and what they were made from. The hooks draw every frame, and a quest's pages take a pass
+/// over the whole table.
+struct Shown {
+    key: Vec<u32>,
+    pages: Vec<String>,
 }
-/// Page `page` of the list at `per` lines a page into `out`, or the still-reading or empty line.
-pub(super) fn page_text(out: &mut Writer, found: &[QuestMaterial], count: Option<usize>, page: usize, per: usize) {
+static mut SHOWN: Shown = Shown { key: Vec::new(), pages: Vec::new() };
+
+fn text_of(name: Option<[u8; NAME_BYTES]>) -> String {
+    let name = name.unwrap_or([0; NAME_BYTES]);
+    String::from_utf8_lossy(name.split(|&b| b == 0).next().unwrap_or(&[])).into_owned()
+}
+fn monster_name(monster: u16) -> Option<String> {
+    let texts = cell(counter_pages::MESSAGE_CELL)?;
+    let index = call2(MONSTER_INDEX, texts, monster as u32);
+    if index == u32::MAX {
+        return None;
+    }
+    let pointer = call4(MESSAGE, texts, MONSTER_NAMES, index, 0);
+    (pointer != 0).then(|| text_of(Some(name_at(pointer)))).filter(|name| !name.is_empty())
+}
+/// `quest`'s (`cQuestData`) pages on `screen`: at least one, for the empty or still-reading line.
+pub(super) fn quest_pages(quest: u32, screen: Screen) -> &'static [String] {
+    // SAFETY: only the game's main thread runs the hooks that read this, one screen at a time.
+    let shown = unsafe { &mut *core::ptr::addr_of_mut!(SHOWN) };
     let words = words();
-    match count {
-        None => out.push(words.quest_reading.as_bytes()),
-        Some(0) => out.push(words.quest_empty.as_bytes()),
-        Some(_) => {}
+    let table = TABLE.load(Ordering::Acquire);
+    let id = memory::word(quest.wrapping_add(8)).unwrap_or(0);
+    let enabled = ENABLED.load(Ordering::Relaxed);
+    let types = types();
+    let mut key = alloc::vec![
+        id,
+        screen.lines as u32,
+        table as u32,
+        enabled,
+        words as *const Words as u32,
+        types as *const _ as u32,
+        GENERATION.load(Ordering::Acquire),
+    ];
+    let mut needs = Vec::new();
+    for row in NEEDS.get() {
+        let (owned, needed) = counts(row);
+        if owned < needed {
+            let item = row.item.load(Ordering::Relaxed);
+            needs.push(item as u16);
+            key.extend([item, owned, needed]);
+        }
     }
-    let count = count.unwrap_or(0);
-    for m in &found[quest_page::page_range(count, page, per)] {
-        let name = item_name(m.item).unwrap_or([0; NAME_BYTES]);
-        let (owned, needed) = need(m.item);
-        quest_page::line(out, &name, owned, needed, words.sources[m.source as usize % SOURCES], m.percent);
+    if shown.key == key {
+        return &shown.pages;
     }
+    // A type takes any material that counts toward it.
+    let matches = |need: u16, item: u16| {
+        need == item
+            || type_of(need).is_some_and(|number| types.fitting(number).binary_search_by_key(&item, |f| f.0).is_ok())
+    };
+    let material = |id: u16| {
+        let (owned, needed) = need(id);
+        Material { name: text_of(need_name(id)), owned, needed }
+    };
+    // SAFETY: the table is leaked at publication and never changes.
+    let pages = match unsafe { table.as_ref() } {
+        None => quest_page::note(words.quest_reading, screen),
+        Some(table) => {
+            let ways = table.ways(id, enabled, &needs, matches);
+            quest_page::pages(&ways, screen, &words.quest, material, monster_name)
+        }
+    };
+    let pages = if pages.is_empty() { quest_page::note(words.quest_empty, screen) } else { pages };
+    *shown = Shown { key, pages };
+    &shown.pages
 }
 
-/// The page's lines handed to the text setter, rebuilt each frame the page shows; the two screens never draw in the
-/// same frame. Room for the colour tags beside the lines.
-const PAGE_BYTES: usize = quest_page::COUNTER_LINES * 2 * NAME_BYTES + 32;
+/// A page's text for the setter, written each frame the page shows. A line is at most 51 Latin or 23 CJK characters.
+pub(super) const PAGE_BYTES: usize = quest_page::INFO.lines * 128;
 static mut PAGE_TEXT: [u8; PAGE_BYTES] = [0; PAGE_BYTES];
+/// `parts` in that buffer, as the pointer the setter takes. The two screens never draw in the same frame.
+pub(super) fn page_text(parts: &[&str]) -> u32 {
+    // SAFETY: only the game's main thread runs these hooks.
+    let text = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_TEXT) };
+    quest_page::fill(text, parts);
+    text.as_ptr() as u32
+}
 
 /// After the counter's detail dispatcher `0x54d674(list, info, mode)` (village and hub, every frame): the quest
 /// and its bool as the dispatcher reads them. The dispatcher ends with `0x613d8c(detail, mode == 1 && info+1 == 1)`,
@@ -142,9 +195,8 @@ pub fn board_detail(board: u32) {
 /// shows the panel and hides the players' panel, as the board's own detail pages do (vtable `+0x20` / `+0x24`);
 /// on the counter `tail` is the argument of the dispatcher's closing `0x613d8c`.
 fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, tail: Option<u32>) {
-    let mut found = [QuestMaterial::default(); MAX_LINES];
-    let count = quest_materials(quest, &mut found);
-    let rows = GAME_PAGES + quest_page::pages(count.unwrap_or(0), quest_page::COUNTER_LINES) as u32;
+    let pages = quest_pages(quest, quest_page::COUNTER);
+    let rows = GAME_PAGES + pages.len() as u32;
     if memory::half(cursor.wrapping_add(CURSOR_ROWS)) != Some(rows as u16) {
         let mode = memory::word(cursor.wrapping_add(CURSOR_ROW_MODE)).unwrap_or(0);
         call4(SIZE_CURSOR, cursor, rows, mode, 1);
@@ -169,17 +221,9 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
     }
     LINES_HIDDEN.store(detail, Ordering::Relaxed);
     let words = words();
-    // SAFETY: only the game's main thread runs these hooks.
-    let text = unsafe { &mut *core::ptr::addr_of_mut!(PAGE_TEXT) };
-    // The lines without the opening tag, which `line` would take for an earlier line and break before.
-    let mut out = Writer::new(&mut text[VALUE_COLOR.len()..PAGE_BYTES - COLOR_END.len()]);
-    page_text(&mut out, &found, count, (row - GAME_PAGES) as usize, quest_page::COUNTER_LINES);
-    let end = VALUE_COLOR.len() + out.len();
-    text[..VALUE_COLOR.len()].copy_from_slice(VALUE_COLOR);
-    text[end..end + COLOR_END.len()].copy_from_slice(COLOR_END);
-    text[end + COLOR_END.len()] = 0;
+    let text = page_text(&[VALUE_COLOR, &pages[(row - GAME_PAGES) as usize], COLOR_END]);
     call4(SET_TEXT, detail, TITLE_TEXT, words.quest_title.as_ptr() as u32, 0);
-    call4(SET_TEXT, detail, LINES_TEXT, text.as_ptr() as u32, 0);
+    call4(SET_TEXT, detail, LINES_TEXT, text, 0);
     if let Some(tail) = tail {
         call4(0x613d8c, detail, tail, 0, 0);
     }
@@ -187,10 +231,11 @@ fn show(detail: u32, cursor: u32, quest: u32, flag: bool, players: Option<u32>, 
 
 /// The item's owned and needed counts from the list's needs (`NEEDS`), 0 for an item not listed.
 pub(super) fn need(item: u16) -> (u32, u32) {
-    NEEDS.get().iter().find(|need| need.item.load(Ordering::Relaxed) == item as u32).map_or((0, 0), |need| {
-        let owned = need.owned.load(Ordering::Relaxed);
-        (if owned == OWNED_UNKNOWN { 0 } else { owned }, need.count.load(Ordering::Relaxed))
-    })
+    NEEDS.get().iter().find(|need| need.item.load(Ordering::Relaxed) == item as u32).map_or((0, 0), counts)
+}
+fn counts(need: &NeedRow) -> (u32, u32) {
+    let owned = need.owned.load(Ordering::Relaxed);
+    (if owned == OWNED_UNKNOWN { 0 } else { owned }, need.count.load(Ordering::Relaxed))
 }
 
 /// `object`'s virtual at `slot`, with the object as its only argument; nothing when the slot holds no code.

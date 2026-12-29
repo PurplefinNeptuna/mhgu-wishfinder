@@ -28,7 +28,7 @@ impl Builder {
         Ok(self.spots[&folder].clone())
     }
 
-    /// Every pop list of `m<map>`: its items and item -> area mask. The areas come from the pop set
+    /// Every pop list of `m<map>`: each point's areas and items. The areas come from the pop set
     /// `main+0x31a404` loads for that level: `mNNd_easy` for easy, `mNNd_tuto` for tuto, `mNNd` for the rest.
     pub(super) fn gather_tables(&mut self, fs: &mut impl Romfs, map: u8) -> Result<&Gathering, Error> {
         if !self.gathering.contains_key(&map) {
@@ -52,7 +52,6 @@ impl Builder {
                             self.skipped += 1;
                             continue;
                         };
-                        let items: BTreeSet<u16> = points.iter().flatten().flatten().copied().collect();
                         // The set beside the list, by the list's own name: an alias map keeps the stage's names
                         // (Definitive Edition's m30 holds `stage\m24d\m24d`).
                         let last = e.name.rsplit(|&b| b == b'\\').next().unwrap_or(&e.name);
@@ -65,26 +64,29 @@ impl Builder {
                             wanted.push(b'_');
                             wanted.extend_from_slice(&key);
                         }
-                        let mut masks = Masks::new();
+                        let mut placed_at = [vec![0u16; points[0].len()], vec![0u16; points[1].len()]];
                         if let Some((_, set)) = sets.iter().find(|(k, _)| *k == wanted.as_slice()) {
                             let Some(areas) = pop_areas(set) else {
                                 self.skipped += 1;
                                 continue;
                             };
+                            self.areas.insert(map, areas.len());
                             for (area, placed) in areas.iter().enumerate() {
                                 for (which, indices) in placed.iter().enumerate() {
                                     for &i in indices {
-                                        for &item in points[which].get(i as usize).into_iter().flatten() {
-                                            *masks.entry(item).or_default() |= 1 << area;
+                                        if let Some(mask) = placed_at[which].get_mut(i as usize) {
+                                            *mask |= 1 << area;
                                         }
                                     }
                                 }
                             }
                         }
                         // A dict keeps the last entry of one key in the place of the first.
-                        match tables.iter_mut().find(|(k, _, _)| *k == key) {
-                            Some(slot) => (slot.1, slot.2) = (items, masks),
-                            None => tables.push((key, items, masks)),
+                        let lists = placed_at.into_iter().flatten().zip(points.into_iter().flatten());
+                        let lists = lists.filter(|(_, list)| !list.is_empty()).collect();
+                        match tables.iter_mut().find(|(k, _)| *k == key) {
+                            Some(slot) => slot.1 = lists,
+                            None => tables.push((key, lists)),
                         }
                     }
                 }
@@ -94,25 +96,15 @@ impl Builder {
         Ok(&self.gathering[&map])
     }
 
-    pub(super) fn gather_level(
-        &mut self,
-        fs: &mut impl Romfs,
-        map: u8,
-        pick: u8,
-    ) -> Result<Option<(BTreeSet<u16>, Masks)>, Error> {
-        let Some(&(_, file)) = GATHER_FILE.iter().find(|(level, _)| *level == pick) else { return Ok(None) };
-        Ok(self
-            .gather_tables(fs, map)?
-            .iter()
-            .find(|(k, _, _)| k.as_slice() == file)
-            .map(|(_, i, m)| (i.clone(), m.clone())))
-    }
-
-    pub(super) fn gather(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<BTreeSet<u16>, Error> {
-        Ok(self.gather_level(fs, map, pick)?.map(|(items, _)| items).unwrap_or_default())
-    }
-
-    pub(super) fn gather_masks(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<Masks, Error> {
-        Ok(self.gather_level(fs, map, pick)?.map(|(_, masks)| masks).unwrap_or_default())
+    /// Item to its areas for the gathering of `map` at mPickLv `pick`; 0 when no area places it.
+    pub(super) fn gather(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<BTreeMap<u16, u16>, Error> {
+        let Some(&(_, file)) = GATHER_FILE.iter().find(|(level, _)| *level == pick) else { return Ok(BTreeMap::new()) };
+        let mut out = BTreeMap::new();
+        for (areas, list) in self.gather_tables(fs, map)?.iter().filter(|(k, _)| k == file).flat_map(|(_, l)| l) {
+            for (item, _) in list {
+                *out.entry(*item).or_default() |= areas;
+            }
+        }
+        Ok(out)
     }
 }

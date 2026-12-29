@@ -258,9 +258,8 @@ spa = Stick L
 eng = Marks the quests that can give a missing material this way.
 spa = Marca las misiones que pueden darte así un material que te falta.
 
-## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
-## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
-## percent chance.
+## The quest pages on the counter's detail panel and Quest Info. First the title, the line when the quest gives
+## nothing on the list and the line while the quest files are read.
 
 [quest.title]
 eng = Wishlist
@@ -274,34 +273,196 @@ spa = Esta misión no da materiales de tu lista de deseos.
 eng = Still reading quests...
 spa = Leyendo las misiones...
 
-[quest.reward_sure]
-eng = Reward (100%)
-spa = Recompensa (100%)
+## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
 
-[quest.reward]
-eng = Reward ({n}%)
-spa = Recompensa ({n}%)
+[quest.percent]
+eng = {way} ({n}%)
+spa = {way} ({n}%)
 
-[quest.large]
-eng = Monster (Large)
-spa = Monstruo (grande)
-
-[quest.small]
-eng = Monster (Small)
-spa = Monstruo (pequeño)
+[quest.from]
+eng = {name}: {way}
+spa = {name}: {way}
 
 [quest.intruder]
-eng = Monster (Intruder)
-spa = Monstruo (intruso)
+eng = {name} (Intruder)
+spa = {name} (intruso)
+
+[quest.monster]
+eng = Monster
+spa = Monstruo
+
+[quest.reward]
+eng = Reward
+spa = Recompensa
 
 [quest.gathering]
 eng = Gathering
 spa = Recogida
 
-[quest.secret]
-eng = Gathering (Secret)
-spa = Recogida (zona secreta)
-
 [quest.fishing]
 eng = Fishing
 spa = Pesca
+
+[quest.area]
+eng = Area {n}
+spa = Zona {n}
+
+[quest.areas]
+eng = Areas {n}
+spa = Zonas {n}
+
+[quest.camp]
+eng = Camp
+spa = Campamento
+
+[quest.secret]
+eng = Secret area
+spa = Zona secreta
+
+[quest.carve]
+eng = carve
+spa = cortar
+
+[quest.sever]
+eng = sever Tail
+spa = cortar la cola
+
+[quest.capture]
+eng = capture
+spa = capturar
+
+[quest.frenzy]
+eng = frenzy
+spa = cólera
+
+[quest.dropped]
+eng = dropped
+spa = objeto soltado
+
+[quest.shed]
+eng = shed
+spa = trozo caído
+
+[quest.break]
+eng = break
+spa = romper
+
+[quest.break_part]
+eng = break {part}
+spa = romper {part}
+
+## The parts a break can be.
+
+[part.back]
+eng = Back
+spa = el lomo
+
+[part.blowholes]
+eng = Blowholes
+spa = los orificios
+
+[part.body]
+eng = Body
+spa = el cuerpo
+
+[part.braces]
+eng = Braces
+spa = los soportes
+
+[part.chest]
+eng = Chest
+spa = el pecho
+
+[part.claws]
+eng = Claws
+spa = las garras
+
+[part.crest]
+eng = Crest
+spa = la cresta
+
+[part.ears]
+eng = Ears
+spa = las orejas
+
+[part.fangs]
+eng = Fangs
+spa = los colmillos
+
+[part.feelers]
+eng = Feelers
+spa = las antenas
+
+[part.front_legs]
+eng = Front Legs
+spa = las patas delanteras
+
+[part.gills]
+eng = Gills
+spa = las branquias
+
+[part.head]
+eng = Head
+spa = la cabeza
+
+[part.hind_legs]
+eng = Hind Legs
+spa = las patas traseras
+
+[part.horn]
+eng = Horn
+spa = el cuerno
+
+[part.hump]
+eng = Hump
+spa = la giba
+
+[part.jaw]
+eng = Jaw
+spa = las fauces
+
+[part.legs]
+eng = Legs
+spa = las patas
+
+[part.mane]
+eng = Mane
+spa = la crin
+
+[part.shell]
+eng = Shell
+spa = el caparazón
+
+[part.shoulders]
+eng = Shoulders
+spa = los hombros
+
+[part.spikes]
+eng = Spikes
+spa = las espinas
+
+[part.stomach]
+eng = Stomach
+spa = el vientre
+
+[part.tail]
+eng = Tail
+spa = la cola
+
+[part.top_fin]
+eng = Top Fin
+spa = la aleta superior
+
+[part.trunk]
+eng = Trunk
+spa = la trompa
+
+[part.wingarms]
+eng = Wingarms
+spa = las zarpas aladas
+
+[part.wings]
+eng = Wings
+spa = las alas

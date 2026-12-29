@@ -1,7 +1,11 @@
 //! One quest's record in the quest table: the reward lists read from the quest's reward files, the
 //! quest's facts, and the bytes `quest_build::Builder::finish` writes for it (layout in `quests`).
 //! `scripts/generate_quests.py` (`rewards`, `quest_record`) follows the same rules.
-use crate::{quest_build::u16_at, quests::SOURCES};
+use crate::{
+    quest_build::u16_at,
+    quests::SOURCES,
+    ways::{Drops, drops, write_list},
+};
 use alloc::{
     collections::{BTreeMap, BTreeSet},
     vec::Vec,
@@ -10,20 +14,14 @@ use alloc::{
 /// Per source, the items a quest can give; sources 0 and 1 come from `Facts::rewards` instead.
 pub type Lists = [BTreeSet<u16>; SOURCES];
 
-/// The quest's reward items: guaranteed (source 0), every item a reward can roll (source 1), and each
-/// rollable item's percent per draw.
+/// The quest's reward items: guaranteed (source 0), every item a reward can roll (source 1), and each frame's
+/// percents. A frame's percent is per draw, not the chance of the whole reward screen: it draws as many times as its
+/// slots.
 #[derive(Clone, Default)]
 pub struct Rewards {
     pub guaranteed: BTreeSet<u16>,
     pub possible: BTreeSet<u16>,
-    pub percent: BTreeMap<u16, u8>,
-}
-
-/// An item's chance per draw from one frame: its weights over the frame's live weights (item 0, which
-/// rolls nothing, counts), rounded, at least 1. Not the chance of the whole reward screen: a frame
-/// draws as many times as its slots.
-pub fn percent(weight: u32, total: u32) -> u8 {
-    ((weight * 100 + total / 2) / total.max(1)).clamp(1, 100) as u8
+    pub frames: Vec<Drops>,
 }
 
 /// The quest's facts, written after its lists.
@@ -37,8 +35,15 @@ pub struct Facts {
     pub start: u8,
     pub monsters: [u16; 5],
     pub intruder: [bool; 5],
-    /// Small monster IDs (0x10NN) in first-seen order.
-    pub small: Vec<u16>,
+    /// Each monster's Deviant level, 0 to 2 (`mEmSubType` modulo 3, `main+0x5c970`).
+    pub levels: [u8; 5],
+    /// Definitive Edition's frenzied and Apex monsters that roll a crystal.
+    pub frenzy: [bool; 5],
+    /// The areas gathering and fishing reach: all but the secret one, and an added map's own fishing spots.
+    pub gather_areas: u16,
+    pub fish_areas: u16,
+    /// Small monster ID (0x10NN) to its areas over every spawn set, one bit per area from 0, the camp.
+    pub small: BTreeMap<u16, u16>,
     pub rewards: Rewards,
 }
 
@@ -84,19 +89,14 @@ pub fn rewards(rems: &BTreeMap<&[u8], &[u8]>, names: &BTreeMap<&str, &[u8]>) -> 
             if matches!(slot, "add1" | "add2") && flag == 3 && kinds.len() == 1 && !kinds.contains(&0) {
                 out.guaranteed.extend(kinds.iter().copied());
             }
-            let total: u32 = live.iter().map(|r| r.1 as u32).sum();
-            for &item in kinds.iter().filter(|&&i| i != 0) {
-                let weight = live.iter().filter(|r| r.0 == item).map(|r| r.1 as u32).sum();
-                let best = out.percent.entry(item).or_default();
-                *best = (*best).max(percent(weight, total));
-            }
+            out.frames.push(drops(live));
         }
     }
     Some(out)
 }
 
-/// The record: every source's u16 count and sorted u16 items, then the facts, then one u8 percent per
-/// source 1 item in its list order.
+/// The record: every source's u16 count and sorted u16 items, then the facts, then the reward frames as a u8 count
+/// and that many lists (`ways::write_list`, tag 0).
 pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
     for (source, items) in lists.iter().enumerate() {
         let items = match source {
@@ -113,12 +113,20 @@ pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
     for monster in f.monsters {
         body.extend_from_slice(&monster.to_le_bytes());
     }
-    let intruders = f.intruder.iter().enumerate().filter(|(_, x)| **x).fold(0u8, |m, (i, _)| m | 1 << i);
-    body.extend_from_slice(&[intruders, f.small.len() as u8]);
-    for small in &f.small {
-        body.extend_from_slice(&small.to_le_bytes());
+    body.extend_from_slice(&f.levels);
+    let bits = |flags: &[bool; 5]| flags.iter().enumerate().fold(0u8, |m, (i, &x)| m | (x as u8) << i);
+    body.extend_from_slice(&[bits(&f.intruder), bits(&f.frenzy)]);
+    for areas in [f.gather_areas, f.fish_areas] {
+        body.extend_from_slice(&areas.to_le_bytes());
     }
-    body.extend(f.rewards.possible.iter().map(|item| f.rewards.percent.get(item).copied().unwrap_or(0)));
+    body.push(f.small.len() as u8);
+    for (small, areas) in &f.small {
+        body.extend_from_slice(&small.to_le_bytes());
+        body.extend_from_slice(&areas.to_le_bytes());
+    }
+    let frames = f.rewards.frames.iter().filter(|frame| !frame.is_empty());
+    body.push(frames.clone().count() as u8);
+    frames.for_each(|frame| write_list(body, 0, frame));
 }
 
 /// The stage whose gathering and fishing a quest's map uses: quests on stages 101 to 104 are on the four village

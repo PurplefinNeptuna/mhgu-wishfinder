@@ -3,6 +3,7 @@
 use wishfinder_core::quests::*;
 use wishfinder_core::store::*;
 
+/// A table whose records hold only their item lists.
 pub fn sample(records: &[(u32, [&[u16]; SOURCES])]) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(MAGIC);

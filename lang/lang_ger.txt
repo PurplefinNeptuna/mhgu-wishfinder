@@ -258,9 +258,8 @@ ger = L-Stick
 eng = Marks the quests that can give a missing material this way.
 ger = Markiert Quests, die ein fehlendes Material auf diese Weise geben können.
 
-## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
-## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
-## percent chance.
+## The quest pages on the counter's detail panel and Quest Info. First the title, the line when the quest gives
+## nothing on the list and the line while the quest files are read.
 
 [quest.title]
 eng = Wishlist
@@ -274,34 +273,196 @@ ger = Diese Quest gibt keine Materialien deiner Wunschliste.
 eng = Still reading quests...
 ger = Quests werden noch gelesen...
 
-[quest.reward_sure]
-eng = Reward (100%)
-ger = Belohnung (100 %)
+## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
 
-[quest.reward]
-eng = Reward ({n}%)
-ger = Belohnung ({n} %)
+[quest.percent]
+eng = {way} ({n}%)
+ger = {way} ({n} %)
 
-[quest.large]
-eng = Monster (Large)
-ger = Monster (groß)
-
-[quest.small]
-eng = Monster (Small)
-ger = Monster (klein)
+[quest.from]
+eng = {name}: {way}
+ger = {name}: {way}
 
 [quest.intruder]
-eng = Monster (Intruder)
-ger = Monster (Eindringling)
+eng = {name} (Intruder)
+ger = {name} (Eindringling)
+
+[quest.monster]
+eng = Monster
+ger = Monster
+
+[quest.reward]
+eng = Reward
+ger = Belohnung
 
 [quest.gathering]
 eng = Gathering
 ger = Sammeln
 
-[quest.secret]
-eng = Gathering (Secret)
-ger = Sammeln (geheimes Gebiet)
-
 [quest.fishing]
 eng = Fishing
 ger = Angeln
+
+[quest.area]
+eng = Area {n}
+ger = Gebiet {n}
+
+[quest.areas]
+eng = Areas {n}
+ger = Gebiete {n}
+
+[quest.camp]
+eng = Camp
+ger = Lager
+
+[quest.secret]
+eng = Secret area
+ger = Geheimes Gebiet
+
+[quest.carve]
+eng = carve
+ger = zerlegen
+
+[quest.sever]
+eng = sever Tail
+ger = Schwanz abtrennen
+
+[quest.capture]
+eng = capture
+ger = fangen
+
+[quest.frenzy]
+eng = frenzy
+ger = Raserei
+
+[quest.dropped]
+eng = dropped
+ger = fallen gelassen
+
+[quest.shed]
+eng = shed
+ger = abgefallenes Teil
+
+[quest.break]
+eng = break
+ger = brechen
+
+[quest.break_part]
+eng = break {part}
+ger = {part} brechen
+
+## The parts a break can be.
+
+[part.back]
+eng = Back
+ger = Rücken
+
+[part.blowholes]
+eng = Blowholes
+ger = Blaslöcher
+
+[part.body]
+eng = Body
+ger = Körper
+
+[part.braces]
+eng = Braces
+ger = Stützen
+
+[part.chest]
+eng = Chest
+ger = Brust
+
+[part.claws]
+eng = Claws
+ger = Klauen
+
+[part.crest]
+eng = Crest
+ger = Kamm
+
+[part.ears]
+eng = Ears
+ger = Ohren
+
+[part.fangs]
+eng = Fangs
+ger = Reißzähne
+
+[part.feelers]
+eng = Feelers
+ger = Fühler
+
+[part.front_legs]
+eng = Front Legs
+ger = Vorderbeine
+
+[part.gills]
+eng = Gills
+ger = Kiemen
+
+[part.head]
+eng = Head
+ger = Kopf
+
+[part.hind_legs]
+eng = Hind Legs
+ger = Hinterbeine
+
+[part.horn]
+eng = Horn
+ger = Horn
+
+[part.hump]
+eng = Hump
+ger = Höcker
+
+[part.jaw]
+eng = Jaw
+ger = Kiefer
+
+[part.legs]
+eng = Legs
+ger = Beine
+
+[part.mane]
+eng = Mane
+ger = Mähne
+
+[part.shell]
+eng = Shell
+ger = Panzer
+
+[part.shoulders]
+eng = Shoulders
+ger = Schultern
+
+[part.spikes]
+eng = Spikes
+ger = Stacheln
+
+[part.stomach]
+eng = Stomach
+ger = Bauch
+
+[part.tail]
+eng = Tail
+ger = Schwanz
+
+[part.top_fin]
+eng = Top Fin
+ger = Rückenflosse
+
+[part.trunk]
+eng = Trunk
+ger = Rüssel
+
+[part.wingarms]
+eng = Wingarms
+ger = Flügelarme
+
+[part.wings]
+eng = Wings
+ger = Schwingen

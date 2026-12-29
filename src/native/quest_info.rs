@@ -1,6 +1,6 @@
 //! WishFinder's pages in the start menu's Quest Info (`cUIOQuestInfo`, vtable `0x1774b1c`, layout
-//! `menu_questconfirm`), in the village, the hub and a quest: after the game's pages, one page per
-//! `quest_page::INFO_LINES` wishlist materials of the quest. Static research: `work/wishfinder/QUEST_PAGE_PLAN.md`,
+//! `menu_questconfirm`), in the village, the hub and a quest: after the game's pages, the wishlist
+//! pages of the quest (`quest_page::quest_pages`). Static research: `work/wishfinder/QUEST_PAGE_PLAN.md`,
 //! Part 2.
 //!
 //! The menu's page runner `0x6728a8` sizes the window's page cursor (menu `+0x18c`, handed to the window's child
@@ -10,11 +10,7 @@
 //! page in the client and summary page's layout (`Anm_page03`) without its label bands, the title on the monsters
 //! page's single top band.
 use super::*;
-use wishfinder_core::{
-    quest_page::{self, Writer},
-    quests::QuestMaterial,
-    store::NAME_BYTES,
-};
+use wishfinder_core::quest_page;
 
 /// `cursor + 0x14`: the row count `0x54ee34` sets (one row a page here); `+0x1c` its page mode.
 const CURSOR_ROWS: u32 = 0x14;
@@ -56,7 +52,6 @@ const BAND_PAGE: u32 = 9;
 const BAND: u32 = 2;
 const BAND_PAGE_HIDDEN: [u32; 10] = [1, 4, 5, 6, 7, 8, 10, 11, 12, 13];
 static PARTS_HIDDEN: AtomicU32 = AtomicU32::new(0);
-static mut INFO_TEXT: [u8; quest_page::INFO_LINES * 2 * NAME_BYTES] = [0; quest_page::INFO_LINES * 2 * NAME_BYTES];
 
 /// After the Quest Info draw `0x614b14(window)`.
 pub fn quest_info(window: u32) {
@@ -80,10 +75,8 @@ pub fn quest_info(window: u32) {
     if quest == 0 {
         return;
     }
-    let mut found = [QuestMaterial::default(); MAX_LINES];
-    let count = quest_materials(quest, &mut found);
-    let pages = quest_page::pages(count.unwrap_or(0), quest_page::INFO_LINES) as u32;
-    let rows = game_pages + pages;
+    let pages = quest_pages(quest, quest_page::INFO);
+    let rows = game_pages + pages.len() as u32;
     if memory::half(cursor.wrapping_add(CURSOR_ROWS)) != Some(rows as u16) {
         let mode = memory::word(cursor.wrapping_add(CURSOR_PAGE_MODE)).unwrap_or(3);
         call4(SIZE_PAGES, cursor, rows, mode, 0);
@@ -119,12 +112,9 @@ pub fn quest_info(window: u32) {
     }
     call4(SET_PART, window, BAND_PAGE, BAND, 1);
     PARTS_HIDDEN.store(window, Ordering::Relaxed);
-    // SAFETY: only the game's main thread runs these hooks.
-    let text = unsafe { &mut *core::ptr::addr_of_mut!(INFO_TEXT) };
-    let mut out = Writer::new(text);
-    page_text(&mut out, &found, count, (page - game_pages) as usize, quest_page::INFO_LINES);
+    let text = page_text(&[&pages[(page - game_pages) as usize]]);
     call4(SET_PART_TEXT, window, PAGE, TITLE, words().quest_title.as_ptr() as u32);
-    call4(SET_PART_TEXT, window, PAGE, LINES, text.as_ptr() as u32);
+    call4(SET_PART_TEXT, window, PAGE, LINES, text);
     for part in [TITLE, LINES] {
         call4(SET_PART, window, PAGE, part, 1);
     }

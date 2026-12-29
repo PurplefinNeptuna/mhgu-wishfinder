@@ -50,7 +50,7 @@ const PERMIT_LIST: u8 = 17;
 /// and the u32 message.
 const LABEL_SOURCES: u32 = 0x1635294;
 const LABEL_MESSAGES: u32 = 0x16352a0;
-const MESSAGE_CELL: u32 = 0x1899220;
+pub(super) const MESSAGE_CELL: u32 = 0x1899220;
 
 /// The update count, so a page left and opened again (after a quest, say) is worked out afresh.
 pub static UPDATES: AtomicU32 = AtomicU32::new(0);

@@ -40,46 +40,6 @@ fn each_shape_gets_its_surest_source() {
     assert_eq!(best(&t, 900, ALL, &[1]), [None; SHAPES]);
 }
 #[test]
-fn a_quest_lists_every_source_of_each_wanted_material_together() {
-    let bytes = table();
-    let t = Table::parse(&bytes).unwrap();
-    let mut out = [QuestMaterial::default(); 8];
-    let lines = |out: &[QuestMaterial]| -> alloc::vec::Vec<(u16, usize)> {
-        out.iter().map(|m| (m.item, m.source as usize)).collect()
-    };
-    let n = t.materials(101, ALL, want(&[272, 300, 450, 600, 999]), &mut out);
-    assert_eq!(lines(&out[..n]), [(272, GUARANTEED), (300, REWARD), (450, LARGE_CHANCE), (600, GATHERING)]);
-    assert_eq!(out[1].percent, 0, "a record without percents gives 0");
-    // 1172: a reward, a large monster and an intruder; 1175 only the large monster, after 1172's lines.
-    let n = t.materials(409, ALL, want(&[1172, 1175]), &mut out);
-    assert_eq!(lines(&out[..n]), [(1172, REWARD), (1172, LARGE_MONSTER), (1172, LARGE_CHANCE), (1175, LARGE_MONSTER)]);
-    let n = t.materials(101, ALL & !(1 << GUARANTEED), want(&[272]), &mut out);
-    assert_eq!(lines(&out[..n]), [(272, REWARD)], "a disabled source falls through");
-    assert_eq!(t.materials(101, ALL, want(&[272, 300, 450]), &mut out[..2]), 2, "a full list stops");
-    assert_eq!(t.materials(555, ALL, |_| true, &mut out), 0);
-}
-#[test]
-fn a_reward_percent_is_read_from_after_the_facts() {
-    // Quest 7: rewards {5, 9}, small monster 0x1001; percents 30 and 4 for items 5 and 9.
-    let mut body = alloc::vec::Vec::new();
-    for list in [&[][..], &[5, 9][..], &[], &[], &[], &[], &[], &[]] {
-        body.extend_from_slice(&(list.len() as u16).to_le_bytes());
-        list.iter().for_each(|x: &u16| body.extend_from_slice(&x.to_le_bytes()));
-    }
-    body.extend_from_slice(&[0; 16]);
-    body.extend_from_slice(&[0, 1, 0x01, 0x10, 30, 4]);
-    let mut bytes = alloc::vec::Vec::from(&MAGIC[..]);
-    let end = (HEADER + PAIR + body.len()) as u32;
-    for word in [VERSION, 1, end, end, end, 7, (HEADER + PAIR) as u32] {
-        bytes.extend_from_slice(&word.to_le_bytes());
-    }
-    bytes.extend(body);
-    let t = Table::parse(&bytes).unwrap();
-    let mut out = [QuestMaterial::default(); 4];
-    assert_eq!(t.materials(7, ALL, |_| true, &mut out), 2);
-    assert_eq!((out[0].percent, out[1].percent), (30, 4));
-}
-#[test]
 fn event_slots_and_their_rank_rows() {
     let mut head = [0u8; 12];
     head[..4].copy_from_slice(&1_011_004u32.to_le_bytes());

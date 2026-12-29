@@ -11,7 +11,10 @@
 //! a fixed distance before them, found here by matching the IDs against the rows.
 use alloc::{collections::BTreeMap, vec::Vec};
 
-use crate::de_scan::longest_run;
+use crate::{
+    de_scan::longest_run,
+    ways::{Drops, drops},
+};
 
 /// `FRENZY_ARC_ONLY`: the row loads area files only.
 const ARC_ONLY: u8 = 255;
@@ -31,8 +34,8 @@ pub struct Row {
     pub slot: u8,
 }
 
-/// The items each rank's group can give: low, high and G rank.
-pub type Crystals = [Vec<u16>; 3];
+/// What each rank's group can give, with its percents: low, high and G rank.
+pub type Crystals = [Drops; 3];
 
 /// The rows by quest and the crystal groups by monster ID. Empty when the module has none (before 4.0.0).
 #[derive(Debug, Default, PartialEq)]
@@ -61,9 +64,9 @@ fn is_apex(id: u16) -> bool {
     id >> 8 & 15 == 3
 }
 
-/// One rank's group at `at`: its items, or None when the bytes are no group. Its chances add up to 100, and
+/// One rank's group at `at`, or None when the bytes are no group. Its chances add up to 100, and
 /// the bytes after its end entry are zero.
-fn group(b: &[u8], at: usize) -> Option<Vec<u16>> {
+fn group(b: &[u8], at: usize) -> Option<Drops> {
     let bytes = b.get(at..at + GROUP)?;
     let (mut items, mut sum) = (Vec::new(), 0u32);
     for k in 0..5 {
@@ -71,12 +74,12 @@ fn group(b: &[u8], at: usize) -> Option<Vec<u16>> {
         let item = u16::from_le_bytes([bytes[4 * k + 2], bytes[4 * k + 3]]);
         if chance == 255 {
             let rest_zero = bytes[4 * k + 1..].iter().all(|&x| x == 0);
-            return (rest_zero && (items.is_empty() || sum == 100)).then_some(items);
+            return (rest_zero && (items.is_empty() || sum == 100)).then(|| drops(items));
         }
         if !(1..=100).contains(&chance) || count == 0 || item == 0 {
             return None;
         }
-        items.push(item);
+        items.push((item, chance));
         sum += chance as u32;
     }
     None
@@ -199,9 +202,9 @@ impl Frenzy {
         base.copied().unwrap_or(id)
     }
 
-    /// The items `monster` in boss slot `slot` (from 0) of `quest` can add by its crystal roll, at the quest file's
+    /// What `monster` in boss slot `slot` (from 0) of `quest` can add by its crystal roll, at the quest file's
     /// rank (`mHagiLv`: 4 G, 2 or 3 High, else Low, as `frenzy_crystal_group_c` reads the same byte).
-    pub fn crystals(&self, quest: u32, slot: usize, monster: u16, hagi: u8) -> &[u16] {
+    pub fn crystals(&self, quest: u32, slot: usize, monster: u16, hagi: u8) -> &[(u16, u8)] {
         let rows = self.rows.get(&quest).map(Vec::as_slice).unwrap_or(&[]);
         let row = rows.iter().find(|r| r.monster == monster && (r.slot == 0 || r.slot as usize == slot + 1));
         if !row.is_some_and(|r| r.state != ARC_ONLY) || !self.species.contains_key(&self.species_id(monster)) {

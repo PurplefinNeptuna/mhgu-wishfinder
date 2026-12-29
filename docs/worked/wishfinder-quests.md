@@ -54,14 +54,35 @@ The detail panel (`cUIOQuestCounterDetail`, vtable `0x1774a24`) keeps its page a
 The game sizes both to 3 on events (`0x54b8d0`, `0x54d008`, `0x54d99c`; board `0x77f76c`) and its draws fill rows 0..2 only: the counter's `0x54d674` pages 1..3 with `0x613170`, `0x613954`, `0x613c48`; the board's `0x780bc4` row 0 the joined players' panel (`+0x13c4`) and rows 1, 2 the panel's pages 1, 2.
 L and R move the cursor through `0x54ee98`, which reads the row count back through the cursor's own getter.
 
-After each draw `native::quest_page` sizes the cursor to 3 plus `quest_page::pages` of the quest's list (`quests::Table::materials`: one line per short item and enabled source, an item's lines together and items by their surest source; a guaranteed reward has no second, reward line; at most 96 lines, with later matches silently omitted) with the game's row mode and keep 1.
-On a zero-based row of 3 or higher it runs the page 2 fill `0x613954(detail, 1, cQuestData, bool)`, hides page 2's other rows (0x17, 0x39, 0x3c, 0x1b, 0x1e, 0x1f, 0x3a, 0x22, 0x23, each set again by the fill) and the rule lines under Main Monsters, Requirements and Failure 0x1a, 0x1d and 0x21 (`Anm_line_l01`..`l03`: their own instances over the plain `Anm_bg`, which no game page sets, so a game page of the same panel shows them again), and writes through `0x56fc28` (static buffers) the title into the quest level label 0x16, above the level row's rule line `Anm_line_l00` (instance 6), and all eleven lines of the page, joined by `\r\n` as quest GMD text is, into the Main Monsters label 0x19, which does not clip, wrapped in `<COL 4E320BFF>`…`</COL>` (the value text's brown; the label's own color is 27, 42, 52); the value 0x1b is hidden with the other rows.
+After each draw `native::quest_page` sizes the cursor to 3 plus the pages of `quest_pages` with the game's row mode and keep 1 ([page text](#page-text)).
+On a zero-based row of 3 or higher it runs the page 2 fill `0x613954(detail, 1, cQuestData, bool)`, hides page 2's other rows (0x17, 0x39, 0x3c, 0x1b, 0x1e, 0x1f, 0x3a, 0x22, 0x23, each set again by the fill) and the rule lines under Main Monsters, Requirements and Failure 0x1a, 0x1d and 0x21 (`Anm_line_l01`..`l03`: their own instances over the plain `Anm_bg`, which no game page sets, so a game page of the same panel shows them again), and writes through `0x56fc28` (a static buffer) the title into the quest level label 0x16, above the level row's rule line `Anm_line_l00` (instance 6), and all lines of the page, eleven at most, joined by `\r\n` as quest GMD text is, into the Main Monsters label 0x19, which does not clip, wrapped in `<COL 4E320BFF>`…`</COL>` (the value text's brown; the label's own color is 27, 42, 52); the value 0x1b is hidden with the other rows.
 The counter then runs the dispatcher's closing `0x613d8c(detail, mode == 1 && info+1 == 1)` again, because the fill's `0x612fe8` sets instances 2, 0x40 and 0x3e by detail `+0x58` alone.
 The board's quest is the board draw's: selector `*0x188ae38`, slot `+0x1359`, `0x3bf718` then `0x3b9fd4`, drawn only when `0x3be79c` holds the slot and bit `s8 +0x13cc` of selector `+0x1e6` is clear; on its own row the page shows the panel (vtable `+0x20`) and hides the players' panel (`+0x24`).
 Research and decompiles: `work/wishfinder/QUEST_PAGE_PLAN.md`.
 
 **Quest Info.** The start menu's Quest Info page (`cUIOQuestInfo`, layout `menu_questconfirm`) is the owner of that window: its runner `0x6728a8` opens with `0x672930`, which sizes the page cursor at menu `+0x18c` (the window's child `+0x54`, `+0x7c`) with `0x54ee34(cursor, G, 3)`, G 3 in town (window `+0x4c` 1, quest `0x3bd96c(*0x188ae38)`) or 4 in a quest (`+0x4c` 0, the status page first; quest `sQuest` `mpQuestData` +0xa4, the `cQuestData` itself, as `sQuest::initQuest` `0x3abc44` reads its `mQuestTime`), and runs the draw `0x614b14` each frame, which draws only pages below G.
-`native::quest_info` follows that draw: it sizes the cursor to G plus `quest_page::pages` at `INFO_LINES` (only when the count differs, since `0x54ee34` also sets the page to 0), reads the page through the cursor's virtual `+0x24` as the draw does, and on its own page shows the client and summary group 0xb and writes into its instance 10 (`Anm_page03`, parts are object indices): "Wishlist" into the Client label (part 3) and the lines into the client name (part 6), with the label bands (`TexSet_bg`, part 1, one object for both), the Summary label (4) and the summary (7) hidden.
+`native::quest_info` follows that draw: it sizes the cursor to G plus the pages of `quest_pages` (only when the count differs, since `0x54ee34` also sets the page to 0), reads the page through the cursor's virtual `+0x24` as the draw does, and on its own page shows the client and summary group 0xb and writes into its instance 10 (`Anm_page03`, parts are object indices): "Wishlist" into the Client label (part 3) and the lines into the client name (part 6), with the label bands (`TexSet_bg`, part 1, one object for both), the Summary label (4) and the summary (7) hidden.
 The title's band is the monsters page's: its group 8 shown with instance 9 (`Anm_page02`) part 2 `TexSet_bg2` alone, one band from (0, 0) to (426, 34) where page 3's Client band is (the band boxes are in the layout's float section at header word 280), the other parts of instance 9 hidden.
 A game page of the same window gets every hidden part back.
-Twelve lines a page (`INFO_LINES`).
+Twelve lines a page (`quest_page::INFO`).
+
+### Page text
+
+`native::quest_pages(quest, screen)` serves both. It builds a quest's pages once and keeps them until the quest, the screen, the table, the language or a short need changes.
+
+1. The needs are every short row of `NEEDS`, items and material types.
+2. `Table::ways` (`core/src/ways.rs`) gives every way the quest gives one: source, how, percent, monster and areas.
+   - A type takes any material in `Types::fitting`, and their percents add up within one list.
+   - Gathering and fishing give one way per percent, each with its areas. Several lists in one area count as the best one.
+   - The secret area counts only in a quest with a random start.
+3. `quest_page::pages` writes a material's line, then one line per way. Equal lines show once, so both sides of a part are one.
+4. A material stays on one page when it fits on one. A longer one starts each of its pages with its name.
+
+Neither text wraps or clips, so `push_lines` wraps by itself. It counts 22 pixels for a CJK character and 10 for any other.
+A line holds 510 pixels on the detail panel and 410 in Quest Info.
+
+- **Monster names.** `0x55bda4(texts, monster)` gives an index and `0x55bc4c(texts, 3, index)` the text, with `texts` in cell `0x1899220`. The file is resident, so both work in a quest. Definitive Edition hooks the first for its own monsters.
+- **Break names.** `quest_words::how` turns a monster and break number into a part. The table's facts are in `mhgu-understanding`, [monster parts](../../../../.agents/skills/mhgu-understanding/references/monster-parts.md#part-names-and-breaks). An unknown part shows only "break".
+- **Areas.** Bit 0 is the camp and bit n area n. Only small monsters, gathering and fishing have any. An item in a spot no area places has none.
+
+With every item in the game needed, quest 11484 takes the most pages: 54.

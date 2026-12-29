@@ -71,8 +71,9 @@ includes the Apex Deviants row from MHGU Definitive Edition. Another mod's row g
 you've opened it, until you close the game.
 
 The quest details at the counter, on the quest board and in Quest Info have extra pages after the
-game's own. They list the missing materials the quest can give, such as
-`Rajang Hardhorn 0/2 - Reward (12%)`. The percentage is the chance for each reward draw.
+game's own. They list the missing materials the quest can give and how to get each one, such as
+`Rajang: break Horn (90%)` or `Gathering (35%): Areas 1, 2, 6, 10`. The percentage is the chance for
+each try.
 
 ### Settings
 
@@ -146,6 +147,10 @@ in `wishfinder.ini` until you delete that file.
 - [Original Forge](https://github.com/jeffi6375/forge) by Jeffi and the Skyline Project
 - [forge-rs](https://github.com/Fexty12573/forge-rs) by Fexty
 - [Noto Sans CJK](https://github.com/notofonts/noto-cjk) by Adobe and Google
+- Monster part names: [Kiranico](https://mhgu.kiranico.com/),
+  [Twelve-eight/MHGU](https://github.com/Twelve-eight/MHGU),
+  [MHGenDatabase](https://github.com/gatheringhallstudios/MHGenDatabase) and
+  [MHGU Definitive Edition](https://github.com/Scrimas/MHGU-Definitive-Edition)
 
 ## License
 

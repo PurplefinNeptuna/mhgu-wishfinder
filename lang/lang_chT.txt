@@ -258,9 +258,8 @@ chT = L類比搖桿
 eng = Marks the quests that can give a missing material this way.
 chT = 以此方式標示能獲得不足素材的任務。
 
-## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
-## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
-## percent chance.
+## The quest pages on the counter's detail panel and Quest Info. First the title, the line when the quest gives
+## nothing on the list and the line while the quest files are read.
 
 [quest.title]
 eng = Wishlist
@@ -274,34 +273,196 @@ chT = 此任務無法獲得願望清單中的素材。
 eng = Still reading quests...
 chT = 正在讀取任務...
 
-[quest.reward_sure]
-eng = Reward (100%)
-chT = 報酬（100%）
+## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
 
-[quest.reward]
-eng = Reward ({n}%)
-chT = 報酬（{n}%）
+[quest.percent]
+eng = {way} ({n}%)
+chT = {way}（{n}%）
 
-[quest.large]
-eng = Monster (Large)
-chT = 魔物（大型）
-
-[quest.small]
-eng = Monster (Small)
-chT = 魔物（小型）
+[quest.from]
+eng = {name}: {way}
+chT = {name}：{way}
 
 [quest.intruder]
-eng = Monster (Intruder)
-chT = 魔物（亂入）
+eng = {name} (Intruder)
+chT = {name}（亂入）
+
+[quest.monster]
+eng = Monster
+chT = 魔物
+
+[quest.reward]
+eng = Reward
+chT = 報酬
 
 [quest.gathering]
 eng = Gathering
 chT = 採集
 
-[quest.secret]
-eng = Gathering (Secret)
-chT = 採集（秘境）
-
 [quest.fishing]
 eng = Fishing
 chT = 釣魚
+
+[quest.area]
+eng = Area {n}
+chT = 區域{n}
+
+[quest.areas]
+eng = Areas {n}
+chT = 區域{n}
+
+[quest.camp]
+eng = Camp
+chT = 營地
+
+[quest.secret]
+eng = Secret area
+chT = 秘境
+
+[quest.carve]
+eng = carve
+chT = 剝取
+
+[quest.sever]
+eng = sever Tail
+chT = 切斷尾巴
+
+[quest.capture]
+eng = capture
+chT = 捕獲
+
+[quest.frenzy]
+eng = frenzy
+chT = 狂龍化
+
+[quest.dropped]
+eng = dropped
+chT = 掉落物
+
+[quest.shed]
+eng = shed
+chT = 脫落物
+
+[quest.break]
+eng = break
+chT = 破壞部位
+
+[quest.break_part]
+eng = break {part}
+chT = 破壞{part}
+
+## The parts a break can be.
+
+[part.back]
+eng = Back
+chT = 背部
+
+[part.blowholes]
+eng = Blowholes
+chT = 噴氣孔
+
+[part.body]
+eng = Body
+chT = 身體
+
+[part.braces]
+eng = Braces
+chT = 支架
+
+[part.chest]
+eng = Chest
+chT = 胸部
+
+[part.claws]
+eng = Claws
+chT = 爪子
+
+[part.crest]
+eng = Crest
+chT = 頭冠
+
+[part.ears]
+eng = Ears
+chT = 耳朵
+
+[part.fangs]
+eng = Fangs
+chT = 獠牙
+
+[part.feelers]
+eng = Feelers
+chT = 觸角
+
+[part.front_legs]
+eng = Front Legs
+chT = 前腳
+
+[part.gills]
+eng = Gills
+chT = 魚鰓
+
+[part.head]
+eng = Head
+chT = 頭部
+
+[part.hind_legs]
+eng = Hind Legs
+chT = 後腳
+
+[part.horn]
+eng = Horn
+chT = 角
+
+[part.hump]
+eng = Hump
+chT = 駝峰
+
+[part.jaw]
+eng = Jaw
+chT = 下顎
+
+[part.legs]
+eng = Legs
+chT = 腳部
+
+[part.mane]
+eng = Mane
+chT = 鬃毛
+
+[part.shell]
+eng = Shell
+chT = 甲殼
+
+[part.shoulders]
+eng = Shoulders
+chT = 肩部
+
+[part.spikes]
+eng = Spikes
+chT = 尖刺
+
+[part.stomach]
+eng = Stomach
+chT = 腹部
+
+[part.tail]
+eng = Tail
+chT = 尾巴
+
+[part.top_fin]
+eng = Top Fin
+chT = 背鰭
+
+[part.trunk]
+eng = Trunk
+chT = 象鼻
+
+[part.wingarms]
+eng = Wingarms
+chT = 翼腳
+
+[part.wings]
+eng = Wings
+chT = 翅膀

@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r172 is a DEVELOPMENT candidate and the last accepted build, on MHGURecomp beside Definitive Edition 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals and the request queues have no size limit; the save data's free space is the only one. A failed save shows a popup. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal pin in play. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r173 is a DEVELOPMENT candidate that has not run. Its quest pages show every way a quest gives a material, with percents, areas and part names, and list material types too. The last accepted build is r172, on MHGURecomp beside Definitive Edition 6.1.0-pre.4. The last release is r163, PUBLISHED as the GitHub release `r163`. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; the save data's free space is the only one. The scan of Definitive Edition's quest list falls back to a built-in 3.1.1 list when it fails. No quest page has shown a crystal line in play. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -10,7 +10,7 @@
   - `Types::owned` counts each piece once: an item's own need first, then a type still short. Three or more types sharing materials can read a few points low.
   - `Costs` gives every smithy key its type, from the same tables as the steps. It fills entries that came without one: lists saved by r163 and older, and other mods' entries. All armor upgrades share one table, kept under category 0.
   - The game loads the type table and names only in a village, so `native::refresh_types` copies both there. Until the first village of a launch a type reads 0 points and has no name.
-  - A quest that gives any material of a short type gets its icon. The quest pages list only materials needed themselves.
+  - A quest that gives any material of a short type gets its icon. The quest pages give the type its own lines.
 - *[Hunter's Notes](docs/worked/wishfinder-notes.md#hunters-notes)* gets a seventh row, "WishFinder", opening the game's own Item Pouch screen: entries on L, materials as owned/needed on R (`native::owned_needed`, written over the count text the pouch draw `0x56fde0` sets each frame), in the game's language, closing with the menu on (+) (section [Hunter's Notes](docs/worked/wishfinder-notes.md#hunters-notes)).
 - **Arrival popup**, on unless turned off (`[Popup] notify = off`; an older file's `ready` line is ignored, because r42 to r44 saved their default of off there): after loading a save and after each quest, every own entry that can be made now and is not a chain's step, up to six to a popup, "**Giant's Tower lv5** is ready to craft." for crafts and upgrades alike; in a quest, also each such entry a wishlisted pickup just completed (section [Arrival popups](docs/worked/wishfinder-guide.md#arrival-popups)).
 - *[Welcome window](docs/worked/wishfinder-welcome.md#welcome-window)*, once per launch at the first arrival after loading a save, unless `[Welcome] show = off` (its "Never show this window again", or the panel's "Welcome window after loading a save"): four pages on using the smithy, the Wishlist page and the quest icons, in the game's language (section [Welcome window](docs/worked/wishfinder-welcome.md#welcome-window)). Loading a file that lacks a setting's line (`text::complete`) marks the list dirty, so the next save tick writes every setting.
@@ -72,7 +72,9 @@ its header says version 6 so a wrong table is refused.
 | --- | --- |
 | `core/src/store.rs` | The list, keys, summed needs |
 | `core/src/quests.rs` | Quest table reader and source order; a quest's material list |
-| `core/src/quest_page.rs` | The quest pages' text: lines, page split, the NUL-terminated writer |
+| `core/src/ways.rs` | How a quest gives each material: the table's lists and their reader |
+| `core/src/quest_page.rs` | The quest pages' text: lines, wrapping, page split |
+| `core/src/quest_words.rs` | The quest pages' words, and the part each break number is |
 | `core/src/de_scan.rs` | MHGU Definitive Edition's stand-in quests, areas, added intruders and upgrades, read from the mod's loaded code |
 | `core/src/de_frenzy.rs` | Its frenzy rows and crystal groups: which monsters roll Frenzy Crystals or Zenith Wyvern Gems |
 | `core/src/definitive_edition.rs` | Its 3.1.1 quests: the plugin's fallback when the scan fails, and `generate_quests.py`'s only source |
@@ -183,7 +185,7 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 
 ## Open items
 
-- The quest pages have not run. `quest_page::LINES_PER_PAGE` (11) rests on r126's screenshot; unknown: whether a long line clips or wraps. The last page is at most 12 (`MAX_LINES` 96 at 11 a page after the game's 3; quest 11484 holds 222 item and way pairs, the most of any quest), so the pager never needs more than two digits. On Eden (r126) moving to another quest kept the panel on WishFinder's page, so the game's re-sizes to 3 are not per quest change.
+- The new quest page lines have not run. Open: whether area numbers match the in-game map, whether monster names show in a quest, and whether the estimated character widths keep long lines inside both screens.
 
 - Arrival popups are accepted with groups of six, run as opt-in; on by default has not run. Whether 90 updates in town is always late enough is unmeasured (the game refuses earlier requests, and WishFinder retries).
 - Runs on Ryujinx and Switch hardware, and game languages other than English.

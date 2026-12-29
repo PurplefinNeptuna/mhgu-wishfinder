@@ -1,91 +1,153 @@
-//! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the
-//! start menu's Quest Info):
-//! one line per material, `name owned/needed - source`, a page at a time, joined by the game's `\r\n`
-//! and NUL-terminated for its text setter. No allocation: the hooks build it into a fixed buffer.
+//! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the start
+//! menu's Quest Info): each material on its own line, then one line per way the quest gives it, a page at a time.
+use crate::{quest_words::*, quests::*, ways::Way, wrap::wrap};
+use alloc::{
+    format,
+    string::{String, ToString},
+    vec::Vec,
+};
 
-/// Lines on one detail panel page, in page 2's Main Monsters label (instance 0x19) with the rows below it
-/// hidden. Eleven fit above the panel's edge at that label's line spacing (seen in play on Eden and MHGU
-/// Recomp).
-pub const COUNTER_LINES: usize = 11;
-/// Lines on one Quest Info page, in the client name text (`Anm_page03` part 6) with the summary hidden.
-/// Eleven left room for one more above the window's frame (seen in play on WishFinder's page).
-pub const INFO_LINES: usize = 12;
-/// WishFinder's pages for a list of `lines` materials at `per` a page: at least one, for the empty or
-/// still-reading line.
-pub fn pages(lines: usize, per: usize) -> usize {
-    lines.div_ceil(per).max(1)
+/// Where a page is drawn: its lines, and a line's width in pixels. Neither text wraps or clips on its own.
+#[derive(Clone, Copy)]
+pub struct Screen {
+    pub lines: usize,
+    pub width: f32,
 }
-/// The materials page `page` shows at `per` a page, as a range of the list.
-pub fn page_range(lines: usize, page: usize, per: usize) -> core::ops::Range<usize> {
-    let start = (page * per).min(lines);
-    start..(start + per).min(lines)
+/// The detail panel: page 2's Main Monsters label (instance 0x19) with the rows below it hidden. Eleven lines fit
+/// above the panel's edge at that label's line spacing (seen in play on Eden and MHGU Recomp).
+pub const COUNTER: Screen = Screen { lines: 11, width: 510.0 };
+/// Quest Info: the client name text (`Anm_page03` part 6) with the summary hidden. Eleven left room for one more
+/// above the window's frame (seen in play on WishFinder's page).
+pub const INFO: Screen = Screen { lines: 12, width: 410.0 };
+/// The game's line break.
+const BREAK: &str = "\r\n";
+
+/// A material the list is short of.
+pub struct Material {
+    pub name: String,
+    pub owned: u32,
+    pub needed: u32,
 }
 
-/// A NUL-terminated byte string being filled. Text past the end is dropped at a whole UTF-8 character,
-/// so the game never reads a cut character, and the last byte always stays NUL.
-pub struct Writer<'a> {
-    out: &'a mut [u8],
-    len: usize,
+/// The width of `text` in the pages' 22-pixel font: CJK characters are square, the rest about 9.5 pixels.
+fn width(text: &str) -> f32 {
+    text.chars().map(|c| if c as u32 >= 0x2e80 { 22.0 } else { 10.0 }).sum()
 }
-impl<'a> Writer<'a> {
-    pub fn new(out: &'a mut [u8]) -> Self {
-        if let Some(first) = out.first_mut() {
-            *first = 0;
-        }
-        Self { out, len: 0 }
+/// `text` as lines of `screen`, each after `indent` spaces and a wrapped rest two further in.
+fn push_lines(out: &mut Vec<String>, text: &str, indent: usize, screen: Screen) {
+    let room = screen.width - 10.0 * (indent + 2) as f32;
+    for (i, line) in wrap(text, room, width).into_iter().enumerate() {
+        let indent = indent + if i == 0 { 0 } else { 2 };
+        out.push(format!("{:indent$}{line}", ""));
     }
-    pub fn len(&self) -> usize {
-        self.len
+}
+/// The areas of `mask`, bit 0 the camp: "Camp, Areas 2, 5".
+fn areas(mask: u16, words: &Words) -> String {
+    let numbers: Vec<String> = (1..16).filter(|a| mask & 1 << a != 0).map(|a| a.to_string()).collect();
+    let mut out = Vec::new();
+    if mask & 1 != 0 {
+        out.push(words.get(Word::Camp).to_string());
     }
-    pub fn is_empty(&self) -> bool {
-        self.len == 0
+    if !numbers.is_empty() {
+        let word = if numbers.len() == 1 { Word::Area } else { Word::Areas };
+        out.push(words.get(word).replace("{n}", &numbers.join(", ")));
     }
-    pub fn push(&mut self, bytes: &[u8]) {
-        let room = self.out.len().saturating_sub(self.len + 1);
-        let mut take = bytes.len().min(room);
-        // Back off to a character start: UTF-8 continuation bytes are 0b10xx_xxxx.
-        while take < bytes.len() && take > 0 && bytes[take] & 0xc0 == 0x80 {
-            take -= 1;
-        }
-        self.out[self.len..self.len + take].copy_from_slice(&bytes[..take]);
-        self.len += take;
-        if let Some(end) = self.out.get_mut(self.len) {
-            *end = 0;
-        }
+    out.join(", ")
+}
+/// One way as a line: "Reward (12%)", "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+/// "Kelbi: carve (40%) - Areas 2, 3".
+fn way_text(way: &Way, words: &Words, monster: &impl Fn(u16) -> Option<String>) -> String {
+    let source = way.source as usize;
+    let from = |name: &str, way: &str| words.get(Word::From).replace("{name}", name).replace("{way}", way);
+    let percent =
+        |text: &str| words.get(Word::Percent).replace("{n}", &way.percent.to_string()).replace("{way}", text);
+    let place = match source {
+        SECRET_GATHERING => words.get(Word::Secret).to_string(),
+        _ => areas(way.areas, words),
+    };
+    if way.monster == 0 {
+        let text = percent(words.get(match source {
+            GUARANTEED | REWARD => Word::Reward,
+            FISHING => Word::Fishing,
+            _ => Word::Gathering,
+        }));
+        return if place.is_empty() { text } else { from(&text, &place) };
     }
-    pub fn number(&mut self, mut n: u32) {
-        let mut digits = [0u8; 10];
-        let mut at = digits.len();
-        loop {
-            at -= 1;
-            digits[at] = b'0' + (n % 10) as u8;
-            n /= 10;
-            if n == 0 {
-                break;
+    let name = monster(way.monster).unwrap_or_else(|| words.get(Word::Monster).to_string());
+    let name = if source == LARGE_CHANCE { words.get(Word::Intruder).replace("{name}", &name) } else { name };
+    let how = match how(way.monster, way.how) {
+        (verb, Word::Break) => words.get(verb).to_string(),
+        (_, part) => words.get(Word::BreakPart).replace("{part}", words.get(part)),
+    };
+    let text = percent(&from(&name, &how));
+    if place.is_empty() { text } else { format!("{text} - {place}") }
+}
+
+/// The pages of `ways` (`Table::ways`: a need's ways together) on `screen`, none for no ways. A material's lines stay
+/// on one page when they fit on one; past that, each page it takes starts with its name. Equal lines show once, so
+/// the left and right of a part are one.
+pub fn pages(
+    ways: &[Way],
+    screen: Screen,
+    words: &Words,
+    material: impl Fn(u16) -> Material,
+    monster: impl Fn(u16) -> Option<String>,
+) -> Vec<String> {
+    let mut pages: Vec<Vec<String>> = Vec::new();
+    for ways in ways.chunk_by(|a, b| a.need == b.need) {
+        let Material { name, owned, needed } = material(ways[0].need);
+        let mut head = Vec::new();
+        push_lines(&mut head, &format!("{name} {owned}/{needed}"), 0, screen);
+        let mut texts: Vec<String> = Vec::new();
+        for way in ways {
+            let text = way_text(way, words, &monster);
+            if !texts.contains(&text) {
+                texts.push(text);
             }
         }
-        self.push(&digits[at..]);
+        // Each way's lines, which stay together too.
+        let ways: Vec<Vec<String>> = texts
+            .iter()
+            .map(|text| {
+                let mut lines = Vec::new();
+                push_lines(&mut lines, text, 2, screen);
+                lines
+            })
+            .collect();
+        let all = head.len() + ways.iter().map(Vec::len).sum::<usize>();
+        if pages.last().is_none_or(|page| page.len() + all > screen.lines) {
+            pages.push(Vec::new());
+        }
+        let mut page = pages.pop().unwrap_or_default();
+        page.extend_from_slice(&head);
+        for lines in ways {
+            if page.len() + lines.len() > screen.lines {
+                pages.push(core::mem::replace(&mut page, head.clone()));
+            }
+            page.extend(lines);
+        }
+        pages.push(page);
     }
+    pages.iter().map(|page| page.join(BREAK)).collect()
+}
+/// A page that only says one thing, such as that the quest gives nothing on the list.
+pub fn note(text: &str, screen: Screen) -> Vec<String> {
+    let mut lines = Vec::new();
+    push_lines(&mut lines, text, 0, screen);
+    alloc::vec![lines.join(BREAK)]
 }
 
-/// One material line: the name up to its NUL, `owned/needed`, then the source label with `{n}` as the
-/// reward's percent.
-pub fn line(out: &mut Writer, name: &[u8], owned: u32, needed: u32, label: &str, percent: u8) {
-    if !out.is_empty() {
-        out.push(b"\r\n");
+/// `parts` joined into `out` with a NUL for the game's text setter. Text past the end is dropped at a whole
+/// character, so the game never reads a cut one.
+pub fn fill(out: &mut [u8], parts: &[&str]) {
+    let mut len = 0;
+    for part in parts {
+        let room = out.len().saturating_sub(len + 1);
+        let take = part.floor_char_boundary(room);
+        out[len..len + take].copy_from_slice(&part.as_bytes()[..take]);
+        len += take;
     }
-    out.push(name.split(|&b| b == 0).next().unwrap_or(&[]));
-    out.push(b" ");
-    out.number(owned);
-    out.push(b"/");
-    out.number(needed);
-    out.push(b" - ");
-    match label.split_once("{n}") {
-        Some((before, after)) => {
-            out.push(before.as_bytes());
-            out.number(percent as u32);
-            out.push(after.as_bytes());
-        }
-        None => out.push(label.as_bytes()),
+    if let Some(end) = out.get_mut(len) {
+        *end = 0;
     }
 }

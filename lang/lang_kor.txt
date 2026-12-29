@@ -258,9 +258,8 @@ kor = L 스틱
 eng = Marks the quests that can give a missing material this way.
 kor = 부족한 소재를 이 방법으로 얻을 수 있는 퀘스트를 표시합니다.
 
-## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
-## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
-## percent chance.
+## The quest pages on the counter's detail panel and Quest Info. First the title, the line when the quest gives
+## nothing on the list and the line while the quest files are read.
 
 [quest.title]
 eng = Wishlist
@@ -274,34 +273,196 @@ kor = 이 퀘스트에서는 찜 목록의 소재를 얻을 수 없습니다.
 eng = Still reading quests...
 kor = 퀘스트를 읽는 중...
 
-[quest.reward_sure]
-eng = Reward (100%)
-kor = 보상 (100%)
+## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
 
-[quest.reward]
-eng = Reward ({n}%)
-kor = 보상 ({n}%)
+[quest.percent]
+eng = {way} ({n}%)
+kor = {way} ({n}%)
 
-[quest.large]
-eng = Monster (Large)
-kor = 몬스터 (대형)
-
-[quest.small]
-eng = Monster (Small)
-kor = 몬스터 (소형)
+[quest.from]
+eng = {name}: {way}
+kor = {name}: {way}
 
 [quest.intruder]
-eng = Monster (Intruder)
-kor = 몬스터 (난입)
+eng = {name} (Intruder)
+kor = {name} (난입)
+
+[quest.monster]
+eng = Monster
+kor = 몬스터
+
+[quest.reward]
+eng = Reward
+kor = 보상
 
 [quest.gathering]
 eng = Gathering
 kor = 채집
 
-[quest.secret]
-eng = Gathering (Secret)
-kor = 채집 (비밀 구역)
-
 [quest.fishing]
 eng = Fishing
 kor = 낚시
+
+[quest.area]
+eng = Area {n}
+kor = {n}번 구역
+
+[quest.areas]
+eng = Areas {n}
+kor = {n}번 구역
+
+[quest.camp]
+eng = Camp
+kor = 캠프
+
+[quest.secret]
+eng = Secret area
+kor = 비밀 구역
+
+[quest.carve]
+eng = carve
+kor = 갈무리
+
+[quest.sever]
+eng = sever Tail
+kor = 꼬리 절단
+
+[quest.capture]
+eng = capture
+kor = 포획
+
+[quest.frenzy]
+eng = frenzy
+kor = 광룡화
+
+[quest.dropped]
+eng = dropped
+kor = 떨어뜨린 아이템
+
+[quest.shed]
+eng = shed
+kor = 떨어진 부위
+
+[quest.break]
+eng = break
+kor = 부위 파괴
+
+[quest.break_part]
+eng = break {part}
+kor = {part} 파괴
+
+## The parts a break can be.
+
+[part.back]
+eng = Back
+kor = 등
+
+[part.blowholes]
+eng = Blowholes
+kor = 분기공
+
+[part.body]
+eng = Body
+kor = 몸통
+
+[part.braces]
+eng = Braces
+kor = 버팀대
+
+[part.chest]
+eng = Chest
+kor = 가슴
+
+[part.claws]
+eng = Claws
+kor = 발톱
+
+[part.crest]
+eng = Crest
+kor = 볏
+
+[part.ears]
+eng = Ears
+kor = 귀
+
+[part.fangs]
+eng = Fangs
+kor = 송곳니
+
+[part.feelers]
+eng = Feelers
+kor = 더듬이
+
+[part.front_legs]
+eng = Front Legs
+kor = 앞다리
+
+[part.gills]
+eng = Gills
+kor = 아가미
+
+[part.head]
+eng = Head
+kor = 머리
+
+[part.hind_legs]
+eng = Hind Legs
+kor = 뒷다리
+
+[part.horn]
+eng = Horn
+kor = 뿔
+
+[part.hump]
+eng = Hump
+kor = 혹
+
+[part.jaw]
+eng = Jaw
+kor = 턱
+
+[part.legs]
+eng = Legs
+kor = 다리
+
+[part.mane]
+eng = Mane
+kor = 갈기
+
+[part.shell]
+eng = Shell
+kor = 껍데기
+
+[part.shoulders]
+eng = Shoulders
+kor = 어깨
+
+[part.spikes]
+eng = Spikes
+kor = 가시
+
+[part.stomach]
+eng = Stomach
+kor = 배
+
+[part.tail]
+eng = Tail
+kor = 꼬리
+
+[part.top_fin]
+eng = Top Fin
+kor = 등지느러미
+
+[part.trunk]
+eng = Trunk
+kor = 코
+
+[part.wingarms]
+eng = Wingarms
+kor = 날개다리
+
+[part.wings]
+eng = Wings
+kor = 날개

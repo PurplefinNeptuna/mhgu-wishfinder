@@ -2,19 +2,20 @@
 //! builds it from the game's files (`quest_build`); `scripts/generate_quests.py` writes the same
 //! bytes from a dump as `quests.bin`, the test input it is held to.
 //!
-//! Little-endian. Header `WLQT`, u32 version 4, u32 quest count, then the offsets of the gathering
-//! areas, the fishing areas and the material origins; then count pairs of {u32 quest ID, u32 record
-//! offset} sorted by ID. Each record is, for every source in order, u16 length and that many u16 item
-//! IDs; then the quest's facts: u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16
-//! large monsters, u8 intruder slot bits, u8 small monster count and that many u16 small monster IDs;
-//! then one u8 per item of the reward list (source 1), in its order: the item's percent per draw
-//! (`quest_record::percent`).
+//! Little-endian. Header `WLQT`, u32 version 5, u32 quest count, then the offsets of the gathering lists, the
+//! fishing lists and the monster lists; then count pairs of {u32 quest ID, u32 record offset} sorted by ID.
 //!
-//! Gathering areas: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv)
-//! {u8 map, u8 level, u16 n, n {u16 item, u16 area bits}}. Fishing areas: the same without the secret
-//! areas, per (map, mFishingLv). QuestMaterial origins: u32 count, then per (monster, rank) {u16 monster
-//! (mEmType, 0x10NN for a small monster), u8 rank, u16 n, n {u16 item, u16 origin bits}}, the bits in
-//! `quest_build` (`BODY` .. `BREAK`). Nothing reads the three sections yet; they are kept for later use.
+//! - **A list** is u16 tag, u8 n, n {u16 item, u8 percent} (`ways::write_list`).
+//! - **A record** is, for every source in order, u16 length and that many u16 item IDs. Then the quest's facts:
+//!   u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16 large monsters, their five u8 Deviant
+//!   levels, u8 intruder slot bits, u8 frenzy slot bits, u16 gathering areas, u16 fishing areas, u8 small monster
+//!   count and that many {u16 ID, u16 area bits}. Then u8 reward frame count and a list per frame, tag 0.
+//! - **Gathering lists**: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv) {u8 map,
+//!   u8 level, u16 n, n lists}, one per gathering point, the tag its area bits. Bit 0 is area 0, the camp.
+//! - **Fishing lists**: the same without the secret areas, per (map, mFishingLv), one list per row of the game's table.
+//! - **Monster lists**: u32 count, then per (monster, rank, level) {u16 monster (mEmType, 0x10NN for a small one), u8
+//!   rank, u8 level, u8 n, n lists}, the tag how it gives them (`ways::BODY` ..). Level is the Deviant level, 0 for
+//!   every other monster, or `ways::CRYSTAL_LEVEL` for a frenzied monster's crystals.
 
 /// Sources in priority order: a lower index is the surer way to get the item.
 pub const SOURCES: usize = 8;
@@ -39,7 +40,7 @@ pub const fn shape(source: usize) -> usize {
     }
 }
 pub const MAGIC: &[u8; 4] = b"WLQT";
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 pub const HEADER: usize = 24;
 pub const PAIR: usize = 8;
 
@@ -95,7 +96,14 @@ impl<'a> Table<'a> {
     pub fn contains(&self, quest: u32) -> bool {
         self.record(quest).is_some()
     }
-    fn record(&self, quest: u32) -> Option<usize> {
+    pub(crate) fn bytes(&self) -> &[u8] {
+        self.bytes
+    }
+    /// Where the gathering, fishing and monster lists start.
+    pub(crate) fn sections(&self) -> [usize; 3] {
+        [12, 16, 20].map(|at| word(self.bytes, at).unwrap_or(0) as usize)
+    }
+    pub(crate) fn record(&self, quest: u32) -> Option<usize> {
         let (mut low, mut high) = (0, self.count);
         while low < high {
             let middle = (low + high) / 2;
@@ -138,68 +146,6 @@ impl<'a> Table<'a> {
             at += length as usize * 2;
         }
         best
-    }
-}
-
-/// One line of a quest's material list: the item, one enabled source this quest has for it, and for a
-/// reward its percent per draw (0 when the record holds none).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct QuestMaterial {
-    pub item: u16,
-    pub source: u8,
-    pub percent: u8,
-}
-impl Table<'_> {
-    /// One line per enabled source of every item `wanted` accepts that the quest gives. An item's lines
-    /// stay together in source order, and items come in the order of their surest source, then item ID.
-    /// A guaranteed reward is on the reward list too; it gets only its guaranteed line. Fills `out` and
-    /// returns how many lines it holds; lines past its end are left out. A record cut short keeps what
-    /// was found before the cut.
-    pub fn materials(
-        &self,
-        quest: u32,
-        enabled: u32,
-        wanted: impl Fn(u16) -> bool,
-        out: &mut [QuestMaterial],
-    ) -> usize {
-        let Some(start) = self.record(quest) else { return 0 };
-        let percents = self.percents_at(start);
-        let (mut at, mut count) = (start, 0);
-        for source in 0..SOURCES {
-            let Some(length) = half(self.bytes, at) else { break };
-            at += 2;
-            for i in 0..length as usize {
-                let Some(item) = half(self.bytes, at + i * 2) else { return count };
-                if enabled & (1 << source) == 0 || !wanted(item) || count == out.len() {
-                    continue;
-                }
-                let mine = out[..count].iter().rposition(|m| m.item == item);
-                if source == REWARD && mine.is_some_and(|at| out[at].source as usize == GUARANTEED) {
-                    continue;
-                }
-                let percent = match (source, percents) {
-                    (REWARD, Some(p)) => self.bytes.get(p + i).copied().unwrap_or(0),
-                    _ => 0,
-                };
-                // After the item's last line, or at the end for a new item.
-                let at = mine.map_or(count, |at| at + 1);
-                out.copy_within(at..count, at + 1);
-                out[at] = QuestMaterial { item, source: source as u8, percent };
-                count += 1;
-            }
-            at += length as usize * 2;
-        }
-        count
-    }
-    /// Where a record's reward percents start: past its lists and facts.
-    fn percents_at(&self, mut at: usize) -> Option<usize> {
-        for _ in 0..SOURCES {
-            at += 2 + half(self.bytes, at)? as usize * 2;
-        }
-        // map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five monsters, intruder bits.
-        at += 6 + 10 + 1;
-        let small = *self.bytes.get(at)? as usize;
-        Some(at + 1 + small * 2)
     }
 }
 

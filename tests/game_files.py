@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Run the plugin's own readers over the game files in $MHGU_ROMFS and check values known from the game."""
 import os
-import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import build
+from quest_table import Table
 ROMFS=os.environ['MHGU_ROMFS']
 env,rust=build.environment()
 def example(name,*args):
@@ -20,18 +20,10 @@ with tempfile.TemporaryDirectory(prefix='wishfinder-files-') as folder:
     # Quest files: every quest of 1.4.0, and "URGENT: COAL MINERS NEEDED" (1011012) giving item 448 at 100%.
     out=Path(folder)/'quests.bin'
     example('build_quests',ROMFS,out)
-    data=out.read_bytes()
-    count,=struct.unpack_from('<I',data,8)
-    index=dict(struct.unpack_from('<II',data,24+i*8) for i in range(count))
-    assert count==1849 and 1011012 in index,count
-    at=index[1011012]
-    lists=[]
-    for _ in range(8):
-        n,=struct.unpack_from('<H',data,at)
-        lists.append(struct.unpack_from(f'<{n}H',data,at+2))
-        at+=2+n*2
-    percents=data[at+18+data[at+17]*2:]
-    assert percents[lists[1].index(448)]==100 and percents[lists[1].index(327)]==30
+    table=Table(out.read_bytes())
+    count=len(table.quests)
+    percents=table.percents(1011012)
+    assert count==1849 and percents[448]==100 and percents[327]==30,percents
     # Smithy tables: the builder's bytes for 1.4.0.
     out=Path(folder)/'weapons.bin'
     # Every recipe that asks for a material type, one per piece of armor.

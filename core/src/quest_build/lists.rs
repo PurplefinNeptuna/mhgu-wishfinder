@@ -1,9 +1,9 @@
-//! Item origins and gathering areas: MHGU Definitive Edition packages, carve and break records, pop lists.
+//! The game's lists read: MHGU Definitive Edition packages, carve and break records, pop lists.
 use super::*;
 
 /// One MH4P package's monster and `BUI` chunks by tag byte (`BUI0`..`BUI9`, `BUI `): magic, u16, u16 chunk count,
 /// name, u32 monster at 0x1c, then {char[4] tag, u32 offset, u32 size} chunks from 0x20. None: not a package.
-pub(super) fn de_package(fs: &mut impl Romfs, path: &str) -> Option<(u16, BTreeMap<u8, Masks>)> {
+pub(super) fn de_package(fs: &mut impl Romfs, path: &str) -> Option<(u16, BTreeMap<u8, Lists>)> {
     let mut head = [0u8; 0x20];
     if !fs.read(path, 0, &mut head) || &head[..4] != b"MH4P" {
         return None;
@@ -24,7 +24,7 @@ pub(super) fn de_package(fs: &mut impl Romfs, path: &str) -> Option<(u16, BTreeM
         if fs.read(path, offset, &mut data)
             && let Some(record) = de_bui_chunk(monster, &data)
         {
-            chunks.insert(c[3], bui_record(&record));
+            chunks.insert(c[3], bui_lists(&record));
         }
     }
     Some((monster, chunks))
@@ -50,77 +50,84 @@ pub(super) fn de_bui_chunk(monster: u16, c: &[u8]) -> Option<Vec<u8>> {
     Some(r)
 }
 
-pub(super) fn merge(into: &mut Masks, from: &Masks) {
-    for (item, bits) in from {
-        *into.entry(*item).or_default() |= bits;
+/// A carve file `hagi_sN`: each slot of `mIndexTable` (+4, 22 bytes) starts a list in the 80 entries at +26 that runs
+/// to rate 255. The lists by slot.
+pub(super) fn hagi_lists(d: &[u8]) -> Lists {
+    let mut out = Lists::new();
+    // Slot 0 has no reader.
+    for slot in 1..22 {
+        let Some(&start) = d.get(4 + slot) else { break };
+        let rows = (start as usize..80).map_while(|k| {
+            let rate = *d.get(26 + k * 4).filter(|&&rate| rate != 255)?;
+            Some((u16_at(d, 26 + k * 4 + 2)?, rate))
+        });
+        let list = drops(rows);
+        if !list.is_empty() {
+            out.push((slot as u8, list));
+        }
     }
+    out
 }
 
-/// u16 count, then {u16 item, u16 value} sorted by item.
-pub(super) fn pairs(out: &mut Vec<u8>, masks: &Masks) {
-    out.extend_from_slice(&(masks.len() as u16).to_le_bytes());
-    for (item, value) in masks {
-        out.extend_from_slice(&item.to_le_bytes());
-        out.extend_from_slice(&value.to_le_bytes());
-    }
-}
-
-/// Carve table slot -> origin: 1..3 body, 4..6 tail, 7..9 another severed part (carve point types 0..2 plus the
-/// Hyper shift, `main+0xaba9c`), 10..15 dropped (`main+0xac0ec`), 16..21 shed in the fight (`main+0xabe08`).
-pub(super) const fn slot_origin(slot: usize) -> u16 {
+/// How `monster` gives the list in carve file slot `slot` at Deviant level `level`, None when that quest cannot reach
+/// it. The readers add the level for a Deviant only (`main+0x5c970`).
+///
+/// - Carves (`main+0xaba9c`): slot 1, 4 or 7 for carve point type 0, 1, 2, plus the level.
+/// - Drops (`main+0xac0ec`): slot 10 + v, v picked by the monster's state. Nightcloak Malfestio (0x44f) has two per
+///   level, and Redhelm Arzuros (0x43c) takes no level.
+/// - Shed in the fight (`main+0xabe08`): slot 16 + v. Only Thunderlord Zinogre (0x439) takes the level.
+pub fn slot_way(monster: u16, level: u8, slot: u8) -> Option<u16> {
+    let level = if deviant(monster) { level } else { 0 };
+    let carve = |first: u8, way: u16| (slot == first + level).then_some(way);
     match slot {
-        1..=3 => BODY,
-        4..=6 => TAIL,
-        7..=9 => SEVERED,
-        10..=15 => DROP,
-        16..=21 => SHED,
-        _ => 0,
+        1..=3 => carve(1, BODY),
+        4..=6 => carve(4, TAIL),
+        7..=9 => carve(7, SEVERED),
+        10..=15 => {
+            let v = slot - 10;
+            match monster {
+                0x44f => (v / 2 == level).then_some(DROP + v as u16 % 2),
+                0x43c => Some(DROP + v as u16),
+                _ if deviant(monster) => (v == level).then_some(DROP),
+                _ => Some(DROP + v as u16),
+            }
+        }
+        16..=21 if monster == 0x439 => (slot - 16 == level).then_some(SHED),
+        16..=21 => Some(SHED + slot as u16 - 16),
+        _ => None,
     }
 }
 
-/// Item -> origin bits of one `hagi_sN`: each slot of `mIndexTable` (+4, 22 bytes) starts a list in the 80
-/// entries at +26 that runs to rate 255.
-pub(super) fn hagi_origins(d: &[u8]) -> Masks {
-    let mut items = Masks::new();
-    for slot in 0..22 {
-        let (Some(&start), bit) = (d.get(4 + slot), slot_origin(slot)) else { break };
-        if start == 255 || bit == 0 {
-            continue;
-        }
-        for k in start as usize..80 {
-            let (Some(&rate), Some(item)) = (d.get(26 + k * 4), u16_at(d, 26 + k * 4 + 2)) else { break };
-            if rate == 255 {
-                break;
-            }
-            if rate != 0 && item != 0 {
-                *items.entry(item).or_default() |= bit;
-            }
-        }
+/// How a `rBui` code gives its list at Deviant level `level`: 10 is the capture, 20 to 60 a break of part
+/// code / 10 - 1. A Deviant adds its level in quests of rank 2 and 4 (writer `main+0x3a6f54`).
+pub fn code_way(monster: u16, rank: u8, level: u8, code: u8) -> Option<u16> {
+    let level = if deviant(monster) && matches!(rank, 2 | 4) { level } else { 0 };
+    match code / 10 {
+        _ if code % 10 != level => None,
+        1 => Some(CAPTURE),
+        tens @ 2..=6 => Some(BREAK + tens as u16 - 1),
+        _ => None,
     }
-    items
 }
 
-/// A pop list's two point lists (each point's item set): {u32 offset, u32 count} tables at 0x24 and 0x24 + size of
+/// A pop list's two lists of points, each point's items: {u32 offset, u32 count} tables at 0x24 and 0x24 + size of
 /// the first, each point's draws {u8 rate, u8, u16 item} ending at rate 255.
-pub(super) fn pop_points(d: &[u8]) -> Option<[Vec<BTreeSet<u16>>; 2]> {
+pub(super) fn pop_points(d: &[u8]) -> Option<[Vec<Drops>; 2]> {
     let (c1, s1, c2) = (u32_at(d, 0x10)? as usize, u32_at(d, 0x14)? as usize, u32_at(d, 0x1c)? as usize);
-    let mut out: [Vec<BTreeSet<u16>>; 2] = Default::default();
+    let mut out: [Vec<Drops>; 2] = Default::default();
     for (n, (base, count)) in [(0x24usize, c1), (0x24usize.checked_add(s1)?, c2)].into_iter().enumerate() {
         for i in 0..count {
             let (o, c) = (u32_at(d, base + i * 8)? as usize, u32_at(d, base + i * 8 + 4)? as usize);
-            let mut items = BTreeSet::new();
+            let mut rows = Vec::new();
             for e in 0..c {
                 let at = base.checked_add(o)?.checked_add(e * 4)?;
                 let rate = *d.get(at)?;
-                let item = u16_at(d, at + 2)?;
                 if rate == 255 {
                     break;
                 }
-                if item != 0 {
-                    items.insert(item);
-                }
+                rows.push((u16_at(d, at + 2)?, rate));
             }
-            out[n].push(items);
+            out[n].push(drops(rows));
         }
     }
     Some(out)
@@ -154,33 +161,24 @@ pub(super) fn pop_areas(d: &[u8]) -> Option<Vec<[BTreeSet<u8>; 2]>> {
     Some(out)
 }
 
-/// One `rBui` record's item -> origin bits: u16 `mEmType`, 18 pairs {u8 code, u8 count}, 106 {u8 rate, u8 num,
-/// u16 item}. Code 10..12 is capture, 20..62 a break of part code / 10 - 1, the Hyper value added on top (writer
-/// `main+0x3a6f54`). A section starts after every earlier pair's count + 1 and rolls until rate 255, as the lookup
-/// `main+0x354484` and the roll in `main+0x3828e8` read it; only the first pair of a code is reached.
-pub fn bui_record(r: &[u8]) -> Masks {
-    let mut items = Masks::new();
-    let mut seen = BTreeSet::new();
+/// One `rBui` record's lists by code: u16 `mEmType`, 18 pairs {u8 code, u8 count}, 106 {u8 rate, u8 num, u16 item}.
+/// A section starts after every earlier pair's count + 1 and rolls until rate 255, as the lookup `main+0x354484` and
+/// the roll in `main+0x3828e8` read it; only the first pair of a code is reached.
+pub fn bui_lists(r: &[u8]) -> Lists {
+    let mut out = Lists::new();
     let mut position = 0usize;
     for j in 0..18 {
         let (code, count) = (r[2 + j * 2], r[3 + j * 2] as usize);
-        if code != 0 && position < 106 && seen.insert(code) {
-            let bit = if code < 20 { CAPTURE } else { BREAK << (code / 10 - 2).min(4) };
-            for k in position..106 {
-                let at = 38 + k * 4;
-                let (rate, item) = (r[at], u16::from_le_bytes([r[at + 2], r[at + 3]]));
-                if rate == 255 {
-                    break;
-                }
-                if rate != 0 && item != 0 {
-                    *items.entry(item).or_default() |= bit;
-                }
-            }
+        if code != 0 && position < 106 && out.iter().all(|(c, _)| *c != code) {
+            let rows = (position..106).map(|k| 38 + k * 4).map_while(|at| {
+                (r[at] != 255).then(|| (u16::from_le_bytes([r[at + 2], r[at + 3]]), r[at]))
+            });
+            out.push((code, drops(rows)));
         }
         position += count + 1;
         if position >= 106 {
             break;
         }
     }
-    items
+    out
 }

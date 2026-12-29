@@ -154,6 +154,7 @@ pub(super) struct Mib {
     pub(super) start: u8,
     pub(super) monsters: [u16; 5],
     pub(super) intruder: [bool; 5],
+    pub(super) levels: [u8; 5],
 }
 
 /// The quest file's fixed head; offsets as `generate_quests.py` `mib` reads them.
@@ -164,8 +165,11 @@ pub(super) fn mib(d: &[u8]) -> Option<Mib> {
     // mStartType, runtime +17 (main+0x3ad988 reads it).
     let start = *d.get(21)?;
     let mut monsters = [0u16; 5];
+    let mut levels = [0u8; 5];
     for (k, m) in monsters.iter_mut().enumerate() {
         *m = u16_at(d, 100 + 13 * k)?;
+        // mEmSubType, which picks a Deviant's lists modulo 3 (main+0x5c970).
+        levels[k] = *d.get(102 + 13 * k)? % 3;
     }
     // Zako tables, EmSet, BossRush and Appear records end at 165 + 39; then mStrayRand,
     // mStrayStartTime, mStrayStartRand, mStrayLimit_3..5 and mStrayRand_3..5.
@@ -177,12 +181,8 @@ pub(super) fn mib(d: &[u8]) -> Option<Mib> {
         let (rand, chance) = (stray[0], stray[6 + k]);
         intruder[2 + k] = rand > 0 && chance > 0 && !(rand == 100 && chance == 100);
     }
-    Some(Mib { quest, map, hagi, pick, fish, start, monsters, intruder })
+    Some(Mib { quest, map, hagi, pick, fish, start, monsters, intruder, levels })
 }
-
-/// Item -> area mask, or item -> origin bits.
-pub(super) type Masks = BTreeMap<u16, u16>;
-
 
 /// One fishing table row: the map and area it fishes in, its level and 20 rates.
 pub(super) struct Fish {

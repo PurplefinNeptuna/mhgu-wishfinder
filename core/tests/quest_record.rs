@@ -20,18 +20,13 @@ fn rem(flag: u8, rows: &[(u16, u8)]) -> Vec<u8> {
 }
 
 #[test]
-fn a_reward_percent_is_per_draw_and_the_best_of_its_frames() {
+fn each_reward_frame_keeps_its_own_percents() {
     let (main, sub) = (rem(2, &[(10, 18), (11, 72), (0, 10), (10, 0)]), rem(2, &[(10, 50), (12, 1), (13, 199)]));
     let rems: BTreeMap<&[u8], &[u8]> = [(&b"a"[..], &main[..]), (&b"b"[..], &sub[..])].into();
     let names: BTreeMap<&str, &[u8]> =
         [("rem1", &b"a"[..]), ("rem2", &b"-"[..]), ("add1", &b"-"[..]), ("add2", &b"-"[..]), ("sub", &b"b"[..])].into();
     let r = rewards(&rems, &names).unwrap();
     assert_eq!(r.possible, [10, 11, 12, 13].into());
-    // 18 of 100 in rem1, 50 of 250 in sub: the higher stays. A weight-0 row is not live.
-    assert_eq!((r.percent[&10], r.percent[&11]), (20, 72));
-    assert_eq!((r.percent[&12], r.percent[&13]), (1, 80), "a rounded-down 0.4 still shows 1");
-    assert!(!r.percent.contains_key(&0), "item 0 has no line of its own");
-    let mut body = Vec::new();
-    write(&mut body, &Lists::default(), &Facts { rewards: r, ..Default::default() });
-    assert_eq!(body[body.len() - 4..], [20, 72, 1, 80], "one percent per source 1 item, in list order");
+    // Item 0 counts toward the total and has no row of its own; a rounded-down 0.4 still shows 1.
+    assert_eq!(r.frames, [vec![(10, 18), (11, 72)], vec![(10, 20), (12, 1), (13, 80)]]);
 }

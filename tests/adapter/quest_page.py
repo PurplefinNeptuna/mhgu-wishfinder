@@ -36,6 +36,19 @@ def draw(n=None):
     assert calls[mark:]==[('detail-original',0x54d674,(LIST,INFO,1))],calls[mark:]
     calls[mark:]=[]
 owned=lambda item:pouch.get(item,0)+box.get(item,0)
+# The game's monster names by index; the last is a monster only Definitive Edition's hook knows, with an empty name.
+MONSTERS={0x2c:(3,'Barroth'),1:(0,'Rathian'),2:(1,'Rathalos'),0x59:(4,'')}
+TEXTS=QP+0xa000
+word(GAME+0x1899220,TEXTS)
+for i,name in MONSTERS.values():
+    u.mem_write(TEXTS+0x100+i*0x40,name.encode()+b'\0')
+def monster_text(r):
+    assert r[:2]==[TEXTS,3],r
+    return TEXTS+0x100+r[2]*0x40
+doubles[GAME+0x55bda4]=lambda r:MONSTERS[r[1]][0]
+doubles[GAME+0x55bc4c]=monster_text
+traced|=set(doubles)
+starts[:]=sorted(traced)
 HIDDEN={0x17,0x39,0x3c,0x1b,0x1e,0x1f,0x3a,0x22,0x23,0x1a,0x1d,0x21}
 # Quest 202 gives 537 from an intruder and 375 from gathering: one page after the game's three.
 counter(202)
@@ -49,8 +62,21 @@ assert page_texts[(DETAIL,0x16)]=='Wishlist'
 # The dispatcher's closing 0x613d8c runs again after the fill (the game's own code): 2, 0x40, 0x3e by +0x58 and its
 # condition, mode 1 and info+1 set.
 assert list_panes[-3:]==[(DETAIL,2,1),(DETAIL,0x40,1),(DETAIL,0x3e,1)],list_panes[-3:]
-assert page_texts[(DETAIL,0x19)]==(f'<COL 4E320BFF>Crisis Jwl 1 {owned(537)}/5 - Monster (Intruder)\r\n'
-                                  f'Crisis Jwl 1 {owned(375)}/1 - Gathering</COL>'),page_texts
+LINES_202=(f'Crisis Jwl 1 {owned(537)}/5\r\n  Barroth (Intruder): carve (40%)\r\n'
+           f'  Barroth (Intruder): break Front Legs (68%)\r\n'
+           f'Crisis Jwl 1 {owned(375)}/1\r\n  Gathering (35%): Areas 2, 5')
+assert page_texts[(DETAIL,0x19)]==f'<COL 4E320BFF>{LINES_202}</COL>',page_texts
+# More pages than one: 15 ways and their material's name on both pages, and a monster with no name.
+counter(404)
+draw()
+assert rows(CURSOR)==5
+draw(3)
+first=page_texts[(DETAIL,0x19)]
+draw(4)
+both=[first.split('\r\n'),page_texts[(DETAIL,0x19)].split('\r\n')]
+assert [len(x) for x in both]==[11,6] and all(x[0]==f'<COL 4E320BFF>Crisis Jwl 1 {owned(537)}/5' for x in both),both
+assert '  Rathian (Intruder): break Wings (1%)' in both[0],both
+assert '  Monster (Intruder): break Back (6%)</COL>' in both[1],both
 assert (DETAIL,0x1b) not in page_texts
 # The game sizes the cursor to three again (a new quest): the row goes back to 0 and WishFinder raises it.
 counter(105)
@@ -97,7 +123,8 @@ assert rows(BOARD_CURSOR)==4 and not page_fills
 row(BOARD_CURSOR,3)
 board()
 assert page_fills==[('show',BOARD_DETAIL),('hide',PLAYERS),(BOARD_DETAIL,1,BOARD_QUEST,0)],page_fills
-assert page_texts[(BOARD_DETAIL,0x19)].endswith(' - Gathering</COL>') and page_texts[(BOARD_DETAIL,0x16)]=='Wishlist'
+assert page_texts[(BOARD_DETAIL,0x19)]==f'<COL 4E320BFF>{LINES_202}</COL>'
+assert page_texts[(BOARD_DETAIL,0x16)]=='Wishlist'
 board_posted[0]=0
 board()
 assert not page_fills,'no posted quests'

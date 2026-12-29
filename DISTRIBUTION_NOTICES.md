@@ -21,6 +21,11 @@ The welcome window's Chinese and Korean text uses three subsets of Noto Sans CJK
 cut to the characters the window uses; each file keeps its copyright and license in
 its name table. Source: https://github.com/notofonts/noto-cjk.
 
+Most names of monster parts on the quest pages come from Kiranico (https://mhgu.kiranico.com/).
+They were checked against Twelve-eight/MHGU (https://github.com/Twelve-eight/MHGU) and MHGenDatabase
+(https://github.com/gatheringhallstudios/MHGenDatabase). The names for MHGU Definitive Edition's own
+monsters come from its notes (https://github.com/Scrimas/MHGU-Definitive-Edition).
+
 The API kit (`wishfinder-api-rN.zip`) holds this mod's documentation as a static web book built
 with mdBook 0.5.4 by the mdBook contributors (MPL-2.0, https://github.com/rust-lang/mdBook). The
 book includes mdBook's theme scripts and styles (MPL-2.0; their source is in that repository at

@@ -24,6 +24,8 @@ def draw(page):
     calls[mark:]=[]
 rows=lambda:struct.unpack('<H',u.mem_read(CURSOR+0x14,2))[0]
 parts=lambda:{k[2]:v for k,v in icons.items() if k[:2]==(WINDOW,10)}
+# The window is narrower than the counter's panel, so the longest line wraps.
+INFO_202=LINES_202.replace('Front Legs (68%)','Front Legs\r\n    (68%)')
 # Town: the accepted quest, three game pages.
 word(GAME+0x188ae38,QD+0x80)
 info_quest[0]=QD
@@ -37,8 +39,7 @@ assert (parts()[1],parts()[4],parts()[7],parts()[3],parts()[6])==(0,0,0,1,1),ico
 band=lambda:{k[2]:v for k,v in icons.items() if k[:2]==(WINDOW,9)}
 assert band()=={**{p:0 for p in (1,4,5,6,7,8,10,11,12,13)},2:1},('only the monsters page top band shows',band())
 assert pouch_texts[(WINDOW,10,3)]=='Wishlist'
-assert pouch_texts[(WINDOW,10,
-        6)]==f'Crisis Jwl 1 {owned(537)}/5 - Monster (Intruder)\r\nCrisis Jwl 1 {owned(375)}/1 - Gathering',pouch_texts
+assert pouch_texts[(WINDOW,10,6)]==INFO_202,pouch_texts
 draw(2)
 assert parts()=={1:1,4:1,7:1} and band()=={p:1 for p in (1,4,5,6,7,8,10,11,12,13)},('a game page gets its parts back',
         icons)
@@ -53,7 +54,7 @@ open_page(0,4)
 draw(0)
 assert rows()==5
 draw(4)
-assert pouch_texts[(WINDOW,10,6)].endswith(' - Gathering'),pouch_texts
+assert pouch_texts[(WINDOW,10,6)]==INFO_202,pouch_texts
 draw(3)
 assert parts()=={1:1,4:1,7:1}
 # A quest that gives nothing short: one page saying so.
@@ -69,3 +70,5 @@ draw(3)
 assert rows()==3 and not pouch_texts
 word(GAME+0x188ae38,0)
 word(GAME+0x188ad90,0)
+word(GAME+0x1899220,0)
+del doubles[GAME+0x55bda4],doubles[GAME+0x55bc4c]

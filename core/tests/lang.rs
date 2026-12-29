@@ -1,5 +1,5 @@
 //! Tests for `wishfinder_core::lang`.
-use wishfinder_core::lang::*;
+use wishfinder_core::{lang::*, quest_words::WORDS};
 const FILE: &str = concat!(
     "# comment\n[a]\neng = Hello\nfre = Bonjour\n\n",
     "[b]\neng = Line one\\nLine two\nfre =\r\n[c]\nfre = Seul\n[d]\n[a]\neng = again\n",
@@ -18,16 +18,23 @@ const FILES: [&str; 8] = [
 #[test]
 fn every_shipped_file_translates_every_english_key() {
     let english = parse(FILES[0], "eng");
-    assert_eq!(english.len(), 70);
+    assert_eq!(english.len(), 109);
     for (file, code) in FILES.iter().zip(CODES) {
         assert!(file.len() <= MAX_FILE_BYTES);
         let text = parse(file, code);
         for (key, value) in &english.0 {
             let own = text.get(key).unwrap_or_else(|| panic!("{code} {key}"));
-            // G rank is "G" in most languages.
-            assert!(code == "eng" || key == "type.g" || own != value, "{code} {key} is still the English");
-            assert_eq!(own.contains("{name}"), key == "popup.line", "{code} {key}");
-            assert_eq!(own.contains("{n}"), key == "quest.reward", "{code} {key}");
+            // A pattern of signs, G rank and a few words are written the same in several languages.
+            let same = ["type.g", "quest.percent", "quest.from", "quest.camp", "quest.monster", "quest.area"];
+            let same = same.contains(&key.as_str()) || (code, key.as_str()) == ("ger", "part.horn");
+            assert!(code == "eng" || same || own != value, "{code} {key} is still the English");
+            for mark in ["{name}", "{n}", "{way}", "{part}"] {
+                assert_eq!(own.contains(mark), value.contains(mark), "{code} {key} {mark}");
+            }
+        }
+        for (key, words) in WORDS {
+            assert!(text.get(key).is_some(), "{code} {key}");
+            assert!(code != "eng" || text.get(key) == Some(words), "{key} differs from the compiled English");
         }
     }
 }

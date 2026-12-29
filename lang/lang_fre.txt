@@ -94,11 +94,11 @@ fre = Monstre intrus (casse, découpe, capture)
 
 [welcome.legend6]
 eng = Gathering
-fre = Cueillette
+fre = Collecte
 
 [welcome.legend7]
 eng = Secret area gathering
-fre = Cueillette en zone secrète
+fre = Collecte en zone secrète
 
 [welcome.legend8]
 eng = Fishing
@@ -258,9 +258,8 @@ fre = Stick G
 eng = Marks the quests that can give a missing material this way.
 fre = Marque les quêtes qui peuvent donner un matériau manquant de cette façon.
 
-## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
-## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
-## percent chance.
+## The quest pages on the counter's detail panel and Quest Info. First the title, the line when the quest gives
+## nothing on the list and the line while the quest files are read.
 
 [quest.title]
 eng = Wishlist
@@ -274,34 +273,196 @@ fre = Cette quête ne donne aucun matériau de votre liste de souhaits.
 eng = Still reading quests...
 fre = Lecture des quêtes en cours...
 
-[quest.reward_sure]
-eng = Reward (100%)
-fre = Récompense (100 %)
+## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
 
-[quest.reward]
-eng = Reward ({n}%)
-fre = Récompense ({n} %)
+[quest.percent]
+eng = {way} ({n}%)
+fre = {way} ({n} %)
 
-[quest.large]
-eng = Monster (Large)
-fre = Monstre (grand)
-
-[quest.small]
-eng = Monster (Small)
-fre = Monstre (petit)
+[quest.from]
+eng = {name}: {way}
+fre = {name} : {way}
 
 [quest.intruder]
-eng = Monster (Intruder)
-fre = Monstre (intrus)
+eng = {name} (Intruder)
+fre = {name} (intrus)
+
+[quest.monster]
+eng = Monster
+fre = Monstre
+
+[quest.reward]
+eng = Reward
+fre = Récompense
 
 [quest.gathering]
 eng = Gathering
-fre = Cueillette
-
-[quest.secret]
-eng = Gathering (Secret)
-fre = Cueillette (zone secrète)
+fre = Collecte
 
 [quest.fishing]
 eng = Fishing
 fre = Pêche
+
+[quest.area]
+eng = Area {n}
+fre = Zone {n}
+
+[quest.areas]
+eng = Areas {n}
+fre = Zones {n}
+
+[quest.camp]
+eng = Camp
+fre = Camp
+
+[quest.secret]
+eng = Secret area
+fre = Zone secrète
+
+[quest.carve]
+eng = carve
+fre = dépecer
+
+[quest.sever]
+eng = sever Tail
+fre = couper la queue
+
+[quest.capture]
+eng = capture
+fre = capturer
+
+[quest.frenzy]
+eng = frenzy
+fre = furie
+
+[quest.dropped]
+eng = dropped
+fre = objet lâché
+
+[quest.shed]
+eng = shed
+fre = morceau tombé
+
+[quest.break]
+eng = break
+fre = briser
+
+[quest.break_part]
+eng = break {part}
+fre = briser {part}
+
+## The parts a break can be.
+
+[part.back]
+eng = Back
+fre = le dos
+
+[part.blowholes]
+eng = Blowholes
+fre = les évents
+
+[part.body]
+eng = Body
+fre = le corps
+
+[part.braces]
+eng = Braces
+fre = les supports
+
+[part.chest]
+eng = Chest
+fre = le buste
+
+[part.claws]
+eng = Claws
+fre = les griffes
+
+[part.crest]
+eng = Crest
+fre = la crête
+
+[part.ears]
+eng = Ears
+fre = les oreilles
+
+[part.fangs]
+eng = Fangs
+fre = les crocs
+
+[part.feelers]
+eng = Feelers
+fre = les antennes
+
+[part.front_legs]
+eng = Front Legs
+fre = les pattes avant
+
+[part.gills]
+eng = Gills
+fre = les branchies
+
+[part.head]
+eng = Head
+fre = la tête
+
+[part.hind_legs]
+eng = Hind Legs
+fre = les pattes arrière
+
+[part.horn]
+eng = Horn
+fre = la corne
+
+[part.hump]
+eng = Hump
+fre = la bosse
+
+[part.jaw]
+eng = Jaw
+fre = la mâchoire
+
+[part.legs]
+eng = Legs
+fre = les pattes
+
+[part.mane]
+eng = Mane
+fre = la crinière
+
+[part.shell]
+eng = Shell
+fre = la carapace
+
+[part.shoulders]
+eng = Shoulders
+fre = les épaules
+
+[part.spikes]
+eng = Spikes
+fre = les épines
+
+[part.stomach]
+eng = Stomach
+fre = le ventre
+
+[part.tail]
+eng = Tail
+fre = la queue
+
+[part.top_fin]
+eng = Top Fin
+fre = la nageoire dorsale
+
+[part.trunk]
+eng = Trunk
+fre = la trompe
+
+[part.wingarms]
+eng = Wingarms
+fre = les pattes ailées
+
+[part.wings]
+eng = Wings
+fre = les ailes

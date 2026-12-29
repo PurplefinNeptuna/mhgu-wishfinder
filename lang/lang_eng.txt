@@ -198,9 +198,8 @@ eng = L Stick
 [options.source_help]
 eng = Marks the quests that can give a missing material this way.
 
-## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
-## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
-## percent chance.
+## The quest pages on the counter's detail panel and Quest Info. First the title, the line when the quest gives
+## nothing on the list and the line while the quest files are read.
 
 [quest.title]
 eng = Wishlist
@@ -211,26 +210,149 @@ eng = No wishlist materials from this quest.
 [quest.reading]
 eng = Still reading quests...
 
-[quest.reward_sure]
-eng = Reward (100%)
+## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
 
-[quest.reward]
-eng = Reward ({n}%)
+[quest.percent]
+eng = {way} ({n}%)
 
-[quest.large]
-eng = Monster (Large)
-
-[quest.small]
-eng = Monster (Small)
+[quest.from]
+eng = {name}: {way}
 
 [quest.intruder]
-eng = Monster (Intruder)
+eng = {name} (Intruder)
+
+[quest.monster]
+eng = Monster
+
+[quest.reward]
+eng = Reward
 
 [quest.gathering]
 eng = Gathering
 
-[quest.secret]
-eng = Gathering (Secret)
-
 [quest.fishing]
 eng = Fishing
+
+[quest.area]
+eng = Area {n}
+
+[quest.areas]
+eng = Areas {n}
+
+[quest.camp]
+eng = Camp
+
+[quest.secret]
+eng = Secret area
+
+[quest.carve]
+eng = carve
+
+[quest.sever]
+eng = sever Tail
+
+[quest.capture]
+eng = capture
+
+[quest.frenzy]
+eng = frenzy
+
+[quest.dropped]
+eng = dropped
+
+[quest.shed]
+eng = shed
+
+[quest.break]
+eng = break
+
+[quest.break_part]
+eng = break {part}
+
+## The parts a break can be.
+
+[part.back]
+eng = Back
+
+[part.blowholes]
+eng = Blowholes
+
+[part.body]
+eng = Body
+
+[part.braces]
+eng = Braces
+
+[part.chest]
+eng = Chest
+
+[part.claws]
+eng = Claws
+
+[part.crest]
+eng = Crest
+
+[part.ears]
+eng = Ears
+
+[part.fangs]
+eng = Fangs
+
+[part.feelers]
+eng = Feelers
+
+[part.front_legs]
+eng = Front Legs
+
+[part.gills]
+eng = Gills
+
+[part.head]
+eng = Head
+
+[part.hind_legs]
+eng = Hind Legs
+
+[part.horn]
+eng = Horn
+
+[part.hump]
+eng = Hump
+
+[part.jaw]
+eng = Jaw
+
+[part.legs]
+eng = Legs
+
+[part.mane]
+eng = Mane
+
+[part.shell]
+eng = Shell
+
+[part.shoulders]
+eng = Shoulders
+
+[part.spikes]
+eng = Spikes
+
+[part.stomach]
+eng = Stomach
+
+[part.tail]
+eng = Tail
+
+[part.top_fin]
+eng = Top Fin
+
+[part.trunk]
+eng = Trunk
+
+[part.wingarms]
+eng = Wingarms
+
+[part.wings]
+eng = Wings

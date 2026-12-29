@@ -23,8 +23,8 @@ from mhgu_binary import Nro,main_image
 from build import record,digest
 from gui_layout import Gui
 from mhgu_assets import read_arc
-from generate_quests import (pack,build as generate_quests,TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_HAGI,TYPE_IPL,TYPE_FISH,
-                             TYPE_BUI,BUI_RECORD)
+from generate_quests import (NO_FACTS,pack,build as generate_quests,TYPE_MIB,TYPE_LINK,TYPE_REM,TYPE_HAGI,TYPE_IPL,
+                             TYPE_FISH,TYPE_BUI,BUI_RECORD)
 from generate_weapon_path import build as generate_weapon_path
 import unicorn
 from unicorn import arm_const as arm
@@ -140,7 +140,16 @@ def lists(g=(),r=(),l=(),s=(),c=(),a=(),f=(),x=()):
     return [set(g),set(r),set(l),set(s),set(c),set(a),set(f),set(x)]
 TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=[1303])),(206,lists(s=[537])),(213,
         lists(a=[1303])),
-            (202,lists(r=[2],c=[537],a=[375])),(402,lists(f=[375]))])
+            # An intruding Barroth, and map 3's gathering.
+            (202,lists(r=[2],c=[537],a=[375]),NO_FACTS|dict(monsters=[0x2c,0,0,0,0],intruder=[True]+[False]*4,hagi=2,
+                gather_map=3,pick=1,gather_areas=0xffff)),
+            (402,lists(f=[375])),
+            # Three intruders with five ways each, and a reward with two materials of one type.
+            (404,lists(c=[537]),NO_FACTS|dict(monsters=[1,2,0x59,0,0],intruder=[True]*5,hagi=2)),
+            (405,lists(r=[1300,1303]),NO_FACTS|dict(frames=[[(1300,30),(1303,20)]]))],
+           gathering={(3,1):[(1<<2|1<<5,[(375,35)])]},
+           monsters={(0x2c,2,0):[(1,[(537,40)]),(0x31,[(537,68)])],
+                     **{(m,2,0):[(how,[(537,how%10+m%7)]) for how in (1,4,0x31,0x32,0x33)] for m in (1,2,0x59)}})
 # The quest table builder's inputs, under app:/nativeNX/, in the ARC 17 layout with zlib entries.
 QUEST_DIRS=['loc/arc/quest','arc/enemy','loc/arc/stage/map_com']
 def arc_file(entries):
@@ -163,7 +172,7 @@ def fingerprint(files):
         nonlocal h
         for x in b:
             h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',4,CACHE_VERSION))
+    feed(b'WLQT'+struct.pack('<II',5,CACHE_VERSION))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))

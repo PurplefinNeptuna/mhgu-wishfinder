@@ -26,12 +26,15 @@ Together they read 231,524 bytes and unpack 560,838.
 
 ## Quest table
 
-Table version 4; the byte layout is in `core/src/quests.rs`.
-Record order: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing, secret area gathering; then the quest's facts (map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, monsters, intruder slots, small monsters); then each reward item's percent per draw (`quest_record::percent`: its weights over its frame's live weights, item 0 counting, rounded, at least 1, the best of the quest's frames).
-The percent is not the chance of the whole reward screen, since a frame draws once per slot.
-A large monster's list (and an intruder's) holds its carves and its capture and part break rewards (section Captures and part breaks).
-After the records: gathering areas per (map, mPickLv), fishing areas per (map, mFishingLv) (a fish row's rate index i is item `FISH_ITEMS[i]`, main+0x162a7b0's 20 u16s: not a run of item IDs, Wanchovy sits at 5 and Goldenfish to Premium Sashimi at 14..18), and the material origins of every quest monster per rank (section Material origins).
-Pins read only the lists; the three sections are kept for later features.
+Table version 5; the byte layout is in `core/src/quests.rs`.
+
+- **Record.** Eight item lists: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing, secret area gathering. Pins read only these.
+- **Facts.** Map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, the five monsters with their Deviant levels, the intruder and frenzy slots, the areas gathering and fishing can reach, each small monster with its area bits, and the reward frames.
+- **Sections.** Gathering per (map, mPickLv), fishing per (map, mFishingLv) and monster lists per (monster, rank, level). Each list has a tag: an area mask, or how the monster gives it (`core/src/ways.rs`).
+- **Percents.** Each item keeps its weight over its list's own total (`ways::drops`). Item 0 counts, an item named twice adds up, and the result is rounded, at least 1. It is the chance of one try: one draw, carve, break or gather. A reward shows its best frame.
+- **Deviant level.** 0 to 2, from `mEmSubType` modulo 3. Each level has its own lists, so an icon names only what that quest's Deviant can give.
+- **Small monster areas.** Every spawn set of the quest counts, since what switches sets is unread.
+- **Fishing rows.** A row's rate index i is item `FISH_ITEMS[i]`, main+0x162a7b0's 20 u16s. They are not a run of item IDs: Wanchovy sits at 5 and Goldenfish to Premium Sashimi at 14..18.
 
 The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_quests`):
 - **Start**, once a second after the list loads, up to 30 tries: list `app:/nativeNX/loc/arc/quest`, `arc/enemy` and `loc/arc/stage/map_com` (`nn::fs::OpenDirectory`, files only, 32 entries a call) and take the sizes of `loc/arc/quest.arc` and `loc/arc/result.arc`.
@@ -107,7 +110,7 @@ The plugin's builder and `scripts/generate_quests.py`, which reads only `definit
 - The file test (a clear target no quest's boss record spawns) missed 10776 and 10782 and picked the wrong stand-in in 10778 (`0x439`) and 10780 (`0x4`), so it is not used.
 - `quest_build::CACHE_VERSION` names these rules; a table saved under other rules is built again.
 
-On the dump the builder gives `quests.bin`'s bytes (532,116, 1,854 files, 1,849 quests); over 1.4.0 plus Definitive Edition 3.0.0 both builders gave 523,041 bytes for the merged tree under cache version 7 (1,902 files, 0 skipped, 238 updates; not rebuilt under version 8), its 48 quests with their own monsters' carves, breaks and captures.
+On the dump the builder gives `quests.bin`'s bytes (703,717, 1,854 files, 1,849 quests). Over Definitive Edition 6.1.0-pre.4 every monster list adds up to 100.
 `Builder::finish` writes the sections in the last building update from the monster, map and bui data the quests already loaded.
 Definitive Edition ships no `result.arc`.
 A mod's edit that keeps every file size is not seen until the saved file is deleted.

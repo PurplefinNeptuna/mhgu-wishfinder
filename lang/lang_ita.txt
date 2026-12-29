@@ -258,9 +258,8 @@ ita = Levetta L
 eng = Marks the quests that can give a missing material this way.
 ita = Segna le missioni che possono dare così un materiale mancante.
 
-## The quest pages on the counter's detail panel and Quest Info: the title, the line when the quest gives
-## nothing on the list, the line while the quest files are read, and each line's source. {n} is the reward's
-## percent chance.
+## The quest pages on the counter's detail panel and Quest Info. First the title, the line when the quest gives
+## nothing on the list and the line while the quest files are read.
 
 [quest.title]
 eng = Wishlist
@@ -274,34 +273,196 @@ ita = Questa missione non dà materiali della tua lista dei desideri.
 eng = Still reading quests...
 ita = Lettura delle missioni in corso...
 
-[quest.reward_sure]
-eng = Reward (100%)
-ita = Ricompensa (100%)
+## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## secret stands in place of the areas. dropped is an item the monster drops, shed a piece that falls off it.
 
-[quest.reward]
-eng = Reward ({n}%)
-ita = Ricompensa ({n}%)
+[quest.percent]
+eng = {way} ({n}%)
+ita = {way} ({n}%)
 
-[quest.large]
-eng = Monster (Large)
-ita = Mostro (grande)
-
-[quest.small]
-eng = Monster (Small)
-ita = Mostro (piccolo)
+[quest.from]
+eng = {name}: {way}
+ita = {name}: {way}
 
 [quest.intruder]
-eng = Monster (Intruder)
-ita = Mostro (intruso)
+eng = {name} (Intruder)
+ita = {name} (intruso)
+
+[quest.monster]
+eng = Monster
+ita = Mostro
+
+[quest.reward]
+eng = Reward
+ita = Ricompensa
 
 [quest.gathering]
 eng = Gathering
 ita = Raccolta
 
-[quest.secret]
-eng = Gathering (Secret)
-ita = Raccolta (area segreta)
-
 [quest.fishing]
 eng = Fishing
 ita = Pesca
+
+[quest.area]
+eng = Area {n}
+ita = Area {n}
+
+[quest.areas]
+eng = Areas {n}
+ita = Aree {n}
+
+[quest.camp]
+eng = Camp
+ita = Campo
+
+[quest.secret]
+eng = Secret area
+ita = Area segreta
+
+[quest.carve]
+eng = carve
+ita = ricavare
+
+[quest.sever]
+eng = sever Tail
+ita = mozzare la coda
+
+[quest.capture]
+eng = capture
+ita = catturare
+
+[quest.frenzy]
+eng = frenzy
+ita = frenesia
+
+[quest.dropped]
+eng = dropped
+ita = oggetto lasciato
+
+[quest.shed]
+eng = shed
+ita = pezzo caduto
+
+[quest.break]
+eng = break
+ita = spezzare
+
+[quest.break_part]
+eng = break {part}
+ita = spezzare {part}
+
+## The parts a break can be.
+
+[part.back]
+eng = Back
+ita = il dorso
+
+[part.blowholes]
+eng = Blowholes
+ita = le narici
+
+[part.body]
+eng = Body
+ita = il corpo
+
+[part.braces]
+eng = Braces
+ita = i sostegni
+
+[part.chest]
+eng = Chest
+ita = il torace
+
+[part.claws]
+eng = Claws
+ita = gli artigli
+
+[part.crest]
+eng = Crest
+ita = la cresta
+
+[part.ears]
+eng = Ears
+ita = le orecchie
+
+[part.fangs]
+eng = Fangs
+ita = le zanne
+
+[part.feelers]
+eng = Feelers
+ita = i sensori
+
+[part.front_legs]
+eng = Front Legs
+ita = le zampe anteriori
+
+[part.gills]
+eng = Gills
+ita = le branchie
+
+[part.head]
+eng = Head
+ita = la testa
+
+[part.hind_legs]
+eng = Hind Legs
+ita = le zampe posteriori
+
+[part.horn]
+eng = Horn
+ita = il corno
+
+[part.hump]
+eng = Hump
+ita = la gobba
+
+[part.jaw]
+eng = Jaw
+ita = la mascella
+
+[part.legs]
+eng = Legs
+ita = le zampe
+
+[part.mane]
+eng = Mane
+ita = la criniera
+
+[part.shell]
+eng = Shell
+ita = la corazza
+
+[part.shoulders]
+eng = Shoulders
+ita = le spalle
+
+[part.spikes]
+eng = Spikes
+ita = gli aculei
+
+[part.stomach]
+eng = Stomach
+ita = il ventre
+
+[part.tail]
+eng = Tail
+ita = la coda
+
+[part.top_fin]
+eng = Top Fin
+ita = la pinna superiore
+
+[part.trunk]
+eng = Trunk
+ita = la proboscide
+
+[part.wingarms]
+eng = Wingarms
+ita = le zampe alate
+
+[part.wings]
+eng = Wings
+ita = le ali

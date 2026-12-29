@@ -1,5 +1,6 @@
 //! The words the native screens show, per game language.
 use super::*;
+use wishfinder_core::quest_words;
 
 /// The page's words in the game's language: the session's language byte (+0xa5 of the object behind
 /// `SESSION_CELL`), as `cQuestData::getMessage` 0x37a2e4 reads it: 2 French, 3 Spanish, 4 German,
@@ -31,24 +32,12 @@ pub(super) struct Words {
     /// The smithy page's Y: the Yes/No for removing an entry, and for removing its whole upgrade chain.
     pub(super) remove_ask: [&'static str; 2],
     /// The quest pages: the title (NUL-terminated), the line for a quest with nothing on the list and the line
-    /// while the quest table builds (both unterminated), and each source's label in `quests::SOURCES` order,
-    /// unterminated, `{n}` the reward's percent.
+    /// while the quest table builds (both unterminated), and the words of their lines.
     pub(super) quest_title: &'static str,
     pub(super) quest_empty: &'static str,
     pub(super) quest_reading: &'static str,
-    pub(super) sources: [&'static str; SOURCES],
+    pub(super) quest: quest_words::Words<'static>,
 }
-/// The `lang` keys of `Words::sources`, in source order.
-const SOURCE_KEYS: [&str; SOURCES] = [
-    "quest.reward_sure",
-    "quest.reward",
-    "quest.large",
-    "quest.small",
-    "quest.intruder",
-    "quest.gathering",
-    "quest.fishing",
-    "quest.secret",
-];
 /// The compiled fallback, until the language file is read or when it cannot be.
 pub(super) const ENGLISH: Words = Words {
     label: "Wishlist\0",
@@ -70,16 +59,7 @@ pub(super) const ENGLISH: Words = Words {
     quest_title: "Wishlist\0",
     quest_empty: "No wishlist materials from this quest.",
     quest_reading: "Still reading quests...",
-    sources: [
-        "Reward (100%)",
-        "Reward ({n}%)",
-        "Monster (Large)",
-        "Monster (Small)",
-        "Monster (Intruder)",
-        "Gathering",
-        "Fishing",
-        "Gathering (Secret)",
-    ],
+    quest: quest_words::Words::ENGLISH,
 };
 /// The words from the game language's text file (`settings::load_language`), leaked for the process once read.
 pub(super) static LOADED_WORDS: AtomicPtr<Words> = AtomicPtr::new(core::ptr::null_mut());
@@ -137,7 +117,7 @@ pub fn publish_words(text: &wishfinder_core::lang::Text) {
         quest_title: get("quest.title", ENGLISH.quest_title),
         quest_empty: text.get("quest.empty").map_or(ENGLISH.quest_empty, plain),
         quest_reading: text.get("quest.reading").map_or(ENGLISH.quest_reading, plain),
-        sources: core::array::from_fn(|i| text.get(SOURCE_KEYS[i]).map_or(ENGLISH.sources[i], plain)),
+        quest: quest_words::Words(quest_words::WORDS.map(|(key, english)| text.get(key).map_or(english, plain))),
     };
     let words = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(words));
     // shortcut: past eight language changes in one session the oldest set stops being recognised; a session changes

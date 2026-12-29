@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import CONFIG,MOD
 from build import environment
+from quest_table import CRYSTALS,Table
 
 
 def module_image(nso):
@@ -84,6 +85,28 @@ def frenzy_rows(source):
     body=re.sub(r'/\*.*?\*/','',body,flags=re.S)
     rows=re.findall(r'\{\s*(\d+),\s*0x([0-9a-f]+),\s*(\w+),\s*(\d+)\s*\}',body)
     return sorted('%s %x %s %s'%(q,int(em,16),255 if st=='FRENZY_ARC_ONLY' else st,slot) for q,em,st,slot in rows)
+
+
+def table_checks(table,frenzy):
+    """The built table over the mod's files: every quest's icons match its monsters' lists, every list adds up to 100,
+    each Apex Deviant quest reads its own level and has no crystals, and a frenzied monster has them."""
+    assert all(table.given(q)==[q['lists'][2],q['lists'][3],q['lists'][4]] for q in table.quests.values())
+    assert all(sum(rows.values())==100 for lists in table.monsters.values() for _,rows in lists)
+    crystals=0
+    for row in frenzy:
+        quest,monster,state,slot=row.split()
+        quest,monster=table.quests.get(int(quest)),int(monster,16)
+        slots=[i for i,m in enumerate(quest['monsters'] if quest else ()) if m==monster and slot in ('0',str(i+1))]
+        for i in slots:
+            if quest['frenzy']>>i&1:
+                assert state!='255' and (monster,quest['hagi'],CRYSTALS) in table.monsters,row
+                crystals+=1
+    # 6.1.0's Apex Deviant quests: 2040112, 14 and 16 for the first of the 18 Deviants, 2041812 to 16 for the last.
+    apex=[(q,f) for q,f in table.quests.items() if q//10000==204 and q%100 in (12,14,16)]
+    for q,f in apex:
+        assert f['frenzy']==0 and f['levels'][0]==(q%100-12)//2 and f['monsters'][0]>>8==4,(q,f)
+    print('PASS: quest table: %d monster lists, %d crystal rolls, %d Apex Deviant quests at their levels, no crystals'
+          %(sum(map(len,table.monsters.values())),crystals,len(apex)))
 
 
 def reference(source,roots):
@@ -167,6 +190,7 @@ def main():
         image.write_bytes(module_image((args.de/'exefs/subsdk1').read_bytes()))
         out=build(romfs,args.de,tmp/'scanned.bin',image)
         print(out.splitlines()[0])
+        table_checks(Table((tmp/'scanned.bin').read_bytes()),lines(out,'frenzy'))
         found=scanned(out)
         if not found:
             sys.exit('FAIL: the scan found no table')
