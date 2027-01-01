@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "PUBLISHED",
+  "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "Reads MHGU Definitive Edition 6.1.0's own quest list, of any size, so every quest shows its real monsters",
+  "reason": "Fishing shows the chance without bait, names the bait a fish needs, and reads Definitive Edition 7's own fish lists",
   "publication": {
-    "published": true,
-    "url": "https://github.com/PurplefinNeptuna/mhgu-wishfinder/releases/tag/r181",
-    "date": "2026-12-29"
+    "published": false,
+    "url": null,
+    "date": null
   },
-  "version": "r181",
+  "version": "r182",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r181.zip",
-  "runtime_test": "r181 ran on MHGU Recomp beside Definitive Edition 6.1.0. See EVIDENCE.json.",
+  "archive": "wishfinder-r182-candidate.zip",
+  "runtime_test": "r182 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,
@@ -151,7 +151,7 @@
     "manual": [
       "mods/wishfinder/EVIDENCE.json"
     ],
-    "static_summary": "r181: not built yet.",
+    "static_summary": "r182: not built yet.",
     "manual_summary": "r163 rebuilt its quest table beside Definitive Edition 6.0.0 on MHGURecomp: \"159 quests, 40 monsters, 10 maps, 4 added intruders, 3 upgraded monsters, 136 frenzied or Apex monsters\", no warning. No wishlist chain was run in game. r162 tester-accepted on MHGURecomp (\"ok, now its working\"), unitemized. r72 tester-reported working (\"now wishfinder, and both bridge works on eden and recomp, promote them all\"); r69 tester-accepted with MHGU_Korean on Eden and MHGU Recomp 0.17.2: the welcome window, Wishlist and smithy text in Korean. r68 tester-accepted on MHGU Recomp 0.16.1 beside KatSmithy, in French and English, not itemized. r18/r9 ran once on MHGU Recomp: the full-set cell checks passed, tester-confirmed. r17 NOT RUN. r16 NOT RUN. r15 NOT RUN. r14 NOT RUN. r13 ran once on MHGU Recomp; see runtime_test. r12 NOT RUN. r11 ran on MHGU Recomp 0.15.4 and reported two defects that r12 fixes; see the runtime_test field. r10 ran on MHGU Recomp 0.15.2 beside KatSmithy (installed NRO 3208e3d8…, log copy in work/wishfinder/runs/r10-recomp-2026-11-07.txt): KatSmithy's four guarded probes all reported guard OK and installed, its smithy window probe fired from inside Wishlist's mapping across 49 smithy sessions, and the tester reported \"wishlist r10 works well\", not itemized. r9 was reported working beside KatSmithy: \"good, now it detect katsmithy\", and \"katsmithy didnt touch upgrade screen, only weapon and armor crafting, so you can back to attach r3 wishlist in upgrade menu\", which is what r10 does. r8 ran there and broke KatSmithy's smithy probe. r7 NOT RUN; r5 cycled every frame on Eden; r4 reported \"good on both\" on Ryubing 1.3.3 and Eden; the user confirmed r2 on Eden item by item; see EVIDENCE.json."
   },
   "dependencies": [
@@ -166,7 +166,7 @@
     "EVIDENCE.json": "mods/wishfinder/EVIDENCE.json"
   },
   "archives": {
-    "wishfinder-api-r181.zip": {
+    "wishfinder-api-r182.zip": {
       "wishfinder-book/.nojekyll": "mods/wishfinder/book/html/.nojekyll",
       "wishfinder-book/404.html": "mods/wishfinder/book/html/404.html",
       "wishfinder-book/ayu-highlight.css": "mods/wishfinder/book/html/ayu-highlight.css",
@@ -259,60 +259,58 @@
   },
   "payloads": {
     "manifest.json": {
-      "source": "build/wishfinder/candidates/r181/package/manifest.json",
-      "sha256": "16a7ff59d64cd6af8a2a4585b7271a40f4ff4b408bf4b68f05502d40c864ff13"
+      "source": "build/wishfinder/candidates/r182/package/manifest.json",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf",
-      "sha256": "0632bad84d5d1c8cf926fc0ba6a262d0538852a57c906270cd2a5f9aca0ec2b1"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf",
-      "sha256": "9ee7378ade1182fe908fa55949d9649ddc0b4b800f6b5aef6779ae42a8461de2"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf",
-      "sha256": "6449b099a95185a31ed836cd4d96d9981242418357b50eab546ee46c9bcdd6e7"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": "82d275758eb952ddbfa7bc812b398b022a3ea8bb92e0ace407f0fde283baa472"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": "bac1c1936b8cc34f090f787a33d7a427f0edac8967953974a626e9685f0c03b3"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": "f0762a786e44382cf1a667fcac326f4a839bd8470903c7dbb1ba80f81fb30376"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": "32d71d4c9808f1096878aa0895366916c0eb071da795836c4f963f29570e7cb3"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": "a256da9959fa89cbc43c54bd9a26acd4f68e7394ab79e0a861b59092786db50d"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": "8eae260689ab31358ce0e7e5d06052f606696afae2e5cc8959272e1500173df9"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": "e97f7d2410054f36e5d06848fc8cb36d1efcf29952cb7c01d963d57965bdd327"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": "7b46cb1b72abc7e8e1d388838a369ff29a290d4beb675c6b32fd8cdda770f1df"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
+      "sha256": ""
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
-      "source": "build/wishfinder/candidates/r181/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": "9cc32de91df903aabcbf1d0d46f73b9f9bd1079e0c8819165bed15f24b530994"
+      "source": "build/wishfinder/candidates/r182/package/romfs/nativeNX/plugins/wishfinder.nro",
+      "sha256": ""
     }
   },
-  "approval": {
-    "date": "2026-12-29",
-    "basis": "The tester said \"ok, release\" on 2026-12-29 after r181's MHGU Recomp run beside Definitive Edition 6.1.0, with quests 10437 and 846 shown right. Installed NRO SHA-256 9cc32de91df903aabcbf1d0d46f73b9f9bd1079e0c8819165bed15f24b530994."
-  }
+  "candidate": "build/wishfinder/candidates/r182/delivery",
+  "candidate_builder": "scripts/build.py"
 }
