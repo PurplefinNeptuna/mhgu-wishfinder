@@ -2284,5 +2284,12 @@
     ],
     "tester": "The screenshots, with no words on the last two.",
     "notes": "Khezu Helm U and Gypceros Helm U were added to the tester's wishfinder.ini on request, with the keys of the mod's own armor rows. An older Definitive Edition and a damaged list have only host tests."
+  },
+  "static_r182": {
+    "version": "r182",
+    "date": "2027-01-02",
+    "nro_sha256": "d1c00ccd7af1077a413702ea15e0295c6bb1a04b2e7c915f7bdf63db4303a692",
+    "runtime": "Not run.",
+    "summary": "build, test and verify passed. tests/definitive_edition.py on 7.0.0-pre.1: 418 quests, 747 monsters and 170 crystal rolls equal quest_spawns.bin, and the 22 quests on maps with their own fish list exactly those (70 lists; r181 had all 22 wrong). On 6.3.1: 386 quests, 687 monsters, no map with its own fish. Against r181's table on 1.4.0, only fishing changes: 74 of 1,849 quests lose Brocadefish or Small Goldenfish, which only a Prowler with Goldenfish Catcher catches there."
   }
 }

@@ -42,9 +42,8 @@ pub struct Facts {
     pub levels: [u8; 5],
     /// Definitive Edition's frenzied and Apex monsters that roll a crystal.
     pub frenzy: [bool; 5],
-    /// The areas gathering and fishing reach: all but the secret one, and an added map's own fishing spots.
+    /// The areas gathering reaches: all but the secret one.
     pub gather_areas: u16,
-    pub fish_areas: u16,
     /// Small monster ID (0x10NN) to its areas over every spawn set, one bit per area from 0, the camp.
     pub small: BTreeMap<u16, u16>,
     pub rewards: Rewards,
@@ -128,9 +127,7 @@ pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
     body.extend_from_slice(&f.intruders.weights);
     body.extend_from_slice(&f.intruders.limits);
     body.push(f.frenzy.iter().enumerate().fold(0, |m, (i, &x)| m | (x as u8) << i));
-    for areas in [f.gather_areas, f.fish_areas] {
-        body.extend_from_slice(&areas.to_le_bytes());
-    }
+    body.extend_from_slice(&f.gather_areas.to_le_bytes());
     body.push(f.small.len() as u8);
     for (small, areas) in &f.small {
         body.extend_from_slice(&small.to_le_bytes());

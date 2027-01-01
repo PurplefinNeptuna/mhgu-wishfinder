@@ -1,9 +1,16 @@
 //! The game's lists read: MHGU Definitive Edition packages, carve and break records, pop lists.
 use super::*;
 
-/// One MH4P package's monster and `BUI` chunks by tag byte (`BUI0`..`BUI9`, `BUI `): magic, u16, u16 chunk count,
-/// name, u32 monster at 0x1c, then {char[4] tag, u32 offset, u32 size} chunks from 0x20. None: not a package.
-pub(super) fn de_package(fs: &mut impl Romfs, path: &str) -> Option<(u16, BTreeMap<u8, Lists>)> {
+/// One MH4P package: its monster (0 in a map's), `BUI` chunks by tag byte and `FI3U` chunk, empty for none.
+pub(super) struct Package {
+    pub(super) monster: u16,
+    pub(super) chunks: BTreeMap<u8, Lists>,
+    pub(super) fish: Vec<u8>,
+}
+
+/// Reads a package: magic, u16, u16 chunk count, name, u32 monster at 0x1c, then {char[4] tag, u32 offset, u32 size}
+/// chunks from 0x20. None: not a package.
+pub(super) fn de_package(fs: &mut impl Romfs, path: &str) -> Option<Package> {
     let mut head = [0u8; 0x20];
     if !fs.read(path, 0, &mut head) || &head[..4] != b"MH4P" {
         return None;
@@ -14,20 +21,41 @@ pub(super) fn de_package(fs: &mut impl Romfs, path: &str) -> Option<(u16, BTreeM
     if !fs.read(path, 0x20, &mut table) {
         return None;
     }
-    let mut chunks = BTreeMap::new();
+    let (mut chunks, mut fish) = (BTreeMap::new(), Vec::new());
     for c in table.chunks_exact(12) {
         let (offset, size) = (u32_at(c, 4)?, u32_at(c, 8)? as usize);
-        if &c[..3] != b"BUI" || size > ENTRY_MAX || chunks.contains_key(&c[3]) {
+        let fishing = &c[..4] == b"FI3U";
+        if !fishing && &c[..3] != b"BUI" || size > ENTRY_MAX || chunks.contains_key(&c[3]) {
             continue;
         }
         let mut data = vec![0u8; size];
-        if fs.read(path, offset, &mut data)
-            && let Some(record) = de_bui_chunk(monster, &data)
-        {
+        if !fs.read(path, offset, &mut data) {
+            continue;
+        }
+        if fishing {
+            fish = data;
+        } else if let Some(record) = de_bui_chunk(monster, &data) {
             chunks.insert(c[3], bui_lists(&record));
         }
     }
-    Some((monster, chunks))
+    Some(Package { monster, chunks, fish })
+}
+
+/// Adds a Definitive Edition map's own fish to `out`: u32 count, then 36-byte rows {u8 area folder, u8 area, u8 bait,
+/// u8 mFishingLv bits, up to 8 {u8 percent, u8, u16 item}, ended by percent 255}. False: another layout, nothing added.
+/// The mod does not document it; read from 7.0.0-pre.1's packages.
+pub(super) fn de_fish(out: &mut Fishing, d: &[u8]) -> bool {
+    if u32_at(d, 0).is_none_or(|count| d.len() != 4 + count as usize * 36) {
+        return false;
+    }
+    for r in d[4..].chunks_exact(36) {
+        let rows = r[4..].chunks_exact(4).take_while(|e| e[0] != 255);
+        let list = drops(rows.map(|e| (u16::from_le_bytes([e[2], e[3]]), e[0])));
+        for level in (0..8).filter(|level| r[3] & 1 << level != 0) {
+            add_fish(out, r[0], r[1], r[2], level, list.clone());
+        }
+    }
+    true
 }
 
 /// One MH4P `BUI` chunk as the game's 462-byte rBui record, as DE's lookup builds it: u32 sections (at most 18),

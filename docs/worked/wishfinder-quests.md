@@ -74,6 +74,7 @@ Twelve lines a page (`quest_page::INFO`).
 2. `Table::ways` (`core/src/ways.rs`) gives every way the quest gives one: source, how, percent, monster and areas.
    - A type takes any material in `Types::fitting`, and their percents add up within one list.
    - Gathering and fishing give one way per percent, each with its areas. Several lists in one area count as the best one.
+   - Fishing is without bait. A fish no spot gives that way gets a way per bait that catches it, the bait in `Way::how`.
    - The secret area counts only in a quest with a random start.
 3. `quest_page::pages` writes a material's line, then one line per way. Equal lines show once, so both sides of a part are one.
 4. A material stays on one page when it fits on one. A longer one starts each of its pages with its name.

@@ -38,12 +38,14 @@ fn every_way_has_its_own_wording() {
         way(3, LARGE_MONSTER, FRENZY, 60, 0x17, 0),
         way(3, GATHERING, 0, 35, 0, 0b1010_0100),
         way(3, FISHING, 0, 8, 0, 0b11),
+        way(3, FISHING, 1, 100, 0, 1 << 3),
         way(3, GATHERING, 0, 2, 0, 0),
         way(3, SECRET_GATHERING, 0, 90, 0, 1 << 9),
     ];
     let expected = "Item 3 1/3\r\n  Zamite: carve (40%) - Areas 2, 3\r\n  Zamite: shiny drop (7%) - Area 1\r\n  \
                     Zamite: shed (6%)\r\n  Rajang: capture (20%)\r\n  Rajang: frenzy (60%)\r\n  \
-                    Gathering (35%): Areas 2, 5, 7\r\n  Fishing (8%): Camp, Area 1\r\n  Gathering (2%)\r\n  \
+                    Gathering (35%): Areas 2, 5, 7\r\n  Fishing (8%): Camp, Area 1\r\n  \
+                    Fishing with Item 264 (100%): Area 3\r\n  Gathering (2%)\r\n  \
                     Gathering (90%): Secret area";
     assert_eq!(show(&ways, WIDE), [expected]);
 }
@@ -110,6 +112,7 @@ fn the_text_for_the_game_ends_at_a_whole_character() {
 fn each_word_sits_at_its_index() {
     let keys = [
         (Word::Percent, "quest.percent"),
+        (Word::FishingBait, "quest.fishing_bait"),
         (Word::Areas, "quest.areas"),
         (Word::BreakPart, "quest.break_part"),
         (Word::Back, "part.back"),

@@ -274,7 +274,7 @@ eng = Still reading quests...
 chS = 正在读取任务...
 
 ## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
-## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below, {bait} a bait's.
 ## secret stands in place of the areas. dropped is a shiny item the monster drops, shed a piece that falls off it.
 
 [quest.percent]
@@ -304,6 +304,10 @@ chS = 采集
 [quest.fishing]
 eng = Fishing
 chS = 钓鱼
+
+[quest.fishing_bait]
+eng = Fishing with {bait}
+chS = 用{bait}钓鱼
 
 [quest.area]
 eng = Area {n}

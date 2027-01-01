@@ -182,17 +182,9 @@ pub(super) fn mib(d: &[u8]) -> Option<Mib> {
     Some(Mib { quest, map, hagi, pick, fish, start, monsters, intruders, levels })
 }
 
-/// One fishing table row: the map and area it fishes in, its level and 20 rates.
-pub(super) struct Fish {
-    pub(super) map: u8,
-    pub(super) area: u8,
-    pub(super) level: u8,
-    pub(super) rates: [u8; 20],
-}
-
-/// `loc/arc/quest.arc`'s fishing table: f32, u32 count, count 24-byte rows {u8 map, u8 area, u8 kind,
-/// u8 level, 20 rates}; a rate above 0 gives fish item `FISH_ITEMS[index]`.
-pub(super) fn fish_table(fs: &mut impl Romfs) -> Result<Vec<Fish>, Error> {
+/// `loc/arc/quest.arc`'s fishing table: f32, u32 count, count 24-byte rows {u8 map, u8 area, u8 bait, u8 level, 20
+/// rates}; a rate above 0 gives fish item `FISH_ITEMS[index]`.
+pub(super) fn fish_table(fs: &mut impl Romfs) -> Result<Fishing, Error> {
     let Read::Entries(found) = entries(fs, QUEST_LIST, &[TYPE_FISH])? else { return Err(Error::QuestList) };
     let fish = found.first().ok_or(Error::QuestList)?;
     let d = &fish.data;
@@ -200,8 +192,17 @@ pub(super) fn fish_table(fs: &mut impl Romfs) -> Result<Vec<Fish>, Error> {
     if d.len() != 8 + count * 24 {
         return Err(Error::QuestList);
     }
-    Ok(d[8..]
-        .chunks_exact(24)
-        .map(|r| Fish { map: r[0], area: r[1], level: r[3], rates: r[4..24].try_into().unwrap() })
-        .collect())
+    let mut out = Fishing::new();
+    for r in d[8..].chunks_exact(24) {
+        add_fish(&mut out, r[0], r[1], r[2], r[3], drops(FISH_ITEMS.into_iter().zip(r[4..].iter().copied())));
+    }
+    Ok(out)
+}
+
+/// Files one bait's `list` at a spot. Left out: an area past the masks' 16 (none in 1.4.0, at most 13) and a bait past
+/// the hunter's, which is the Prowler skill Goldenfish Catcher's (4).
+pub(super) fn add_fish(out: &mut Fishing, map: u8, area: u8, bait: u8, level: u8, list: Drops) {
+    if area < 16 && bait < BAITS && level < 16 && !list.is_empty() {
+        out.entry((map, fish_key(level, bait))).or_default().push((1 << area, list));
+    }
 }

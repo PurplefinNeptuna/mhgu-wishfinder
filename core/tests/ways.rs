@@ -10,11 +10,13 @@ const ALL: u32 = 0xff;
 const DREAD: u16 = 0x401;
 const KELBI: u16 = 0x1001;
 
-fn places(out: &mut Vec<u8>, key: [u8; 2], lists: &[(u16, Drops)]) {
-    out.extend_from_slice(&1u32.to_le_bytes());
-    out.extend_from_slice(&key);
-    out.extend_from_slice(&(lists.len() as u16).to_le_bytes());
-    lists.iter().for_each(|(tag, list)| write_list(out, *tag, list));
+fn places(out: &mut Vec<u8>, map: u8, tables: &[(u8, Vec<(u16, Drops)>)]) {
+    out.extend_from_slice(&(tables.len() as u32).to_le_bytes());
+    for (level, lists) in tables {
+        out.extend_from_slice(&[map, *level]);
+        out.extend_from_slice(&(lists.len() as u16).to_le_bytes());
+        lists.iter().for_each(|(tag, list)| write_list(out, *tag, list));
+    }
 }
 /// Quest 7 on map 5: Dreadqueen Rathian at level 1, frenzied, a Rathian intruder and Kelbi in areas 2 and 3. Item 40
 /// is gathered in areas 1 and 4 and in the secret area 11, item 41 only there, item 42 nowhere known.
@@ -35,7 +37,6 @@ fn table(start: u8) -> Vec<u8> {
         levels: [1, 0, 2, 0, 0],
         frenzy: [true, false, false, false, false],
         gather_areas: !(1 << 11),
-        fish_areas: 1 << 3,
         small: BTreeMap::from([(KELBI, 0b1100)]),
         rewards,
     };
@@ -48,9 +49,15 @@ fn table(start: u8) -> Vec<u8> {
         (1 << 11, vec![(41, 50), (40, 90)]),
         (0, vec![(42, 7)]),
     ];
-    places(&mut sections, [5, 9], &spots);
+    places(&mut sections, 5, &[(9, spots.to_vec())]);
     let fishing = at + (body.len() + sections.len()) as u32;
-    places(&mut sections, [5, 4], &[(1 << 3, vec![(50, 15)]), (1 << 3, vec![(50, 30)]), (1 << 6, vec![(50, 80)])]);
+    // Without bait, then with Goldenfish and Burst Bait.
+    let fish = [
+        (4, vec![(1 << 3, vec![(50, 15)]), (1 << 3, vec![(50, 30)])]),
+        (4 | 1 << 4, vec![(1 << 3, vec![(50, 90), (51, 10)])]),
+        (4 | 2 << 4, vec![(1 << 3, vec![(51, 33)]), (1 << 6, vec![(51, 50)])]),
+    ];
+    places(&mut sections, 5, &fish);
     let monsters = at + (body.len() + sections.len()) as u32;
     let tables: [(u16, u8, u8, Vec<(u16, Drops)>); 6] = [
         (1, 4, 0, vec![(BODY, vec![(20, 9)]), (BREAK + 2, vec![(20, 75)])]),
@@ -115,8 +122,15 @@ fn gathering_shows_each_areas_best_and_the_secret_area_only_on_a_random_start() 
     assert_eq!(ways(0, ALL, &[42]), [(42, GATHERING, 0, 7, 0, 0)], "placed nowhere known");
 }
 #[test]
-fn fishing_takes_the_best_row_of_the_areas_the_quest_reaches() {
-    assert_eq!(ways(0, ALL, &[50]), [(50, FISHING, 0, 30, 0, 1 << 3)]);
+fn fishing_gives_the_chance_without_bait_and_a_bait_only_where_the_fish_needs_one() {
+    assert_eq!(ways(0, ALL, &[50]), [(50, FISHING, 0, 30, 0, 1 << 3)], "not Goldenfish Bait's 90%");
+    let baits = [
+        (51, FISHING, 1, 10, 0, 1 << 3),
+        (51, FISHING, 2, 50, 0, 1 << 6),
+        (51, FISHING, 2, 33, 0, 1 << 3),
+    ];
+    assert_eq!(ways(0, ALL, &[51]), baits);
+    assert_eq!([1, 2, 3].map(bait_item), [264, 263, 262]);
 }
 #[test]
 fn a_type_adds_up_its_materials_within_one_list() {

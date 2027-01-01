@@ -166,7 +166,7 @@ def arc_file(entries):
         body+=packed
     return head+table+body
 # core::quest_build::CACHE_VERSION.
-CACHE_VERSION=15
+CACHE_VERSION=16
 def fingerprint(files):
     # core::quest_build::Fingerprint, written again so the cached cases start from a saved table;
     # the build case checks the plugin writes these very bytes.
@@ -175,7 +175,7 @@ def fingerprint(files):
         nonlocal h
         for x in b:
             h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',7,CACHE_VERSION))
+    feed(b'WLQT'+struct.pack('<II',8,CACHE_VERSION))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))

@@ -1,6 +1,6 @@
 //! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the start
 //! menu's Quest Info): each material on its own line, then one line per way the quest gives it, a page at a time.
-use crate::{letters, pack::{Block, order}, quest_words::*, quests::*, ways::Way, wrap::wrap};
+use crate::{letters, pack::{Block, order}, quest_words::*, quests::*, ways::{Way, bait_item}, wrap::wrap};
 use alloc::{
     format,
     string::{String, ToString},
@@ -57,9 +57,14 @@ fn areas(mask: u16, words: &Words) -> String {
     }
     out.join(", ")
 }
-/// One way as a line: "Reward (12%)", "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
-/// "Kelbi: carve (40%) - Areas 2, 3".
-fn way_text(way: &Way, words: &Words, monster: &impl Fn(u16) -> Option<String>) -> String {
+/// One way as a line: "Reward (12%)", "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5",
+/// "Fishing with Burst Bait (33%): Area 3" or "Kelbi: carve (40%) - Areas 2, 3". `item` names an item.
+fn way_text(
+    way: &Way,
+    words: &Words,
+    item: &impl Fn(u16) -> String,
+    monster: &impl Fn(u16) -> Option<String>,
+) -> String {
     let source = way.source as usize;
     let from = |name: &str, way: &str| words.get(Word::From).replace("{name}", name).replace("{way}", way);
     let percent =
@@ -69,11 +74,14 @@ fn way_text(way: &Way, words: &Words, monster: &impl Fn(u16) -> Option<String>) 
         _ => areas(way.areas, words),
     };
     if way.monster == 0 {
-        let text = percent(words.get(match source {
-            GUARANTEED | REWARD => Word::Reward,
-            FISHING => Word::Fishing,
-            _ => Word::Gathering,
-        }));
+        let text = match source {
+            FISHING if way.how != 0 => {
+                percent(&words.get(Word::FishingBait).replace("{bait}", &item(bait_item(way.how))))
+            }
+            GUARANTEED | REWARD => percent(words.get(Word::Reward)),
+            FISHING => percent(words.get(Word::Fishing)),
+            _ => percent(words.get(Word::Gathering)),
+        };
         return if place.is_empty() { text } else { from(&text, &place) };
     }
     let name = monster(way.monster).unwrap_or_else(|| words.get(Word::Monster).to_string());
@@ -139,7 +147,7 @@ pub fn pages(
         push_lines(&mut head, &format!("{name} {owned}/{needed}"), 0, screen);
         let mut texts: Vec<String> = Vec::new();
         for way in ways {
-            let text = way_text(way, words, &monster);
+            let text = way_text(way, words, &|item| material(item).name, &monster);
             if !texts.contains(&text) {
                 texts.push(text);
             }

@@ -26,24 +26,28 @@ Together they read 231,524 bytes and unpack 560,838.
 
 ## Quest table
 
-Table version 7; the byte layout is in `core/src/quests.rs`.
+Table version 8; the byte layout is in `core/src/quests.rs`.
 
 - **Record.** Eight item lists: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing, secret area gathering. Pins read only these.
-- **Facts.** Map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, the five monsters with their Deviant levels, the intruder roll, the frenzy slots, the areas gathering and fishing can reach, each small monster with its area bits, and the reward frames.
-- **Sections.** Gathering per (map, mPickLv), fishing per (map, mFishingLv) and monster lists per (monster, rank, level). Each list has a tag: an area mask, or how the monster gives it (`core/src/ways.rs`).
-- **Percents.** Each item keeps its weight over its list's own total (`ways::drops`). Item 0 counts, an item named twice adds up, and the result is rounded, at least 1. It is the chance of one try: one draw, carve, break or gather. A reward shows its best frame.
+- **Facts.** Map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, the five monsters with their Deviant levels, the intruder roll, the frenzy slots, the areas gathering can reach, each small monster with its area bits, and the reward frames.
+- **Sections.** Gathering per (map, mPickLv), fishing per (gathering map, mFishingLv with the bait) and monster lists per (monster, rank, level). Each list has a tag: an area mask, or how the monster gives it (`core/src/ways.rs`).
+- **Percents.** Each item keeps its weight over its list's own total (`ways::drops`). Item 0 counts, an item named twice adds up, and the result is rounded, at least 1. It is the chance of one try: one draw, carve, break, gather or catch. A reward shows its best frame.
 - **Intruder chance.** `intruders::Pool` keeps the first roll, each slot's weight and its hunter rank limit; the game's rule is the mhgu-understanding quest-files reference, "Intruders". `Pool::chance` works at the rank `native::hunter_rank` reads when a page or mark is drawn. A slot above that rank gives no line, no mark, and its share to the others. A monster that always comes is an ordinary large monster. An intruder Definitive Edition adds uses its own weight from `s_guest_adds` with no limit (`Pool::add`).
 - **Limited items.** After the intruders' items, the ones only rank-limited monsters give, each with its lowest limit, so marks need no monster lists.
 - **Do not** count Felyne Gamechanger (food skill 51), which skips the first roll: left out at the tester's request.
 - **Deviant level.** 0 to 2, from `mEmSubType` modulo 3. Each level has its own lists, so an icon names only what that quest's Deviant can give.
 - **Small monster areas.** Every spawn set of the quest counts, since what switches sets is unread.
 - **Fishing rows.** A row's rate index i is item `FISH_ITEMS[i]`, main+0x162a7b0's 20 u16s. They are not a run of item IDs: Wanchovy sits at 5 and Goldenfish to Premium Sashimi at 14..18.
+- **Baits.** Every spot has a row per bait, and the table keeps 0 (none) to 3 (`ways::BAITS`, item `ways::bait_item`).
+  - A fish caught without bait shows only that chance. One that no spot of the quest gives without bait shows the bait, in 10 quests of 1.4.0.
+  - Row 4 is the Prowler skill Goldenfish Catcher's and is left out. That drops Brocadefish or Small Goldenfish from 74 quests no hunter can catch it in.
+  - The icon counts baits 0 to 3.
 
 The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_quests`):
 - **Start**, once a second after the list loads, up to 30 tries: list `app:/nativeNX/loc/arc/quest`, `arc/enemy` and `loc/arc/stage/map_com` (`nn::fs::OpenDirectory`, files only, 32 entries a call) and take the sizes of `loc/arc/quest.arc` and `loc/arc/result.arc`.
   Hash the table and cache versions, sorted directory entries (name, size), both file paths and sizes and the optional mhgu_de listing with FNV-1a 64.
   When a DE image is available, mix the fingerprint with its code mapping (src/settings/builds.rs).
-  A saved `savedata:/WishFinder/wishfinder_quests.bin` (`WLQC`, u32 cache version 14, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
+  A saved `savedata:/WishFinder/wishfinder_quests.bin` (`WLQC`, u32 cache version 16, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
 - **Building**, every update: 8 `q*.arc` files in name order, 232 updates for 1.4.0's 1,854.
   Each archive's table is read, then only the wanted entries at their offsets, unpacked by the game's `nn::util::DecompressZlib` (sdk `0x42024`) with a 64 KiB work buffer (zlib 1.2.8 inflate state and 32 KiB window, bump-allocated by `0x41ee0`, NULL past the end).
   Unpacked size is flags & 0x1fff_ffff. All 34,111 entries in those quest archives inflate to their declared sizes.
@@ -72,10 +76,14 @@ The mod writes the result of all this into `mhgu_de/quest_spawns.bin` from 6.1.0
 - A crystal roll joins that monster's carves and breaks, at the quest's mHagiLv. In 6.1.0 each monster has one roll per rank.
 - Without the list (before 6.1.0), nothing is applied, and the window and log say so.
 - `scripts/generate_quests.py` reads the base game only.
-- On the alias stage, with `m<folder>` installed, gathering comes from that map file, and fishing keeps the stage's fish rows (the mod keeps the stage number) only for areas whose `m<folder>` area info (`rStageAreaInfo`, type `0x065375d5`) holds a fishing spot.
+- On the alias stage, with `m<folder>` installed, gathering comes from that map file. A map with its own fish uses those (next point). Any other keeps the stage's fish rows (the mod keeps the stage number), only for areas whose `m<folder>` area info (`rStageAreaInfo`, type `0x065375d5`) holds a fishing spot.
   Fishing spots are points of kind 10 or 11 (points from +0x1c, 28 bytes, kind at +16): 24 of the fish table's 25 map-area pairs hold one and no other area does (map 12 area 2 is the exception, so the rule stays off for game stages).
   The original three alias maps had none.
   Check each installed map independently.
+- From 7.0.0 the Sandy Plains (`m38`, stage 5), Flooded Forest (`m39`, stage 13) and Volcano (`m40`, stage 12) have their own fish, in chunk `FI3U` of `mhgu_de/{sandy_plains,flooded_forest,volcano}.bin`.
+  `COMPATIBILITY.md` does not describe it; the layout is read from 7.0.0-pre.1's files (`lists::de_fish`): u32 count, then 36-byte rows {u8 folder, u8 area, u8 bait, u8 mFishingLv bits, up to 8 {u8 percent, u8 1, u16 item}}, ended by percent 255.
+  Item 0 is a catch of nothing. Another layout adds nothing and counts as `skipped`; that map then falls back to its stage's rows.
+  `Builder::folder_fishing` files both cases under the folder, so `Table::ways` reads one key.
 - Its monsters' captures and breaks are in `mhgu_de/*.bin` (`MH4P`: u16 chunk count at 6, u32 monster at 0x1c, chunks {char[4] tag, u32 offset, u32 size} from 0x20).
   Its hook on `0x3a3874` (subsdk1 +0x9458) finds the package by `mEmType` (or by a leased save ID 0x1064..0x106a), tries the chunk `BUI` + the mHagiLv digit (a space past 9), then `BUI `, and builds the game's 468-byte record from it: u32 sections (at most 18), u32 records (at most 106), u8 codes[n], u8 counts[n], padding to 4 bytes, the records; with neither chunk the game's own lookup runs.
   Both builders read the packages first (`de_package`, `breaks_table`); the plugin lists `mhgu_de` (absent without DE: an empty listing, in the fingerprint).
@@ -86,7 +94,7 @@ The mod writes the result of all this into `mhgu_de/quest_spawns.bin` from 6.1.0
 - The file test (a clear target no quest's boss record spawns) missed 10776 and 10782 and picked the wrong stand-in in 10778 (`0x439`) and 10780 (`0x4`), so it is not used.
 - `quest_build::CACHE_VERSION` names these rules; a table saved under other rules is built again.
 
-On the dump the builder gives `quests.bin`'s bytes (729,163, 1,854 files, 1,849 quests). Over Definitive Edition 6.1.0 every monster list adds up to 100, and all 385 quests match its list (`tests/definitive_edition.py`).
+On the dump the builder gives `quests.bin`'s bytes (725,181, 1,854 files, 1,849 quests). Over Definitive Edition 6.1.0 every monster list adds up to 100, and all 385 quests match its list (`tests/definitive_edition.py`). Over 7.0.0-pre.1 all 418 do, and the 22 quests on maps with their own fish list exactly those.
 `Builder::finish` writes the sections in the last building update from the monster, map and bui data the quests already loaded.
 Definitive Edition ships no `result.arc`.
 A mod's edit that keeps every file size is not seen until the saved file is deleted.

@@ -274,7 +274,7 @@ eng = Still reading quests...
 ita = Lettura delle missioni in corso...
 
 ## Then each way to get a material, such as "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5" or
-## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below.
+## "Kelbi: carve (40%) - Areas 2, 3". {name} is a monster or a way, {n} a number, {part} a part's name below, {bait} a bait's.
 ## secret stands in place of the areas. dropped is a shiny item the monster drops, shed a piece that falls off it.
 
 [quest.percent]
@@ -304,6 +304,10 @@ ita = Raccolta
 [quest.fishing]
 eng = Fishing
 ita = Pesca
+
+[quest.fishing_bait]
+eng = Fishing with {bait}
+ita = Pesca con {bait}
 
 [quest.area]
 eng = Area {n}

@@ -18,7 +18,7 @@ const FILES: [&str; 8] = [
 #[test]
 fn every_shipped_file_translates_every_english_key() {
     let english = parse(FILES[0], "eng");
-    assert_eq!(english.len(), 109);
+    assert_eq!(english.len(), 110);
     for (file, code) in FILES.iter().zip(CODES) {
         assert!(file.len() <= MAX_FILE_BYTES);
         let text = parse(file, code);
@@ -28,7 +28,7 @@ fn every_shipped_file_translates_every_english_key() {
             let same = ["type.g", "quest.percent", "quest.from", "quest.camp", "quest.monster", "quest.area"];
             let same = same.contains(&key.as_str()) || (code, key.as_str()) == ("ger", "part.horn");
             assert!(code == "eng" || same || own != value, "{code} {key} is still the English");
-            for mark in ["{name}", "{n}", "{way}", "{part}"] {
+            for mark in ["{name}", "{n}", "{way}", "{part}", "{bait}"] {
                 assert_eq!(own.contains(mark), value.contains(mark), "{code} {key} {mark}");
             }
         }

@@ -3,7 +3,6 @@
 //! draw, one carve, one break, one drop, one gather or one catch.
 use crate::{
     intruders::Pool,
-    quest_record::data_stage,
     quests::*,
 };
 use alloc::{collections::BTreeMap, vec::Vec};
@@ -21,6 +20,16 @@ pub const FRENZY: u16 = 5;
 pub const DROP: u16 = 0x10;
 pub const SHED: u16 = 0x20;
 pub const BREAK: u16 = 0x30;
+/// The baits a hunter fishes with: 0 is none, then Goldenfish, Burst and Sushifish Bait.
+pub const BAITS: u8 = 4;
+/// The item of bait 1 to 3, as `0x48d930` numbers them: 3 - (item - 0x106).
+pub const fn bait_item(bait: u16) -> u16 {
+    265 - bait
+}
+/// What the fishing lists of a map are filed under: mFishingLv in the low four bits, the bait above.
+pub const fn fish_key(level: u8, bait: u8) -> u8 {
+    level | bait << 4
+}
 /// The level a monster's crystals are filed under, past the three Deviant levels.
 pub const CRYSTAL_LEVEL: u8 = 3;
 /// A Deviant: variant 4, the high byte of its ID.
@@ -51,7 +60,8 @@ pub fn write_list(out: &mut Vec<u8>, tag: u16, list: &[(u16, u8)]) {
     }
 }
 
-/// One way a quest gives a needed material. `monster` is 0 for rewards, gathering and fishing; `areas` has one bit per
+/// One way a quest gives a needed material. `how` is the list's tag for a monster, the bait for a fish only that bait
+/// catches, else 0. `monster` is 0 for rewards, gathering and fishing; `areas` has one bit per
 /// area from 0, the camp, and is 0 when the game places it nowhere known.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Way {
@@ -150,13 +160,13 @@ impl Table<'_> {
             let sum: u32 = rows.filter(|r| matches(need, r.0)).map(|r| r.1 as u32).sum();
             (sum != 0).then(|| sum.min(100) as u8)
         };
-        let [map, gather_map, rank, pick, fish, start] = *r.take(6)? else { return None };
+        let [_, gather_map, rank, pick, fish, start] = *r.take(6)? else { return None };
         let mut monsters = [0u16; 5];
         for m in &mut monsters {
             *m = r.u16()?;
         }
         let (levels, intruders) = (r.take(5)?, Pool::read(r.take(11)?)?);
-        let (frenzy, gather_areas, fish_areas) = (r.u8()?, r.u16()?, r.u16()?);
+        let (frenzy, gather_areas) = (r.u8()?, r.u16()?);
         let small = r.u8()? as usize;
         let small = r.take(small * 4)?;
         let mut best = alloc::vec![0; needs.len()];
@@ -210,8 +220,7 @@ impl Table<'_> {
                 }
             }
         }
-        // Past the secret area of each map index.
-        let mut spots = |at: usize, key: [u8; 2], open: u16, source: usize, closed: Option<usize>| -> Option<()> {
+        let mut spots = |at: usize, key: [u8; 2], open: u16, source: usize, closed: Option<usize>, how: u16| {
             let mut r = Reader { bytes, at };
             let mut best = alloc::vec![[0u8; 16]; needs.len()];
             let mut nowhere = alloc::vec![0; needs.len()];
@@ -233,13 +242,17 @@ impl Table<'_> {
                 }
             }
             for (i, &need) in needs.iter().enumerate() {
+                // A fish caught without bait needs none named.
+                if how != 0 && out.iter().any(|w| (w.need, w.source, w.how) == (need, source as u8, 0)) {
+                    continue;
+                }
                 let mask = (0..16).filter(|&a| best[i][a] != 0).fold(0, |m, a| m | 1u16 << a);
                 let (source, reach) = match closed {
                     _ if mask & open != 0 => (source, mask & open),
                     Some(closed) if mask != 0 => (closed, mask),
                     _ if mask == 0 && nowhere[i] != 0 => {
                         let percent = nowhere[i];
-                        out.push(Way { need, source: source as u8, how: 0, percent, monster: 0, areas: 0, chance: 0 });
+                        out.push(Way { need, source: source as u8, how, percent, monster: 0, areas: 0, chance: 0 });
                         continue;
                     }
                     _ => continue,
@@ -251,14 +264,18 @@ impl Table<'_> {
                 for percent in percents {
                     let here = (0..16).filter(|&a| reach & 1 << a != 0 && best[i][a] == percent);
                     let areas = here.fold(0, |m, a| m | 1u16 << a);
-                    out.push(Way { need, source: source as u8, how: 0, percent, monster: 0, areas, chance: 0 });
+                    out.push(Way { need, source: source as u8, how, percent, monster: 0, areas, chance: 0 });
                 }
             }
             Some(())
         };
         // Only a random start can begin in the secret area (main+0x3ad988).
         let secret = (start == 1).then_some(SECRET_GATHERING);
-        spots(gathering + 28, [gather_map, pick], gather_areas, GATHERING, secret)?;
-        spots(fishing, [data_stage(map), fish], fish_areas, FISHING, None)
+        // Past the secret area of each map index.
+        spots(gathering + 28, [gather_map, pick], gather_areas, GATHERING, secret, 0)?;
+        for bait in 0..BAITS {
+            spots(fishing, [gather_map, fish_key(fish, bait)], u16::MAX, FISHING, None, bait as u16)?;
+        }
+        Some(())
     }
 }

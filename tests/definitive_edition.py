@@ -5,6 +5,7 @@
 
 DE_FOLDER holds the mod's romfs/. The base RomFS is build.local.json's romfs. Every quest in quest_spawns.bin must have
 its monsters, stage, area, intruder roll and frenzy crystals, and every quest's icons must match its monsters' lists.
+A map with its own fish (FI3U, from 7.0.0) must have those, at each bait and level, on the page and in the icons.
 """
 import struct
 import subprocess
@@ -15,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from paths import CONFIG,MOD
 from build import environment
+from generate_quests import BAITS
 from quest_table import CRYSTALS,FRENZY,Table
 
 
@@ -48,6 +50,29 @@ def quest_list(data):
     return sections[b'RELE'][:-1].decode(),{q:rest for q,*rest in rows(b'QUST','<IBBB')},spawns,crystals
 
 
+def own_fish(folder):
+    """(area folder, level | bait << 4) -> [(area bit, {item: weight})] of the packages' FI3U chunks, hunter's baits."""
+    out=defaultdict(list)
+    for path in sorted(folder.glob('*.bin')):
+        data=path.read_bytes()
+        if data[:4]!=b'MH4P':
+            continue
+        count=struct.unpack_from('<H',data,6)[0]
+        for tag,at,size in struct.iter_unpack('<4sII',data[32:32+12*count]):
+            for row in range(at+4,at+size if tag==b'FI3U' else 0,36):
+                place,area,bait,levels=data[row:row+4]
+                weights=defaultdict(int)
+                for percent,_,item in struct.iter_unpack('<BBH',data[row+4:row+36]):
+                    if percent==255:
+                        break
+                    weights[item]+=percent
+                if bait<BAITS and set(weights)-{0}:
+                    for level in range(8):
+                        if levels>>level&1:
+                            out[place,level|bait<<4].append((1<<area,weights))
+    return out
+
+
 def main():
     if len(sys.argv)!=2:
         sys.exit(__doc__)
@@ -72,6 +97,21 @@ def main():
             if drops:
                 assert table.monsters[monster,got['hagi'],CRYSTALS]==[(FRENZY,crystals[drops-1])],(quest,slot)
                 rolls+=1
+    fish=own_fish(de/'romfs/nativeNX/mhgu_de')
+    for key,lists in fish.items():
+        # A map no quest uses, or a level none has, still has its lists.
+        got=table.fishing[key]
+        assert [(area,set(rows)) for area,rows in got]==[(area,set(weights)-{0}) for area,weights in lists],key
+        for (_,rows),(_,weights) in zip(got,lists):
+            total=sum(weights.values())
+            assert all(abs(percent-weights[item]*100/total)<=1 for item,percent in rows.items()),key
+    own=0
+    for quest in table.quests.values():
+        if any(place==quest['gather_map'] for place,_ in fish):
+            lists=[rows for bait in range(BAITS) for _,rows in fish[quest['gather_map'],quest['fish']|bait<<4]]
+            assert quest['lists'][6]==set().union(*lists)-{0},quest
+            own+=1
+    print('PASS: %d quests on maps with their own fish, %d lists'%(own,sum(map(len,fish.values()))))
     print('PASS: Definitive Edition %s: %d quests, %d monsters and %d crystal rolls equal its list'
           %(release,len(quests),sum(map(len,spawns.values())),rolls))
 

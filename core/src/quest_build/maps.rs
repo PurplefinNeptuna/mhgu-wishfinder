@@ -28,6 +28,22 @@ impl Builder {
         Ok(self.spots[&folder].clone())
     }
 
+    /// Gives an area folder Definitive Edition adds its fishing: its own lists (`de_fish`), or the lists of the stage
+    /// it stands for at the areas where the folder has a fishing spot.
+    pub(super) fn folder_fishing(&mut self, fs: &mut impl Romfs, stage: u8, folder: u8) -> Result<(), Error> {
+        let spots = self.fishing_spots(fs, folder)?;
+        let Some(fishing) = self.fishing.as_mut().filter(|f| f.keys().all(|key| key.0 != folder)) else {
+            return Ok(());
+        };
+        let here = |areas: &u16| spots.contains(&(areas.trailing_zeros() as u8));
+        let lists = fishing.iter().filter(|(key, _)| key.0 == stage).map(|(key, lists)| {
+            ((folder, key.1), lists.iter().filter(|(areas, _)| here(areas)).cloned().collect::<Vec<_>>())
+        });
+        let lists: Vec<_> = lists.filter(|(_, lists)| !lists.is_empty()).collect();
+        fishing.extend(lists);
+        Ok(())
+    }
+
     /// Every pop list of `m<map>`: each point's areas and items. The areas come from the pop set
     /// `main+0x31a404` loads for that level: `mNNd_easy` for easy, `mNNd_tuto` for tuto, `mNNd` for the rest.
     pub(super) fn gather_tables(&mut self, fs: &mut impl Romfs, map: u8) -> Result<&Gathering, Error> {

@@ -28,9 +28,8 @@ SECRET_AREA={1:8,3:9,4:3,5:11,6:7,7:10,8:11,11:10,12:9,13:5,14:1,22:11,24:7}
 RANDOM_START=1
 # MHGU Definitive Edition's monster packages (MH4P), read as its lookup subsdk1+0x72bc reads them.
 DE_DIR='mhgu_de'
-# rStageAreaInfo: per area, points of a kind; kinds 10 and 11 are fishing spots (24 of the fish table's 25
-# map-area pairs have one, no other area does).
-TYPE_SIS,FISHING_SPOTS=0x065375d5,(10,11)
+# The baits a hunter fishes with: 0 none, 1 Goldenfish, 2 Burst, 3 Sushifish Bait (main+0x48d930).
+BAITS=4
 # questLink slots, 20 bytes each after an 8-byte header.
 LINK=['b1','b2','b3','b4','b5','z1','z2','z3','rem1','rem2','add1','add2','sub','supp','plus']
 GATHER_FILE={0:'easy',1:'low',2:'high',3:'tuto',4:'clct1',5:'clct2',6:'clct3',9:'g'}
@@ -307,8 +306,13 @@ class Sources:
         _,count=struct.unpack_from('<fI',fish)
         if len(fish)!=8+count*24:
             raise ValueError('Unexpected fish table size')
-        self.fish=[(fish[8+i*24],fish[9+i*24],fish[11+i*24],fish[12+i*24:32+i*24]) for i in range(count)]
-        self.spots={}
+        # (map, level | bait << 4) -> [(area bit, list)], one per row that holds a fish. Left out: an area past the
+        # masks' 16 (none in 1.4.0, at most 13) and bait 4, the Prowler skill Goldenfish Catcher's.
+        self.fish={}
+        for m,area,bait,lv,*rates in struct.iter_unpack('24B',fish[8:]):
+            found=drops(list(zip(FISH_ITEMS,rates)))
+            if found and area<16 and bait<BAITS:
+                self.fish.setdefault((m,lv|bait<<4),[]).append((1<<area,found))
         self.bui=bui_tables(root/'loc/arc/result.arc')
         self.de=de_packages(root)
     def breaks_table(self,monster,level):
@@ -334,19 +338,6 @@ class Sources:
         return self.monsters[monster,rank,level]
     def monster_items(self,*key):
         return {item for _,found in self.monster(*key) for item,_ in found}
-    def fishing_spots(self,folder):
-        """Areas of map_com m<folder> whose area info holds a fishing spot."""
-        if folder not in self.spots:
-            areas=set()
-            path=self.root/f'loc/arc/stage/map_com/m{folder:02d}.arc'
-            if path.exists():
-                for entry,_,d in entries(path,{TYPE_SIS}):
-                    a=re.search(r'a(\d\d)',entry.split('\\')[-1])
-                    count=struct.unpack_from('<I',d,0x18)[0]
-                    if a and any(struct.unpack_from('<H',d,0x1c+i*28+16)[0] in FISHING_SPOTS for i in range(count)):
-                        areas.add(int(a.group(1)))
-            self.spots[folder]=areas
-        return self.spots[folder]
     def carve(self,name):
         if name not in self.carves:
             tables={}
@@ -397,20 +388,6 @@ class Sources:
             for item,_ in found:
                 out[item]=out.get(item,0)|areas
         return out
-    def fish_lists(self):
-        """(map, level) -> [(area bit, list)], one per fishing table row that holds a fish."""
-        out={}
-        for m,area,lv,rates in self.fish:
-            found=drops(list(zip(FISH_ITEMS,rates)))
-            # Masks are u16; a row naming area 16 or later (none in 1.4.0, at most 13) is left out.
-            if found and area<16:
-                out.setdefault((m,lv),[]).append((1<<area,found))
-        return out
-    def fishing(self,map_no,level,areas=None):
-        return {FISH_ITEMS[i] for m,area,lv,rates in self.fish if m==map_no and lv==level and (areas is None
-                or area in areas)
-                for i,v in enumerate(rates) if v}
-
 def data_stage(map_no):
     """The stage whose gathering and fishing a quest's map uses: 101 to 104 are the four village maps (only m01..m04
     exist), as core::quest_build::data_stage."""
@@ -426,7 +403,8 @@ def quest_record(path,sources):
     m=mib(data[0])
     link=links[0]
     stage=data_stage(m['map'])
-    gather_map,fish_areas=stage,None
+    # Only a Definitive Edition quest list gives another one, and this generator reads none.
+    gather_map=stage
     names=dict(zip(LINK,[link[8+i*20+4:8+i*20+20].split(b'\0')[0].decode() for i in range(15)]))
     rems={n.split('\\')[-1]:d for n,k,d in found if k==TYPE_REM}
     guaranteed,possible,frame_lists=rewards(names,rems)
@@ -468,12 +446,13 @@ def quest_record(path,sources):
     facts=dict(map=m['map'],gather_map=gather_map,hagi=m['hagi'],pick=m['pick'],fish=m['fish'],start=m['start'],
                monsters=m['monsters'],roll=m['roll'],weights=m['weights'],limits=m['limits'],
                limited=limited,small=small,frames=frame_lists,levels=m['levels'],
-               gather_areas=reach,fish_areas=0xffff if fish_areas is None else sum(1<<a for a in fish_areas))
-    fishing=sources.fishing(stage,m['fish'],fish_areas)
+               gather_areas=reach)
+    fishing={item for bait in range(BAITS) for _,found in sources.fish.get((gather_map,m['fish']|bait<<4),[])
+             for item,_ in found}
     return m['quest'],[guaranteed,possible,large,small_items,chance,gathering,fishing,secret],facts
 
 NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,roll=0,weights=[0]*5,limits=[0]*5,
-              limited={},small={},frames=[],levels=[0]*5,gather_areas=0,fish_areas=0)
+              limited={},small={},frames=[],levels=[0]*5,gather_areas=0)
 
 def pack_list(tag,found):
     return struct.pack('<HB',tag,len(found))+b''.join(struct.pack('<HB',item,percent) for item,percent in found)
@@ -485,7 +464,8 @@ def pack_places(tables):
     return out
 
 def pack(records,gathering=None,fishing=None,monsters=None):
-    """records: (quest, 8 item sets[, facts]). gathering: (map, level) -> [(area mask, list)]; fishing the same;
+    """records: (quest, 8 item sets[, facts]). gathering: (map, level) -> [(area mask, list)]; fishing the same,
+    by (map, level | bait << 4);
     monsters: (monster, rank, level) -> [(how, list)]. Layout in core/src/quests.rs."""
     records=sorted(records,key=lambda r:r[0])
     count=len(records)
@@ -506,8 +486,7 @@ def pack(records,gathering=None,fishing=None,monsters=None):
         body+=struct.pack('<6B5H',f['map'],f['gather_map'],f['hagi'],f['pick'],f['fish'],f['start'],*f['monsters'])
         body+=bytes([*f['levels'],f['roll'],*f['weights'],*f['limits']])
         # The frenzy bits: this generator reads no Definitive Edition code.
-        body+=struct.pack('<BHHB',0,f['gather_areas'],
-                          f['fish_areas'],len(f['small']))
+        body+=struct.pack('<BHB',0,f['gather_areas'],len(f['small']))
         body+=b''.join(struct.pack('<HH',*x) for x in sorted(f['small'].items()))
         frames=[x for x in f['frames'] if x]
         body+=bytes([len(frames)])+b''.join(pack_list(0,x) for x in frames)
@@ -520,7 +499,7 @@ def pack(records,gathering=None,fishing=None,monsters=None):
     sections+=struct.pack('<I',len(tables))
     for (mon,rank,level),lists in tables:
         sections+=struct.pack('<HBBB',mon,rank,level,len(lists))+b''.join(pack_list(*x) for x in lists)
-    head=b'WLQT'+struct.pack('<IIIII',7,count,gather_at,fish_at,monsters_at)
+    head=b'WLQT'+struct.pack('<IIIII',8,count,gather_at,fish_at,monsters_at)
     return bytes(head+index+body+sections)
 
 def build(romfs):
@@ -537,7 +516,7 @@ def build(romfs):
         gather_maps.add(f['gather_map'])
     gathering={(m,GATHER_LEVEL[name]):points for m in sorted(gather_maps)
                for name,points in sources.gather_tables(m).items() if name in GATHER_LEVEL}
-    return pack(records.values(),gathering,sources.fish_lists(),sources.monsters)
+    return pack(records.values(),gathering,sources.fish,sources.monsters)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

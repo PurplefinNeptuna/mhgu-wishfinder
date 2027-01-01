@@ -84,13 +84,15 @@ type Carves = BTreeMap<u8, Lists>;
 type Breaks = BTreeMap<u8, BTreeMap<u16, Lists>>;
 /// A map's pop lists by the entry name's last `_` part: each point's area bits and items.
 type Gathering = Vec<(Vec<u8>, Vec<(u16, Drops)>)>;
+/// The fishing lists by map and `ways::fish_key`: each row's area bit and items.
+type Fishing = BTreeMap<(u8, u8), Vec<(u16, Drops)>>;
 /// One monster's lists: its ID, the quest's rank and its Deviant level.
 type Key = (u16, u8, u8);
 
 pub struct Builder {
     files: Vec<String>,
     next: usize,
-    fish: Option<Vec<Fish>>,
+    fishing: Option<Fishing>,
     breaks: Option<Breaks>,
     /// `DE_DIR` file names to read, and per monster its packages' `BUI` chunks by tag byte.
     de_files: Vec<String>,
@@ -119,7 +121,7 @@ impl Builder {
         Self {
             files,
             next: 0,
-            fish: None,
+            fishing: None,
             breaks: None,
             de_files: Vec::new(),
             de: BTreeMap::new(),
@@ -162,16 +164,21 @@ impl Builder {
 
     /// Read up to `budget` quest files. Ok(true) once every file is read.
     pub fn step(&mut self, fs: &mut impl Romfs, budget: usize) -> Result<bool, Error> {
-        if self.fish.is_none() {
-            self.fish = Some(fish_table(fs)?);
+        if self.fishing.is_none() {
+            self.fishing = Some(fish_table(fs)?);
         }
         if self.breaks.is_none() {
             let breaks = self.bui_tables(fs)?;
             self.breaks = Some(breaks);
             for name in core::mem::take(&mut self.de_files) {
                 match de_package(fs, &format!("{DE_DIR}/{name}")) {
-                    Some((monster, chunks)) => {
+                    Some(Package { monster, chunks, fish }) => {
                         self.de.entry(monster).or_insert(chunks);
+                        if let Some(fishing) = self.fishing.as_mut().filter(|_| !fish.is_empty())
+                            && !de_fish(fishing, &fish)
+                        {
+                            self.skipped += 1;
+                        }
                     }
                     None => self.skipped += 1,
                 }
@@ -213,14 +220,6 @@ impl Builder {
                 }
             }
         }
-        let mut fishing: BTreeMap<(u8, u8), Vec<(u16, Drops)>> = BTreeMap::new();
-        // Masks are u16; a row naming area 16 or later (none in 1.4.0, at most 13) is left out.
-        for f in self.fish.iter().flatten().filter(|f| f.area < 16) {
-            let list = drops(FISH_ITEMS.into_iter().zip(f.rates));
-            if !list.is_empty() {
-                fishing.entry((f.map, f.level)).or_default().push((1 << f.area, list));
-            }
-        }
         let tables = |out: &mut Vec<u8>, tables: &BTreeMap<(u8, u8), Vec<(u16, Drops)>>| {
             out.extend_from_slice(&(tables.len() as u32).to_le_bytes());
             for ((map, level), lists) in tables {
@@ -232,7 +231,7 @@ impl Builder {
         let mut sections = Vec::from(SECRET_AREA);
         tables(&mut sections, &gathering);
         let fish_at = base + body.len() + sections.len();
-        tables(&mut sections, &fishing);
+        tables(&mut sections, self.fishing.as_ref().unwrap_or(&Fishing::new()));
         let monsters_at = base + body.len() + sections.len();
         let monsters = self.monsters.iter().filter(|(_, lists)| !lists.is_empty());
         sections.extend_from_slice(&(monsters.clone().count() as u32).to_le_bytes());
@@ -275,7 +274,8 @@ impl Builder {
             return Ok(Some(None));
         };
         let Some(mut m) = mib(&data.data) else { return Ok(None) };
-        let (mut gather_map, mut fish_areas) = (quest_record::data_stage(m.map), None);
+        let stage = quest_record::data_stage(m.map);
+        let mut gather_map = stage;
         let mut listed = self.spawns.quests.get(&m.quest).cloned();
         if listed.as_ref().is_some_and(|quest| !quest.apply(m.map, &mut m.monsters, &mut m.intruders)) {
             self.mismatched += 1;
@@ -285,7 +285,7 @@ impl Builder {
             && fs.read(&format!("{MAP_DIR}/m{folder:02}.arc"), 0, &mut [0; 4])
         {
             gather_map = folder;
-            fish_areas = Some(self.fishing_spots(fs, folder)?);
+            self.folder_fishing(fs, stage, folder)?;
         }
         let mut names: BTreeMap<&str, &[u8]> = BTreeMap::new();
         for (i, slot) in LINK.iter().enumerate() {
@@ -352,7 +352,7 @@ impl Builder {
         }
         let mut open = u16::MAX;
         let secret = SECRET_AREA[(m.map % 100 % 28) as usize];
-        if gather_map == quest_record::data_stage(m.map) && secret != 255 {
+        if gather_map == stage && secret != 255 {
             open &= !(1 << secret);
         }
         for (item, areas) in gathered {
@@ -363,19 +363,10 @@ impl Builder {
                 lists[SECRET_GATHERING].insert(item);
             }
         }
-        lists[6] = self
-            .fish
-            .iter()
-            .flatten()
-            .filter(|f| {
-                f.map == quest_record::data_stage(m.map)
-                    && f.level == m.fish
-                    && fish_areas.as_ref().is_none_or(|a: &BTreeSet<u8>| a.contains(&f.area))
-            })
-            .flat_map(|Fish { rates, .. }| {
-                rates.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| FISH_ITEMS[i])
-            })
-            .collect();
+        let fishing = self.fishing.iter().flat_map(|fishing| {
+            (0..BAITS).filter_map(|bait| fishing.get(&(gather_map, fish_key(m.fish, bait)))).flatten()
+        });
+        lists[6] = fishing.flat_map(|(_, list)| list).map(|(item, _)| *item).collect();
         let facts = Facts {
             map: m.map,
             gather_map,
@@ -389,7 +380,6 @@ impl Builder {
             levels: m.levels,
             frenzy,
             gather_areas: open,
-            fish_areas: fish_areas.map_or(u16::MAX, |areas| areas.iter().fold(0, |mask, a| mask | 1u16 << a)),
             small,
             rewards,
         };

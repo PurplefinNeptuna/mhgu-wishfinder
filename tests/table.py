@@ -88,8 +88,12 @@ assert all((NOVACRYSTAL in quests[q][X])==(facts[q]['start']==1) for q in dunes_
 assert not any(NOVACRYSTAL in quests[q][A] for q in dunes_high)
 # 434 before stages 101 to 104 read stages 1 to 4, which adds 36 random-start quests on stages 101 and 104.
 assert sum(bool(q[X]) for q in quests.values())==470
-# Fishing areas come from the fish table rows: Wanchovy is in 13 of the 64 (map, level) tables.
-assert len(fishing)==64 and sum(375 in t for t in fishing.values())==13
+# Fishing areas come from the fish table rows. No spot gives Wanchovy only with bait: 13 tables without one have it.
+assert [sum(level>>4==bait for _,level in fishing) for bait in range(5)]==[61,44,51,52,0]
+assert sum(375 in t for t in fishing.values())==13
+# Primal Forest (13) at low rank gives only Whetfish (362) without bait. Goldenfish (2064) takes Goldenfish Bait (1),
+# Scatterfish (368) Burst Bait (2) and Sushifish (363) Sushifish Bait (3).
+assert [set(fishing[13,1|b<<4]) for b in range(4)]==[{362},{2064},{368,369,370},{363}]
 # Ancient Fish (373): Kiranico's eight spots, high and G rank: Hills BC and 11, Peaks 6 and 7, Island 10,
 # Marshlands 3, Steppe 10, Seaway 2.
 assert {k:v[373] for k,v in fishing.items() if 373 in v}=={(m,lv):a for m,a in ((2,1|1<<11),(4,3<<6),(6,1<<10),(7,1<<3),

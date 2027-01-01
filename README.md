@@ -77,6 +77,10 @@ game's own. They list the missing materials the quest can give and how to get ea
 `Rajang: break Horn (90%)` or `Gathering (35%): Areas 1, 2, 6, 10`. The percentage is the chance for
 each try. `(Intruder 35%)` is the chance that monster appears at your hunter rank.
 
+Fishing percentages are without bait. A fish that only bites on one bait names it, such as
+`Fishing with Goldenfish Bait (100%): Area 3`. Fish that only a Prowler with Goldenfish Catcher can
+get aren't listed.
+
 ### Settings
 
 Open **Plugin UI > WishFinder** in Forge's overlay (Insert on a keyboard), and press **Save & apply**

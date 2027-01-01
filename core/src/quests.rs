@@ -2,7 +2,7 @@
 //! builds it from the game's files (`quest_build`); `scripts/generate_quests.py` writes the same
 //! bytes from a dump as `quests.bin`, the test input it is held to.
 //!
-//! Little-endian. Header `WLQT`, u32 version 7, u32 quest count, then the offsets of the gathering lists, the
+//! Little-endian. Header `WLQT`, u32 version 8, u32 quest count, then the offsets of the gathering lists, the
 //! fishing lists and the monster lists; then count pairs of {u32 quest ID, u32 record offset} sorted by ID.
 //!
 //! - **A list** is u16 tag, u8 n, n {u16 item, u8 percent} (`ways::write_list`).
@@ -12,12 +12,12 @@
 //!   - u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16 large monsters and their five u8
 //!     Deviant levels;
 //!   - the intruder roll (`intruders::Pool`): u8 roll, five u8 weights, five u8 limits;
-//!   - u8 frenzy slot bits, u16 gathering areas, u16 fishing areas, u8 small monster count and that many {u16 ID,
-//!     u16 area bits};
+//!   - u8 frenzy slot bits, u16 gathering areas, u8 small monster count and that many {u16 ID, u16 area bits};
 //!   - u8 reward frame count and a list per frame, tag 0.
 //! - **Gathering lists**: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv) {u8 map,
 //!   u8 level, u16 n, n lists}, one per gathering point, the tag its area bits. Bit 0 is area 0, the camp.
-//! - **Fishing lists**: the same without the secret areas, per (map, mFishingLv), one list per row of the game's table.
+//! - **Fishing lists**: the same without the secret areas, per (gathering map, `ways::fish_key` of mFishingLv and the
+//!   bait), one list per spot.
 //! - **Monster lists**: u32 count, then per (monster, rank, level) {u16 monster (mEmType, 0x10NN for a small one), u8
 //!   rank, u8 level, u8 n, n lists}, the tag how it gives them (`ways::BODY` ..). Level is the Deviant level, 0 for
 //!   every other monster, or `ways::CRYSTAL_LEVEL` for a frenzied monster's crystals.
@@ -47,7 +47,7 @@ pub const fn shape(source: usize) -> usize {
     }
 }
 pub const MAGIC: &[u8; 4] = b"WLQT";
-pub const VERSION: u32 = 7;
+pub const VERSION: u32 = 8;
 pub const HEADER: usize = 24;
 pub const PAIR: usize = 8;
 
