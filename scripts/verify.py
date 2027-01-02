@@ -175,7 +175,7 @@ def verify():
     if resources['archive_replacements']!=0:
         raise ValueError('Unexpected archive replacement')
     # The version the reader accepts, and the test input the in-game builders are held to.
-    if (resources.get('weapon_table_version')!=6
+    if (resources.get('weapon_table_version')!=7
         or resources.get('weapon_table_sha256')!=digest(input_path('weaponPath.bin'))):
         raise ValueError('weaponPath.bin version or fingerprint differs')
     # The C++ API example builds for the Switch with the workspace's C++ plugin template flags,

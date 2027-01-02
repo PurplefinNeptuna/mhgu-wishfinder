@@ -13,14 +13,11 @@ use wishfinder_core::{
 const TYPE_TABLE: u32 = 0x28;
 const TYPE_TEXT: u32 = 0x3c;
 const TABLE_RECORDS: u32 = 0x6c;
-/// Far past the game's 338 types.
-const MAX_TYPES: u32 = 4096;
 /// The box's slots `{u16 item, s16 count}` at `+0x1a`, as many as `0x198f04()` answers: 2300 at most, 4600 with
 /// Definitive Edition, which patches that function. The pouch's 50 have the same offset and layout.
 const SLOTS_AT: u32 = 0x1a;
 const BOX_SLOTS: u32 = 0x198f04;
 const POUCH_SLOTS: u32 = 50;
-const MAX_BOX_SLOTS: u32 = 16384;
 
 struct Loaded {
     types: Types,
@@ -45,12 +42,11 @@ pub fn types() -> &'static Types {
     &loaded().types
 }
 /// One loaded table's records copied out.
-fn table(items: u32, member: u32, bytes: usize, most: u32) -> Option<Vec<u8>> {
+fn table(items: u32, member: u32, bytes: usize) -> Option<Vec<u8>> {
     let table = memory::word(items.checked_add(member)?).filter(|&t| t != 0)?;
-    let count = memory::word(table.checked_add(ITEM_RECORDS)?).filter(|&n| n != 0 && n <= most)?;
+    let count = memory::word(table.checked_add(ITEM_RECORDS)?).filter(|&n| n != 0)?;
     let records = memory::word(table.checked_add(TABLE_RECORDS)?).filter(|&r| r != 0)?;
-    let mut out = vec![0; count as usize * bytes];
-    memory::copy(records, &mut out).then_some(out)
+    memory::records(records, count, bytes)
 }
 /// Once a second, after `refresh_item_max`: read the types in the first village and again when a mod has appended to
 /// the item table. The old copy is never freed, because a hook may be reading it.
@@ -61,7 +57,7 @@ pub fn refresh_types() {
     }
     let Some(items) = cell(ITEM_CELL) else { return };
     let (Some(kinds), Some(records)) =
-        (table(items, TYPE_TABLE, TYPE_BYTES, MAX_TYPES), table(items, ITEM_TABLE, ITEM_BYTES, count))
+        (table(items, TYPE_TABLE, TYPE_BYTES), table(items, ITEM_TABLE, ITEM_BYTES))
     else {
         return;
     };
@@ -107,7 +103,7 @@ impl Held {
     pub(super) fn read() -> Self {
         let mut held = Self(vec![0; item_max() as usize + 1]);
         if let Some(storage) = cell(BOX_CELL) {
-            held.add(storage, call0(BOX_SLOTS).min(MAX_BOX_SLOTS), false);
+            held.add(storage, call0(BOX_SLOTS), false);
         }
         if let Some(pouch) = cell(POUCH_CELL) {
             held.add(pouch, POUCH_SLOTS, true);
@@ -116,10 +112,7 @@ impl Held {
     }
     /// The pouch's own count `0x19c21c` stops at an item's first slot; the box's sums them all.
     fn add(&mut self, store: u32, slots: u32, first_only: bool) {
-        let mut bytes = vec![0; slots as usize * 4];
-        if !memory::copy(store + SLOTS_AT, &mut bytes) {
-            return;
-        }
+        let Some(bytes) = memory::records(store + SLOTS_AT, slots, 4) else { return };
         let item_at = |slot: &[u8]| u16::from_le_bytes([slot[0], slot[1]]);
         for (i, slot) in bytes.chunks_exact(4).enumerate() {
             let item = item_at(slot);

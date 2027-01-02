@@ -6,7 +6,7 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 
 WishFinder owns the game knowledge; KatSmithy 8f93b and later read it through the API themselves (the retired `wishfinder-katsmithy-bridge` did before).
 `wishfinder_api_version()` is 8 (`wishfinder_weapon_step` answers the forge above level 1 too), the version 1 calls and the 64-byte entry are unchanged, and the contract is `API.md`.
-It builds its weapon table, version 6, from the game's files and reads it (`core/src/weapon_path.rs`).
+It builds its weapon table, version 7, from the game's files and reads it (`core/src/weapon_path.rs`).
 A level the game prices both ways has two rows, the forge and the upgrade: level 1 of 253 weapons that can be forged or derived (Bone Bludgeon 1, or from Bone Hammer 2) and 127 create rows above level 1 (Great Nova's level-5 create row makes Super Nova Lv5, seen in game; its level 1 only derives from Petrified Hammer 4).
 KatSmithy showed that row on the Lv1 node (`work/wishfinder/FORGE_ROUTE_PLAN.md`).
 

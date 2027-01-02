@@ -210,7 +210,7 @@ fn take(this: u32) {
         return;
     }
     let record = cell(ITEM_CELL)
-        .filter(|_| count != 0 && (1..=VANILLA_ITEM_MAX as u16).contains(&item))
+        .filter(|_| count != 0 && item != 0 && item as u32 <= item_max())
         .map(|items| call2(0x194228, items, item as u32));
     let Some(record) = record.filter(|&r| r != 0) else {
         sound(SOUND_DENY);

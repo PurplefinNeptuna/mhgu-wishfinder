@@ -125,6 +125,12 @@ pub fn half(address: u32) -> Option<u16> {
     }
     Some(unsafe { core::ptr::read_volatile(address as *const u16) })
 }
+/// `count` records of `size` bytes copied out, None when they are not all there. No room is made before that is known.
+pub fn records(address: u32, count: u32, size: usize) -> Option<alloc::vec::Vec<u8>> {
+    let bytes = (count as usize).checked_mul(size).filter(|&bytes| readable(address, bytes))?;
+    let mut out = alloc::vec![0; bytes];
+    copy(address, &mut out).then_some(out)
+}
 pub fn copy(address: u32, out: &mut [u8]) -> bool {
     if !readable(address, out.len()) {
         return false;

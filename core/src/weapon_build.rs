@@ -56,7 +56,7 @@ pub enum Error {
     Twice,
     /// A class with no row at all.
     Empty,
-    /// A parent outside one byte, or an item count past a u16.
+    /// A parent's number or an item count past a u16.
     Range,
     /// A table entry is not in `arc/facility/blacksmith.arc` or `loc/arc/resident.arc`.
     Missing,
@@ -86,16 +86,17 @@ const UPGRADE: u8 = 1;
 /// Derives a build left out, so the plugin can log them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Skipped {
-    /// The parent's number does not fit the table's byte, and the Forge list still makes the weapon.
-    pub wide_parents: usize,
     /// The derive led back to its own weapon.
     pub loops: usize,
     /// Added weapon types whose tables the rules above refuse.
     pub types: usize,
 }
 
-/// Rows keyed (number, level from 1, kind): (items summed per item, parent bytes).
-type Rows = BTreeMap<(u16, u16, u8), (BTreeMap<u16, u16>, [u8; 3])>;
+/// A parent's table, number and level, all 0 for none.
+type Parent = (u8, u16, u8);
+const NO_PARENT: Parent = (0, 0, 0);
+/// Rows keyed (number, level from 1, kind): (items summed per item, parent).
+type Rows = BTreeMap<(u16, u16, u8), (BTreeMap<u16, u16>, Parent)>;
 
 fn step(items: &[(u16, u8); MAX_ITEMS]) -> Result<BTreeMap<u16, u16>, Error> {
     let mut out = BTreeMap::new();
@@ -112,14 +113,14 @@ fn weapon_class(table: u8, w: &Weapons, skipped: &mut Skipped) -> Result<Rows, E
     let mut out = Rows::new();
     for p in &w.process {
         // A row the game gives no materials is a real step the player still performs.
-        out.insert((p.number, p.level, UPGRADE), (step(&p.items)?, [0; 3]));
+        out.insert((p.number, p.level, UPGRADE), (step(&p.items)?, NO_PARENT));
     }
     for c in &w.create {
         // A create row forges its own level directly, level 1 or a later one; the process row of that
         // level stays beside it as the upgrade from the level below.
         let s = step(&c.items)?;
         if !s.is_empty() {
-            out.insert((c.number, c.level, FORGE), (s, [0; 3]));
+            out.insert((c.number, c.level, FORGE), (s, NO_PARENT));
         }
     }
     // The shortest derive the game lists for each number: lowest level, then lowest number.
@@ -137,14 +138,7 @@ fn weapon_class(table: u8, w: &Weapons, skipped: &mut Skipped) -> Result<Rows, E
     for (&target, &(level, number)) in &best {
         let forged = out.contains_key(&(target as u16, 1, FORGE));
         if let Some(row) = out.get_mut(&(target as u16, 1, UPGRADE)) {
-            match u8::try_from(number) {
-                Ok(number) => row.1 = [table, number, level],
-                // A parent past one byte cannot be written. Where the Forge list makes level 1 the
-                // forge still stands, so the derive is left out (the retain below drops its row)
-                // rather than failing a table that loaded tables such as Definitive Edition's feed.
-                Err(_) if forged => skipped.wide_parents += 1,
-                Err(_) => return Err(Error::Range),
-            }
+            row.1 = (table, u16::try_from(number).map_err(|_| Error::Range)?, level);
         } else if !forged {
             // A derive with no process row has no upgrade to price, and the forge is then its only
             // step; with neither, it names a weapon the Smithy does not make.
@@ -156,7 +150,7 @@ fn weapon_class(table: u8, w: &Weapons, skipped: &mut Skipped) -> Result<Rows, E
     for &start in &derived {
         let parent_of = |n: u16| {
             let parent = out.get(&(n, 1, UPGRADE)).map(|row| row.1);
-            parent.filter(|p| *p != [0; 3]).map(|p| u16::from(p[1]))
+            parent.filter(|p| *p != NO_PARENT).map(|p| p.1)
         };
         let mut at = start;
         let mut looped = false;
@@ -169,7 +163,7 @@ fn weapon_class(table: u8, w: &Weapons, skipped: &mut Skipped) -> Result<Rows, E
             at = parent;
         }
         if let Some(row) = out.get_mut(&(start, 1, UPGRADE)).filter(|_| looped) {
-            row.1 = [0; 3];
+            row.1 = NO_PARENT;
             skipped.loops += 1;
         }
     }
@@ -177,7 +171,7 @@ fn weapon_class(table: u8, w: &Weapons, skipped: &mut Skipped) -> Result<Rows, E
     // screen offers.
     let forged: Vec<u16> = out.keys().filter(|&&(_, level, kind)| level == 1 && kind == FORGE).map(|k| k.0).collect();
     out.retain(|&(number, level, kind), row| {
-        !(kind == UPGRADE && level == 1 && row.1 == [0; 3] && forged.contains(&number))
+        !(kind == UPGRADE && level == 1 && row.1 == NO_PARENT && forged.contains(&number))
     });
     Ok(out)
 }
@@ -193,7 +187,7 @@ fn armor_class(records: &[ArmorCreate]) -> Result<Rows, Error> {
                 return Err(Error::Twice);
             }
             if !s.is_empty() {
-                out.insert((number, 1, FORGE), (s.clone(), [0; 3]));
+                out.insert((number, 1, FORGE), (s.clone(), NO_PARENT));
             }
         }
     }
@@ -235,7 +229,9 @@ pub fn build(
             body.extend_from_slice(&number.to_le_bytes());
             body.extend_from_slice(&(level | if kind == FORGE { 0x8000 } else { 0 }).to_le_bytes());
             body.push(items.len() as u8);
-            body.extend_from_slice(parent);
+            body.push(parent.0);
+            body.extend_from_slice(&parent.1.to_le_bytes());
+            body.extend_from_slice(&[parent.2, 0]);
             for (item, count) in items {
                 body.extend_from_slice(&item.to_le_bytes());
                 body.extend_from_slice(&count.to_le_bytes());

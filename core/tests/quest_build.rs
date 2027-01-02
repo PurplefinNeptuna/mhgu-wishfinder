@@ -54,6 +54,7 @@ fn builds_every_source_in_steps() {
     );
     // em007_00 at rank 0: 1302 a body carve, 1400 the capture, 1401 a break of part 1.
     let lists = vec![(BODY, vec![(1302, 100)]), (CAPTURE, vec![(1400, 100)]), (BREAK + 1, vec![(1401, 100)])];
+    let lists: Lists = lists.into_iter().map(|(how, list)| (how as u128, list)).collect();
     assert_eq!(section(&bytes, 20), [(vec![7, 0, 0, 0], lists)]);
     assert_eq!(t[&102][2], Vec::<u16>::new(), "no monster, no carves");
 }
@@ -87,22 +88,26 @@ fn an_intruders_captures_and_breaks_count_as_chance() {
 }
 
 /// A section's tables back as (key bytes, lists): the offset word at `head`; gathering skips its 28 secret-area bytes,
-/// and monsters have a 4-byte key and a u8 count.
-type Lists = Vec<(u16, Drops)>;
+/// and monsters have a 4-byte key.
+type Lists = Vec<(u128, Drops)>;
 fn section(bytes: &[u8], head: usize) -> Vec<(Vec<u8>, Lists)> {
     let mut at = u32_at(bytes, head).unwrap() as usize + if head == 12 { 28 } else { 0 };
     let mut take = |n: usize| {
         at += n;
         &bytes[at - n..at]
     };
+    fn number<'a>(take: &mut impl FnMut(usize) -> &'a [u8]) -> u128 {
+        let byte = take(1)[0];
+        (byte & 0x7f) as u128 | if byte > 0x7f { number(take) << 7 } else { 0 }
+    }
     let half = |b: &[u8]| u16::from_le_bytes([b[0], b[1]]);
     let n = u32::from_le_bytes(take(4).try_into().unwrap());
     (0..n)
         .map(|_| {
             let key = take(if head == 20 { 4 } else { 2 }).to_vec();
-            let count = if head == 20 { take(1)[0] as u16 } else { half(take(2)) };
+            let count = number(&mut take);
             let lists = (0..count).map(|_| {
-                let (tag, n) = (half(take(2)), take(1)[0] as usize);
+                let (tag, n) = (number(&mut take), number(&mut take) as usize);
                 (tag, take(n * 3).chunks_exact(3).map(|r| (half(r), r[2])).collect())
             });
             (key, lists.collect())
@@ -132,11 +137,15 @@ fn pop_list(points: &[&[u16]]) -> Vec<u8> {
 }
 /// A pop set of 12 areas placing first-list point `p` in area `a` for each (a, p); sections 2 and 3 empty.
 fn pop_set(placed: &[(usize, u8)]) -> Vec<u8> {
-    let mut first = vec![0u8; 12 * 8];
+    pop_set_of(12, placed)
+}
+fn pop_set_of(areas: usize, placed: &[(usize, u8)]) -> Vec<u8> {
+    let heads = areas * 8;
+    let mut first = vec![0u8; heads];
     let mut records = Vec::new();
-    for a in 0..12 {
+    for a in 0..areas {
         let points: Vec<u8> = placed.iter().filter(|(x, _)| *x == a).map(|(_, p)| *p).collect();
-        first[a * 8..a * 8 + 4].copy_from_slice(&((12 * 8 + records.len()) as u32).to_le_bytes());
+        first[a * 8..a * 8 + 4].copy_from_slice(&((heads + records.len()) as u32).to_le_bytes());
         first[a * 8 + 4..a * 8 + 8].copy_from_slice(&(points.len() as u32).to_le_bytes());
         for p in points {
             let mut r = [0u8; 36];
@@ -148,12 +157,12 @@ fn pop_set(placed: &[(usize, u8)]) -> Vec<u8> {
     let x = first.len() as u32;
     let mut d = vec![0u8; 0x34];
     d[..4].copy_from_slice(b"IPS\0");
-    d[8] = 12;
-    for (word, value) in [(6, x), (7, x), (9, 96), (10, x + 96)] {
+    d[8] = areas as u8;
+    for (word, value) in [(6, x), (7, x), (9, heads as u32), (10, x + heads as u32)] {
         d[word * 4..word * 4 + 4].copy_from_slice(&value.to_le_bytes());
     }
     d.extend(first);
-    d.extend(vec![0u8; 96 * 2]);
+    d.extend(vec![0u8; heads * 2]);
     d
 }
 
@@ -191,6 +200,28 @@ fn secret_area_gathering_needs_a_random_start_and_the_areas_are_kept() {
     assert_eq!(bytes[u32_at(&bytes, 12).unwrap() as usize + 5], 11, "Dunes' secret area");
     // The fishing table's row: map 1, area 0, level 0, fish 364.
     assert_eq!(section(&bytes, 16), [(vec![1, 0], vec![(1, vec![(364, 100)])])]);
+}
+
+/// A map past the game's 28 with more areas than any of its maps, and a point with more items than one byte counts.
+#[test]
+fn a_map_a_mod_adds_has_no_size_limit() {
+    let mut fs = romfs();
+    let many: Vec<u16> = (1000..1300).collect();
+    let map = [
+        ("m99d\\m99d_low", TYPE_IPL, pop_list(&[&[500], &many])),
+        ("s\\m99d", TYPE_SET, pop_set_of(100, &[(15, 0), (99, 0), (43, 1)])),
+    ];
+    fs.0.insert(format!("{MAP_DIR}/m99.arc"), arc(&map));
+    let mut q = quest(601, 0);
+    q[12 + 3 * ENTRY + 20] = 99;
+    fs.0.insert(format!("{QUEST_DIR}/q0000601.arc"), q);
+    let mut b = Builder::new([String::from("q0000601.arc")]);
+    assert_eq!(b.step(&mut fs, 1), Ok(true));
+    let bytes = b.finish(&mut fs).unwrap();
+    assert_eq!(decode(&bytes)[&601][GATHERING].len(), 301, "every item of both points");
+    let ways = Table::parse(&bytes).unwrap().ways(601, u32::MAX, 1, &[500, 1299], |a, b| a == b);
+    let found: Vec<_> = ways.iter().map(|w| (w.need, w.source as usize, w.areas)).collect();
+    assert_eq!(found, [(500, GATHERING, 1 << 15 | 1 << 99), (1299, GATHERING, 1 << 43)]);
 }
 
 /// An MH4P package for `monster` holding `BUI` chunks of one capture section each: (tag byte, item).
@@ -236,6 +267,7 @@ fn a_definitive_edition_package_answers_before_the_game_by_rank_then_for_every_r
     assert_eq!(t[&101][2], [1302, 1500], "rank 0 has no BUI0, so BUI answers; the game's record is not read");
     assert_eq!(t[&301][2], [1504], "rank 4 takes BUI4 (no carve table at rank 4)");
     let lists = vec![(BODY, vec![(1302, 100)]), (CAPTURE, vec![(1500, 100)])];
+    let lists: Lists = lists.into_iter().map(|(how, list)| (how as u128, list)).collect();
     assert!(origins.contains(&(vec![7, 0, 0, 0], lists)));
     let (t, _) = build(&mut fs, &[]);
     assert_eq!(t[&101][2], [1302, 1400, 1401], "without the package, the game's record");

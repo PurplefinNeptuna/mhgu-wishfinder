@@ -5,7 +5,7 @@ use crate::{
     intruders::Pool,
     quest_build::u16_at,
     quests::{LARGE_CHANCE, SOURCES},
-    ways::{Drops, drops, write_list},
+    ways::{Areas, Drops, drops, write_list, write_number},
 };
 use alloc::{
     collections::{BTreeMap, BTreeSet},
@@ -42,10 +42,10 @@ pub struct Facts {
     pub levels: [u8; 5],
     /// Definitive Edition's frenzied and Apex monsters that roll a crystal.
     pub frenzy: [bool; 5],
-    /// The areas gathering reaches: all but the secret one.
-    pub gather_areas: u16,
+    /// The map's secret area, which only a random start reaches; 0 without one.
+    pub secret_areas: Areas,
     /// Small monster ID (0x10NN) to its areas over every spawn set, one bit per area from 0, the camp.
-    pub small: BTreeMap<u16, u16>,
+    pub small: BTreeMap<u16, Areas>,
     pub rewards: Rewards,
 }
 
@@ -98,7 +98,7 @@ pub fn rewards(rems: &BTreeMap<&[u8], &[u8]>, names: &BTreeMap<&str, &[u8]>) -> 
 }
 
 /// The record: every source's u16 count and sorted u16 items, the intruders' also their limited items. Then the facts,
-/// then the reward frames as a u8 count and that many lists (`ways::write_list`, tag 0).
+/// then the reward frames as a count and that many lists (`ways::write_list`, tag 0).
 pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
     for (source, items) in lists.iter().enumerate() {
         let items = match source {
@@ -127,14 +127,14 @@ pub fn write(body: &mut Vec<u8>, lists: &Lists, f: &Facts) {
     body.extend_from_slice(&f.intruders.weights);
     body.extend_from_slice(&f.intruders.limits);
     body.push(f.frenzy.iter().enumerate().fold(0, |m, (i, &x)| m | (x as u8) << i));
-    body.extend_from_slice(&f.gather_areas.to_le_bytes());
-    body.push(f.small.len() as u8);
+    write_number(body, f.secret_areas);
+    write_number(body, f.small.len() as u128);
     for (small, areas) in &f.small {
         body.extend_from_slice(&small.to_le_bytes());
-        body.extend_from_slice(&areas.to_le_bytes());
+        write_number(body, *areas);
     }
     let frames = f.rewards.frames.iter().filter(|frame| !frame.is_empty());
-    body.push(frames.clone().count() as u8);
+    write_number(body, frames.clone().count() as u128);
     frames.for_each(|frame| write_list(body, 0, frame));
 }
 

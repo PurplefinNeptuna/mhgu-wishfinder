@@ -80,7 +80,7 @@ assert facts[409]['monsters'][0]==1 and facts[409]['hagi']==1 and facts[409]['st
 NOVACRYSTAL=332
 assert secret_area[5]==11 and secret_area[0]==255
 assert not any(quests[q][X] for q in quests if facts[q]['pick']==1 and q<1000000)
-assert all(facts[q]['gather_areas']==0xffff&~(1<<11) for q in quests if facts[q]['map']==5)
+assert all(facts[q]['secret_areas']==1<<11 for q in quests if facts[q]['map']==5)
 assert not any(NOVACRYSTAL in quests[q][A] for q in quests if facts[q]['map']==5 and facts[q]['pick']==1)
 assert gathering[(5,1)][NOVACRYSTAL]==1<<11,'low rank Dunes places Novacrystal in area 11 only'
 dunes_high=[q for q in quests if facts[q]['map']==5 and facts[q]['pick']==2]
@@ -89,11 +89,11 @@ assert not any(NOVACRYSTAL in quests[q][A] for q in dunes_high)
 # 434 before stages 101 to 104 read stages 1 to 4, which adds 36 random-start quests on stages 101 and 104.
 assert sum(bool(q[X]) for q in quests.values())==470
 # Fishing areas come from the fish table rows. No spot gives Wanchovy only with bait: 13 tables without one have it.
-assert [sum(level>>4==bait for _,level in fishing) for bait in range(5)]==[61,44,51,52,0]
+assert [sum(level>>8==bait for _,level in fishing) for bait in range(5)]==[61,44,51,52,0]
 assert sum(375 in t for t in fishing.values())==13
 # Primal Forest (13) at low rank gives only Whetfish (362) without bait. Goldenfish (2064) takes Goldenfish Bait (1),
 # Scatterfish (368) Burst Bait (2) and Sushifish (363) Sushifish Bait (3).
-assert [set(fishing[13,1|b<<4]) for b in range(4)]==[{362},{2064},{368,369,370},{363}]
+assert [set(fishing[13,1|b<<8]) for b in range(4)]==[{362},{2064},{368,369,370},{363}]
 # Ancient Fish (373): Kiranico's eight spots, high and G rank: Hills BC and 11, Peaks 6 and 7, Island 10,
 # Marshlands 3, Steppe 10, Seaway 2.
 assert {k:v[373] for k,v in fishing.items() if 373 in v}=={(m,lv):a for m,a in ((2,1|1<<11),(4,3<<6),(6,1<<10),(7,1<<3),

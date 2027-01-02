@@ -38,7 +38,7 @@ Velociprey Scrap+) appear only in piece slots. The game's own runtime row carrie
 piece slots, and 22 of the 25 distinct material groups KatSmithy logged equal the row this script
 builds for the same number and level (EVIDENCE.json, the r11 MHGURecomp run).
 One step per row because the game shows one step per screen and a WishFinder entry holds four
-materials, so a row is its eight-byte head plus four bytes per item, and the four-item limit per row is
+materials, so a row is its ten-byte head plus four bytes per item, and the four-item limit per row is
 checked here and in tests/weapon_path.py.
 Armor pieces follow as five more classes, `ARMOR_CLASS + type` for types 1..5 (head to legs), from
 `armorCreateA00..04.acrd` (42-byte records after the 8-byte header: u16 number at +0, four
@@ -54,7 +54,7 @@ from pathlib import Path
 TABLES = ['00', '01', '02', '03', '04', '06', '07', '08', '09', '10', '11', '12', '13', '14']
 MAX_ITEMS = 4  # both rows have four item slots, and a WishFinder entry holds four materials.
 ARMOR_CLASS = 0x100  # class id of armor type t is ARMOR_CLASS + t, clear of the weapon tables 0..14
-VERSION = 6
+VERSION = 7
 FORGE, UPGRADE = 0, 1  # a row's kind, the last part of its key; the forge row sorts first
 
 def steps(table, dir):
@@ -85,10 +85,6 @@ def steps(table, dir):
     for number, parent in parents(table, dir).items():
         forged = (number, 1, FORGE) in out
         if (number, 1, UPGRADE) in out:
-            if parent[0] > 255:  # a parent past one byte: the forge stands alone, as in weapon_build.rs
-                if forged:
-                    continue
-                raise ValueError(f'weapon{table}BaseData: parent number {parent[0]} past one byte')
             out[(number, 1, UPGRADE)] = (out[(number, 1, UPGRADE)][0], (int(table), parent[0], parent[1]))
         elif not forged:  # a derive with no process row is priced by its forge alone
             raise ValueError(f'weapon{table}BaseData derives into number {number}, which has no level 1 row')
@@ -173,7 +169,7 @@ def pack(classes):
         start, rows = 12 + 16 * len(classes) + len(body), 0
         for (number, level, kind) in sorted(steps_of_class):
             items, parent = steps_of_class[(number, level, kind)]
-            body += struct.pack('<HHB', number, level | (0x8000 if kind == FORGE else 0), len(items)) + bytes(parent)
+            body += struct.pack('<HHBBHBx', number, level | (0x8000 if kind == FORGE else 0), len(items), *parent)
             body += b''.join(struct.pack('<HH', item, count) for item, count in sorted(items.items()))
             rows += 1
         index.append((table, rows, start))

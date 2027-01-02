@@ -132,9 +132,19 @@ pub fn arc_table(fs: &mut impl Romfs, path: &str) -> ArcTable {
     )
 }
 
-/// One record's bytes, unpacked. Ok(None) when it lies past the file or is implausibly large.
+/// Whether the file goes on to the end of these bytes. Asked before making room for a large entry, so a damaged size
+/// cannot use up the memory.
+pub(super) fn held(fs: &mut impl Romfs, path: &str, offset: u32, size: usize) -> bool {
+    const LARGE: usize = 1 << 20;
+    let last = (size as u32).checked_sub(1).and_then(|last| offset.checked_add(last));
+    size <= LARGE || last.is_some_and(|last| fs.read(path, last, &mut [0]))
+}
+
+/// The most bytes one packed byte can stand for (deflate).
+const MOST_PACKED: usize = 1032;
+/// One record's bytes, unpacked. Ok(None) when it lies past the file or claims more than its bytes can unpack to.
 pub fn arc_unpack(fs: &mut impl Romfs, path: &str, record: &ArcRecord) -> Result<Option<Vec<u8>>, Error> {
-    if record.size > ENTRY_MAX || record.unpacked > ENTRY_MAX {
+    if record.unpacked / MOST_PACKED > record.size || !held(fs, path, record.offset, record.size) {
         return Ok(None);
     }
     let mut packed = vec![0u8; record.size];
@@ -217,10 +227,10 @@ pub(super) fn fish_table(fs: &mut impl Romfs) -> Result<Fishing, Error> {
     Ok(out)
 }
 
-/// Files one bait's `list` at a spot. Left out: an area past the masks' 16 (none in 1.4.0, at most 13) and a bait past
-/// the hunter's, which is the Prowler skill Goldenfish Catcher's (4).
+/// Files one bait's `list` at a spot. Left out: a bait past the hunter's, which is the Prowler skill Goldenfish
+/// Catcher's (4).
 pub(super) fn add_fish(out: &mut Fishing, map: u8, area: u8, bait: u8, level: u8, list: Drops) {
-    if area < 16 && bait < BAITS && level < 16 && !list.is_empty() {
-        out.entry((map, fish_key(level, bait))).or_default().push((1 << area, list));
+    if bait < BAITS && !list.is_empty() {
+        out.entry((map, fish_key(level, bait))).or_default().push((area_bit(area as usize), list));
     }
 }

@@ -2326,5 +2326,12 @@
     "nro_sha256": "6c7694eb99f2702f542d1a35e28fcccc84fdc886c98a231593404b53951331f8",
     "runtime": "Not run.",
     "summary": "build, test and verify passed; the native adapter runs 53 cases. Two are new, beside umhguex: its quests, rewards, monster files and a weapon type are read through the hook on 0xbca65c, and a table with a missed quest is not saved. tests/umhguex.py over beta 0.0.5's emulated start: 37 quests and 145 reward rows, 1891 quest files, 0 skipped, equal to generate_quests.py byte for byte. tests/definitive_edition.py passed over 7.0.0-pre.1: 418 quests. That umhguex hands over its archives this early in a real start is not proven."
+  },
+  "static_r186": {
+    "version": "r186",
+    "date": "2027-01-02",
+    "nro_sha256": "a6b5c92aff0e0de6eacc73ba8f98d00f2a24b2a31c9d2c6cd39418f791b5e8a8",
+    "runtime": "Not run.",
+    "summary": "build, test and verify passed, 53 native cases. The quest and weapon tables hold the same data as r185's, compared field by field: 1849 quests and 17078 rows. Beside the emulated umhguex a weapon type 31 is read like type 25. A host test reads a map 99 with 100 areas and a gathering point of 300 items. tests/umhguex.py: 37 quests, 145 reward rows, 0 skipped. tests/definitive_edition.py passed over 7.0.0-pre.1."
   }
 }

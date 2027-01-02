@@ -17,22 +17,21 @@ from paths import CONFIG, input_path
 SCRAPS={2158,2164,2187}
 F,U='F','U'  # forge row, upgrade row
 data=input_path('weaponPath.bin').read_bytes()
-assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==6
+assert data[:4]==b'WLWP' and struct.unpack_from('<I',data,4)[0]==7
 # classes[table][number][level][kind] = {item: count}; parents[table][(number, level)] on upgrade rows.
 classes, parent_rows = {}, {}
 for i in range(struct.unpack_from('<I',data,8)[0]):
     table,_,count,at=struct.unpack_from('<HHII',data,12+i*16)
     rows,parents,order={},{},[]
     for _ in range(count):
-        number,row_level,n=struct.unpack_from('<HHB',data,at)
-        parent=data[at+5:at+8]
-        at+=8+4*n
+        number,row_level,n,*parent=struct.unpack_from('<HHBBHBx',data,at)
+        at+=10+4*n
         level,kind=row_level&0x7fff,(F if row_level&0x8000 else U)
         assert 0<level<=15,(table,number,row_level)
         order.append((number,level,kind!=F))
         pairs=struct.unpack_from('<%dH'%(2*n),data,at-4*n) if n else ()
         rows.setdefault(number,{}).setdefault(level,{})[kind]={pairs[i]:pairs[i+1] for i in range(0,len(pairs),2)}
-        if parent!=(b'\0'*3):
+        if any(parent):
             assert kind==U and level==1,(table,number,level,kind)
             parents[(number,level)]=tuple(parent)
     # The rows of a class are written in (number, level) order, the forge before the upgrade.

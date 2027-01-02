@@ -2,7 +2,7 @@
 use wishfinder_core::{letters::width, quest_page::*, quest_words::*, quests::*, ways::*};
 
 const WIDE: Screen = Screen { lines: 11, width: 5000.0 };
-fn way(need: u16, source: usize, how: u16, percent: u8, monster: u16, areas: u16) -> Way {
+fn way(need: u16, source: usize, how: u16, percent: u8, monster: u16, areas: u128) -> Way {
     Way { need, source: source as u8, how, percent, monster, areas, chance: 0 }
 }
 fn material(id: u16) -> Material {

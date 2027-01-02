@@ -58,7 +58,7 @@ fn files() -> Files {
     fs
 }
 /// Quest 101's icon fish, the ways to catch each fish as (item, bait, percent, areas), and the files skipped.
-type Caught = (Vec<u16>, Vec<(u16, u16, u8, u16)>, u32);
+type Caught = (Vec<u16>, Vec<(u16, u16, u8, u128)>, u32);
 fn caught(fs: &mut Files, folder: u8) -> Caught {
     let bosses = vec![wishfinder_core::quest_spawns::Boss {
         slot: 0,

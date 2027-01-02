@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r186 is a DEVELOPMENT candidate that has not run. Beside umhguex it reads that mod's quests, monster drops and two weapon types, and it trusts the item table's own count. The last accepted build is r183: on MHGU Recomp beside umhguex its Wishlist page opens and crafts the right item. The GitHub release is `r181`, accepted on MHGURecomp beside Definitive Edition 6.1.0. Definitive Edition's quests need its list `mhgu_de/quest_spawns.bin`, from 6.1.0 on; beside an older one they keep the game monsters their files name, and the window says so. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; only the save data's free space does. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r186 is a DEVELOPMENT candidate that has not run. Beside umhguex it reads that mod's quests, monster drops and every weapon type it adds. No count of quests, maps, areas, recipes, items or box slots is capped below what the game's own IDs hold. The last accepted build is r183: on MHGU Recomp beside umhguex its Wishlist page opens and crafts the right item. The GitHub release is `r181`, accepted on MHGURecomp beside Definitive Edition 6.1.0. Definitive Edition's quests need its list `mhgu_de/quest_spawns.bin`, from 6.1.0 on; beside an older one they keep the game monsters their files name, and the window says so. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; only the save data's free space does. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -40,19 +40,17 @@ Copy `build.local.example.json` to `build.local.json` and set the tools, the inp
 `quests.bin` and `weaponPath.bin` hold game-derived IDs, so they are generated from the user's dump and stay out of
 Git, and neither ships: they are the test inputs the in-game builders are held to. `./build.sh test` runs `core/examples/build_quests.rs` and
 `core/examples/build_weapon_path.rs`, the plugin's builders over `romfs` with `std::fs` and the system zlib, and fails unless their bytes equal `quests.bin` and
-`weaponPath.bin`. `weaponPath.bin` version 6 comes from the Smithy's own RomFS tables, **one row per Smithy step**, with an
-eight-byte head `{u16 number, u16 level | 0x8000, u8 items, 3 parent bytes}` and four bytes per item; levels
-stay 1..15. A **forge** row (`0x8000` set) is a `weaponCreateW<table>.wcd` row (`rWeaponCreateData`, 38-byte
+`weaponPath.bin`. `weaponPath.bin` version 7 comes from the Smithy's own RomFS tables, **one row per Smithy step**, with an
+ten-byte head `{u16 number, u16 level | 0x8000, u8 items, u8 parent table, u16 parent number, u8 parent level, u8 0}`
+and four bytes per item; levels reach 15 in the game's tables and 32 in the reader, the most a box record holds. A **forge** row (`0x8000` set) is a `weaponCreateW<table>.wcd` row (`rWeaponCreateData`, 38-byte
 rows keyed `mLevel, mNo`, four items `{u16 item, u8 count, u8 key}` at +6) at its own `mLevel`, which is not
 always 1. An **upgrade** row is a `weaponProcessW<table>.wpd` row (`rWeaponProcessData`, 32-byte rows keyed
 `mNo, mLevel`, four three-byte items `{u16 item, u8 count}` at +4, then `mCategory` and `mRank`), the step from
 the level below or, at level 1, the derive. A level with both keeps both, the forge first (380 levels: 253 at
 level 1, 127 above). Level 1's process row of a number the create file prices and nothing derives into is
 dropped: no screen offers it. A process row with no materials stays as a step with no items. A level neither
-file lists is absent, and the mod reads that as a refusal. A derive whose parent number does not fit a byte
-is dropped where the create file prices level 1, so appended tables (Definitive Edition's) never fail the
-build for it; elsewhere it is an error, as before.
-The three parent bytes name the
+file lists is absent, and the mod reads that as a refusal.
+The parent fields name the
 weapon a level-1 upgrade row derives from, and are zero on every other row;
 they come from the last ten bytes of each record of `weaponNNBaseData.wNNd`, five `{u8 deriveLv,
 u8 deriveID}` pairs read as the end of the record, inverted so each number knows the weapon it comes out
@@ -61,9 +59,9 @@ item ID any item slot holds (measured over all 14 classes in the mhgu-understand
 Armor follows as five classes `0x101..0x105` (`ARMOR_CLASS` + armor type), one flagged level-1 row per
 piece from `armorCreateA00..04.acrd` (42-byte records: up to four series numbers u16 at +0 that share the recipe, such as a blademaster set and its gunner twin (Bnahabra X 798, 799), each a piece of its own; four `{u16 item, u8 count, u8}`
 at +10, piece slots after them, left out; the u16 at +8 varies and is not a level).
-On 1.4.0 it is 356,452 bytes, 19 classes, 1,592 weapon
+On 1.4.0 it is 390,608 bytes, 19 classes, 1,592 weapon
 numbers, 11,291 weapon step rows and 5,787 armor pieces, levels to 15, at most four items in a row, and
-its header says version 6 so a wrong table is refused.
+its header says version 7 so a wrong table is refused.
 `tests/definitive_edition.py DE_FOLDER` builds the quest table over an installed Definitive Edition and compares every quest in its list: monsters, stage, area, intruder roll, weights and crystals. `tests/umhguex.py DATA UMHGUEX_FOLDER` builds the table beside umhguex and compares it byte for byte with `generate_quests.py`. `tests/table.py` checks the quest table and the reward rules, `tests/weapon_path.py` every create and process row against the game's files, both rows of a level priced both ways (380, 253 of them at level 1), the parents, the four-items-in-one-step limit and that no step row holds a Scrap. `tests/arm.py` runs each detour in all sixteen GE patterns. `tests/native_adapter.py` runs the compiled NRO over real game code for the draw walker, constructors, setters, cleanup and destructors, with Forge, the kernel, file system, allocators and GPU as doubles. It proves no pixels. Each case runs the parts in `tests/adapter/` in order (`PARTS`) in one namespace: setup, the fake game functions (`fakes.py`, whose `trace` hands each call to `fakes_system.py`, `fakes_gui.py`, `fakes_game.py` and `fakes_screens.py` in turn), start, then one file per area; a part that ends its case raises `Finished` with the result. New checks go in their area's part, and a new area gets its own. The core crate's tests are in `core/tests/`, one file per module (the crate root's window check in `windows.rs`), with shared builders in `core/tests/support/`.
 
 ## Files

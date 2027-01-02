@@ -281,6 +281,8 @@ pub unsafe extern "C" fn wishfinder_weapon_parent(category: u32, number: u16, le
     else {
         return false;
     };
+    // `out` keeps the number in one byte, so a parent past 255 has no answer here.
+    let Ok(parent_number) = u8::try_from(parent_number) else { return false };
     // SAFETY: the word was checked writable and aligned above; the caller owns it.
     unsafe {
         core::ptr::write_volatile(

@@ -35,7 +35,7 @@ impl Builder {
         let Some(fishing) = self.fishing.as_mut().filter(|f| f.keys().all(|key| key.0 != folder)) else {
             return Ok(());
         };
-        let here = |areas: &u16| spots.contains(&(areas.trailing_zeros() as u8));
+        let here = |areas: &Areas| spots.contains(&(areas.trailing_zeros() as u8));
         let lists = fishing.iter().filter(|(key, _)| key.0 == stage).map(|(key, lists)| {
             ((folder, key.1), lists.iter().filter(|(areas, _)| here(areas)).cloned().collect::<Vec<_>>())
         });
@@ -80,7 +80,7 @@ impl Builder {
                             wanted.push(b'_');
                             wanted.extend_from_slice(&key);
                         }
-                        let mut placed_at = [vec![0u16; points[0].len()], vec![0u16; points[1].len()]];
+                        let mut placed_at = [vec![0; points[0].len()], vec![0; points[1].len()]];
                         if let Some((_, set)) = sets.iter().find(|(k, _)| *k == wanted.as_slice()) {
                             let Some(areas) = pop_areas(set) else {
                                 self.skipped += 1;
@@ -91,7 +91,7 @@ impl Builder {
                                 for (which, indices) in placed.iter().enumerate() {
                                     for &i in indices {
                                         if let Some(mask) = placed_at[which].get_mut(i as usize) {
-                                            *mask |= 1 << area;
+                                            *mask |= area_bit(area);
                                         }
                                     }
                                 }
@@ -113,7 +113,7 @@ impl Builder {
     }
 
     /// Item to its areas for the gathering of `map` at mPickLv `pick`; 0 when no area places it.
-    pub(super) fn gather(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<BTreeMap<u16, u16>, Error> {
+    pub(super) fn gather(&mut self, fs: &mut impl Romfs, map: u8, pick: u8) -> Result<BTreeMap<u16, Areas>, Error> {
         let Some(&(_, file)) = GATHER_FILE.iter().find(|(level, _)| *level == pick) else { return Ok(BTreeMap::new()) };
         let mut out = BTreeMap::new();
         for (areas, list) in self.gather_tables(fs, map)?.iter().filter(|(k, _)| k == file).flat_map(|(_, l)| l) {

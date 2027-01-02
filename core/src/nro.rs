@@ -30,7 +30,8 @@ pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
     }
     let dynamic = mod0.wrapping_add(m.word(at(mod0.wrapping_add(4)))?);
     let (mut hash, mut strtab, mut symtab, mut strsz) = (None, None, None, None);
-    for i in 0..32 {
+    // Tag 0 ends the table, and an unreadable address ends the walk.
+    for i in 0..u32::MAX / 8 {
         let entry = at(dynamic.wrapping_add(i * 8));
         let (tag, value) = (m.word(entry)?, m.word(entry.wrapping_add(4))?);
         match tag {

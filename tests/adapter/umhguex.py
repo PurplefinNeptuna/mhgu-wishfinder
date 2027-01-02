@@ -22,15 +22,16 @@ if expansion:
         got=quest_lists(cache_disk[20:])
         assert got[1600001]==lists(g=[1303],r=[1303],l=[1300,375],a=[537],f=[375]),got[1600001]
         assert got[207][0]=={537},'its quest replaces the game\'s file'
-    # Its weapon rows: number 16 forged and number 18 derived from it at level 3 (table 18, the type less 7).
+    # Its weapon rows: number 16 forged and number 18 derived from it at level 3, in tables 18 and 24 (the type less 7).
     steps=[m for m in startup_logs if m.startswith('WishFinder weapon table built from the loaded')]
-    assert steps and steps[-1].split(': ')[1].startswith('24 rows'),steps
+    assert steps and steps[-1].split(': ')[1].startswith('26 rows'),steps
     published=next(int(line.split()[0],16) for line in SYMBOLS if line.endswith('::WEAPON_TABLE'))
     table=struct.unpack('<3I',u.mem_read(read(MODULE+published),12))
     bytes_at=next(at for at in table if at>0x10000 and bytes(u.mem_read(at,4))==b'WLWP')
-    rows=struct.pack('<HHBBBB2H',16,0x8001,1,0,0,0,1300,2)+struct.pack('<HHBBBB2H',18,1,1,18,16,3,1303,4)
     found=bytes(u.mem_read(bytes_at,0x1000))
-    assert rows in found,'the derive is the chain'
+    for table in (18,24):
+        rows=struct.pack('<HHBBHBx2H',16,0x8001,1,0,0,0,1300,2)+struct.pack('<HHBBHBx2H',18,1,1,table,16,3,1303,4)
+        assert rows in found,'the derive is the chain'
     ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
     assert not ret_of('wishfinder_weapon_step',25,18,1,ENTRY),'the public calls still take the game\'s types only'
     # Everyone else's streams reach the game.

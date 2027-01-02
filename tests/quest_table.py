@@ -10,10 +10,10 @@ CRYSTALS=3
 
 class Table:
     """quests: ID -> facts with `lists` (item sets by source) and `frames`; gathering: (map, level) -> [(areas,
-    {item: percent})], fishing the same by (map, level | bait << 4); monsters: (monster, rank, level) -> [(how,
+    {item: percent})], fishing the same by (map, level | bait << 8); monsters: (monster, rank, level) -> [(how,
     {item: percent})]."""
     def __init__(self,data):
-        assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==8
+        assert data[:4]==b'WLQT' and struct.unpack_from('<I',data,4)[0]==9
         self.data=data
         count,gather_at,fish_at,monsters_at=struct.unpack_from('<4I',data,8)
         self.quests={}
@@ -27,24 +27,37 @@ class Table:
         self.monsters={}
         n,at=struct.unpack_from('<I',data,monsters_at)[0],monsters_at+4
         for _ in range(n):
-            *key,lists=struct.unpack_from('<HBBB',data,at)
-            self.monsters[tuple(key)],at=self.lists(at+5,lists)
+            key=struct.unpack_from('<HBB',data,at)
+            lists,at=self.number(at+4)
+            self.monsters[key],at=self.lists(at,lists)
         assert at==len(data),'the monster lists end the table'
+    def number(self,at):
+        """The value ways::write_number wrote at `at`, and where the next one starts."""
+        value=shift=0
+        while True:
+            value|=(self.data[at]&0x7f)<<shift
+            shift+=7
+            at+=1
+            if self.data[at-1]<0x80:
+                return value,at
     def lists(self,at,n):
         out=[]
         for _ in range(n):
-            tag,rows=struct.unpack_from('<HB',self.data,at)
-            pairs=[struct.unpack_from('<HB',self.data,at+3+i*3) for i in range(rows)]
+            tag,at=self.number(at)
+            rows,at=self.number(at)
+            pairs=[struct.unpack_from('<HB',self.data,at+i*3) for i in range(rows)]
             assert pairs==sorted(set(pairs)) and all(0<p<=100 for _,p in pairs),pairs
             out.append((tag,dict(pairs)))
-            at+=3+rows*3
+            at+=rows*3
         return out,at
     def places(self,at):
         out={}
         n,at=struct.unpack_from('<I',self.data,at)[0],at+4
         for _ in range(n):
-            place,level,lists=struct.unpack_from('<BBH',self.data,at)
-            out[place,level],at=self.lists(at+4,lists)
+            place=self.data[at]
+            level,at=self.number(at+1)
+            lists,at=self.number(at)
+            out[place,level],at=self.lists(at,lists)
         return out
     def record(self,at):
         data,items=self.data,[]
@@ -61,11 +74,15 @@ class Table:
         q['monsters'],q['levels']=struct.unpack_from('<5H',data,at+6),tuple(data[at+16:at+21])
         q['roll'],q['weights'],q['limits']=data[at+21],tuple(data[at+22:at+27]),tuple(data[at+27:at+32])
         q['intruders']=tuple(intruder(q['roll'],q['weights'],k) for k in range(5))
-        q['frenzy'],q['gather_areas'],n=struct.unpack_from('<BHB',data,at+32)
-        at+=36
-        q['small']=dict(struct.unpack_from('<HH',data,at+i*4) for i in range(n))
-        at+=n*4
-        q['frames']=[rows for _,rows in self.lists(at+1,data[at])[0]]
+        q['frenzy']=data[at+32]
+        q['secret_areas'],at=self.number(at+33)
+        n,at=self.number(at)
+        q['small']={}
+        for _ in range(n):
+            member=struct.unpack_from('<H',data,at)[0]
+            q['small'][member],at=self.number(at+2)
+        n,at=self.number(at)
+        q['frames']=[rows for _,rows in self.lists(at,n)[0]]
         return q
     def percents(self,quest):
         """Each reward's best percent over the quest's frames."""

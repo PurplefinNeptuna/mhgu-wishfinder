@@ -61,18 +61,19 @@ fn appended_rows_like_definitive_editions_build() {
     w.create.push(Create { level: 1, number: 134, items: items(&[(3021, 5)]) });
     w.process.push(Process { number: 135, level: 1, items: items(&[(3023, 1)]) });
     w.create.push(Create { level: 1, number: 135, items: items(&[(3024, 1)]) });
-    // Record 300 derives into 135 at level 2: a parent number no byte holds.
+    // Record 300 derives into 135 at level 2: a parent number past one byte.
     w.derive = core::iter::repeat_n([(0, 0); 5], 300).collect();
     w.derive.push([(2, 135), (0, 0), (0, 0), (0, 0), (0, 0)]);
     let (bytes, skipped) = build(&weapons, &armor).unwrap();
-    let counted = Skipped { wide_parents: 1, ..Skipped::default() };
-    assert_eq!(skipped, counted, "the left-out derive is counted for the log");
+    assert_eq!(skipped, Skipped::default());
     let t = Table::load(&bytes).unwrap();
     assert_eq!((t.step(7, 134, 1).unwrap().items[0], t.upgrade(7, 134, 1)), (3021, None), "no derive: the forge alone");
-    assert_eq!((t.step(7, 135, 1).unwrap().items[0], t.upgrade(7, 135, 1), t.parent(7, 135, 1)), (3024, None, None));
-    // The same derive into a number the Forge list does not make has no other step: refused, as before.
+    assert_eq!((t.step(7, 135, 1).unwrap().items[0], t.upgrade(7, 135, 1).unwrap().items[0]), (3024, 3023));
+    assert_eq!(t.parent(7, 135, 1), Some((7, 300, 2)));
+    // The same derive into a number the Forge list does not make is its only step.
     weapons[6].create.retain(|c| c.number != 135);
-    assert_eq!(build(&weapons, &armor).err(), Some(Error::Range));
+    let (bytes, _) = build(&weapons, &armor).unwrap();
+    assert_eq!(Table::load(&bytes).unwrap().parent(7, 135, 1), Some((7, 300, 2)));
 }
 
 #[test]

@@ -51,7 +51,7 @@ def quest_list(data):
 
 
 def own_fish(folder):
-    """(area folder, level | bait << 4) -> [(area bit, {item: weight})] of the packages' FI3U chunks, hunter's baits."""
+    """(area folder, level | bait << 8) -> [(area bit, {item: weight})] of the packages' FI3U chunks, hunter's baits."""
     out=defaultdict(list)
     for path in sorted(folder.glob('*.bin')):
         data=path.read_bytes()
@@ -69,7 +69,7 @@ def own_fish(folder):
                 if bait<BAITS and set(weights)-{0}:
                     for level in range(8):
                         if levels>>level&1:
-                            out[place,level|bait<<4].append((1<<area,weights))
+                            out[place,level|bait<<8].append((1<<area,weights))
     return out
 
 
@@ -108,7 +108,7 @@ def main():
     own=0
     for quest in table.quests.values():
         if any(place==quest['gather_map'] for place,_ in fish):
-            lists=[rows for bait in range(BAITS) for _,rows in fish[quest['gather_map'],quest['fish']|bait<<4]]
+            lists=[rows for bait in range(BAITS) for _,rows in fish[quest['gather_map'],quest['fish']|bait<<8]]
             assert quest['lists'][6]==set().union(*lists)-{0},quest
             own+=1
     print('PASS: %d quests on maps with their own fish, %d lists'%(own,sum(map(len,fish.values()))))

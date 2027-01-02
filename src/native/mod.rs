@@ -91,14 +91,14 @@ pub fn refresh_item_max() {
         .and_then(|items| memory::word(items.checked_add(ITEM_TABLE)?))
         .and_then(|table| memory::word(table.checked_add(ITEM_RECORDS)?));
     let max = match count {
-        Some(count) if (VANILLA_ITEM_MAX + 1..=TYPE as u32).contains(&count) => count - 1,
+        Some(count) if count > VANILLA_ITEM_MAX => count.min(TYPE as u32) - 1,
         _ => VANILLA_ITEM_MAX,
     };
     static LOGGED: AtomicBool = AtomicBool::new(false);
     if let Some(count) = count.filter(|&count| count > TYPE as u32)
         && !LOGGED.swap(true, Ordering::Relaxed)
     {
-        log::warn!("WishFinder: the item table says it has {count} items; only the game's own are used");
+        log::warn!("WishFinder can list only the first {TYPE} of the game's {count} items");
     }
     ITEM_MAX.store(max, Ordering::Relaxed);
 }

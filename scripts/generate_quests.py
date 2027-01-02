@@ -214,7 +214,7 @@ def pop_areas(d):
     h=struct.unpack_from('<13I',d,0)
     s3=0x34+h[10]
     out=[]
-    for a in range(min(area_count,16)):  # u16 masks, as quest_build::pop_areas
+    for a in range(area_count):
         o,c=struct.unpack_from('<II',d,0x34+a*8)
         first={d[0x34+o+i*36] for i in range(c)}
         o3,c3=struct.unpack_from('<II',d,s3+a*8)
@@ -306,13 +306,13 @@ class Sources:
         _,count=struct.unpack_from('<fI',fish)
         if len(fish)!=8+count*24:
             raise ValueError('Unexpected fish table size')
-        # (map, level | bait << 4) -> [(area bit, list)], one per row that holds a fish. Left out: an area past the
-        # masks' 16 (none in 1.4.0, at most 13) and bait 4, the Prowler skill Goldenfish Catcher's.
+        # (map, level | bait << 8) -> [(area bit, list)], one per row that holds a fish. Left out: bait 4, the Prowler
+        # skill Goldenfish Catcher's.
         self.fish={}
         for m,area,bait,lv,*rates in struct.iter_unpack('24B',fish[8:]):
             found=drops(list(zip(FISH_ITEMS,rates)))
-            if found and area<16 and bait<BAITS:
-                self.fish.setdefault((m,lv|bait<<4),[]).append((1<<area,found))
+            if found and bait<BAITS:
+                self.fish.setdefault((m,lv|bait<<8),[]).append((1<<area,found))
         self.bui=bui_tables(root/'loc/arc/result.arc')
         self.de=de_packages(root)
     def breaks_table(self,monster,level):
@@ -421,7 +421,7 @@ def quest_record(path,sources):
     limited={item:limit for item,limit in limited.items() if limit}
     gathered=sources.gathering(gather_map,m['pick'])
     # A few arena quests' sets name areas their map does not have, where nothing spawns.
-    on_map=(1<<sources.areas.get(gather_map,16))-1
+    on_map=(1<<sources.areas.get(gather_map,128))-1
     small={}
     for _,kind,d in found:
         if kind!=TYPE_ESL:
@@ -434,11 +434,10 @@ def quest_record(path,sources):
                 if member>>8==0x10:
                     small[member]=small.get(member,0)|(1<<area&on_map)
     small_items=set().union(*(sources.monster_items(member,m['hagi'],0) for member in small))
-    gathering,secret,reach=set(gathered),set(),0xffff
-    area=SECRET_AREA.get(m['map']%100%28) if gather_map==stage else None
+    gathering,secret=set(gathered),set()
+    area=SECRET_AREA.get(m['map']%100) if gather_map==stage else None
     if area is not None:
         # main+0x3ad988: only a random start can begin in the secret area, and nothing else enters it.
-        reach&=~(1<<area)
         only={i for i,where in gathered.items() if where==1<<area}
         gathering-=only
         if m['start']==RANDOM_START:
@@ -446,26 +445,35 @@ def quest_record(path,sources):
     facts=dict(map=m['map'],gather_map=gather_map,hagi=m['hagi'],pick=m['pick'],fish=m['fish'],start=m['start'],
                monsters=m['monsters'],roll=m['roll'],weights=m['weights'],limits=m['limits'],
                limited=limited,small=small,frames=frame_lists,levels=m['levels'],
-               gather_areas=reach)
-    fishing={item for bait in range(BAITS) for _,found in sources.fish.get((gather_map,m['fish']|bait<<4),[])
+               secret_areas=0 if area is None else 1<<area)
+    fishing={item for bait in range(BAITS) for _,found in sources.fish.get((gather_map,m['fish']|bait<<8),[])
              for item,_ in found}
     return m['quest'],[guaranteed,possible,large,small_items,chance,gathering,fishing,secret],facts
 
 NO_FACTS=dict(map=0,gather_map=0,hagi=0,pick=0,fish=0,start=0,monsters=[0]*5,roll=0,weights=[0]*5,limits=[0]*5,
-              limited={},small={},frames=[],levels=[0]*5,gather_areas=0)
+              limited={},small={},frames=[],levels=[0]*5,secret_areas=0)
+
+def number(value):
+    """Seven bits a byte, the low ones first, the high bit set while more follow (ways::write_number)."""
+    out=bytearray()
+    while value>0x7f:
+        out.append(value&0x7f|0x80)
+        value>>=7
+    out.append(value)
+    return bytes(out)
 
 def pack_list(tag,found):
-    return struct.pack('<HB',tag,len(found))+b''.join(struct.pack('<HB',item,percent) for item,percent in found)
+    return number(tag)+number(len(found))+b''.join(struct.pack('<HB',item,percent) for item,percent in found)
 
 def pack_places(tables):
     out=struct.pack('<I',len(tables))
     for (m,lv),lists in sorted(tables.items()):
-        out+=struct.pack('<BBH',m,lv,len(lists))+b''.join(pack_list(*x) for x in lists)
+        out+=bytes([m])+number(lv)+number(len(lists))+b''.join(pack_list(*x) for x in lists)
     return out
 
 def pack(records,gathering=None,fishing=None,monsters=None):
     """records: (quest, 8 item sets[, facts]). gathering: (map, level) -> [(area mask, list)]; fishing the same,
-    by (map, level | bait << 4);
+    by (map, level | bait << 8);
     monsters: (monster, rank, level) -> [(how, list)]. Layout in core/src/quests.rs."""
     records=sorted(records,key=lambda r:r[0])
     count=len(records)
@@ -486,10 +494,10 @@ def pack(records,gathering=None,fishing=None,monsters=None):
         body+=struct.pack('<6B5H',f['map'],f['gather_map'],f['hagi'],f['pick'],f['fish'],f['start'],*f['monsters'])
         body+=bytes([*f['levels'],f['roll'],*f['weights'],*f['limits']])
         # The frenzy bits: this generator reads no Definitive Edition code.
-        body+=struct.pack('<BHB',0,f['gather_areas'],len(f['small']))
-        body+=b''.join(struct.pack('<HH',*x) for x in sorted(f['small'].items()))
+        body+=b'\0'+number(f['secret_areas'])+number(len(f['small']))
+        body+=b''.join(struct.pack('<H',member)+number(areas) for member,areas in sorted(f['small'].items()))
         frames=[x for x in f['frames'] if x]
-        body+=bytes([len(frames)])+b''.join(pack_list(0,x) for x in frames)
+        body+=number(len(frames))+b''.join(pack_list(0,x) for x in frames)
     gather_at=offset+len(body)
     sections=bytearray(SECRET_AREA.get(i,255) for i in range(28))+pack_places(gathering or {})
     fish_at=gather_at+len(sections)
@@ -498,8 +506,8 @@ def pack(records,gathering=None,fishing=None,monsters=None):
     tables=sorted((k,v) for k,v in (monsters or {}).items() if v)
     sections+=struct.pack('<I',len(tables))
     for (mon,rank,level),lists in tables:
-        sections+=struct.pack('<HBBB',mon,rank,level,len(lists))+b''.join(pack_list(*x) for x in lists)
-    head=b'WLQT'+struct.pack('<IIIII',8,count,gather_at,fish_at,monsters_at)
+        sections+=struct.pack('<HBB',mon,rank,level)+number(len(lists))+b''.join(pack_list(*x) for x in lists)
+    head=b'WLQT'+struct.pack('<IIIII',9,count,gather_at,fish_at,monsters_at)
     return bytes(head+index+body+sections)
 
 def build(romfs):

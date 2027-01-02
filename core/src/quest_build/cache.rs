@@ -46,7 +46,7 @@ impl Fingerprint {
 /// The saved table: `WLQC`, u32 version, u64 fingerprint, u32 table length, then the table. The version is part of the
 /// fingerprint and names the build rules: raise it when they change, so a table saved under older rules is built again.
 pub const CACHE_MAGIC: &[u8; 4] = b"WLQC";
-pub const CACHE_VERSION: u32 = 16;
+pub const CACHE_VERSION: u32 = 17;
 pub(super) const CACHE_HEAD: usize = 20;
 
 pub fn cache_bytes(fingerprint: u64, table: &[u8]) -> Vec<u8> {

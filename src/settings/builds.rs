@@ -143,10 +143,6 @@ pub(super) fn publish_weapon_table(
     costs: Costs,
     from: &str,
 ) {
-    if skipped.wide_parents > 0 {
-        let n = skipped.wide_parents;
-        log::warn!("WishFinder left {n} weapon upgrades out of its chains: each starts from a weapon past number 255");
-    }
     if skipped.types > 0 {
         let n = skipped.types;
         log::warn!("WishFinder left {n} of umhguex's weapon types out: their tables have rows it can't follow");

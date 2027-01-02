@@ -10,11 +10,12 @@ const ALL: u32 = 0xff;
 const DREAD: u16 = 0x401;
 const KELBI: u16 = 0x1001;
 
-fn places(out: &mut Vec<u8>, map: u8, tables: &[(u8, Vec<(u16, Drops)>)]) {
+fn places(out: &mut Vec<u8>, map: u8, tables: &[(u16, Vec<(Areas, Drops)>)]) {
     out.extend_from_slice(&(tables.len() as u32).to_le_bytes());
     for (level, lists) in tables {
-        out.extend_from_slice(&[map, *level]);
-        out.extend_from_slice(&(lists.len() as u16).to_le_bytes());
+        out.push(map);
+        write_number(out, *level as u128);
+        write_number(out, lists.len() as u128);
         lists.iter().for_each(|(tag, list)| write_list(out, *tag, list));
     }
 }
@@ -36,7 +37,7 @@ fn table(start: u8) -> Vec<u8> {
         limited: BTreeMap::new(),
         levels: [1, 0, 2, 0, 0],
         frenzy: [true, false, false, false, false],
-        gather_areas: !(1 << 11),
+        secret_areas: 1 << 11,
         small: BTreeMap::from([(KELBI, 0b1100)]),
         rewards,
     };
@@ -54,8 +55,8 @@ fn table(start: u8) -> Vec<u8> {
     // Without bait, then with Goldenfish and Burst Bait.
     let fish = [
         (4, vec![(1 << 3, vec![(50, 15)]), (1 << 3, vec![(50, 30)])]),
-        (4 | 1 << 4, vec![(1 << 3, vec![(50, 90), (51, 10)])]),
-        (4 | 2 << 4, vec![(1 << 3, vec![(51, 33)]), (1 << 6, vec![(51, 50)])]),
+        (fish_key(4, 1), vec![(1 << 3, vec![(50, 90), (51, 10)])]),
+        (fish_key(4, 2), vec![(1 << 3, vec![(51, 33)]), (1 << 6, vec![(51, 50)])]),
     ];
     places(&mut sections, 5, &fish);
     let monsters = at + (body.len() + sections.len()) as u32;
@@ -71,7 +72,7 @@ fn table(start: u8) -> Vec<u8> {
     for (monster, rank, level, lists) in tables {
         sections.extend_from_slice(&monster.to_le_bytes());
         sections.extend_from_slice(&[rank, level, lists.len() as u8]);
-        lists.iter().for_each(|(how, list)| write_list(&mut sections, *how, list));
+        lists.iter().for_each(|(how, list)| write_list(&mut sections, *how as u128, list));
     }
     let mut out = Vec::from(&MAGIC[..]);
     for word in [VERSION, 1, at + body.len() as u32, fishing, monsters, 7, at] {
@@ -82,7 +83,7 @@ fn table(start: u8) -> Vec<u8> {
     out
 }
 /// The ways of `needs` as (need, source, how, percent, monster, areas).
-fn ways(start: u8, enabled: u32, needs: &[u16]) -> Vec<(u16, usize, u16, u8, u16, u16)> {
+fn ways(start: u8, enabled: u32, needs: &[u16]) -> Vec<(u16, usize, u16, u8, u16, Areas)> {
     let bytes = table(start);
     let found = Table::parse(&bytes).unwrap().ways(7, enabled, 1, needs, |need, item| need == item);
     found.iter().map(|w| (w.need, w.source as usize, w.how, w.percent, w.monster, w.areas)).collect()

@@ -54,7 +54,7 @@ fn a_mark_and_a_page_line_follow_the_hunter_rank() {
     // No gathering or fishing lists, then one body carve for each monster.
     out.extend([255; 28]);
     out.extend([0; 8]);
-    out.extend([2, 0, 0, 0, 1, 0, 4, 0, 1, 1, 0, 1, 20, 0, 9, 2, 0, 4, 0, 1, 1, 0, 1, 21, 0, 9]);
+    out.extend([2, 0, 0, 0, 1, 0, 4, 0, 1, 1, 1, 20, 0, 9, 2, 0, 4, 0, 1, 1, 1, 21, 0, 9]);
     let table = Table::parse(&out).unwrap();
     let mark = |rank, item| table.best_by_shape(7, u32::MAX, rank, |i| i == item);
     assert_eq!(mark(4, 20), [None; SHAPES]);

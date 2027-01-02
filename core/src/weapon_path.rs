@@ -3,15 +3,15 @@
 //! Little-endian. Header `WLWP`, u32 version, u32 class count; then that many class headers of
 //! `{u16 table, u16 zero, u32 rows, u32 row offset, 4 zero}`, the rows starting after them. Each
 //! class holds its rows in ascending `(number, level)` order, packed one after another:
-//! `{u16 number, u16 level | 0x8000, u8 items, u8 parent_table, u8 parent_number, u8 parent_level,
-//! items x {u16 item, u16 count}}`. The `0x8000` bit marks a forge row, a `weaponCreateW*` row that
+//! `{u16 number, u16 level | 0x8000, u8 items, u8 parent_table, u16 parent_number, u8 parent_level,
+//! u8 zero, items x {u16 item, u16 count}}`. The `0x8000` bit marks a forge row, a `weaponCreateW*` row that
 //! makes that level directly; without it the row is the `weaponProcessW*` upgrade that reaches the
 //! level from the one below, or at level 1 the derive from another weapon. The level itself counts
-//! from 1 and stays at or below 15, so the bit is free. A level the game prices both ways has both
+//! from 1 and stays at or below 32, so the bit is free. A level the game prices both ways has both
 //! rows, the forge first: level 1 of a weapon that can be forged or derived, and the 127 forge rows
 //! above level 1 of the 1.4.0 tables (Great Nova's forge makes Super Nova at level 5). One row is one
 //! step: what the Smithy charges for it, never a running sum, and never the Scraps a row's piece
-//! slots hold. A step the game charges nothing for holds no items at all. The three parent bytes
+//! slots hold. A step the game charges nothing for holds no items at all. The parent fields
 //! name the weapon a level-1 upgrade row derives from, from the game's own `weaponNNBaseData` derive
 //! pairs, and are all zero on every other row. Armor follows as classes `ARMOR_CLASS + type` (types
 //! 1..5, head to legs), one level-1 forge row per piece.
@@ -27,18 +27,16 @@ use alloc::vec::Vec;
 pub const MAX_ITEMS: usize = 4;
 /// Both Smithy table kinds have four item slots, and a WishFinder entry holds four materials.
 pub const MAGIC: &[u8; 4] = b"WLWP";
-pub const VERSION: u32 = 6;
+pub const VERSION: u32 = 7;
 /// The class of armor type `t` (1..5) is `ARMOR_CLASS + t`, clear of the weapon tables 0..14.
 pub const ARMOR_CLASS: u16 = 0x100;
 /// The row head's level word carries this bit on a forge row, a `weaponCreateW*` row.
 pub const CRAFTED: u16 = 0x8000;
-/// Levels count from 1 and the tables reach 15, so the level word's high bit is free for `CRAFTED`.
-const MAX_ROW_LEVEL: u16 = 15;
+/// Levels count from 1, and the equipment box keeps one in 5 bits. The game's tables reach 15.
+const MAX_ROW_LEVEL: u16 = 32;
 pub const HEADER: usize = 12;
 pub const CLASS: usize = 16;
-const MAX_CLASSES: u32 = 64;
-const MAX_ROWS: u32 = 65_536;
-const ROW_HEAD: usize = 8;
+const ROW_HEAD: usize = 10;
 const ITEM: usize = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,6 +67,9 @@ pub struct Table<'a> {
     classes: usize,
 }
 
+fn level_bit(level: u16) -> u64 {
+    1u64.checked_shl(level as u32).unwrap_or(0)
+}
 fn word(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
 }
@@ -87,7 +88,7 @@ impl<'a> Table<'a> {
             return Err(Error::Version);
         }
         let classes = word(bytes, 8).ok_or(Error::Damaged)?;
-        if classes == 0 || classes > MAX_CLASSES || bytes.len() < HEADER + classes as usize * CLASS {
+        if classes == 0 || bytes.len().saturating_sub(HEADER) / CLASS < classes as usize {
             return Err(Error::Damaged);
         }
         let body = HEADER + classes as usize * CLASS;
@@ -101,7 +102,7 @@ impl<'a> Table<'a> {
             previous_table = Some(table);
             let rows = word(bytes, at + 4).ok_or(Error::Damaged)?;
             let offset = word(bytes, at + 8).ok_or(Error::Damaged)? as usize;
-            if rows == 0 || rows > MAX_ROWS || offset < body || offset >= bytes.len() {
+            if rows == 0 || offset < body || offset >= bytes.len() {
                 return Err(Error::Damaged);
             }
             let mut at = offset;
@@ -112,7 +113,7 @@ impl<'a> Table<'a> {
                 let level = row_level & !CRAFTED;
                 let items = *bytes.get(at + 4).ok_or(Error::Damaged)?;
                 let (Some(parent_table), Some(parent_number), Some(parent_level)) =
-                    (bytes.get(at + 5).copied(), bytes.get(at + 6).copied(), bytes.get(at + 7).copied())
+                    (bytes.get(at + 5).copied(), half(bytes, at + 6), bytes.get(at + 8).copied())
                 else {
                     return Err(Error::Damaged);
                 };
@@ -172,7 +173,7 @@ impl<'a> Table<'a> {
     }
     /// True when the Forge list makes that level directly.
     pub fn forged(&self, table: u16, number: u16, level: u16) -> bool {
-        self.line(table, number).0 & (1 << level) != 0
+        self.line(table, number).0 & level_bit(level) != 0
     }
     /// The weapon a level-1 upgrade of `number` derives from: weapon table, number and level of the
     /// weapon the Smithy upgrades from. `None` for a level above 1, for a level-1 step with no
@@ -183,8 +184,8 @@ impl<'a> Table<'a> {
     }
     /// One weapon line in one walk: bit `l` set for each level `l` the Forge list makes, and the
     /// parent of its level-1 upgrade.
-    fn line(&self, table: u16, number: u16) -> (u16, Option<(u16, u16, u8)>) {
-        let (mut forged, mut parent) = (0u16, None);
+    fn line(&self, table: u16, number: u16) -> (u64, Option<(u16, u16, u8)>) {
+        let (mut forged, mut parent) = (0, None);
         let Some((mut at, rows)) = self.class(table) else { return (0, None) };
         for _ in 0..rows {
             let (Some(found), Some(row_level), Some(&items)) =
@@ -197,7 +198,7 @@ impl<'a> Table<'a> {
             }
             if found == number {
                 if row_level & CRAFTED != 0 {
-                    forged |= 1 << (row_level & !CRAFTED);
+                    forged |= level_bit(row_level & !CRAFTED);
                 } else if row_level == 1 {
                     parent = self.parent_at(at);
                 }
@@ -214,10 +215,9 @@ impl<'a> Table<'a> {
             .and_then(|at| Some((word(self.bytes, at + 8)? as usize, word(self.bytes, at + 4)?)))
     }
     fn parent_at(&self, at: usize) -> Option<(u16, u16, u8)> {
-        match self.bytes.get(at + 5..at + 8) {
-            Some(&[t, n, l]) if (t, n, l) != (0, 0, 0) => Some((u16::from(t), u16::from(n), l)),
-            _ => None,
-        }
+        let (table, number, level) =
+            (*self.bytes.get(at + 5)?, half(self.bytes, at + 6)?, *self.bytes.get(at + 8)?);
+        (number != 0).then_some((u16::from(table), number, level))
     }
     /// The forge row and the upgrade row of one level, each with its parent, found by one walk.
     fn level(&self, table: u16, number: u16, level: u16) -> (Found, Found) {
@@ -270,7 +270,7 @@ impl crate::store::Chains for Table<'_> {
             return spans;
         }
         let (mut forged, mut parent) = self.line(category - 7, number);
-        if target >> 30 == 0 && forged & (1 << top) != 0 {
+        if target >> 30 == 0 && forged & level_bit(top) != 0 {
             return spans;
         }
         // The highest level of the current line the chain needs.
@@ -278,7 +278,7 @@ impl crate::store::Chains for Table<'_> {
         // Each derive leads to another line, so a walk longer than the table's rows could only go round a loop,
         // which `weapon_build` breaks before the table is published.
         for _ in 0..=self.rows() {
-            let start = (1..=highest).rev().find(|&l| forged & (1 << l) != 0);
+            let start = (1..=highest).rev().find(|&l| forged & level_bit(l) != 0);
             spans.push(Span { category, number, low: start.unwrap_or(1), high: highest });
             let (None, Some((table, parent_number, parent_level))) = (start, parent) else {
                 break;

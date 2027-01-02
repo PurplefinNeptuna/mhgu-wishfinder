@@ -7,6 +7,10 @@ use crate::{
 };
 use alloc::{collections::BTreeMap, vec::Vec};
 
+/// One bit per area of a map, from 0, the camp. The game's files name an area with two digits, so every one fits.
+pub type Areas = u128;
+const AREAS: usize = Areas::BITS as usize;
+
 /// One list's items with their percents, sorted by item.
 pub type Drops = Vec<(u16, u8)>;
 
@@ -26,9 +30,9 @@ pub const BAITS: u8 = 4;
 pub const fn bait_item(bait: u16) -> u16 {
     265 - bait
 }
-/// What the fishing lists of a map are filed under: mFishingLv in the low four bits, the bait above.
-pub const fn fish_key(level: u8, bait: u8) -> u8 {
-    level | bait << 4
+/// What the fishing lists of a map are filed under: mFishingLv in the low byte, the bait above.
+pub const fn fish_key(level: u8, bait: u8) -> u16 {
+    level as u16 | (bait as u16) << 8
 }
 /// The level a monster's crystals are filed under, past the three Deviant levels.
 pub const CRYSTAL_LEVEL: u8 = 3;
@@ -49,11 +53,18 @@ pub fn drops(rows: impl IntoIterator<Item = (u16, u8)>) -> Drops {
     items.into_iter().map(|(item, w)| (item, ((w * 100 + total / 2) / total).clamp(1, 100) as u8)).collect()
 }
 
-/// u16 tag, u8 count, then {u16 item, u8 percent} each. No list in the game's files reaches 255 items.
-pub fn write_list(out: &mut Vec<u8>, tag: u16, list: &[(u16, u8)]) {
-    let list = &list[..list.len().min(255)];
-    out.extend_from_slice(&tag.to_le_bytes());
-    out.push(list.len() as u8);
+/// A number of any size: seven bits a byte, the low ones first, the high bit set while more follow.
+pub fn write_number(out: &mut Vec<u8>, mut value: u128) {
+    while value > 0x7f {
+        out.push(value as u8 | 0x80);
+        value >>= 7;
+    }
+    out.push(value as u8);
+}
+/// The tag and the count as `write_number`, then {u16 item, u8 percent} each.
+pub fn write_list(out: &mut Vec<u8>, tag: u128, list: &[(u16, u8)]) {
+    write_number(out, tag);
+    write_number(out, list.len() as u128);
     for (item, percent) in list {
         out.extend_from_slice(&item.to_le_bytes());
         out.push(*percent);
@@ -70,7 +81,7 @@ pub struct Way {
     pub how: u16,
     pub percent: u8,
     pub monster: u16,
-    pub areas: u16,
+    pub areas: Areas,
     /// The percent the monster comes as an intruder, 0 for one that is always there.
     pub chance: u8,
 }
@@ -95,10 +106,25 @@ impl<'a> Reader<'a> {
     fn u32(&mut self) -> Option<u32> {
         Some(u32::from_le_bytes(self.take(4)?.try_into().ok()?))
     }
+    /// What `write_number` wrote.
+    fn number(&mut self) -> Option<u128> {
+        let mut value = 0;
+        for shift in (0..u128::BITS).step_by(7) {
+            let byte = self.u8()?;
+            value |= ((byte & 0x7f) as u128) << shift;
+            if byte & 0x80 == 0 {
+                return Some(value);
+            }
+        }
+        None
+    }
+    fn count(&mut self) -> Option<usize> {
+        self.number()?.try_into().ok()
+    }
     /// One list: its tag and rows.
-    fn list(&mut self) -> Option<(u16, impl Iterator<Item = (u16, u8)> + Clone + 'a)> {
-        let (tag, n) = (self.u16()?, self.u8()? as usize);
-        let rows = self.take(n * 3)?;
+    fn list(&mut self) -> Option<(u128, impl Iterator<Item = (u16, u8)> + Clone + 'a)> {
+        let (tag, n) = (self.number()?, self.count()?);
+        let rows = self.take(n.checked_mul(3)?)?;
         Some((tag, rows.chunks_exact(3).map(|r| (u16::from_le_bytes([r[0], r[1]]), r[2]))))
     }
 }
@@ -166,11 +192,11 @@ impl Table<'_> {
             *m = r.u16()?;
         }
         let (levels, intruders) = (r.take(5)?, Pool::read(r.take(11)?)?);
-        let (frenzy, gather_areas) = (r.u8()?, r.u16()?);
-        let small = r.u8()? as usize;
-        let small = r.take(small * 4)?;
+        let (frenzy, secret_areas) = (r.u8()?, r.number()?);
+        let small = r.count()?;
+        let small: Vec<(u16, Areas)> = (0..small).map_while(|_| Some((r.u16()?, r.number()?))).collect();
         let mut best = alloc::vec![0; needs.len()];
-        for _ in 0..r.u8()? {
+        for _ in 0..r.count()? {
             let (_, rows) = r.list()?;
             for (&need, best) in needs.iter().zip(&mut best) {
                 *best = of(need, &mut rows.clone()).unwrap_or(0).max(*best);
@@ -180,7 +206,7 @@ impl Table<'_> {
             out.push(Way { need, source: REWARD as u8, how: 0, percent, monster: 0, areas: 0, chance: 0 });
         }
         // Every table of a monster in this quest, for the slots it fills.
-        let mut keys: Vec<(u16, u8, usize, u16, u8)> = Vec::new();
+        let mut keys: Vec<(u16, u8, usize, Areas, u8)> = Vec::new();
         for (slot, &monster) in monsters.iter().enumerate().filter(|(_, m)| **m != 0) {
             let (source, chance) = match intruders.intruder(slot) {
                 false => (LARGE_MONSTER, 0),
@@ -199,16 +225,14 @@ impl Table<'_> {
                 }
             }
         }
-        for s in small.chunks_exact(4) {
-            let half = |i: usize| u16::from_le_bytes([s[i], s[i + 1]]);
-            keys.push((half(0), 0, SMALL_MONSTER, half(2), 0));
-        }
+        keys.extend(small.into_iter().map(|(monster, areas)| (monster, 0, SMALL_MONSTER, areas, 0)));
         let [gathering, fishing, origins] = self.sections();
         let mut r = Reader { bytes, at: origins };
         for _ in 0..r.u32()? {
-            let (monster, its_rank, level, lists) = (r.u16()?, r.u8()?, r.u8()?, r.u8()?);
+            let (monster, its_rank, level, lists) = (r.u16()?, r.u8()?, r.u8()?, r.count()?);
             for _ in 0..lists {
                 let (how, rows) = r.list()?;
+                let how = how as u16;
                 for &(_, _, source, areas, chance) in
                     keys.iter().filter(|k| (k.0, k.1) == (monster, level) && its_rank == rank)
                 {
@@ -220,12 +244,12 @@ impl Table<'_> {
                 }
             }
         }
-        let mut spots = |at: usize, key: [u8; 2], open: u16, source: usize, closed: Option<usize>, how: u16| {
+        let mut spots = |at: usize, key: (u8, u16), open: Areas, source: usize, closed: Option<usize>, how: u16| {
             let mut r = Reader { bytes, at };
-            let mut best = alloc::vec![[0u8; 16]; needs.len()];
+            let mut best = alloc::vec![[0u8; AREAS]; needs.len()];
             let mut nowhere = alloc::vec![0; needs.len()];
             for _ in 0..r.u32()? {
-                let (its_key, lists) = ([r.u8()?, r.u8()?], r.u16()?);
+                let (its_key, lists) = ((r.u8()?, r.number()? as u16), r.count()?);
                 for _ in 0..lists {
                     let (areas, rows) = r.list()?;
                     if its_key != key {
@@ -233,7 +257,7 @@ impl Table<'_> {
                     }
                     for (i, &need) in needs.iter().enumerate() {
                         let Some(percent) = of(need, &mut rows.clone()) else { continue };
-                        let bits = (0..16).filter(|a| areas & 1 << a != 0);
+                        let bits = (0..AREAS).filter(|a| areas & 1 << a != 0);
                         bits.for_each(|a: usize| best[i][a] = best[i][a].max(percent));
                         if areas == 0 {
                             nowhere[i] = percent.max(nowhere[i]);
@@ -246,7 +270,7 @@ impl Table<'_> {
                 if how != 0 && out.iter().any(|w| (w.need, w.source, w.how) == (need, source as u8, 0)) {
                     continue;
                 }
-                let mask = (0..16).filter(|&a| best[i][a] != 0).fold(0, |m, a| m | 1u16 << a);
+                let mask = (0..AREAS).filter(|&a| best[i][a] != 0).fold(0, |m, a| m | 1 << a);
                 let (source, reach) = match closed {
                     _ if mask & open != 0 => (source, mask & open),
                     Some(closed) if mask != 0 => (closed, mask),
@@ -258,12 +282,12 @@ impl Table<'_> {
                     _ => continue,
                 };
                 // Areas of one percent share a way, the best first.
-                let mut percents: Vec<u8> = (0..16).filter(|a| reach & 1 << a != 0).map(|a| best[i][a]).collect();
+                let mut percents: Vec<u8> = (0..AREAS).filter(|a| reach & 1 << a != 0).map(|a| best[i][a]).collect();
                 percents.sort_unstable_by(|a, b| b.cmp(a));
                 percents.dedup();
                 for percent in percents {
-                    let here = (0..16).filter(|&a| reach & 1 << a != 0 && best[i][a] == percent);
-                    let areas = here.fold(0, |m, a| m | 1u16 << a);
+                    let here = (0..AREAS).filter(|&a| reach & 1 << a != 0 && best[i][a] == percent);
+                    let areas = here.fold(0, |m, a| m | 1 << a);
                     out.push(Way { need, source: source as u8, how, percent, monster: 0, areas, chance: 0 });
                 }
             }
@@ -272,9 +296,9 @@ impl Table<'_> {
         // Only a random start can begin in the secret area (main+0x3ad988).
         let secret = (start == 1).then_some(SECRET_GATHERING);
         // Past the secret area of each map index.
-        spots(gathering + 28, [gather_map, pick], gather_areas, GATHERING, secret, 0)?;
+        spots(gathering + 28, (gather_map, pick as u16), !secret_areas, GATHERING, secret, 0)?;
         for bait in 0..BAITS {
-            spots(fishing, [gather_map, fish_key(fish, bait)], u16::MAX, FISHING, None, bait as u16)?;
+            spots(fishing, (gather_map, fish_key(fish, bait)), Areas::MAX, FISHING, None, bait as u16)?;
         }
         Some(())
     }

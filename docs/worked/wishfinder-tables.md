@@ -4,7 +4,7 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 
 ## Live item count and weapon table
 
-**Item limit.** `native::item_max`, refreshed once a second from `forge_onUpdate` (`refresh_item_max`): `[[[main+0x18583a8] + 0x1c] + 0x64] - 1`, the loaded `rItemData`'s record count, which the game's lookup `0x192530` (from `0x194228`) bounds IDs by; 1.4.0's 2990 while the table is not loaded. A count past 0x8000, where material type IDs start, is not used and logs one line. 2991 records in 1.4.0, 3063 with MHGU Definitive Edition 3.0.0 (its `allocations.toml`).
+**Item limit.** `native::item_max`, refreshed once a second from `forge_onUpdate` (`refresh_item_max`): `[[[main+0x18583a8] + 0x1c] + 0x64] - 1`, the loaded `rItemData`'s record count, which the game's lookup `0x192530` (from `0x194228`) bounds IDs by; 1.4.0's 2990 while the table is not loaded. Of a count past 0x8000, where material type IDs start, the first 32,767 items are used and one line is logged. 2991 records in 1.4.0, 3063 with MHGU Definitive Edition 3.0.0 (its `allocations.toml`).
 Captures, the smithy node, item names and API entries (`api::to_entry`) use it.
 
 **Weapon table from the game's files.** `weapon_build::FromFiles`, at every start from the first update (the RomFS needs no save data), 8 table entries an update (6 updates), with no saved copy: it reads the 47 table entries by name, `table\weaponCreateWNN`, `weaponProcessWNN` and `armorCreateA00..04` from `arc/facility/blacksmith.arc` and `table\weaponNNBaseData` from `loc/arc/resident.arc`, the archives the game loads them from, in the file layouts above, and `weapon_build::build` makes the table.
@@ -21,21 +21,22 @@ Together they read 231,524 bytes and unpack 560,838.
   Offsets from the DTI: `cWeaponCreateData` 44 bytes (`mLv +4`, `mNo +6`, `mItem +10`, `mNum +18`), `cWeaponProcessData` 36 (`mNo +4`, `mLv +6`, `mItem +8`, `mNum +16`), `cArmorCreateData` 48 (`mNo[4] +4`, `mItem +14`, `mNum +22`), `cWeaponNNBaseData` 40 (`mDeriveLv[5] +28`, `mDeriveID[5] +33`; `+26`/`+31` for tables 04 and 06, `cLongWeaponBase`).
 - A build waits for two reads with the same record count, then `weapon_build::build` (the generator's rules) replaces the one from the files behind `native::WEAPON_TABLE` and the list is republished.
   All 47 loose nativeNX/table files match their unpacked ARC entries on 1.4.0.
-  The saved WLWP version 6 weaponPath.bin holds 356,452 bytes. Compare with core/examples/build_weapon_path.rs for generator parity.
+  The saved WLWP version 7 weaponPath.bin holds 390,608 bytes. Compare with core/examples/build_weapon_path.rs for generator parity.
   Runtime tables may change in memory. Equal record counts alone do not establish byte equality.
 
 ## Quest table
 
-Table version 8; the byte layout is in `core/src/quests.rs`.
+Table version 9; the byte layout is in `core/src/quests.rs`. Areas, lists and counts are stored at any size. An area mask is 128 bits, past the two digits an area name has.
 
 - **Record.** Eight item lists: guaranteed, reward, large monster, small monster, large intruder, gathering, fishing, secret area gathering. Pins read only these.
-- **Facts.** Map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, the five monsters with their Deviant levels, the intruder roll, the frenzy slots, the areas gathering can reach, each small monster with its area bits, and the reward frames.
+- **Facts.** Map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, the five monsters with their Deviant levels, the intruder roll, the frenzy slots, the secret area, each small monster with its area bits, and the reward frames.
 - **Sections.** Gathering per (map, mPickLv), fishing per (gathering map, mFishingLv with the bait) and monster lists per (monster, rank, level). Each list has a tag: an area mask, or how the monster gives it (`core/src/ways.rs`).
 - **Percents.** Each item keeps its weight over its list's own total (`ways::drops`). Item 0 counts, an item named twice adds up, and the result is rounded, at least 1. It is the chance of one try: one draw, carve, break, gather or catch. A reward shows its best frame.
 - **Intruder chance.** `intruders::Pool` keeps the first roll, each slot's weight and its hunter rank limit; the game's rule is the mhgu-understanding quest-files reference, "Intruders". `Pool::chance` works at the rank `native::hunter_rank` reads when a page or mark is drawn. A slot above that rank gives no line, no mark, and its share to the others. A monster that always comes is an ordinary large monster. An intruder Definitive Edition adds uses its own weight from `s_guest_adds` with no limit (`Pool::add`).
 - **Limited items.** After the intruders' items, the ones only rank-limited monsters give, each with its lowest limit, so marks need no monster lists.
 - **Do not** count Felyne Gamechanger (food skill 51), which skips the first roll: left out at the tester's request.
 - **Deviant level.** 0 to 2, from `mEmSubType` modulo 3. Each level has its own lists, so an icon names only what that quest's Deviant can give.
+- **Secret area.** The game wraps a map past its 28 onto one of them (main+0x3ad988). A map a mod adds gets none here, so all its gathering shows.
 - **Small monster areas.** Every spawn set of the quest counts, since what switches sets is unread.
 - **Fishing rows.** A row's rate index i is item `FISH_ITEMS[i]`, main+0x162a7b0's 20 u16s. They are not a run of item IDs: Wanchovy sits at 5 and Goldenfish to Premium Sashimi at 14..18.
 - **Baits.** Every spot has a row per bait, and the table keeps 0 (none) to 3 (`ways::BAITS`, item `ways::bait_item`).
@@ -47,7 +48,7 @@ The plugin builds it (`quest_build`, run by `settings::start_quests` and `build_
 - **Start**, once a second after the list loads, up to 30 tries: list `app:/nativeNX/loc/arc/quest`, `arc/enemy` and `loc/arc/stage/map_com` (`nn::fs::OpenDirectory`, files only, 32 entries a call) and take the sizes of `loc/arc/quest.arc` and `loc/arc/result.arc`.
   Hash the table and cache versions, sorted directory entries (name, size), both file paths and sizes and the optional mhgu_de listing with FNV-1a 64.
   When a DE image is available, mix the fingerprint with its code mapping (src/settings/builds.rs).
-  A saved `savedata:/WishFinder/wishfinder_quests.bin` (`WLQC`, u32 cache version 16, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
+  A saved `savedata:/WishFinder/wishfinder_quests.bin` (`WLQC`, u32 cache version 17, u64 fingerprint, u32 length, the table) with that fingerprint is published as is.
 - **Building**, every update: 8 `q*.arc` files in name order, 232 updates for 1.4.0's 1,854.
   Each archive's table is read, then only the wanted entries at their offsets, unpacked by the game's `nn::util::DecompressZlib` (sdk `0x42024`) with a 64 KiB work buffer (zlib 1.2.8 inflate state and 32 KiB window, bump-allocated by `0x41ee0`, NULL past the end).
   Unpacked size is flags & 0x1fff_ffff. All 34,111 entries in those quest archives inflate to their declared sizes.

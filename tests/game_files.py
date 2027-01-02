@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix='wishfinder-files-') as folder:
     out=Path(folder)/'weapons.bin'
     # Every recipe that asks for a material type, one per piece of armor.
     assert '9459 recipes with a material type' in example('build_weapon_path',ROMFS,out)
-    assert out.stat().st_size==356452,out.stat().st_size
+    assert out.stat().st_size==390608,out.stat().st_size
     # The game's own English text is not the Korean patch's.
     assert example('korean',ROMFS).strip()=='false'
 with tempfile.TemporaryDirectory(prefix='wishfinder-files-') as folder:

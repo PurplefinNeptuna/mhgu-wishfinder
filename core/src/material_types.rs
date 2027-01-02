@@ -45,7 +45,7 @@ impl Types {
             })
             .collect();
         let mut fitting: Vec<Vec<(u16, u8)>> = data.iter().map(|_| Vec::new()).collect();
-        for (item, r) in items.chunks_exact(ITEM_BYTES).enumerate().filter(|(_, r)| r[36] != 0) {
+        for (item, r) in items.chunks_exact(ITEM_BYTES).take(TYPE as usize).enumerate().filter(|(_, r)| r[36] != 0) {
             for slot in r[38..54].chunks_exact(2) {
                 let number = u16::from_le_bytes([slot[0], slot[1]]) as usize;
                 if number != 0

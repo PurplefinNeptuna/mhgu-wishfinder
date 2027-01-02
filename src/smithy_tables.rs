@@ -34,8 +34,6 @@ const ARMOR_PROCESS: u32 = 0xf4c6;
 const WEAPON_BASE: u32 = 0xdde4;
 const RECORD_COUNT: u32 = 0x64;
 const RECORDS: u32 = 0x6c;
-/// Far past any table (the largest, weapon process 10's, holds under 2,000 rows).
-const MAX_RECORDS: u32 = 16384;
 const CREATE_SIZE: usize = 44;
 const PROCESS_SIZE: usize = 36;
 const ARMOR_SIZE: usize = 48;
@@ -68,11 +66,10 @@ fn records(file: u32, size: usize) -> Option<Vec<u8>> {
     let held = Held(resource);
     let count = memory::word(held.0 + RECORD_COUNT)?;
     let array = memory::word(held.0 + RECORDS)?;
-    if count == 0 || count > MAX_RECORDS || array == 0 {
+    if count == 0 {
         return None;
     }
-    let mut out = vec![0u8; count as usize * size];
-    memory::copy(array, &mut out).then_some(out)
+    memory::records(array, count, size)
 }
 
 fn u16_at(r: &[u8], at: usize) -> u16 {

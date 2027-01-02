@@ -66,8 +66,10 @@ const LINK: [&str; 15] =
 /// at 14..18), matched to Kiranico's per-area rates for six fish.
 const FISH_ITEMS: [u16; 20] =
     [362, 363, 364, 365, 366, 375, 367, 368, 369, 370, 371, 372, 373, 374, 2064, 2065, 2066, 2067, 2068, 382];
-/// The largest entry read is the fishing table, 15,008 bytes; anything far past that is not ours.
-const ENTRY_MAX: usize = 1 << 20;
+/// The bit of area `n`; none past `Areas`, which no area name reaches.
+fn area_bit(n: usize) -> Areas {
+    (1 as Areas).checked_shl(n as u32).unwrap_or(0)
+}
 pub const ENTRY: usize = 80;
 
 pub const QUEST_DIR: &str = "loc/arc/quest";
@@ -85,9 +87,9 @@ type Carves = BTreeMap<u8, Lists>;
 /// Capture and part break lists by `bui_s` digit, then by `mEmType`.
 type Breaks = BTreeMap<u8, BTreeMap<u16, Lists>>;
 /// A map's pop lists by the entry name's last `_` part: each point's area bits and items.
-type Gathering = Vec<(Vec<u8>, Vec<(u16, Drops)>)>;
+type Gathering = Vec<(Vec<u8>, Vec<(Areas, Drops)>)>;
 /// The fishing lists by map and `ways::fish_key`: each row's area bit and items.
-type Fishing = BTreeMap<(u8, u8), Vec<(u16, Drops)>>;
+type Fishing = BTreeMap<(u8, u16), Vec<(Areas, Drops)>>;
 /// One monster's lists: its ID, the quest's rank and its Deviant level.
 type Key = (u16, u8, u8);
 
@@ -245,19 +247,20 @@ impl Builder {
             quest_record::write(&mut body, lists, f);
             gather_maps.insert(f.gather_map);
         }
-        let mut gathering: BTreeMap<(u8, u8), Vec<(u16, Drops)>> = BTreeMap::new();
+        let mut gathering: BTreeMap<(u8, u16), Vec<(Areas, Drops)>> = BTreeMap::new();
         for map in gather_maps {
             for (name, points) in self.gather_tables(fs, map)? {
                 if let Some(&(level, _)) = GATHER_FILE.iter().find(|(_, n)| *n == name.as_slice()) {
-                    gathering.insert((map, level), points.clone());
+                    gathering.insert((map, level as u16), points.clone());
                 }
             }
         }
-        let tables = |out: &mut Vec<u8>, tables: &BTreeMap<(u8, u8), Vec<(u16, Drops)>>| {
+        let tables = |out: &mut Vec<u8>, tables: &BTreeMap<(u8, u16), Vec<(Areas, Drops)>>| {
             out.extend_from_slice(&(tables.len() as u32).to_le_bytes());
             for ((map, level), lists) in tables {
-                out.extend_from_slice(&[*map, *level]);
-                out.extend_from_slice(&(lists.len() as u16).to_le_bytes());
+                out.push(*map);
+                write_number(out, *level as u128);
+                write_number(out, lists.len() as u128);
                 lists.iter().for_each(|(areas, list)| write_list(out, *areas, list));
             }
         };
@@ -270,9 +273,9 @@ impl Builder {
         sections.extend_from_slice(&(monsters.clone().count() as u32).to_le_bytes());
         for ((monster, rank, level), lists) in monsters {
             sections.extend_from_slice(&monster.to_le_bytes());
-            // At most 21 carve slots, 18 codes or one crystal group.
-            sections.extend_from_slice(&[*rank, *level, lists.len() as u8]);
-            lists.iter().for_each(|(how, list)| write_list(&mut sections, *how, list));
+            sections.extend_from_slice(&[*rank, *level]);
+            write_number(&mut sections, lists.len() as u128);
+            lists.iter().for_each(|(how, list)| write_list(&mut sections, *how as u128, list));
         }
         let mut out = Vec::from(&MAGIC[..]);
         let gather_at = base + body.len();
@@ -361,8 +364,8 @@ impl Builder {
         limited.retain(|_, limit| *limit != 0);
         let gathered = self.gather(fs, gather_map, m.pick)?;
         // A few arena quests' sets name areas their map does not have, where nothing spawns.
-        let on_map = self.areas.get(&gather_map).map_or(u16::MAX, |&n| ((1u32 << n) - 1) as u16);
-        let mut small: BTreeMap<u16, u16> = BTreeMap::new();
+        let on_map = self.areas.get(&gather_map).map_or(Areas::MAX, |&n| area_bit(n).wrapping_sub(1));
+        let mut small: BTreeMap<u16, Areas> = BTreeMap::new();
         for e in found.iter().filter(|e| e.kind == TYPE_ESL) {
             let d = &e.data;
             for k in 0..14 {
@@ -375,7 +378,7 @@ impl Builder {
                     let at = offset + 10 + i * 36;
                     let (Some(member), Some(&area)) = (u16_at(d, at), d.get(at + 5)) else { return Ok(None) };
                     if member >> 8 == 0x10 {
-                        *small.entry(member).or_default() |= 1u16.checked_shl(area as u32).unwrap_or(0) & on_map;
+                        *small.entry(member).or_default() |= area_bit(area as usize) & on_map;
                     }
                 }
             }
@@ -383,14 +386,13 @@ impl Builder {
         for &member in small.keys() {
             lists[3].extend(self.monster_items(fs, (member, m.hagi, 0))?);
         }
-        let mut open = u16::MAX;
-        let secret = SECRET_AREA[(m.map % 100 % 28) as usize];
-        if gather_map == stage && secret != 255 {
-            open &= !(1 << secret);
-        }
+        // The game wraps a map past its own 28 onto one of them (main+0x3ad988). A map a mod adds has no known secret
+        // area, so all its gathering is shown.
+        let secret = SECRET_AREA.get((m.map % 100) as usize).filter(|&&area| area != 255 && gather_map == stage);
+        let secret_areas = secret.map_or(0, |&area| area_bit(area as usize));
         for (item, areas) in gathered {
             // main+0x3ad988: only a random start can begin in the secret area, and nothing else enters it.
-            if areas == 0 || areas & open != 0 {
+            if areas == 0 || areas & !secret_areas != 0 {
                 lists[5].insert(item);
             } else if m.start == RANDOM_START {
                 lists[SECRET_GATHERING].insert(item);
@@ -412,7 +414,7 @@ impl Builder {
             limited,
             levels: m.levels,
             frenzy,
-            gather_areas: open,
+            secret_areas,
             small,
             rewards,
         };

@@ -145,7 +145,7 @@ TABLE=pack([(207,lists(g=[1300],r=[1300,1])),(105,lists(r=[1300])),(303,lists(l=
         lists(a=[1303])),
             # An intruding Barroth, and map 3's gathering.
             (202,lists(r=[2],c=[537],a=[375]),NO_FACTS|dict(monsters=[0x2c,0,0,0,0],roll=35,weights=[100]+[0]*4,hagi=2,
-                gather_map=3,pick=1,gather_areas=0xffff)),
+                gather_map=3,pick=1,secret_areas=0)),
             (402,lists(f=[375])),
             # Three intruders with five ways each, and a reward with two materials of one type.
             (404,lists(c=[537]),NO_FACTS|dict(monsters=[1,2,0x59,0,0],roll=60,weights=[1,1,1,0,0],hagi=2)),
@@ -169,7 +169,7 @@ def arc_file(entries):
         body+=packed
     return head+table+body
 # core::quest_build::CACHE_VERSION.
-CACHE_VERSION=16
+CACHE_VERSION=17
 def fingerprint(files):
     # core::quest_build::Fingerprint, written again so the cached cases start from a saved table;
     # the build case checks the plugin writes these very bytes.
@@ -178,7 +178,7 @@ def fingerprint(files):
         nonlocal h
         for x in b:
             h=((h^x)*0x100000001b3)&0xffffffffffffffff
-    feed(b'WLQT'+struct.pack('<II',8,CACHE_VERSION))
+    feed(b'WLQT'+struct.pack('<II',9,CACHE_VERSION))
     for d in QUEST_DIRS:
         listing=sorted((k.rsplit('/',1)[1],len(v)) for k,v in files.items() if k.rsplit('/',1)[0]==d)
         feed(d.encode()+struct.pack('<Q',len(listing)))

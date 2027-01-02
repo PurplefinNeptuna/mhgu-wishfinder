@@ -151,7 +151,7 @@ fn table() -> Vec<u8> {
         (7, 1, true, &[(420, 4)], (0, 0, 0)),
     ])
 }
-type Row<'a> = (u16, u16, bool, &'a [(u16, u16)], (u8, u8, u8));
+type Row<'a> = (u16, u16, bool, &'a [(u16, u16)], (u8, u16, u8));
 /// One class of weapon table `table`: rows of (number, level, forge, items, parent), in file order.
 fn class_bytes(table: u16, rows: &[Row]) -> Vec<u8> {
     let body = HEADER + CLASS;
@@ -171,7 +171,9 @@ fn class_bytes(table: u16, rows: &[Row]) -> Vec<u8> {
         out.extend_from_slice(&number.to_le_bytes());
         out.extend_from_slice(&(level | if crafted { CRAFTED } else { 0 }).to_le_bytes());
         out.push(items.len() as u8);
-        out.extend_from_slice(&[parent.0, parent.1, parent.2]);
+        out.push(parent.0);
+        out.extend_from_slice(&parent.1.to_le_bytes());
+        out.extend_from_slice(&[parent.2, 0]);
         for (item, count) in items {
             out.extend_from_slice(&item.to_le_bytes());
             out.extend_from_slice(&count.to_le_bytes());
@@ -323,7 +325,7 @@ fn a_damaged_row_refuses_the_table() {
     assert!(Table::parse(&bad).is_none());
     // A parent with a level but no weapon, or the reverse, is a half-written row.
     let mut bad = good.clone();
-    bad[row + 7] = 0;
+    bad[row + 8] = 0;
     assert_eq!(Table::load(&bad).err(), Some(Error::Damaged), "a parent with no weapon");
     let mut bad = good.clone();
     bad[row + 6] = 0;

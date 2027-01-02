@@ -2,24 +2,26 @@
 //! builds it from the game's files (`quest_build`); `scripts/generate_quests.py` writes the same
 //! bytes from a dump as `quests.bin`, the test input it is held to.
 //!
-//! Little-endian. Header `WLQT`, u32 version 8, u32 quest count, then the offsets of the gathering lists, the
+//! Little-endian. Header `WLQT`, u32 version 9, u32 quest count, then the offsets of the gathering lists, the
 //! fishing lists and the monster lists; then count pairs of {u32 quest ID, u32 record offset} sorted by ID.
 //!
-//! - **A list** is u16 tag, u8 n, n {u16 item, u8 percent} (`ways::write_list`).
+//! A **number** below has no size limit (`ways::write_number`).
+//!
+//! - **A list** is number tag, number n, n {u16 item, u8 percent} (`ways::write_list`).
 //! - **A record** is, for every source in order, u16 length and that many u16 item IDs. After the intruders' items
 //!   come a u16 count and that many {u16 item, u8 limit}: the ones only a monster with a hunter rank limit gives
 //!   (`intruders::RANKS`). Then the quest's facts:
 //!   - u8 map, gathering map, mHagiLv, mPickLv, mFishingLv, mStartType, five u16 large monsters and their five u8
 //!     Deviant levels;
 //!   - the intruder roll (`intruders::Pool`): u8 roll, five u8 weights, five u8 limits;
-//!   - u8 frenzy slot bits, u16 gathering areas, u8 small monster count and that many {u16 ID, u16 area bits};
-//!   - u8 reward frame count and a list per frame, tag 0.
+//!   - u8 frenzy slot bits, number secret area bits, number small monsters and that many {u16 ID, number area bits};
+//!   - number reward frames and a list per frame, tag 0.
 //! - **Gathering lists**: u8 secret area per map index (28, 255 none), u32 count, then per (map, mPickLv) {u8 map,
-//!   u8 level, u16 n, n lists}, one per gathering point, the tag its area bits. Bit 0 is area 0, the camp.
+//!   number level, number n, n lists}, one per gathering point, the tag its area bits. Bit 0 is area 0, the camp.
 //! - **Fishing lists**: the same without the secret areas, per (gathering map, `ways::fish_key` of mFishingLv and the
 //!   bait), one list per spot.
 //! - **Monster lists**: u32 count, then per (monster, rank, level) {u16 monster (mEmType, 0x10NN for a small one), u8
-//!   rank, u8 level, u8 n, n lists}, the tag how it gives them (`ways::BODY` ..). Level is the Deviant level, 0 for
+//!   rank, u8 level, number n, n lists}, the tag how it gives them (`ways::BODY` ..). Level is the Deviant level, 0 for
 //!   every other monster, or `ways::CRYSTAL_LEVEL` for a frenzied monster's crystals.
 
 use crate::intruders::RANKS;
@@ -47,7 +49,7 @@ pub const fn shape(source: usize) -> usize {
     }
 }
 pub const MAGIC: &[u8; 4] = b"WLQT";
-pub const VERSION: u32 = 8;
+pub const VERSION: u32 = 9;
 pub const HEADER: usize = 24;
 pub const PAIR: usize = 8;
 
@@ -70,7 +72,7 @@ impl<'a> Table<'a> {
             return None;
         }
         let count = word(bytes, 8)? as usize;
-        if count == 0 || count > 16384 || bytes.len() < HEADER + count * PAIR {
+        if count == 0 || bytes.len().saturating_sub(HEADER) / PAIR < count {
             return None;
         }
         // The three sections follow the records, in order, inside the table.

@@ -25,7 +25,7 @@ pub(super) fn de_package(fs: &mut impl Romfs, path: &str) -> Option<Package> {
     for c in table.chunks_exact(12) {
         let (offset, size) = (u32_at(c, 4)?, u32_at(c, 8)? as usize);
         let fishing = &c[..4] == b"FI3U";
-        if !fishing && &c[..3] != b"BUI" || size > ENTRY_MAX || chunks.contains_key(&c[3]) {
+        if !fishing && &c[..3] != b"BUI" || !held(fs, path, offset, size) || chunks.contains_key(&c[3]) {
             continue;
         }
         let mut data = vec![0u8; size];
@@ -168,7 +168,7 @@ pub(super) fn pop_areas(d: &[u8]) -> Option<Vec<[BTreeSet<u8>; 2]>> {
     let areas = u32_at(d, 8)? as usize;
     let s3 = 0x34 + u32_at(d, 40)? as usize;
     let mut out = Vec::new();
-    for a in 0..areas.min(16) {
+    for a in 0..areas {
         let (o, c) = (u32_at(d, 0x34 + a * 8)? as usize, u32_at(d, 0x34 + a * 8 + 4)? as usize);
         let mut first = BTreeSet::new();
         for i in 0..c {

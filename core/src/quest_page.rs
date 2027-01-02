@@ -1,6 +1,6 @@
 //! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the start
 //! menu's Quest Info): each material on its own line, then one line per way the quest gives it, a page at a time.
-use crate::{letters, pack::{Block, order}, quest_words::*, quests::*, ways::{Way, bait_item}, wrap::wrap};
+use crate::{letters, pack::{Block, order}, quest_words::*, quests::*, ways::{Areas, Way, bait_item}, wrap::wrap};
 use alloc::{
     format,
     string::{String, ToString},
@@ -45,8 +45,8 @@ fn push_lines(out: &mut Vec<String>, text: &str, indent: usize, screen: Screen) 
     }
 }
 /// The areas of `mask`, bit 0 the camp: "Camp, Areas 2, 5".
-fn areas(mask: u16, words: &Words) -> String {
-    let numbers: Vec<String> = (1..16).filter(|a| mask & 1 << a != 0).map(|a| a.to_string()).collect();
+fn areas(mask: Areas, words: &Words) -> String {
+    let numbers: Vec<String> = (1..Areas::BITS).filter(|a| mask & 1 << a != 0).map(|a| a.to_string()).collect();
     let mut out = Vec::new();
     if mask & 1 != 0 {
         out.push(words.get(Word::Camp).to_string());
