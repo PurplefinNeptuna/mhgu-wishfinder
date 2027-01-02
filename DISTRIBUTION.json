@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "PUBLISHED",
   "runtime_platform": "switch",
   "reason": "Part names in separate lists for the game, Definitive Edition and umhguex",
   "publication": {
-    "published": false,
-    "url": null,
-    "date": null
+    "published": true,
+    "url": "https://github.com/PurplefinNeptuna/mhgu-wishfinder/releases/tag/r190",
+    "date": "2027-01-02"
   },
   "version": "r190",
   "package_name": "wishfinder",
