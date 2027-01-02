@@ -2357,5 +2357,13 @@
     "user_report": "Asked whether a material from one of umhguex's new monsters shows its quest icon and Wishlist page: \"yes\". Asked whether an Accel Axe or Tonfas upgrade can be made from the Wishlist page: \"yes\".",
     "scope": "API version 9's weapon calls had no client in this run.",
     "acceptance": "ACCEPTED"
+  },
+  "runtime_r187_definitive_edition_2027_01_02": {
+    "version": "r187",
+    "host": "MHGURecomp",
+    "beside": "Definitive Edition; version not recorded",
+    "log": "None: a later run with other mods overwrote it, so the loaded builds are not confirmed.",
+    "user_report": "\"its ran with DE, but we lost the log because switching mods\"",
+    "scope": "The tester reports that it ran. No steps were itemized."
   }
 }
