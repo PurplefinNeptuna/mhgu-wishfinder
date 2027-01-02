@@ -50,6 +50,12 @@ pub(super) fn page_type(key: u32) -> u16 {
         (key >> 16 & 0xff) as u16
     }
 }
+/// An equipment type's icon, from the table the row builder `0x6f8648` reads (main+0x165000c, types 0 to 21). The
+/// address comes from the builder's own literal, because umhguex points it at a longer table.
+fn type_icon(kind: u16) -> Option<u8> {
+    let table = (base() + 0x6f8764).wrapping_add(memory::word(base() + 0x6f89f0)?);
+    byte(table.wrapping_add(kind as u32))
+}
 pub(super) fn page_open(this: u32) {
     if page_order() == 0 {
         sound(SOUND_DENY);
@@ -384,7 +390,7 @@ pub(super) static PAGE_GAME_ROWS: AtomicU32 = AtomicU32::new(0);
 pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
     let (kind, category, number, level) =
         ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16, (key >> 24 & 0x3f) as u16);
-    if kind != KIND_CRAFT || !(1..=21).contains(&category) || category == 6 || category == 12 {
+    if kind != KIND_CRAFT || !((1..=5).contains(&category) || listed_weapon(category as u32)) {
         return None;
     }
     let weapon = category >= 7;
@@ -554,7 +560,7 @@ pub(super) fn page_records(this: u32) {
         let name = list_row(0, i).map(|(_, _, _, name)| name).unwrap_or([0; wishfinder_core::store::NAME_BYTES]);
         label(&mut names[row as usize], &name, key, true);
         // A decoration is an item, as the decoration list draws it (`0x6f8a08`): the item's own icon (+0x18) and
-        // colour (+0x19); equipment takes its type's icon from the table at 0x165000c and its rarity's colour.
+        // colour (+0x19); equipment takes its type's icon from the type table and its rarity's colour.
         let (colour, icon) = if kind == KIND_KINSECT {
             (call4(0x560d3c, 0, 0, 1, 0), kinsect_icon_id(number) as u8)
         } else if kind == KIND_DECORATION {
@@ -566,7 +572,7 @@ pub(super) fn page_records(this: u32) {
         } else {
             let colour =
                 equipment_virtual(category, number, 0x1c, 0).map(|rarity| call4(0x560ef0, 0, rarity & 0xff, 1, 0));
-            (colour.unwrap_or(0), byte(base() + 0x165000c + page_type(key) as u32).unwrap_or(0))
+            (colour.unwrap_or(0), type_icon(page_type(key)).unwrap_or(0))
         };
         let name = names[row as usize].as_ptr() as u32;
         let _ = write_word(at, colour)

@@ -145,6 +145,7 @@ in `wishfinder.ini` until you delete that file.
   window shows its progress.
 - Quests added by other mods get icons too. If a mod changes a quest and the icons stay the same,
   delete `wishfinder_quests.bin` in MHGU's save folder and restart.
+- With umhguex, the wishlist also covers its quests, its monsters' drops, Accel Axes and Tonfas.
 - WishFinder hasn't been tested on a Switch.
 
 ## Credits

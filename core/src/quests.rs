@@ -219,9 +219,9 @@ pub fn cycle(best: &[Option<usize>; SHAPES], step: u32) -> Option<usize> {
     best.iter().flatten().nth(step as usize % count).copied()
 }
 
-/// Item IDs fit 12 bits; item 0 is never wanted. One word per 32 items, stored
-/// by the row hook and read by its own quest lookups.
-pub const BIT_WORDS: usize = 128;
+/// One bit per item ID a list can hold (below `material_types::TYPE`); item 0 is never wanted. Stored by the row hook
+/// and read by its own quest lookups.
+pub const BIT_WORDS: usize = 1024;
 pub fn bit_index(item: u16) -> Option<(usize, u32)> {
     let word = item as usize / 32;
     (item != 0 && word < BIT_WORDS).then_some((word, 1 << (item % 32)))

@@ -65,7 +65,8 @@ fn appended_rows_like_definitive_editions_build() {
     w.derive = core::iter::repeat_n([(0, 0); 5], 300).collect();
     w.derive.push([(2, 135), (0, 0), (0, 0), (0, 0), (0, 0)]);
     let (bytes, skipped) = build(&weapons, &armor).unwrap();
-    assert_eq!(skipped, Skipped { wide_parents: 1, loops: 0 }, "the left-out derive is counted for the log");
+    let counted = Skipped { wide_parents: 1, ..Skipped::default() };
+    assert_eq!(skipped, counted, "the left-out derive is counted for the log");
     let t = Table::load(&bytes).unwrap();
     assert_eq!((t.step(7, 134, 1).unwrap().items[0], t.upgrade(7, 134, 1)), (3021, None), "no derive: the forge alone");
     assert_eq!((t.step(7, 135, 1).unwrap().items[0], t.upgrade(7, 135, 1), t.parent(7, 135, 1)), (3024, None, None));
@@ -116,7 +117,28 @@ fn a_derive_loop_is_broken_and_counted() {
     let into = |n: u8| [(1, n), (0, 0), (0, 0), (0, 0), (0, 0)];
     w.derive = Vec::from([none, none, into(3), into(2)]);
     let (bytes, skipped) = build(&weapons, &armor).unwrap();
-    assert_eq!(skipped, Skipped { wide_parents: 0, loops: 1 });
+    assert_eq!(skipped, Skipped { loops: 1, ..Skipped::default() });
     let t = Table::load(&bytes).unwrap();
     assert_eq!((t.parent(7, 2, 1), t.parent(7, 3, 1)), (None, Some((7, 2, 1))));
+}
+
+/// umhguex's two weapon types follow the game's 14 as types 25 and 26, and a type it does not fill is left out. A
+/// refused one costs only itself.
+#[test]
+fn an_added_weapon_type_has_its_own_chains() {
+    let (weapons, armor) = minimal();
+    let mut weapons = Vec::from(weapons);
+    let none = [(0, 0); 5];
+    weapons.push(Weapons {
+        create: Vec::from([Create { level: 1, number: 1, items: items(&[(100, 1)]) }]),
+        process: (1..=2).map(|n| Process { number: n, level: 1, items: items(&[(300 + n, 1)]) }).collect(),
+        derive: Vec::from([none, [(1, 2), (0, 0), (0, 0), (0, 0), (0, 0)]]),
+    });
+    weapons.push(Weapons { derive: Vec::from([[(1, 9), (0, 0), (0, 0), (0, 0), (0, 0)]]), ..Weapons::default() });
+    weapons.push(Weapons::default());
+    let (bytes, skipped) = build(&weapons, &armor).unwrap();
+    assert_eq!(skipped, Skipped { types: 1, ..Skipped::default() });
+    let t = Table::load(&bytes).unwrap();
+    assert_eq!((t.len(), t.parent(18, 2, 1)), (20, Some((18, 1, 1))));
+    assert!(t.reaches(key(1, 25, 2, 0), key(0, 25, 1, 0)), "a wishlist chain on the new type");
 }

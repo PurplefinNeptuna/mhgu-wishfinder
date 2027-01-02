@@ -153,5 +153,6 @@ fn bit_index_covers_real_ids_and_refuses_the_rest() {
     assert_eq!(bit_index(0), None);
     assert_eq!(bit_index(33), Some((1, 2)));
     assert!(bit_index(0xbae).is_some());
-    assert_eq!(bit_index(4096), None);
+    assert!(bit_index(4096).is_some(), "a mod's item table can go past the game's");
+    assert_eq!(bit_index(0x8000), None, "a material type");
 }

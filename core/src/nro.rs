@@ -1,5 +1,5 @@
 //! A loaded NRO's symbol table, read through checked memory: how WishFinder finds each plugin's
-//! `wishfinder_on_register`. The same reader as Purple-lib's `core/src/nro.rs`.
+//! `wishfinder_on_register`, and the quest and reward tables umhguex exports (`umhguex`).
 
 /// Reads `out.len()` bytes at `address`, or returns false without touching unmapped memory.
 pub trait Memory {
@@ -45,21 +45,39 @@ pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
         }
     }
     let (hash, strtab, symtab, strsz) = (hash?, strtab?, symtab?, strsz?);
-    // The hash table's second word is the symbol count.
-    let count = m.word(at(hash.wrapping_add(4)))?;
-    if !(2..=4096).contains(&count) {
+    let (buckets, count) = (m.word(at(hash))?, m.word(at(hash.wrapping_add(4)))?);
+    if buckets == 0 {
         return None;
     }
+    let slot = |i: u32| at(hash.wrapping_add(8).wrapping_add(i.wrapping_mul(4)));
+    let mut i = m.word(slot(elf_hash(name) % buckets))?;
     let mut found = [0u8; 65];
-    for i in 1..count {
-        let symbol = at(symtab.wrapping_add(i * 16));
-        let (st_name, st_value) = (m.word(symbol)?, m.word(symbol.wrapping_add(4))?);
-        if st_value == 0 || st_name >= strsz || !m.read(at(strtab.wrapping_add(st_name)), &mut found[..=name.len()]) {
-            continue;
+    // A chain holds each symbol once at most, so a longer walk is a loop in damaged data.
+    for _ in 0..count {
+        if i == 0 {
+            return None;
         }
-        if &found[..name.len()] == name && found[name.len()] == 0 {
+        let symbol = at(symtab.wrapping_add(i.wrapping_mul(16)));
+        let (st_name, st_value) = (m.word(symbol)?, m.word(symbol.wrapping_add(4))?);
+        if st_value != 0
+            && st_name < strsz
+            && m.read(at(strtab.wrapping_add(st_name)), &mut found[..=name.len()])
+            && &found[..name.len()] == name
+            && found[name.len()] == 0
+        {
             return Some(at(st_value));
         }
+        i = m.word(slot(buckets.wrapping_add(i)))?;
     }
     None
+}
+
+/// The ELF hash of a symbol name. The table holds {buckets, symbols}, each bucket's first symbol, then the next symbol
+/// of the same bucket for each symbol; 0 ends a chain.
+fn elf_hash(name: &[u8]) -> u32 {
+    name.iter().fold(0, |h: u32, &b| {
+        let h = (h << 4).wrapping_add(b as u32);
+        let top = h & 0xf000_0000;
+        (h ^ top >> 24) & !top
+    })
 }

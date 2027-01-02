@@ -58,10 +58,10 @@ def verify():
         raise ValueError('Texture DTI vtable differs; placement virtual is unavailable')
     if struct.unpack_from('<I',image,0x18422b4)[0]!=0x2123210:
         raise ValueError('Native object-map allocator DTI differs')
-    if len(windows)!=149 or windows[-1]!='0x172e52c':
+    if len(windows)!=150 or windows[-1]!='0x172e52c':
         raise ValueError('Supporting signature windows missing')
     # The plugin compares only the build ID window and each hook site's 8 bytes, taken from these windows.
-    sites=re.search(r'const SITES: \[u32; 24\] = \[([^\]]+)\]',(MOD/'src/hooks.rs').read_text()).group(1)
+    sites=re.search(r'const SITES: \[u32; 25\] = \[([^\]]+)\]',(MOD/'src/hooks.rs').read_text()).group(1)
     starts=[int(w,16) for w in windows]
     for site in [int(s,16) for s in re.findall(r'0x[0-9a-f]+',sites)]:
         if not any(start<=site and site+8<=start+32 for start in starts):

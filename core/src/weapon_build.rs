@@ -11,6 +11,8 @@ use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
 /// The weapon tables in their file order, 05 absent: `weaponCreateW<table>`, `weaponProcessW<table>`
 /// and `weapon<table>BaseData` each come in this order.
 pub const TABLES: [u8; 14] = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+/// The tables of weapon types a mod adds, equipment types 25 to 31: umhguex's hooks on the game's lookups answer these.
+pub const ADDED_TABLES: core::ops::RangeInclusive<u8> = 18..=24;
 pub const ARMOR_TYPES: usize = 5;
 /// Table entries a build from the game's files reads: create, process and BaseData per weapon table,
 /// one create table per armor type and the armor upgrade table.
@@ -88,6 +90,8 @@ pub struct Skipped {
     pub wide_parents: usize,
     /// The derive led back to its own weapon.
     pub loops: usize,
+    /// Added weapon types whose tables the rules above refuse.
+    pub types: usize,
 }
 
 /// Rows keyed (number, level from 1, kind): (items summed per item, parent bytes).
@@ -196,15 +200,22 @@ fn armor_class(records: &[ArmorCreate]) -> Result<Rows, Error> {
     Ok(out)
 }
 
-/// The table bytes: the 14 weapon classes in `TABLES` order, then armor types 1..5. Also the derives left out.
+/// The table bytes: the 14 weapon classes in `TABLES` order and any `ADDED_TABLES` classes after them, then armor types
+/// 1..5. Also what was left out.
 pub fn build(
-    weapons: &[Weapons; 14],
+    weapons: &[Weapons],
     armor: &[Vec<ArmorCreate>; ARMOR_TYPES],
 ) -> Result<(Vec<u8>, Skipped), Error> {
     let mut classes: Vec<(u16, Rows)> = Vec::new();
     let mut skipped = Skipped::default();
-    for (&table, w) in TABLES.iter().zip(weapons) {
-        classes.push((table as u16, weapon_class(table, w, &mut skipped)?));
+    for (table, w) in TABLES.into_iter().chain(ADDED_TABLES).zip(weapons) {
+        match weapon_class(table, w, &mut skipped) {
+            // Most of the added types have no weapon.
+            Ok(rows) if rows.is_empty() && ADDED_TABLES.contains(&table) => {}
+            // A mod's odd row costs its own type, never the game's.
+            Err(_) if ADDED_TABLES.contains(&table) => skipped.types += 1,
+            rows => classes.push((table as u16, rows?)),
+        }
     }
     for (t, records) in armor.iter().enumerate() {
         classes.push((ARMOR_CLASS + 1 + t as u16, armor_class(records)?));

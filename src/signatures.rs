@@ -306,6 +306,9 @@ pub const SIGNATURES: &[(u32, [u8; 32])] = &[
     // main+0x592ffc: the body of the shop top panel's update (`cUIOShopTopPanel`), hooked for the smithy's top menu.
     (0x00592ffc, [240, 79, 45, 233, 60, 208, 77, 226, 0, 64, 160, 225, 0, 112, 160, 227,
                   76, 0, 148, 229, 0, 0, 80, 227, 7, 0, 0, 10, 176, 17, 208, 225]),
+    // main+0xbca65c: the resource manager's create from a stream, hooked beside umhguex.
+    (0x00bca65c, [240, 79, 45, 233, 76, 208, 77, 226, 0, 160, 160, 225, 63, 4, 12, 227,
+                  8, 16, 141, 229, 3, 144, 160, 225, 2, 112, 160, 225, 2, 0, 64, 227]),
     // The GNU note with MHGU 1.4.0's build ID: header, "GNU" and the 16-byte ID.
     (0x0172e52c, [4, 0, 0, 0, 16, 0, 0, 0, 3, 0, 0, 0, 71, 78, 85, 0,
                   251, 8, 241, 210, 15, 209, 32, 79, 231, 7, 6, 114, 119, 127, 134, 155]),

@@ -266,7 +266,7 @@ impl crate::store::Chains for Table<'_> {
         let mut spans = Vec::new();
         let (mut category, mut number) = ((target >> 16 & 0xff) as u16, target as u16);
         let top = (target >> 24 & 0x3f) as u16 + 1;
-        if target >> 30 > 1 || !crate::api::weapon_category(category as u32) {
+        if target >> 30 > 1 || !crate::api::listed_weapon(category as u32) {
             return spans;
         }
         let (mut forged, mut parent) = self.line(category - 7, number);

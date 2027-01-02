@@ -12,13 +12,14 @@ use alloc::{boxed::Box, format, string::String, vec, vec::Vec};
 use core::{cell::UnsafeCell, ffi::CStr, sync::atomic::Ordering};
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishfinder_core::{
-    api::weapon_category,
+    api::listed_weapon,
     material_types::Costs,
     quest_build::{self, Builder, Fingerprint, Romfs},
     quest_spawns,
     quests::{SOURCES, Table},
     store::{KIND_CRAFT, KIND_DECORATION, KIND_KINSECT, KIND_UPGRADE, Need, OWN, Store, Toggle},
     text::{self, List, SLOTS, Settings},
+    umhguex,
     weapon_build, weapon_path,
 };
 

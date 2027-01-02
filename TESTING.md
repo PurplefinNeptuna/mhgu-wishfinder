@@ -1,6 +1,6 @@
-# Testing WishFinder r183
+# Testing WishFinder r184
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r183 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r184 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## A wishlist per save slot
 
@@ -114,7 +114,7 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0 enabled, start. The log has `WishFinder r183 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition 6.1.0's quest list: 385 quests`, with no line about another mod's file. List a Red Khezu weapon: its quests show their counter icon, and village 8★ quest 846 is among them with its Red Khezu as an intruder. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
+1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0 enabled, start. The log has `WishFinder r184 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition 6.1.0's quest list: 385 quests`, with no line about another mod's file. List a Red Khezu weapon: its quests show their counter icon, and village 8★ quest 846 is among them with its Red Khezu as an intruder. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
 2. **Black Gravios and the Apex.** List a Black Gravios weapon: quest 11430 is among its quests. If a Definitive Edition weapon or armor needs a Zenith Wyvern Gem or a Frenzy Crystal, list it: the Apex quests, or the quests with a frenzied monster, are among its quests.
 3. **G-rank Crimson Fatalis and without it.** With its gear listed, its quests 11497 to 11499 show what it carves or breaks. Then disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 4. **A copy past box slot 2000.** With `MHGU Definitive Edition` 6.1.0, keep the only copy of a weapon in a box slot past 2000. In the smithy, press R3 on an upgrade of it, then open the Wishlist page. With its materials in your pouch or box, A on that row upgrades the copy.
@@ -128,40 +128,21 @@ On MHGU Recomp, with umhguex on and Definitive Edition off.
 
 1. **The row.** In the Smithy's top menu, A on Wishlist opens the Wishlist page. A on umhguex's own fifth row still opens its screen.
 2. **The item.** List Recovery Jwl 2. Its row asks for Sunspire Jewel 1, Kut-Ku Shell 1 and Pale Extract 2. Craft it: you get that jewel, and it leaves the list.
+3. **The start.** The log has `WishFinder found umhguex: 37 quests, 145 reward lists` (beta 0.0.5), then `quest table built: 1891 quest files, 0 skipped`, and no line about quests that could not be read. The next start reads the table from the save.
+4. **A quest and its drops.** List a piece that needs a material of one of umhguex's new monsters. Its quest shows an icon at the counter, and its Wishlist page names how the monster gives the material.
+5. **A new weapon.** List an upgrade of an Accel Axe or Tonfas weapon whose earlier steps you don't own. The steps show as `(chain)`, each with the right icon. Make one step from the Wishlist page: you get it, and it leaves the list.
 
 ## The quest table
 
 The quest table is built from the game's files the first time, then read from the save. Set
 `level = info` in Forge's `config.ini` to see the lines below.
 
-1. **First start.** Close the emulator and delete `WishFinder/wishfinder_quests.bin` from the save folder if
-   it is there (on Eden, the MHGU folder under `~/.local/share/eden/nand/user/save/`). Start the
-   game. The log should show `WishFinder building the quest table from 1854 quest files` and, a few
-   seconds later, `WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates`. Meanwhile a
-   small window at the bottom left reads `WishFinder is reading the game's files (N of 1901)` (the 47
-   smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as
-   that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest
-   icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder
-   should now hold `WishFinder/wishfinder_quests.bin`, 729,183 bytes. A table saved by r163 or earlier is built again once.
+1. **First start.** Close the emulator and delete `WishFinder/wishfinder_quests.bin` from the save folder if it is there (on Eden, the MHGU folder under `~/.local/share/eden/nand/user/save/`). Start the game. The log should show `WishFinder building the quest table from 1854 quest files` and, a few seconds later, `WishFinder quest table built: 1854 quest files, 0 skipped, 232 updates`. Meanwhile a small window at the bottom left reads `WishFinder is reading the game's files (N of 1901)` (the 47 smithy tables and the 1854 quest files, 1940 with Definitive Edition) above one filling bar as wide as that line, with the same space left and right, and goes away when the quest table is built. Later starts show no bar. It shows with Forge's menu closed. Quest icons on the counter show as before, and more quests have the red monster icon (step 5). The save folder should now hold `WishFinder/wishfinder_quests.bin`, 729,183 bytes. A table saved by r163 or earlier is built again once.
 2. **Later starts.** Restart: `WishFinder quest table read from the save`, no building line, and the icons show at once.
-3. **With MHGU Definitive Edition 6.1.0.** Enable it and start: the table is built again, from
-   more than 1854 quest files, and the saved file grows. With a Stygian Zinogre weapon on the list,
-   its G rank quests also pin Stygian materials that only a break or a capture gives.
-   With one of its weapons on the list (Brimstren Drakebone needs Stygian Zinogre parts), its
-   quests for that monster show the carve icon, and no Zinogre-only icon. Gogmazios' Battlequarters
-   quests show that area's gathering; Stygian Zinogre's Heaven's Mount quests show no fishing icon.
-   Disable it again and the next start builds the vanilla table.
-4. **MHGU Recomp.** Do step 1 there. Report any `import ... is not provided` line in `recomplog.txt`
-   that names `nn::fs` or `nn::util`, and any `quest files could not be listed` line.
-5. **Captures and part breaks.** Start with an empty list. Put on it a weapon or armor piece whose only Rathian
-   material is Rath Wingtalon, while you hold fewer than it needs. No carve gives Rath Wingtalon; capturing Rathian or
-   breaking her parts does. At the Village quest counter, the low rank Rathian quest "Wrath of the Rathian" shows the red monster icon.
-6. **Secret area gathering.** Put on the list an item that needs Novacrystal, while you hold fewer than
-   it needs. Only the Dunes' secret area gives Novacrystal there.
-   - High rank "Bag a Barroth!" (Village, Dunes) shows a gold pickaxe.
-   - High rank "Harvest Tour: Dunes" starts at camp and shows no pickaxe for it.
-   - No low rank Dunes quest shows one.
-   Turn "Gathering: secret area" off and Save & apply: the gold pickaxe goes from "Bag a Barroth!".
+3. **With MHGU Definitive Edition 6.1.0.** Enable it and start: the table is built again, from more than 1854 quest files, and the saved file grows. With a Stygian Zinogre weapon on the list, its G rank quests also pin Stygian materials that only a break or a capture gives. With one of its weapons on the list (Brimstren Drakebone needs Stygian Zinogre parts), its quests for that monster show the carve icon, and no Zinogre-only icon. Gogmazios' Battlequarters quests show that area's gathering; Stygian Zinogre's Heaven's Mount quests show no fishing icon. Disable it again and the next start builds the vanilla table.
+4. **MHGU Recomp.** Do step 1 there. Report any `import ... is not provided` line in `recomplog.txt` that names `nn::fs` or `nn::util`, and any `quest files could not be listed` line.
+5. **Captures and part breaks.** Start with an empty list. Put on it a weapon or armor piece whose only Rathian material is Rath Wingtalon, while you hold fewer than it needs. No carve gives Rath Wingtalon; capturing Rathian or breaking her parts does. At the Village quest counter, the low rank Rathian quest "Wrath of the Rathian" shows the red monster icon.
+6. **Secret area gathering.** Put on the list an item that needs Novacrystal, while you hold fewer than it needs. Only the Dunes' secret area gives Novacrystal there. - High rank "Bag a Barroth!" (Village, Dunes) shows a gold pickaxe. - High rank "Harvest Tour: Dunes" starts at camp and shows no pickaxe for it. - No low rank Dunes quest shows one. Turn "Gathering: secret area" off and Save & apply: the gold pickaxe goes from "Bag a Barroth!".
 
 ## Items and gear a mod adds
 
@@ -276,7 +257,7 @@ These run anywhere, KatSmithy or not.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 17. **Free Transmog 1.7.3.** Install it without KatSmithy and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
-18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r183 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
+18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r184 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
 
 ## What WishFinder reads for KatSmithy
 
@@ -301,7 +282,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r183 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r184 loaded` | All twenty-four hooks installed at start-up. Beside umhguex a twenty-fifth follows. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |
@@ -315,6 +296,11 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 | `WishFinder quest table built: N quest files, S skipped, U updates` | The table is published. S files could not be read and were left out; it should be 0. Hidden by the default filter. |
 | `WishFinder read Definitive Edition V's quest list: Q quests` | The table was built with the mod's own list of its quests; 6.1.0 has 385. Hidden by the default filter. A line about quests with `another mod's file` after it: those files name other monsters than the list, so it was not used for them. |
 | `WishFinder: MHGU Definitive Edition must be 6.1.0 or later ...` or `... quest list could not be read ...` | Its files are there, but its quest list is missing, or is damaged or in a newer format. Its quests show the game monsters their files name. Report the second. |
+| `WishFinder found umhguex: Q quests, R reward lists` | Its tables were read. Hidden by the default filter. |
+| `WishFinder could not read umhguex's tables; ...` or `WishFinder can't read umhguex's quests: ...` | umhguex changed its tables, or the hook for its quests did not install. Report it. |
+| `WishFinder could not read umhguex's new weapon types; ...` | Its smithy lookups are not hooked the known way. Report it. |
+| `WishFinder: N of umhguex's quests could not be read this time` | N quests have no icons this session; the next start tries again. Report it. |
+| `WishFinder: the item table says it has N items; only the game's own are used` | The count is past 32,768, which is no real table. Report it. |
 | `WishFinder quest table read from the save` | The saved table matched the game's files. Hidden by the default filter. |
 | `WishFinder: the game's quest files could not be listed; quest pins are off` | Listing `loc/arc/quest`, `arc/enemy` or `loc/arc/stage/map_com` failed 30 times, a second apart. |
 | `WishFinder: the game's quest list file has no readable fishing table` or `WishFinder: a game file did not unpack` | `loc/arc/quest.arc` is missing or not the known layout, or the game's `DecompressZlib` refused an entry. The build stopped; no quest pins. |

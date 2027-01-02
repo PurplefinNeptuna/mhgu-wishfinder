@@ -4,7 +4,7 @@ Worked example from `mods/wishfinder/`. Game facts it rests on are in `mhgu-unde
 
 ## Live item count and weapon table
 
-**Item limit.** `native::item_max`, refreshed once a second from `forge_onUpdate` (`refresh_item_max`): `[[[main+0x18583a8] + 0x1c] + 0x64] - 1`, the loaded `rItemData`'s record count, which the game's lookup `0x192530` (from `0x194228`) bounds IDs by; 1.4.0's 2990 while the table is not loaded or reads past 4096. 2991 records in 1.4.0, 3063 with MHGU Definitive Edition 3.0.0 (its `allocations.toml`).
+**Item limit.** `native::item_max`, refreshed once a second from `forge_onUpdate` (`refresh_item_max`): `[[[main+0x18583a8] + 0x1c] + 0x64] - 1`, the loaded `rItemData`'s record count, which the game's lookup `0x192530` (from `0x194228`) bounds IDs by; 1.4.0's 2990 while the table is not loaded. A count past 0x8000, where material type IDs start, is not used and logs one line. 2991 records in 1.4.0, 3063 with MHGU Definitive Edition 3.0.0 (its `allocations.toml`).
 Captures, the smithy node, item names and API entries (`api::to_entry`) use it.
 
 **Weapon table from the game's files.** `weapon_build::FromFiles`, at every start from the first update (the RomFS needs no save data), 8 table entries an update (6 updates), with no saved copy: it reads the 47 table entries by name, `table\weaponCreateWNN`, `weaponProcessWNN` and `armorCreateA00..04` from `arc/facility/blacksmith.arc` and `table\weaponNNBaseData` from `loc/arc/resident.arc`, the archives the game loads them from, in the file layouts above, and `weapon_build::build` makes the table.

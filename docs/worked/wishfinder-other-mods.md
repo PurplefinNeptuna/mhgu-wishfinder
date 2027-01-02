@@ -41,7 +41,7 @@ Item counts need nothing: the box counter `0x199048` works its slot count out in
 
 ## umhguex
 
-Read from beta 0.0.4's NRO and checked in the native adapter. Beta 0.0.5 keeps every change below. The menu and the lists are also accepted on MHGU Recomp.
+Read from beta 0.0.4's NRO and checked in the native adapter. Beta 0.0.5 keeps every change in this table. The menu and the lists are also accepted on MHGU Recomp.
 
 | What umhguex changes | What WishFinder does |
 | --- | --- |
@@ -51,7 +51,22 @@ Read from beta 0.0.4's NRO and checked in the native adapter. Beta 0.0.5 keeps e
 | The game's save file becomes `savedata:/mhgu-loader`, with the event quests where `system` has them | Reads that file when `mhgu_loader.nro` is in the plugins folder |
 
 Its own fifth row stores 4 in +0x4c, and its upgrade hooks act only on 4. WishFinder's row stores 5.
-Recipes for its two new weapon types and sources for its new quests are not read.
+
+### Its quests, drops and weapon types
+
+Read from beta 0.0.5's code and its emulated start. No run has shown them yet.
+
+- **Finding it.** `umhguex::read` takes the tables from the names the plugin exports: `g_quest_defs`, `g_quest_count`, `g_rewards_event_rows` and `g_roster_monster_count`. Symbols are found through the ELF hash table, because the plugin has 5,438.
+- **Quests.** They are in no file. umhguex replaces the resource manager's create (vtable slot 0x30, word `0x1754ad0`). For `loc\arc\quest\qNNNNNNN` it builds the archive and calls the create from a stream, `0xbca65c(manager, stream, class, path, 2)`, with the caller's path pointer.
+  - WishFinder calls the create with a path of its own. Its hook on `0xbca65c` knows that pointer, copies the stream and returns 0, so the game never loads the archive.
+  - That hook is installed apart from the others. If it fails, only these quests are missing.
+  - A quest umhguex redefines replaces the game's file, as in the game.
+- **Captures and breaks.** Each monster has five rows of 0x1d4 bytes, one per quest level: the loaded form of the game's `rBui` record. A row with monster 0 is empty.
+- **Carves.** Its monster files in `plugins/extend/enemies` are the game's own format and come before `arc/enemy`.
+- **Weapon types.** Equipment types 25 (Accel Axe) and 26 (Tonfas) are weapon tables 18 and 19. Their rows come from the game's lookups `0x6f9658`, `0x70153c` and `0x13c208`, which umhguex hooks for types 25 to 31. WishFinder calls them for those types only when all three are hooked.
+- **Icons.** The type icon table is found through the row builder's literal at `0x6f89f0`, which umhguex points at a longer table.
+- **Saved quest table.** The fingerprint holds the plugin's build ID, its quest IDs and its monster files. A table with a missed quest is not saved.
+- **Public API.** The weapon calls and the smithy node still take the game's types only.
 
 ## The MHGU SDK
 

@@ -1,7 +1,7 @@
 //! Material types: what a recipe asks for as points of a type, such as Ore, in place of a material.
 //!
 //! A type is written as `TYPE | number` wherever a list holds item IDs, with its points as the count. Item IDs stay
-//! below 4096, so the two never meet, and types sort after items. Type numbers count from 1.
+//! below it, so the two never meet, and types sort after items. Type numbers count from 1.
 use crate::store::{Entry, KIND_UPGRADE, Material, Need, key};
 use alloc::{collections::BTreeMap, vec::Vec};
 

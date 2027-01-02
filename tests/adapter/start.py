@@ -8,7 +8,7 @@
 handlers=(trace,fakes_system,fakes_gui,fakes_game,fakes_screens)
 named=''.join(inspect.getsource(handler) for handler in handlers)
 traced={GAME+int(h,16) for h in re.findall(r'GAME\+0x([0-9a-f]+)',named)}
-traced|={GAME+o for o in STYLE}|set(range(PURPLE_LIB,PURPLE_LIB+0x40,4))
+traced|=set(doubles)|{GAME+o for o in STYLE}|set(range(PURPLE_LIB,PURPLE_LIB+0x40,4))
 starts=sorted(traced)
 def game_block(cpu,address,size,_):
     if address in traced:
@@ -142,7 +142,7 @@ if fail_hook:
         assert bytes(u.mem_read(GAME+offset,8))==native_image[offset:offset+8]
     CASES+=1
     raise Finished({'case':label,'startup_rollback':True})
-assert hook_count==(23 if kat or transmog else 24) and bytes(u.mem_read(MODULE+names['wl_active'],
+assert hook_count==(23 if kat or transmog else 24)+umhguex and bytes(u.mem_read(MODULE+names['wl_active'],
         1))==b'\x01',startup_logs
 found=[]
 if kat:

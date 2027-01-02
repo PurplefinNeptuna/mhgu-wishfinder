@@ -47,7 +47,7 @@ use crate::{
 };
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use wishfinder_core::{
-    api::weapon_category,
+    api::listed_weapon,
     material_types::{TYPE, type_of},
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, event_on, shape, source_mask},
     queue::Queue,
@@ -84,16 +84,22 @@ pub static BUILD_TOTAL: AtomicU32 = AtomicU32::new(0);
 pub fn item_max() -> u32 {
     ITEM_MAX.load(Ordering::Relaxed)
 }
-/// Once a second: the table's own count, or 1.4.0's while the table is not loaded yet. Item IDs
-/// are 12 bits in the box and the obtained map, so a count past 4096 is not trusted.
+/// Once a second: the table's own count, or 1.4.0's while the table is not loaded yet. Item IDs are 16 bits in the
+/// box and the lists; those from `TYPE` up name material types.
 pub fn refresh_item_max() {
     let count = cell(ITEM_CELL)
         .and_then(|items| memory::word(items.checked_add(ITEM_TABLE)?))
         .and_then(|table| memory::word(table.checked_add(ITEM_RECORDS)?));
     let max = match count {
-        Some(count) if (VANILLA_ITEM_MAX + 1..=4096).contains(&count) => count - 1,
+        Some(count) if (VANILLA_ITEM_MAX + 1..=TYPE as u32).contains(&count) => count - 1,
         _ => VANILLA_ITEM_MAX,
     };
+    static LOGGED: AtomicBool = AtomicBool::new(false);
+    if let Some(count) = count.filter(|&count| count > TYPE as u32)
+        && !LOGGED.swap(true, Ordering::Relaxed)
+    {
+        log::warn!("WishFinder: the item table says it has {count} items; only the game's own are used");
+    }
     ITEM_MAX.store(max, Ordering::Relaxed);
 }
 // The main player's gear pack, found the way the game's `sPlayer::getMainPlayer` (main+0x276278)

@@ -20,12 +20,12 @@ from generate_quests import BAITS
 from quest_table import CRYSTALS,FRENZY,Table
 
 
-def build(romfs,de,out):
-    """Run the plugin's quest builder (core/examples/build_quests.rs) over the base RomFS with the mod's on top."""
+def run_builder(*arguments):
+    """Run the plugin's quest builder (core/examples/build_quests.rs); its output."""
     env,rust=environment()
     args=[rust/'cargo','run','-q','--release','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',
           MOD/'core/Cargo.toml','--target','x86_64-unknown-linux-gnu','--example','build_quests','--',
-          romfs,out,'--layer',de/'romfs']
+          *arguments]
     return subprocess.run(list(map(str,args)),cwd=MOD.parent,env=env,check=True,capture_output=True,text=True).stdout
 
 
@@ -80,7 +80,7 @@ def main():
     release,quests,spawns,crystals=quest_list((de/'romfs/nativeNX/mhgu_de/quest_spawns.bin').read_bytes())
     with tempfile.TemporaryDirectory() as tmp:
         out=Path(tmp)/'quests.bin'
-        said=build(Path(CONFIG['romfs']),de,out)
+        said=run_builder(Path(CONFIG['romfs']),out,'--layer',de/'romfs')
         table=Table(out.read_bytes())
     assert ' 0 skipped, 0 mismatched' in said,said
     assert all(table.given(q)==[q['lists'][2],q['lists'][3],q['lists'][4]] for q in table.quests.values())

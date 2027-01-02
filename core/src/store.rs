@@ -178,7 +178,7 @@ impl Store {
     /// (upgraded) and the reverse. A weapon level is listed once, by one route.
     pub fn twin(&self, key: u32) -> Option<u32> {
         let twin = key ^ 1 << 30;
-        (key >> 30 <= 1 && crate::api::weapon_category(key >> 16 & 0xff) && self.contains(twin)).then_some(twin)
+        (key >> 30 <= 1 && crate::api::listed_weapon(key >> 16 & 0xff) && self.contains(twin)).then_some(twin)
     }
     /// Adds one of the player's own entries unless its key is listed, its weapon level is listed by
     /// the other route (the route listed first stays).

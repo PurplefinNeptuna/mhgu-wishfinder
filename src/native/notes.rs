@@ -189,7 +189,7 @@ pub(super) fn label(out: &mut [u8; ROW_NAME_BYTES], name: &[u8], key: u32, tagge
         push(if kind == KIND_UPGRADE || kind == KIND_KINSECT { b"[U] " } else { b"[C] " }, out);
     }
     push(&name[..name.iter().position(|&b| b == 0).unwrap_or(name.len())], out);
-    if key != 0 && (kind == KIND_UPGRADE || kind == KIND_KINSECT || weapon_category(category)) {
+    if key != 0 && (kind == KIND_UPGRADE || kind == KIND_KINSECT || listed_weapon(category)) {
         let n = level + 1;
         let digits = [b' ', b'l', b'v', b'0' + (n / 10) as u8, b'0' + (n % 10) as u8];
         if n >= 10 {

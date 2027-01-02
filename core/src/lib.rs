@@ -25,6 +25,7 @@ pub mod smithy_list;
 pub mod store;
 pub mod text;
 pub mod texture;
+pub mod umhguex;
 pub mod ways;
 pub mod weapon_build;
 pub mod weapon_path;

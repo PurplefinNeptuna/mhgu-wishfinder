@@ -14,6 +14,7 @@ mod save_slot;
 mod settings;
 mod signatures;
 mod smithy_tables;
+mod umhguex;
 mod welcome;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 static REPORTED: AtomicU32 = AtomicU32::new(0);
@@ -81,8 +82,21 @@ pub extern "C" fn forge_onInit() {
             if transmog {
                 log::info!("WishFinder: Free Transmog found; WishFinder hooks the smithy after it");
             }
+            if umhguex::installed() {
+                hook_resource_stream();
+            }
         }
         Err(reason) => log::error!("WishFinder: {reason}"),
+    }
+}
+/// Apart from the others, so a failure costs only umhguex's quests.
+fn hook_resource_stream() {
+    match hooks::install(&[hooks::RESOURCE_STREAM]) {
+        Ok(owner) => {
+            core::mem::forget(owner);
+            umhguex::STREAM_HOOKED.store(true, Ordering::Relaxed);
+        }
+        Err(reason) => log::error!("WishFinder can't read umhguex's quests: {reason}"),
     }
 }
 /// Hooks publish failure bits only. Report each genuine failure once here;

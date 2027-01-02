@@ -36,7 +36,9 @@ impl Builder {
     pub(super) fn carve(&mut self, fs: &mut impl Romfs, name: &str) -> Result<&Carves, Error> {
         if !self.carves.contains_key(name) {
             let mut tables = Carves::new();
-            match entries(fs, &format!("{ENEMY_DIR}/{name}.arc"), &[TYPE_HAGI])? {
+            let file = format!("{name}.arc");
+            let dir = if self.added_enemies.contains(&file) { umhguex::ENEMY_DIR } else { ENEMY_DIR };
+            match entries(fs, &format!("{dir}/{file}"), &[TYPE_HAGI])? {
                 Read::Absent => {}
                 Read::Malformed => self.skipped += 1,
                 Read::Entries(found) => {

@@ -2,8 +2,9 @@
 use super::*;
 
 /// The files the table is built from, fingerprinted by name and size, and the quest and Definitive Edition
-/// package file names. `DE_DIR` exists only with Definitive Edition installed; absent, it lists as empty.
-pub(super) fn list_quest_files() -> Option<(Fingerprint, Vec<String>, Vec<String>)> {
+/// package file names, then umhguex's monster files. `DE_DIR` and `umhguex::ENEMY_DIR` exist only with those mods
+/// installed; absent, they list as empty.
+pub(super) fn list_quest_files() -> Option<(Fingerprint, Vec<String>, [Vec<String>; 2])> {
     let mut fingerprint = Fingerprint::default();
     let mut quests = None;
     for dir in [quest_build::QUEST_DIR, quest_build::ENEMY_DIR, quest_build::MAP_DIR] {
@@ -16,9 +17,15 @@ pub(super) fn list_quest_files() -> Option<(Fingerprint, Vec<String>, Vec<String
     for list in [quest_build::QUEST_LIST, quest_build::RESULT_LIST] {
         fingerprint.file(list, config::file_size(&format!("app:/nativeNX/{list}"))?);
     }
-    let mut packages = config::list_files(&format!("app:/nativeNX/{}", quest_build::DE_DIR)).unwrap_or_default();
-    fingerprint.directory(quest_build::DE_DIR, &mut packages);
-    Some((fingerprint, quests?, packages.into_iter().map(|(name, _)| name).collect()))
+    let added = [quest_build::DE_DIR, umhguex::ENEMY_DIR].map(|dir| {
+        let mut files = config::list_files(&format!("app:/nativeNX/{dir}")).unwrap_or_default();
+        // Definitive Edition's always counts, so tables saved without umhguex stay good.
+        if dir == quest_build::DE_DIR || !files.is_empty() {
+            fingerprint.directory(dir, &mut files);
+        }
+        files.into_iter().map(|(name, _)| name).collect()
+    });
+    Some((fingerprint, quests?, added))
 }
 pub(super) fn publish_table(bytes: Vec<u8>) -> bool {
     // The bytes and view live for the process: rows read them from hooks.
@@ -37,7 +44,7 @@ pub(super) fn start_quests(state: &mut State) {
         return;
     }
     state.table_tries += 1;
-    let Some((mut fingerprint, names, packages)) = list_quest_files() else {
+    let Some((mut fingerprint, names, [packages, enemies])) = list_quest_files() else {
         if state.table_tries >= TABLE_TRIES {
             state.quests = Quests::Done;
             report(state, "the game's quest files could not be listed; quest pins are off");
@@ -53,6 +60,15 @@ pub(super) fn start_quests(state: &mut State) {
     let spawns = listed.as_deref().and_then(quest_spawns::parse);
     if let Some(bytes) = &listed {
         fingerprint.bytes(bytes);
+    }
+    let expansion = crate::umhguex::added();
+    if let Some(added) = &expansion {
+        let (quests, breaks) = (added.quests.len(), added.breaks.len());
+        log::info!("WishFinder found umhguex: {quests} quests, {breaks} reward lists");
+        fingerprint.bytes(&added.build);
+        added.quests.iter().for_each(|quest| fingerprint.bytes(&quest.to_le_bytes()));
+    } else if crate::umhguex::installed() {
+        log::warn!("WishFinder could not read umhguex's tables; its quests and new weapon types are left out");
     }
     let fingerprint = fingerprint.value();
     if !packages.is_empty() && spawns.is_none() {
@@ -74,7 +90,10 @@ pub(super) fn start_quests(state: &mut State) {
         state.quests = Quests::Done;
         return;
     }
-    let builder = Builder::new(names).with_de_packages(packages).with_spawns(spawns.unwrap_or_default());
+    let mut builder = Builder::new(names).with_de_packages(packages).with_spawns(spawns.unwrap_or_default());
+    if let Some(added) = expansion {
+        builder = builder.with_umhguex(added, enemies);
+    }
     log::info!("WishFinder building the quest table from {} quest files", builder.total());
     state.quests = Quests::Building { builder, fingerprint, work: vec![0; config::ZLIB_WORK], updates: 0 };
 }
@@ -128,6 +147,10 @@ pub(super) fn publish_weapon_table(
         let n = skipped.wide_parents;
         log::warn!("WishFinder left {n} weapon upgrades out of its chains: each starts from a weapon past number 255");
     }
+    if skipped.types > 0 {
+        let n = skipped.types;
+        log::warn!("WishFinder left {n} of umhguex's weapon types out: their tables have rows it can't follow");
+    }
     if skipped.loops > 0 {
         let n = skipped.loops;
         log::warn!("WishFinder left {n} weapon upgrades out of its chains: each leads back to its own weapon");
@@ -163,7 +186,7 @@ pub(super) fn build_quests(state: &mut State) {
         Ok(Some(table)) => {
             let (files, skipped) = (builder.total(), builder.skipped);
             let (release, listed) = (builder.spawns().release.clone(), builder.spawns().quests.len());
-            let mismatched = builder.mismatched;
+            let (mismatched, missed) = (builder.mismatched, builder.missed);
             state.quests = Quests::Done;
             let saved = quest_build::cache_bytes(fingerprint, &table);
             if !publish_table(table) {
@@ -176,6 +199,11 @@ pub(super) fn build_quests(state: &mut State) {
             }
             if mismatched != 0 {
                 log::warn!("WishFinder: {mismatched} of those quests have another mod's file and show what it names");
+            }
+            if missed != 0 {
+                // Not saved, so the next start asks for them again.
+                log::warn!("WishFinder: {missed} of umhguex's quests could not be read this time");
+                return;
             }
             write_or_keep(state, &config::QUESTS, saved);
         }

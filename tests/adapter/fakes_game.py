@@ -491,7 +491,8 @@ def fakes_game(cpu,address,size,r,imported):
         # over the address space (`memory::code_mappings`) moves on.
         # The u64 address is r2/r3 (AAPCS).
         query=r[2]|r[3]<<32
-        mapped=[(ENGINE,4096),(GAME,GAME_BYTES)]+([(EQUIP_BOX,0x8a000)] if umhguex else [])
+        mapped=[(ENGINE,4096),(GAME,GAME_BYTES)]+(
+            [(EQUIP_BOX,0x8a000)] if umhguex else [])+([(EXPANSION,0x10000)] if expansion else [])
         hit=next(((b,n) for b,n in mapped if b<=query<b+n),None)
         if hit:
             region,size,perm=hit[0],hit[1],7

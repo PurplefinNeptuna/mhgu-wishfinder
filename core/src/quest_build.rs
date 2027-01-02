@@ -12,6 +12,7 @@ use crate::quest_record::{self, Facts, Lists as Items};
 use crate::intruders::Pool;
 use crate::quest_spawns::Spawns;
 use crate::quests::{LARGE_CHANCE, LARGE_MONSTER, MAGIC, SECRET_GATHERING, VERSION};
+use crate::umhguex::{self, Added, Break};
 use crate::ways::*;
 use alloc::{
     collections::{BTreeMap, BTreeSet},
@@ -34,6 +35,7 @@ pub const TYPE_MIB: u32 = 0x1bbf_d18e;
 pub const TYPE_LINK: u32 = 0x00e0_bb1c;
 pub const TYPE_REM: u32 = 0x5b3c_302d;
 const TYPE_ESL: u32 = 0x32ca_92f8;
+const QUEST_ENTRIES: [u32; 4] = [TYPE_MIB, TYPE_LINK, TYPE_REM, TYPE_ESL];
 pub const TYPE_HAGI: u32 = 0x33a8_4e14;
 pub const TYPE_IPL: u32 = 0x25fd_693f;
 pub const TYPE_FISH: u32 = 0x3e0e_02fc;
@@ -94,11 +96,17 @@ pub struct Builder {
     next: usize,
     fishing: Option<Fishing>,
     breaks: Option<Breaks>,
-    /// `DE_DIR` file names to read, and per monster its packages' `BUI` chunks by tag byte.
+    /// `DE_DIR` file names to read, and per monster its packages' `BUI` chunks by tag byte. umhguex's records go in as
+    /// such chunks; the two mods never run together.
     de_files: Vec<String>,
     de: BTreeMap<u16, BTreeMap<u8, Lists>>,
     /// Definitive Edition's quest list; empty without it.
     spawns: Spawns,
+    /// umhguex's quests (read after the files, and replacing them), and the monster files it adds.
+    added: Vec<u32>,
+    added_enemies: BTreeSet<String>,
+    /// Its quests whose archive could not be had this time.
+    pub missed: u32,
     /// Its quests whose files name something else than the list says; they keep what the file names.
     pub mismatched: u32,
     carves: BTreeMap<String, Carves>,
@@ -126,6 +134,9 @@ impl Builder {
             de_files: Vec::new(),
             de: BTreeMap::new(),
             spawns: Spawns::default(),
+            added: Vec::new(),
+            added_enemies: BTreeSet::new(),
+            missed: 0,
             mismatched: 0,
             carves: BTreeMap::new(),
             gathering: BTreeMap::new(),
@@ -145,6 +156,16 @@ impl Builder {
         self
     }
 
+    /// What umhguex adds, and the file names in its `umhguex::ENEMY_DIR`.
+    pub fn with_umhguex(mut self, added: Added, enemies: impl IntoIterator<Item = String>) -> Self {
+        for Break { monster, level, record } in added.breaks {
+            self.de.entry(monster).or_default().insert(b'0' + level, bui_lists(&record));
+        }
+        self.added = added.quests;
+        self.added_enemies = enemies.into_iter().collect();
+        self
+    }
+
     pub fn with_spawns(mut self, spawns: Spawns) -> Self {
         self.spawns = spawns;
         self
@@ -155,14 +176,14 @@ impl Builder {
     }
 
     pub fn total(&self) -> usize {
-        self.files.len()
+        self.files.len() + self.added.len()
     }
 
     pub fn done(&self) -> usize {
         self.next
     }
 
-    /// Read up to `budget` quest files. Ok(true) once every file is read.
+    /// Read up to `budget` quests. Ok(true) once every file is read.
     pub fn step(&mut self, fs: &mut impl Romfs, budget: usize) -> Result<bool, Error> {
         if self.fishing.is_none() {
             self.fishing = Some(fish_table(fs)?);
@@ -185,10 +206,22 @@ impl Builder {
             }
         }
         for _ in 0..budget {
-            let Some(name) = self.files.get(self.next).cloned() else { break };
+            if self.next >= self.total() {
+                break;
+            }
+            let found = match self.files.get(self.next) {
+                Some(name) => entries(fs, &format!("{QUEST_DIR}/{name}"), &QUEST_ENTRIES)?,
+                None => match fs.quest_archive(self.added[self.next - self.files.len()]) {
+                    Some(bytes) => entries(&mut Held(&bytes, fs), "", &QUEST_ENTRIES)?,
+                    None => {
+                        self.missed += 1;
+                        self.next += 1;
+                        continue;
+                    }
+                },
+            };
             self.next += 1;
-            let path = format!("{QUEST_DIR}/{name}");
-            match self.quest(fs, &path)? {
+            match self.quest(fs, found)? {
                 Some(Some((quest, lists, facts))) => {
                     self.records.insert(quest, (lists, facts));
                 }
@@ -196,7 +229,7 @@ impl Builder {
                 None => self.skipped += 1,
             }
         }
-        Ok(self.next >= self.files.len())
+        Ok(self.next >= self.total())
     }
 
     /// The table bytes (layout in `quests`): records sorted by quest ID, each list sorted, then the gathering points
@@ -263,8 +296,8 @@ impl Builder {
 
     /// None: unreadable (skipped). Some(None): not a quest (no quest data or no link entry).
     #[allow(clippy::type_complexity)]
-    fn quest(&mut self, fs: &mut impl Romfs, path: &str) -> Result<Option<Option<(u32, Items, Facts)>>, Error> {
-        let found = match entries(fs, path, &[TYPE_MIB, TYPE_LINK, TYPE_REM, TYPE_ESL])? {
+    fn quest(&mut self, fs: &mut impl Romfs, found: Read) -> Result<Option<Option<(u32, Items, Facts)>>, Error> {
+        let found = match found {
             Read::Entries(found) => found,
             Read::Absent | Read::Malformed => return Ok(None),
         };

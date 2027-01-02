@@ -400,7 +400,7 @@ pub fn finished(this: u32, decoration: bool) {
     // An upgrade also clears the kind 0 twin at the same row level: a shortcut craft of that level
     // reports it, and lists saved by an older WishFinder keyed every weapon step kind 0.
     let craft = key(KIND_CRAFT, row.category, row.number, row.level);
-    if kind == KIND_UPGRADE && weapon_category(row.category as u32) && listed(craft) {
+    if kind == KIND_UPGRADE && listed_weapon(row.category as u32) && listed(craft) {
         FINISHED.push(craft);
     }
 }
@@ -440,7 +440,7 @@ pub fn upgraded(before: Option<(u32, u16, u16)>) {
     };
     // Type bits 0..4 and level bits 5..9 only: the game's record copy keeps bit 15 apart from them.
     let category = now & 0x1f;
-    if (now & 0x3ff, number) == (was & 0x3ff, was_number) || !(1..=23).contains(&category) {
+    if (now & 0x3ff, number) == (was & 0x3ff, was_number) || !(1..=31).contains(&category) {
         return;
     }
     let level = (now >> 5 & 0x1f) as u8;
@@ -449,7 +449,7 @@ pub fn upgraded(before: Option<(u32, u16, u16)>) {
     if listed(upgrade) {
         FINISHED.push(upgrade);
     }
-    if weapon_category(category as u32) && listed(craft) {
+    if listed_weapon(category as u32) && listed(craft) {
         FINISHED.push(craft);
     }
 }

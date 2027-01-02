@@ -22,6 +22,24 @@ pub trait Romfs {
         let mut out = alloc::vec![0u8; unpacked];
         self.read(path, offset, &mut input) && self.inflate(&input, &mut out) && sink(0, &out)
     }
+    /// The archive of a quest a plugin makes while the game runs, which no file holds.
+    fn quest_archive(&mut self, _quest: u32) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+/// An archive held in memory, whatever the path; `fs` unpacks its entries.
+pub(super) struct Held<'a, F>(pub(super) &'a [u8], pub(super) &'a mut F);
+impl<F: Romfs> Romfs for Held<'_, F> {
+    fn read(&mut self, _path: &str, offset: u32, out: &mut [u8]) -> bool {
+        let at = offset as usize;
+        let Some(bytes) = at.checked_add(out.len()).and_then(|end| self.0.get(at..end)) else { return false };
+        out.copy_from_slice(bytes);
+        true
+    }
+    fn inflate(&mut self, packed: &[u8], out: &mut [u8]) -> bool {
+        self.1.inflate(packed, out)
+    }
 }
 
 /// Why a build stopped. The table stays unbuilt; nothing partial is published.

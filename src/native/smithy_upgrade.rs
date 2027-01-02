@@ -45,7 +45,7 @@ fn parts(key: u32) -> (u8, u16, u16, u8) {
 }
 pub(super) fn is_upgrade(key: u32) -> bool {
     let (kind, category, ..) = parts(key);
-    kind == KIND_UPGRADE && ((1..=5).contains(&category) || ((7..=21).contains(&category) && category != 12))
+    kind == KIND_UPGRADE && ((1..=5).contains(&category) || listed_weapon(category as u32))
 }
 fn is_kinsect(key: u32) -> bool {
     let (kind, category, _, level) = parts(key);
@@ -350,6 +350,7 @@ pub(super) fn upgrade(this: u32, row: u32) -> bool {
         }
         let worn = call2(0x144590, equip_box, index as u32) == 1;
         call1(0x70301c, this);
+        // The log has a counter for the game's own types only.
         if (7..=21).contains(&category) && !kinsect {
             if let Some(log) = cell(WEAPON_LOG_CELL) {
                 call2(0x162b54, log, category as u32);

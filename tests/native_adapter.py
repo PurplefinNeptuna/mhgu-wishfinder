@@ -29,6 +29,8 @@ from generate_weapon_path import build as generate_weapon_path
 import unicorn
 from unicorn import arm_const as arm
 MODULE,ENGINE,RETURN,STACK,GAME,DATA=0x31000000,0x32000000,0x32000100,0x41010000,0x33000000,0x34000000
+# umhguex's plugin and its quest create, for the cases that load it.
+EXPANSION,QUEST_CREATE=0x53000000,0x53001800
 elf,names=symbols()
 data=(BUILD_ROOT/'package/romfs/nativeNX/plugins/wishfinder.nro').read_bytes()
 nro=Nro(data)
@@ -107,7 +109,8 @@ FREQUENCY=19200000
 class Finished(BaseException):
     """A part ends its case early, with the case's result."""
 # test_case's body, in order; each part runs in the namespace the parts before it filled.
-PARTS=('setup','fakes','fakes_system','fakes_gui','fakes_game','fakes_screens','start','flows','flows_popups',
+PARTS=('setup','fakes','fakes_system','fakes_gui','fakes_game','fakes_screens','umhguex_setup','start','umhguex',
+       'flows','flows_popups',
         'flows_types',
         'counter_board','pins',
         'quest_page','quest_info','smithy_page','picker','smithy_lists','notes','types',
@@ -121,7 +124,7 @@ def run_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mappi
                   steps_ok=True,definitive=False,sdk=False,
               quest_build=False,free_space=32<<20,item_count=None,kinsect=False,smithy=False,overlay=False,korean=False,
                   old_root=False,stale_root=False,welcome_saved=None,
-              de_box=False,owned_at=0,umhguex=False):
+              de_box=False,owned_at=0,umhguex=False,expansion=False,missing_quest=0):
     global CASES,WELCOME_FILE
     case={**globals(),**locals()}
     try:
@@ -454,6 +457,10 @@ def run_job(job):
             for label,options in job]
 cases=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('beside umhguex: its top menu and the smithy lists at +0x3400',umhguex=True),
+         test_case('beside umhguex: its quests, rewards and weapon type are read',umhguex=True,expansion=True,
+                   quest_build=True,log_level=1),
+         test_case('beside umhguex: a quest it does not give is asked for again at the next start',umhguex=True,
+                   expansion=True,missing_quest=1600001,quest_build=True,log_level=1),
          test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
          test_case('the rare pickup jingle, and no other sound log',saved=NOTICES_ON,flow='pickup jingle',log_level=1),
          test_case('material types: found for a listed step, kept in a quest, jingle and popup',saved=TYPES_FILE,

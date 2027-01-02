@@ -1,8 +1,8 @@
-//! Twenty-three Forge-owned ordinary trampolines (the last two are `call_hooks`' stubs). Each detour runs code before
-//! or after the
-//! original, calling it once with its own arguments, so every site may stack on another
-//! plugin's Forge hook. The one exception is the Hunter's Notes page runner, which runs
-//! WishFinder's page instead of the original for the row WishFinder added, and only that row.
+//! Twenty-five Forge-owned ordinary trampolines (two are `call_hooks`' stubs). Each detour runs code before or after
+//! the original, calling it once with its own arguments, so every site may stack on another
+//! plugin's Forge hook. Two exceptions skip the original. One is the Hunter's Notes page runner, which runs
+//! WishFinder's page instead of the original for the row WishFinder added, and only that row. The resource stream,
+//! installed only beside umhguex, creates nothing for WishFinder's own request (`umhguex`).
 //! All install at `forge_onInit`, before the game runs, except the smithy update when
 //! KatSmithy or Free Transmog is installed.
 //! Each of those mods hooks that entry itself and refuses a site whose first bytes are
@@ -14,6 +14,7 @@ use crate::{
     call_hooks::{self, wl_call_originals},
     memory, native,
     signatures::SIGNATURES,
+    umhguex::{wl_resource_stream, wl_resource_stream_original},
 };
 use alloc::vec::Vec;
 use core::{
@@ -23,7 +24,44 @@ use core::{
 use forge::patch::Patch;
 // Internal detour/state symbols are inspectable in the ELF, not loader callbacks.
 core::arch::global_asm!(
-    ".hidden wl_row\n.hidden wl_row_original\n.hidden wl_active\n.hidden wl_smithy\n.hidden wl_smithy_original\n.hidden wl_equipment_done\n.hidden wl_equipment_original\n.hidden wl_decoration_done\n.hidden wl_decoration_original\n.hidden wl_notes_fill_lobby\n.hidden wl_notes_fill_quest\n.hidden wl_notes_count_lobby\n.hidden wl_notes_count_quest\n.hidden wl_notes_page_lobby\n.hidden wl_notes_page_quest\n.hidden wl_notes_originals\n.hidden wl_notes_pouch\n.hidden wl_notes_help\n.hidden wl_notes_close_lobby\n.hidden wl_notes_close_quest\n.hidden wl_list\n.hidden wl_list_original\n.hidden wl_pad\n.hidden wl_pad_original\n.hidden wl_upgrade\n.hidden wl_upgrade_original\n.hidden wl_shop_list\n.hidden wl_shop_list_original\n.hidden wl_counter_detail\n.hidden wl_counter_detail_original\n.hidden wl_board_detail\n.hidden wl_board_detail_original\n.hidden wl_quest_info\n.hidden wl_quest_info_original\n.hidden wl_top_panel\n.hidden wl_top_panel_original"
+    ".hidden wl_row",
+    ".hidden wl_row_original",
+    ".hidden wl_active",
+    ".hidden wl_smithy",
+    ".hidden wl_smithy_original",
+    ".hidden wl_equipment_done",
+    ".hidden wl_equipment_original",
+    ".hidden wl_decoration_done",
+    ".hidden wl_decoration_original",
+    ".hidden wl_notes_fill_lobby",
+    ".hidden wl_notes_fill_quest",
+    ".hidden wl_notes_count_lobby",
+    ".hidden wl_notes_count_quest",
+    ".hidden wl_notes_page_lobby",
+    ".hidden wl_notes_page_quest",
+    ".hidden wl_notes_originals",
+    ".hidden wl_notes_pouch",
+    ".hidden wl_notes_help",
+    ".hidden wl_notes_close_lobby",
+    ".hidden wl_notes_close_quest",
+    ".hidden wl_list",
+    ".hidden wl_list_original",
+    ".hidden wl_pad",
+    ".hidden wl_pad_original",
+    ".hidden wl_upgrade",
+    ".hidden wl_upgrade_original",
+    ".hidden wl_shop_list",
+    ".hidden wl_shop_list_original",
+    ".hidden wl_counter_detail",
+    ".hidden wl_counter_detail_original",
+    ".hidden wl_board_detail",
+    ".hidden wl_board_detail_original",
+    ".hidden wl_quest_info",
+    ".hidden wl_quest_info_original",
+    ".hidden wl_top_panel",
+    ".hidden wl_top_panel_original",
+    ".hidden wl_resource_stream",
+    ".hidden wl_resource_stream_original",
 );
 #[unsafe(no_mangle)]
 pub static wl_row_original: AtomicU32 = AtomicU32::new(0);
@@ -312,6 +350,8 @@ pub(crate) fn rollback(patch: &mut Patch) -> bool {
 }
 /// Index of the smithy update in the tables below.
 pub const SMITHY: usize = 1;
+/// Index of the resource stream, hooked only beside umhguex.
+pub const RESOURCE_STREAM: usize = 24;
 /// The first word of a Forge hook, the mark of a site another plugin has taken.
 const BRANCH: u32 = 0xe51ff004;
 /// Whether another plugin's hook already covers the smithy update, so that installing
@@ -323,13 +363,13 @@ pub fn smithy_covered() -> bool {
     memory::word(memory::BASE.load(Ordering::Relaxed) + 0x6f1ae8) == Some(BRANCH)
 }
 /// Every hook site, by hook index: the detours, originals and install sets below use the same order.
-const SITES: [u32; 24] = [
+const SITES: [u32; 25] = [
     0x616cb0, 0x6f1ae8, 0x6fbcfc, 0x6fdf14, 0x7918d8, 0x6793d0, 0x792490, 0x6786d0, 0x790414, 0x677ee0, 0x5bb5ac,
     0x66fd7c, 0x79119c, 0x6783bc, 0x782af8, 0xbaade4, 0x70301c, 0x58b908, 0x54d674, 0x780bc4, 0x614b14, 0x19b7fc,
-    0x4ef090, 0x592ffc,
+    0x4ef090, 0x592ffc, 0xbca65c,
 ];
-/// The Hunter's Notes page runners skip the original for WishFinder's row, so their bytes stay exact.
-const EXACT: [usize; 2] = [8, 9];
+/// The Hunter's Notes page runners and the resource stream can skip the original, so their bytes stay exact.
+const EXACT: [usize; 3] = [8, 9, RESOURCE_STREAM];
 const BUILD_NOTE: u32 = 0x172e52c;
 const _: () = assert!(SITES[21] == call_hooks::SITES[0] && SITES[22] == call_hooks::SITES[1]);
 /// Check the program, then the sites, once before anything is hooked.
@@ -339,7 +379,7 @@ pub fn prepare() -> Result<(), &'static str> {
     if base == 0 || base > 0xfe000000 || base & 3 != 0 || !memory::correct_program() {
         return Err("unsupported title/address");
     }
-    check(&core::array::from_fn::<usize, 24, _>(|i| i))
+    check(&core::array::from_fn::<usize, RESOURCE_STREAM, _>(|i| i))
 }
 /// The window in `SIGNATURES` that holds `offset`'s `len` bytes, from there on.
 fn expected(offset: u32, len: u32) -> Option<&'static [u8]> {
@@ -402,6 +442,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         calls[0],
         calls[1],
         wl_top_panel as *const () as u32,
+        wl_resource_stream as *const () as u32,
     ];
     let originals = [
         &wl_row_original,
@@ -428,6 +469,7 @@ pub fn install(set: &[usize]) -> Result<Vec<Patch>, &'static str> {
         &wl_call_originals[0],
         &wl_call_originals[1],
         &wl_top_panel_original,
+        &wl_resource_stream_original,
     ];
     let mut patches = Vec::with_capacity(set.len());
     for &i in set {

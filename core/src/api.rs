@@ -120,6 +120,11 @@ pub const fn valid_owner(owner: u32) -> bool {
 pub const fn weapon_category(category: u32) -> bool {
     category >= 7 && category <= 21 && category != 12
 }
+/// The same and the types 25 to 31 a mod can add (`weapon_build::ADDED_TABLES`), for WishFinder's own list. The
+/// calls above do not take those.
+pub const fn listed_weapon(category: u32) -> bool {
+    weapon_category(category) || category >= 25 && category <= 31
+}
 /// The panel label for an owner tag: its printable ASCII bytes, up to the first zero.
 pub fn owner_label(owner: u32, out: &mut [u8; 4]) -> &str {
     let mut len = 0;

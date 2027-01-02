@@ -304,6 +304,9 @@ impl Drop for GameFiles<'_> {
     }
 }
 impl Romfs for GameFiles<'_> {
+    fn quest_archive(&mut self, quest: u32) -> Option<Vec<u8>> {
+        crate::umhguex::quest_archive(quest)
+    }
     fn read(&mut self, path: &str, offset: u32, out: &mut [u8]) -> bool {
         if self.open.as_ref().is_none_or(|(p, _, _)| p != path) {
             self.open = None;

@@ -40,7 +40,7 @@ pub(super) fn kind_label(key: u32) -> &'static str {
 /// weapon-category keys get a level in the panel line.
 pub(super) fn level_label(key: u32) -> String {
     let (kind, level, category) = ((key >> 30) as u8, (key >> 24) & 0x3f, (key >> 16) & 0xff);
-    if matches!(kind, KIND_UPGRADE | KIND_CRAFT) && weapon_category(category) || kind == KIND_KINSECT {
+    if matches!(kind, KIND_UPGRADE | KIND_CRAFT) && listed_weapon(category) || kind == KIND_KINSECT {
         format!(" lv{}", level + 1)
     } else {
         String::new()
