@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "runtime_platform": "switch",
   "reason": "Part names for the last unnamed rewarded breaks: Shogun Ceanataur's shells, Valstrax's back, Ahtal-Neset",
   "publication": {
@@ -11,7 +11,7 @@
   },
   "version": "r189",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r189-candidate.zip",
+  "archive": "wishfinder-r189.zip",
   "runtime_test": "r189 ran on MHGU Recomp beside umhguex, and beside Definitive Edition 6.3.1 with KatSmithy. Both were accepted. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
@@ -266,57 +266,59 @@
   "payloads": {
     "manifest.json": {
       "source": "build/wishfinder/candidates/r189/package/manifest.json",
-      "sha256": ""
+      "sha256": "638e52dfbfd1264c1b8fdf2e3f097d12eb5e92eae47f407c3802473a1c9ff315"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/cjk-hans.ttf",
-      "sha256": ""
+      "sha256": "0632bad84d5d1c8cf926fc0ba6a262d0538852a57c906270cd2a5f9aca0ec2b1"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/cjk-hant.ttf",
-      "sha256": ""
+      "sha256": "9ee7378ade1182fe908fa55949d9649ddc0b4b800f6b5aef6779ae42a8461de2"
     },
     "romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/cjk-kore.ttf",
-      "sha256": ""
+      "sha256": "6449b099a95185a31ed836cd4d96d9981242418357b50eab546ee46c9bcdd6e7"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chS.txt",
-      "sha256": ""
+      "sha256": "1ed37da9dc3087542fd7a874784be98924bbbc122d3325491618a71eef845f57"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_chT.txt",
-      "sha256": ""
+      "sha256": "db144f1c8cc7ffd8213d6fc889766dec1d591891633c637c3e775eb826ae5680"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_eng.txt",
-      "sha256": ""
+      "sha256": "9fa5fbb7fc63d23f774b8b5388a22be794a97ed7a73242a47144e37c17694404"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_fre.txt",
-      "sha256": ""
+      "sha256": "02c13a8891acdb876950bf8c4c6dae04bf43e3a57075f9f31a818e7c5f7e161d"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ger.txt",
-      "sha256": ""
+      "sha256": "e4d6fccf8137df3c5b6f8e4a89cbfd013d9041367de34ebcbb1d66997bd5d0e9"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_ita.txt",
-      "sha256": ""
+      "sha256": "2b46530bb67dae84c576940114ba82d9a2b7bcdcf941aa0560e5a7d99a964eb3"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_kor.txt",
-      "sha256": ""
+      "sha256": "03086b18c1fe21b61f82219650831075023b039fbc36a6ad17ab3b110c29b69c"
     },
     "romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder/lang/lang_spa.txt",
-      "sha256": ""
+      "sha256": "0f80bef117316ba1b2ed473bc9ad9e180ff681a45cbc6bc410497ee241c69e4f"
     },
     "romfs/nativeNX/plugins/wishfinder.nro": {
       "source": "build/wishfinder/candidates/r189/package/romfs/nativeNX/plugins/wishfinder.nro",
-      "sha256": ""
+      "sha256": "03dfc5c9d48a8002fe38717644a099183c8f395df179fb05c350a344774fb4fc"
     }
   },
-  "candidate": "build/wishfinder/candidates/r189/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2027-01-02",
+    "basis": "The user wrote \"approved\" to releasing WishFinder r189, NRO 03dfc5c9d48a8002fe38717644a099183c8f395df179fb05c350a344774fb4fc, after runs on MHGU Recomp beside umhguex and beside Definitive Edition 6.3.1 with KatSmithy."
+  }
 }
