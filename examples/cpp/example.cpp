@@ -28,7 +28,7 @@
 
 namespace example {
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r187.
+// WishFinder's table. It stays null when WishFinder is missing or older than r189.
 const WishFinderApi *g_api = nullptr;
 
 // The player's own list, as search's owner. A mod never syncs under it.

@@ -201,7 +201,7 @@ it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 9, which WishFinder r187 and later provide. <a href="#versions">Versions</a>
+<p>This book describes API version 9, which WishFinder r189 and later provide. <a href="#versions">Versions</a>
 lists what older ones have.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
@@ -1669,7 +1669,7 @@ runs, so keep the pointer. It is 64 bytes on the Switch.</p>
 </tbody>
 </table>
 </div>
-<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on, 9 from r187 on. <code>reserved</code> is always 0.</p>
+<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on, 9 from r189 on. <code>reserved</code> is always 0.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>Each entry is also a function WishFinder exports, named <code>wishfinder_</code> and the entry’s name:
 <code>api-&gt;add</code> is <code>wishfinder_add</code>. <code>protected_</code> is <code>wishfinder_protected</code>, because <code>protected</code> is a C++
@@ -2458,7 +2458,7 @@ fn line_start(mut category: u32, mut number: u16) -&gt; u32 {
 <h2 id="notes-11"><a class="header" href="#notes-11">Notes</a></h2>
 <p>The parent’s type, number and level go straight into <a href="#weapon_step"><code>weapon_step</code></a>. When the game
 lists more than one derive for a weapon, WishFinder names the shortest.</p>
-<p>WishFinder r186 and older don’t have this function. If your plugin also accepts version 8, check
+<p>WishFinder r181 and older don’t have this function. If your plugin also accepts version 8, check
 <code>version</code> before the call and use <a href="#weapon_parent"><code>weapon_parent</code></a> there.</p>
 <h2 id="example-12"><a class="header" href="#example-12">Example</a></h2>
 <!-- check: uses g_api -->
@@ -2919,7 +2919,7 @@ stores. Keys hold it, and the functions take it as <code>category</code>.</p>
 <a href="#weapon_parent_full"><code>weapon_parent_full</code></a>,
 <a href="#weapon_parent"><code>weapon_parent</code></a> and
 <a href="#weapon_owned"><code>weapon_owned</code></a> take any weapon type in the table, and refuse the
-others. WishFinder r186 and older refuse 25 to 31 too.</p>
+others. WishFinder r181 and older refuse 25 to 31 too.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="behavior"><a class="header" href="#behavior">Behavior</a></h1>
 <p>How every call behaves, whatever it does.</p>
@@ -3002,8 +3002,8 @@ dropped without a report.</p>
 <tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r187 and later</td><td>9</td><td>Adds <code>weapon_parent_full</code>; the weapon functions and <code>smithy_node</code> take weapon types other mods add</td></tr>
-<tr><td>r146 to r186</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
+<tr><td>r189 and later</td><td>9</td><td>Adds <code>weapon_parent_full</code>; the weapon functions and <code>smithy_node</code> take weapon types other mods add</td></tr>
+<tr><td>r146 to r181</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
 <tr><td>r72 to r135</td><td>8</td><td>Everything else in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
 <tr><td>r69 and older</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
 </tbody>
@@ -3011,7 +3011,7 @@ dropped without a report.</p>
 </div>
 <p>A later version only adds entries at the end of the table. So a plugin built for version 8 keeps
 working with later WishFinder releases. It must call only the entries this book names.</p>
-<p><code>wishfinder.h</code> and <code>wishfinder.rs</code> ask for version 9. To work with r186 and older too, accept version
+<p><code>wishfinder.h</code> and <code>wishfinder.rs</code> ask for version 9. To work with r181 and older too, accept version
 8 and call <code>weapon_parent_full</code> only when <code>version</code> is 9 or more.</p>
 <p>The layout of <a href="#wishfinderentry"><code>WishFinderEntry</code></a> has not changed since version 1.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -3033,7 +3033,7 @@ working with later WishFinder releases. It must call only the entries this book 
  *   comes without it, WishFinder is missing, switched off or older than r72.
  * - Use the table when its `version` is WISHFINDER_API_VERSION (9) or more. A later version only
  *   adds entries at the end. Call only the entries this header names.
- * - WishFinder r186 and older have version 8, without weapon_parent_full. To work with them too,
+ * - WishFinder r181 and older have version 8, without weapon_parent_full. To work with them too,
  *   accept 8 and call weapon_parent_full only from 9 on.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
  *   wishfinder_sync. protected_ is wishfinder_protected.
@@ -3170,7 +3170,7 @@ it defines <code>wishfinder_on_register</code> and imports nothing.</p>
 
 namespace example {
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r187.
+// WishFinder's table. It stays null when WishFinder is missing or older than r189.
 const WishFinderApi *g_api = nullptr;
 
 // The player's own list, as search's owner. A mod never syncs under it.
@@ -3502,7 +3502,7 @@ It also exports <code>wishfinder_on_register</code> and keeps the table for you.
 use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end; call
-/// only the entries this module names. WishFinder r186 and older have version 8, without
+/// only the entries this module names. WishFinder r181 and older have version 8, without
 /// `weapon_parent_full`. To work with them too, accept 8 and call it only from 9 on.
 pub const WISHFINDER_API_VERSION: u32 = 9;
 /// The player's own list, as `search`'s owner. A mod never syncs under it.

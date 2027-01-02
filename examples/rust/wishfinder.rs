@@ -18,7 +18,7 @@
 use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end; call
-/// only the entries this module names. WishFinder r186 and older have version 8, without
+/// only the entries this module names. WishFinder r181 and older have version 8, without
 /// `weapon_parent_full`. To work with them too, accept 8 and call it only from 9 on.
 pub const WISHFINDER_API_VERSION: u32 = 9;
 /// The player's own list, as `search`'s owner. A mod never syncs under it.

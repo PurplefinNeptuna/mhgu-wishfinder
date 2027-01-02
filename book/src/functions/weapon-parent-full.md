@@ -41,7 +41,7 @@ At any time, from any thread. It answers on the spot.
 The parent's type, number and level go straight into [`weapon_step`](weapon-step.md). When the game
 lists more than one derive for a weapon, WishFinder names the shortest.
 
-WishFinder r186 and older don't have this function. If your plugin also accepts version 8, check
+WishFinder r181 and older don't have this function. If your plugin also accepts version 8, check
 `version` before the call and use [`weapon_parent`](weapon-parent.md) there.
 
 ## Example

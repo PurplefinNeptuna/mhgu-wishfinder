@@ -70,7 +70,7 @@ In Rust, call the safe functions in `wishfinder.rs` instead of the fields: `add(
 | [`weapon_owned`](../functions/weapon-owned.md) | `uint8_t` | `u8` | The highest level of a weapon the player owns. |
 | [`armor_piece`](../functions/armor-piece.md) | `bool` | `Option<Entry>` | Any armor piece: its key, materials and name. |
 
-`version` is the installed WishFinder's API version: 8 from r72 on, 9 from r187 on. `reserved` is always 0.
+`version` is the installed WishFinder's API version: 8 from r72 on, 9 from r189 on. `reserved` is always 0.
 
 ## Names
 

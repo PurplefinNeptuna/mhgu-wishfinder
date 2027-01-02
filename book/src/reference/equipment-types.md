@@ -48,4 +48,4 @@ In play, long sword crafts have reported 14, an Insect Glaive upgrade 20 and a d
 [`weapon_parent_full`](../functions/weapon-parent-full.md),
 [`weapon_parent`](../functions/weapon-parent.md) and
 [`weapon_owned`](../functions/weapon-owned.md) take any weapon type in the table, and refuse the
-others. WishFinder r186 and older refuse 25 to 31 too.
+others. WishFinder r181 and older refuse 25 to 31 too.

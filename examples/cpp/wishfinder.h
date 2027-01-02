@@ -14,7 +14,7 @@
  *   comes without it, WishFinder is missing, switched off or older than r72.
  * - Use the table when its `version` is WISHFINDER_API_VERSION (9) or more. A later version only
  *   adds entries at the end. Call only the entries this header names.
- * - WishFinder r186 and older have version 8, without weapon_parent_full. To work with them too,
+ * - WishFinder r181 and older have version 8, without weapon_parent_full. To work with them too,
  *   accept 8 and call weapon_parent_full only from 9 on.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
  *   wishfinder_sync. protected_ is wishfinder_protected.

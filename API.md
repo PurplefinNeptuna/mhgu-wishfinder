@@ -62,7 +62,7 @@ typedef struct {
     bool (*smithy_entry)(WishFinderEntry *out);
     // version 7: any armor piece's craft, from WishFinder's table
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
-    // version 9 (r187): always 0, then the parent of a weapon of any number
+    // version 9 (r189): always 0, then the parent of a weapon of any number
     uintptr_t reserved;
     bool (*weapon_parent_full)(uint32_t category, uint16_t number, uint8_t level, WishFinderWeapon *out);
 } WishFinderApi;    // 64 bytes on the Switch's 32-bit ARM
@@ -283,7 +283,7 @@ The category is the game's equipment type, the same number the equipment box sto
 | 7..21 | Weapons: table W00..W14 + 7 (12 is unused) |
 | 25..31 | Weapons another mod adds; umhguex uses 25 (Accel Axe) and 26 (Tonfas) |
 
-From r187 the weapon calls and the node take 25..31 too. 31 is the highest type the equipment box holds.
+From r189 the weapon calls and the node take 25..31 too. 31 is the highest type the equipment box holds.
 
 | Screen | kind | category | number | level |
 | --- | --- | --- | --- | --- |
