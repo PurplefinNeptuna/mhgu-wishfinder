@@ -1,6 +1,14 @@
 //! The text of WishFinder's quest pages (the quest counter's and the quest board's detail panel, and the start
 //! menu's Quest Info): each material on its own line, then one line per way the quest gives it, a page at a time.
-use crate::{letters, pack::{Block, order}, quest_words::*, quests::*, ways::{Areas, Way, bait_item}, wrap::wrap};
+use crate::{
+    letters,
+    pack::{Block, order},
+    part_names::Expansion,
+    quest_words::*,
+    quests::*,
+    ways::{Areas, Way, bait_item},
+    wrap::wrap,
+};
 use alloc::{
     format,
     string::{String, ToString},
@@ -60,6 +68,7 @@ fn areas(mask: Areas, words: &Words) -> String {
 /// One way as a line: "Reward (12%)", "Rajang: break Head (68%)", "Gathering (35%): Areas 2, 5",
 /// "Fishing with Burst Bait (33%): Area 3" or "Kelbi: carve (40%) - Areas 2, 3". `item` names an item.
 fn way_text(
+    expansion: Expansion,
     way: &Way,
     words: &Words,
     item: &impl Fn(u16) -> String,
@@ -89,7 +98,7 @@ fn way_text(
         0 => name,
         chance => words.get(Word::Intruder).replace("{n}", &chance.to_string()).replace("{name}", &name),
     };
-    let how = match how(way.monster, way.how) {
+    let how = match how(expansion, way.monster, way.how) {
         (verb, Word::Break) => words.get(verb).to_string(),
         (_, part) => words.get(Word::BreakPart).replace("{part}", words.get(part)),
     };
@@ -134,6 +143,7 @@ impl Entry {
 /// on one page when they fit on one. The materials of one monster are next to each other, in the order that takes the
 /// fewest pages (`pack::order`). Equal lines show once, so the left and right of a part are one.
 pub fn pages(
+    expansion: Expansion,
     ways: &[Way],
     screen: Screen,
     words: &Words,
@@ -147,7 +157,7 @@ pub fn pages(
         push_lines(&mut head, &format!("{name} {owned}/{needed}"), 0, screen);
         let mut texts: Vec<String> = Vec::new();
         for way in ways {
-            let text = way_text(way, words, &|item| material(item).name, &monster);
+            let text = way_text(expansion, way, words, &|item| material(item).name, &monster);
             if !texts.contains(&text) {
                 texts.push(text);
             }

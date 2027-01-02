@@ -2416,5 +2416,13 @@
     "user_report": "Asked to add a KatSmithy weapon upgrade with R3 and check that the Wishlist page lists it: \"2.done\", \"3.done\".",
     "scope": "Two weapons queued and one removed from KatSmithy. Neither was crafted.",
     "acceptance": "ACCEPTED"
+  },
+  "static_r190": {
+    "version": "r190",
+    "date": "2027-01-02",
+    "nro_sha256": "b8461309022bad1fcf96c283abec88d684e70c619370e16d2fc9f7ce37a705b9",
+    "runtime": "Not run.",
+    "change": "One part-name list each for the game, Definitive Edition and umhguex. Only the installed mod's list is read, before the game's.",
+    "summary": "build, test and verify passed, 53 native cases. All 416 rewarded breaks show the same words as r189, which was accepted (work/monster-parts/audit_breaks.py -a, output identical). Host tests read every large monster ID with each mod. In the compiled plugin the start stores 1 beside Definitive Edition's packages and 2 beside the emulated umhguex, and a page names a monster of Definitive Edition only with that mod. tests/umhguex.py and tests/definitive_edition.py passed."
   }
 }

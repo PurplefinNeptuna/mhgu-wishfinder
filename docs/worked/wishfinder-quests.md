@@ -84,7 +84,7 @@ Neither text wraps or clips, so `push_lines` wraps by itself. It measures with t
 A line holds 510 pixels on the detail panel and 410 in Quest Info.
 
 - **Monster names.** `0x55bda4(texts, monster)` gives an index and `0x55bc4c(texts, 3, index)` the text, with `texts` in cell `0x1899220`. The file is resident, so both work in a quest. Definitive Edition hooks the first for its own monsters.
-- **Break names.** `quest_words::how` turns a monster and break number into a part. The table's facts are in `mhgu-understanding`, [monster parts](../../../../.agents/skills/mhgu-understanding/references/monster-parts.md#part-names-and-breaks). An unknown part shows only "break".
+- **Break names.** `quest_words::how` turns a monster and break number into a part. `part_names::parts` reads the installed expansion's own list, then the game's, because two mods can give one number to different monsters. The start stores which mod it found in `native::EXPANSION`. The game list's facts are in `mhgu-understanding`, [monster parts](../../../../.agents/skills/mhgu-understanding/references/monster-parts.md#part-names-and-breaks). An unknown part shows only "break".
 - **Areas.** Bit 0 is the camp and bit n area n. Only small monsters, gathering and fishing have any. An item in a spot no area places has none.
 
 With every item in the game needed and long names, no quest of 1.4.0 or Definitive Edition 6.1.0-pre.4 takes more than 65 pages (11302 and 11404).

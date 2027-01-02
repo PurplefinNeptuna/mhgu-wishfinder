@@ -27,5 +27,5 @@ Quest icons and material totals then count your items like any other.
 Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.
 
-This book describes API version 9, which WishFinder r189 and later provide. [Versions](reference/versions.md)
+This book describes API version 9, which WishFinder r190 and later provide. [Versions](reference/versions.md)
 lists what older ones have.

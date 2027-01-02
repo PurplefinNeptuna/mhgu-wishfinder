@@ -2,7 +2,7 @@
 
 | WishFinder | API version | What it has |
 | --- | --- | --- |
-| r189 and later | 9 | Adds `weapon_parent_full`; the weapon functions and `smithy_node` take weapon types other mods add |
+| r190 and later | 9 | Adds `weapon_parent_full`; the weapon functions and `smithy_node` take weapon types other mods add |
 | r146 to r181 | 8 | `weapon_step` answers the forge at every level the Forge list makes |
 | r72 to r135 | 8 | Everything else in this book, handed over as a table; `weapon_step` answers the forge only at level 1 |
 | r69 and older | 7 | The same functions, exported by name only; nothing calls `wishfinder_on_register` |

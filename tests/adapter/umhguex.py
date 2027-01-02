@@ -13,6 +13,8 @@ if expansion:
     assert asked==[f'loc\\arc\\quest\\q{quest:07}' for quest in ADDED_QUESTS],asked
     assert 'WishFinder found umhguex: 2 quests, 1 reward lists' in startup_logs,startup_logs
     assert any('built: 4 quest files, 0 skipped' in m for m in startup_logs),startup_logs
+    installed=next(int(line.split()[0],16) for line in SYMBOLS if line.endswith('::EXPANSION'))
+    assert u.mem_read(MODULE+installed,1)==b'\2'
     missed=[m for m in startup_logs if 'could not be read this time' in m]
     assert read(MODULE+names['wl_resource_stream_original'])==ENGINE+0x800+24*16
     if missing_quest:

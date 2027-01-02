@@ -12,6 +12,7 @@ pub mod letters;
 pub mod material_types;
 pub mod nro;
 pub mod pack;
+pub mod part_names;
 pub mod published;
 pub mod purple_lib;
 pub mod quest_build;

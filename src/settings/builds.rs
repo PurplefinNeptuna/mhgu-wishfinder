@@ -1,5 +1,6 @@
 //! The quest table and weapon table builds, a few files per update.
 use super::*;
+use wishfinder_core::part_names::Expansion;
 
 /// The files the table is built from, fingerprinted by name and size, and the quest and Definitive Edition
 /// package file names, then umhguex's monster files. `DE_DIR` and `umhguex::ENEMY_DIR` exist only with those mods
@@ -70,6 +71,12 @@ pub(super) fn start_quests(state: &mut State) {
     } else if crate::umhguex::installed() {
         log::warn!("WishFinder could not read umhguex's tables; its quests and new weapon types are left out");
     }
+    let installed = match (&expansion, packages.is_empty()) {
+        (Some(_), _) => Expansion::Umhguex,
+        (None, false) => Expansion::DefinitiveEdition,
+        (None, true) => Expansion::None,
+    };
+    native::EXPANSION.store(installed as u8, Ordering::Relaxed);
     let fingerprint = fingerprint.value();
     if !packages.is_empty() && spawns.is_none() {
         report(

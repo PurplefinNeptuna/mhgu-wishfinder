@@ -11,6 +11,7 @@ use super::*;
 use alloc::{string::String, vec::Vec};
 use wishfinder_core::{
     material_types::type_of,
+    part_names::Expansion,
     quest_page::{self, Material, Screen},
     store::NAME_BYTES,
 };
@@ -126,7 +127,8 @@ pub(super) fn quest_pages(quest: u32, screen: Screen) -> &'static [String] {
         None => quest_page::note(words.quest_reading, screen),
         Some(table) => {
             let ways = table.ways(id, enabled, rank, &needs, matches);
-            quest_page::pages(&ways, screen, &words.quest, material, monster_name)
+            let expansion = Expansion::from_u8(EXPANSION.load(Ordering::Relaxed));
+            quest_page::pages(expansion, &ways, screen, &words.quest, material, monster_name)
         }
     };
     let pages = if pages.is_empty() { quest_page::note(words.quest_empty, screen) } else { pages };

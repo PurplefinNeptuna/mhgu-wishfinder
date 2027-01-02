@@ -201,7 +201,7 @@ it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 9, which WishFinder r189 and later provide. <a href="#versions">Versions</a>
+<p>This book describes API version 9, which WishFinder r190 and later provide. <a href="#versions">Versions</a>
 lists what older ones have.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
@@ -1669,7 +1669,7 @@ runs, so keep the pointer. It is 64 bytes on the Switch.</p>
 </tbody>
 </table>
 </div>
-<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on, 9 from r189 on. <code>reserved</code> is always 0.</p>
+<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on, 9 from r190 on. <code>reserved</code> is always 0.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>Each entry is also a function WishFinder exports, named <code>wishfinder_</code> and the entry’s name:
 <code>api-&gt;add</code> is <code>wishfinder_add</code>. <code>protected_</code> is <code>wishfinder_protected</code>, because <code>protected</code> is a C++
@@ -3002,7 +3002,7 @@ dropped without a report.</p>
 <tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r189 and later</td><td>9</td><td>Adds <code>weapon_parent_full</code>; the weapon functions and <code>smithy_node</code> take weapon types other mods add</td></tr>
+<tr><td>r190 and later</td><td>9</td><td>Adds <code>weapon_parent_full</code>; the weapon functions and <code>smithy_node</code> take weapon types other mods add</td></tr>
 <tr><td>r146 to r181</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
 <tr><td>r72 to r135</td><td>8</td><td>Everything else in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
 <tr><td>r69 and older</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
@@ -3170,7 +3170,7 @@ it defines <code>wishfinder_on_register</code> and imports nothing.</p>
 
 namespace example {
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r189.
+// WishFinder's table. It stays null when WishFinder is missing or older than r190.
 const WishFinderApi *g_api = nullptr;
 
 // The player's own list, as search's owner. A mod never syncs under it.

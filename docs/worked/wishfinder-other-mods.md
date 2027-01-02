@@ -62,7 +62,7 @@ Read from beta 0.0.5's code and its emulated start. No run has shown them yet.
   - That hook is installed apart from the others. If it fails, only these quests are missing.
   - A quest umhguex redefines replaces the game's file, as in the game.
 - **Captures and breaks.** Each monster has five rows of 0x1d4 bytes, one per quest level: the loaded form of the game's `rBui` record. A row with monster 0 is empty.
-- **Break names.** umhguex has none. `quest_words::parts` names its new monsters, and its variants use their base monster's.
+- **Break names.** umhguex has none. `core/src/part_names/umhguex.rs` names its new monsters, and its variants use their base monster's.
   The list and its evidence: [umhguex](../../../../.agents/skills/mhgu-forge-modding/references/umhguex.md#part-names-of-its-monsters).
   A monster umhguex adds later shows only "break" until it gets a row.
 - **Carves.** Its monster files in `plugins/extend/enemies` are the game's own format and come before `arc/enemy`.

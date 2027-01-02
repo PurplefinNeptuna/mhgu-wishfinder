@@ -45,7 +45,7 @@ use crate::{
     gui,
     memory::{self, BASE},
 };
-use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU32, Ordering};
 use wishfinder_core::{
     api::weapon_category,
     material_types::{TYPE, type_of},
@@ -143,6 +143,8 @@ pub static STEP: AtomicU32 = AtomicU32::new(0);
 pub static ENABLED: AtomicU32 = AtomicU32::new(0);
 pub static COLORS: [AtomicU32; SOURCES] = [const { AtomicU32::new(0) }; SOURCES];
 pub static TABLE: AtomicPtr<Table<'static>> = AtomicPtr::new(core::ptr::null_mut());
+/// The installed expansion mod, a `part_names::Expansion`. Stored before `TABLE`.
+pub static EXPANSION: AtomicU8 = AtomicU8::new(0);
 static SHORT: [AtomicU32; BIT_WORDS] = [const { AtomicU32::new(0) }; BIT_WORDS];
 static SMITHY_SIGNATURE: AtomicU32 = AtomicU32::new(0);
 static SMITHY_CALLS: AtomicU32 = AtomicU32::new(0);

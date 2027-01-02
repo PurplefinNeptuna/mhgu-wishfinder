@@ -1,5 +1,5 @@
 //! Tests for `wishfinder_core::quest_page` and `quest_words`.
-use wishfinder_core::{letters::width, quest_page::*, quest_words::*, quests::*, ways::*};
+use wishfinder_core::{letters::width, part_names::Expansion, quest_page::*, quest_words::*, quests::*, ways::*};
 
 const WIDE: Screen = Screen { lines: 11, width: 5000.0 };
 fn way(need: u16, source: usize, how: u16, percent: u8, monster: u16, areas: u128) -> Way {
@@ -13,7 +13,7 @@ fn monster(id: u16) -> Option<String> {
     name.iter().find(|n| n.0 == id).map(|n| n.1.to_string())
 }
 fn show(ways: &[Way], screen: Screen) -> Vec<String> {
-    pages(ways, screen, &Words::ENGLISH, material, monster)
+    pages(Expansion::DefinitiveEdition, ways, screen, &Words::ENGLISH, material, monster)
 }
 #[test]
 fn every_way_has_its_own_wording() {
@@ -49,36 +49,6 @@ fn every_way_has_its_own_wording() {
                     Fishing with Item 264 (100%): Area 3\r\n  Gathering (2%)\r\n  \
                     Gathering (90%): Secret area";
     assert_eq!(show(&ways, WIDE), [expected]);
-}
-/// Shogun Ceanataur's three shells, Valstrax's back, and Ahtal-Neset's chest and the two pieces on its back.
-#[test]
-fn breaks_without_a_part_record_are_named() {
-    for n in 1..=3 {
-        assert!(how(0x14, BREAK + n).1 == Word::Shell && how(0x414, BREAK + n).1 == Word::Shell);
-    }
-    assert!(how(0x56, BREAK + 2).1 == Word::Back && how(0x57, BREAK + 1).1 == Word::Chest);
-    assert!(how(0x57, BREAK + 4).1 == Word::Back && how(0x57, BREAK + 5).1 == Word::Back);
-}
-/// Every break that pays a reward in umhguex beta 0.0.5, by monster.
-#[test]
-fn umhguex_monsters_name_every_break() {
-    let breaks: [(u16, &[u16]); 9] = [
-        (0x28, &[1, 2]),
-        (0x29, &[1, 2, 3]),
-        (0x35, &[1]),
-        (0x36, &[1]),
-        (0x3b, &[1]),
-        (0xa8, &[1, 2, 3]),
-        (0xaa, &[1, 2, 3, 4, 5]),
-        (0xab, &[1, 3, 4]),
-        (0xac, &[1]),
-    ];
-    for (monster, numbers) in breaks {
-        for &n in numbers {
-            assert!(how(monster, BREAK + n).1 != Word::Break, "{monster:#x} break {n}");
-        }
-    }
-    assert!(how(0xaa, BREAK + 5).1 == Word::HindLegs && how(0x29, BREAK + 1).1 == Word::Body);
 }
 #[test]
 fn the_same_line_shows_once() {
@@ -161,12 +131,12 @@ fn each_word_sits_at_its_index() {
 }
 #[test]
 fn breaks_are_named_by_monster() {
-    let part = |monster, n| how(monster, BREAK + n);
+    let part = |monster, n| how(Expansion::DefinitiveEdition, monster, BREAK + n);
     assert_eq!(part(0x1, 2), (Word::Break, Word::Wings));
     assert_eq!(part(0x101, 2), part(0x1, 2), "a variant breaks its base monster's parts");
     assert_eq!((part(0x47, 1).1, part(0x547, 1).1), (Word::Feelers, Word::Head), "except Chaotic Gore Magala");
     assert_eq!(part(0x1001, 1), (Word::Break, Word::Break), "a small monster is not its number's large one");
     assert_eq!(part(0x1, 5), (Word::Break, Word::Break), "a break it does not have");
-    let severed = [0x2c, 0x42d, 0x407].map(|monster| how(monster, SEVERED).1);
+    let severed = [0x2c, 0x42d, 0x407].map(|monster| how(Expansion::None, monster, SEVERED).1);
     assert_eq!(severed, [Word::Head, Word::Jaw, Word::Horn]);
 }

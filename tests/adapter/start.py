@@ -276,5 +276,7 @@ if overlay:
     said=[m for m in startup_logs if 'MHGU Definitive Edition' in m]
     want='quest list could not be read' if overlay=='damaged' else 'must be 6.1.0 or later'
     assert len(said)==1 and want in said[0],said
+    installed=next(int(line.split()[0],16) for line in SYMBOLS if line.endswith('::EXPANSION'))
+    assert u.mem_read(MODULE+installed,1)==b'\1','its packages are there, so its part names are read'
     CASES+=1
     raise Finished({'case':label,'overlay':True})

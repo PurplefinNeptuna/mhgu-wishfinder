@@ -66,6 +66,10 @@ LINES_202=(f'Crisis Jwl 1 {owned(537)}/5\r\n  Barroth (Intruder 35%): carve (40%
            f'  Barroth (Intruder 35%): break Front Legs (68%)\r\n'
            f'Crisis Jwl 1 {owned(375)}/1\r\n  Gathering (35%): Areas 2, 5')
 assert page_texts[(DETAIL,0x19)]==f'<COL 4E320BFF>{LINES_202}</COL>',page_texts
+# The installed expansion mod, which the start stored: Definitive Edition's list names 0x59's back.
+INSTALLED=MODULE+next(int(line.split()[0],16) for line in SYMBOLS if line.endswith('::EXPANSION'))
+assert u.mem_read(INSTALLED,1)==b'\0'
+u.mem_write(INSTALLED,b'\1')
 # More pages than one: 15 ways and their material's name on both pages, and a monster with no name.
 counter(404)
 draw()
@@ -78,6 +82,15 @@ assert [len(x) for x in both]==[11,6] and all(x[0]==f'<COL 4E320BFF>Crisis Jwl 1
 assert '  Rathian (Intruder 20%): break Wings (1%)' in both[0],both
 assert '  Monster (Intruder 20%): break Back (6%)</COL>' in both[1],both
 assert (DETAIL,0x1b) not in page_texts
+# Without that mod, or beside umhguex, its monster has no part name.
+for other in 0,2:
+    u.mem_write(INSTALLED,bytes([other]))
+    counter(202)
+    draw(3)
+    counter(404)
+    draw(4)
+    assert '  Monster (Intruder 20%): break (6%)' in page_texts[(DETAIL,0x19)],(other,page_texts)
+u.mem_write(INSTALLED,b'\0')
 # The game sizes the cursor to three again (a new quest): the row goes back to 0 and WishFinder raises it.
 counter(105)
 assert rows(CURSOR)==3
