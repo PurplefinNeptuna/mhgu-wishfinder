@@ -2316,6 +2316,8 @@
       "WishFinder weapon table built from the loaded smithy tables: 18519 rows, 9459 with a material type"
     ],
     "shown": "The Wishlist page opens. Recovery Jwl 2 and Antidote Jwl 1 show the same materials, price and owned count there as in the game's decoration list. No exception or crash line.",
-    "not_shown": "A craft from the page, umhguex's own fifth row, gear past box slot 2000, event quests."
+    "not_shown": "Gear past box slot 2000, event quests, and r182's fishing text.",
+    "tester": "yes both works",
+    "accepted": "Answer to two checks: A on Antidote Jwl 1 crafts it and it leaves the Wishlist; A on umhguex's own row still opens its screen."
   }
 }
