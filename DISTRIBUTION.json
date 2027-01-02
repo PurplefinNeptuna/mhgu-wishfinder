@@ -12,7 +12,7 @@
   "version": "r189",
   "package_name": "wishfinder",
   "archive": "wishfinder-r189-candidate.zip",
-  "runtime_test": "r189 ran on MHGU Recomp beside umhguex and was accepted. See EVIDENCE.json.",
+  "runtime_test": "r189 ran on MHGU Recomp beside umhguex, and beside Definitive Edition 6.3.1 with KatSmithy. Both were accepted. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,

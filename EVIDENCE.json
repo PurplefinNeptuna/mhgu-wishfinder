@@ -2398,5 +2398,23 @@
     "screenshot": "Kuarusepusu's quest at the counter: break Head (23%), Tail (23%), Back (51%), Front Legs (51%), Hind Legs (51%).",
     "scope": "The names show. No break was made to match a name to its reward, and API version 9 had no client.",
     "acceptance": "ACCEPTED"
+  },
+  "runtime_r189_definitive_edition_katsmithy_2027_01_02": {
+    "version": "r189",
+    "host": "MHGURecomp, recomplog.txt",
+    "log_copy": "work/wishfinder/runs/r189-de-katsmithy-recomp-2027-01-02.txt",
+    "nro_sha256": "03dfc5c9d48a8002fe38717644a099183c8f395df179fb05c350a344774fb4fc",
+    "katsmithy_nro_sha256": "dcf736248de1e2511d7fa76c949bda160be724cde54039214aaefc04f64529da",
+    "beside": "Definitive Edition 6.3.1, KatLib 1.2.0, KatSmithy and KatEquipmentBox; umhguex off",
+    "log": [
+      "[15:47:22.115] [forge] [INFO] [KatSmithy] f=1 WF registered: WishFinder API version 9 (table F0509214), support on",
+      "[15:47:25.498] [forge] [INFO] WishFinder quest table built: 2225 quest files, 0 skipped, 279 updates",
+      "[15:47:25.498] [forge] [INFO] WishFinder read Definitive Edition 6.3.1's quest list: 386 quests",
+      "[15:48:29.999] [forge] [INFO] [KatSmithy] f=6053 WF R3 tree: queued 1 of 1 missing steps, chain target set -> accept",
+      "[15:49:07.418] [exit] code 0 (closed normally)"
+    ],
+    "user_report": "Asked to add a KatSmithy weapon upgrade with R3 and check that the Wishlist page lists it: \"2.done\", \"3.done\".",
+    "scope": "Two weapons queued and one removed from KatSmithy. Neither was crafted.",
+    "acceptance": "ACCEPTED"
   }
 }
