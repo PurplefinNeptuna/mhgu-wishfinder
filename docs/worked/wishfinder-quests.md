@@ -12,7 +12,7 @@ The arena path calls the same list function at 0x6e3f64.
 A row needing no pin hides its existing pair or stays unmodified.
 A row that needs one gets a shadow (ID `0x574c5331`, black, offset 2) and pin (ID `0x574c5032`), 24x24, created together or not at all, both on one rect.
 
-- **Art.** Atlas ID 21 in `counter.gui`, `HD_cmn_icon_GSM_NOMIP`, 512x1024 in the base game (Modern Weapon Controls ships a 1024x2048 copy), which the row already loads; HD Project does not replace it.
+- **Art.** Atlas ID 21 in `counter.gui`, `HD_cmn_icon_GSM_NOMIP`, 512x1024 in the base game (a replaced copy can be 1024x2048), which the row already loads; HD Project does not replace it.
   It holds the item icons as gray art the game tints by item color: an item's `mIconType` (itemData record +16, record 44 bytes after an 8-byte header) is its 32-texel cell, ten per row.
   Ticket 36, head 13, pickaxe 21 and fish 2 match in every language's atlas.
   The swizzled texture is RGBA8 (4 bytes per texel, block height 16); Revil's converter reads it as 8-bit and shows noise.
