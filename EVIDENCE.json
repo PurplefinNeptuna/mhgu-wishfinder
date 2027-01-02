@@ -2342,5 +2342,20 @@
     "change": "API version 9: table 64 bytes, a null word at +0x38, wishfinder_weapon_parent_full at +0x3c. The weapon calls and the smithy node take types 25 to 31.",
     "katsmithy": "Read from 12 NROs, 1.5.0 to 2.0.1-rc2: 10 load table+0x38 above version 8 and all 10 compare it with 0 before the call; 2 have no such load.",
     "summary": "build, test and verify passed, 53 native cases. Beside the emulated umhguex, types 25 and 31 answer weapon_step and weapon_parent_full, with a parent numbered 300 for type 31, and type 26 fills the node. tests/umhguex.py: 37 quests, 145 reward rows, 0 skipped. tests/definitive_edition.py passed over 7.0.0-pre.1."
+  },
+  "runtime_r187_umhguex_2027_01_02": {
+    "version": "r187",
+    "host": "MHGURecomp, recomplog.txt",
+    "log_copy": "work/wishfinder/runs/r187-umhguex-recomp-2027-01-02.txt",
+    "nro_sha256": "26fba529fe61c407b8924b085961e3e4eeb6a10a28a3189d90eddeef47abbca2",
+    "beside": "umhguex; Definitive Edition, KatLib and KatSmithy were off",
+    "log": [
+      "[15:17:08.944] [forge] [INFO] WishFinder r187 loaded",
+      "[15:17:09.018] [forge] [INFO] WishFinder found umhguex: 37 quests, 145 reward lists",
+      "[15:17:12.256] [forge] [INFO] WishFinder quest table built: 1891 quest files, 0 skipped, 237 updates"
+    ],
+    "user_report": "Asked whether a material from one of umhguex's new monsters shows its quest icon and Wishlist page: \"yes\". Asked whether an Accel Axe or Tonfas upgrade can be made from the Wishlist page: \"yes\".",
+    "scope": "API version 9's weapon calls had no client in this run.",
+    "acceptance": "ACCEPTED"
   }
 }
