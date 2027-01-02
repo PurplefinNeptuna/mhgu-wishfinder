@@ -2383,5 +2383,20 @@
     "change": "Names for the last nine unnamed rewarded breaks.",
     "basis": "Shogun and Rustrazor Ceanataur: main+0xdc8108 reports breaks 1 to 3 on a stagger of the shell, and quests say \"Break Shogun's shell\". Valstrax 2: torso hitboxes and the Spineshell item text. Ahtal-Neset 1: hitbox low on the front of the body; 4 and 5: main+0x10a8530, two pieces on top of the body. None seen in a run.",
     "summary": "All 416 rewarded breaks have a name (work/monster-parts/audit_breaks.py). build, test and verify passed. tests/umhguex.py and tests/definitive_edition.py passed."
+  },
+  "runtime_r189_umhguex_2027_01_02": {
+    "version": "r189",
+    "host": "MHGURecomp, recomplog.txt",
+    "log_copy": "work/wishfinder/runs/r189-umhguex-recomp-2027-01-02.txt",
+    "nro_sha256": "03dfc5c9d48a8002fe38717644a099183c8f395df179fb05c350a344774fb4fc",
+    "beside": "umhguex; Definitive Edition, KatLib and KatSmithy were off",
+    "log": [
+      "[15:40:58.073] [forge] [INFO] WishFinder r189 loaded",
+      "[15:40:58.139] [forge] [INFO] WishFinder found umhguex: 37 quests, 145 reward lists"
+    ],
+    "user_report": "\"ok i approve its working\"",
+    "screenshot": "Kuarusepusu's quest at the counter: break Head (23%), Tail (23%), Back (51%), Front Legs (51%), Hind Legs (51%).",
+    "scope": "The names show. No break was made to match a name to its reward, and API version 9 had no client.",
+    "acceptance": "ACCEPTED"
   }
 }
