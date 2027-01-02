@@ -33,9 +33,9 @@ if expansion:
     files['plugins/extend/enemies/em168_01.arc']=arc_file([('em168\\hagi_s0',TYPE_HAGI,bytes(hagi))])
     # Its create: a quest's archive goes through the manager's create from a stream with the caller's own path, as
     # create(manager, class, path, mode) -> 0xbca65c(manager, stream, class, path, 2); any other path answers 0.
-    create=bytes.fromhex('70402de908d04de20040a0e10150a0e10260a0e10200a0e12cc09fe53cff2fe1001050e20600000a'
-                         '02c0a0e300c08de50400a0e10520a0e10630a0e10cc09fe53cff2fe108d08de27080bde8')
-    u.mem_write(QUEST_CREATE,create+struct.pack('<2I',ENGINE+0xf00,GAME+0xbca65c))
+    stub=bytes.fromhex('70402de908d04de20040a0e10150a0e10260a0e10200a0e12cc09fe53cff2fe1001050e20600000a'
+                       '02c0a0e300c08de50400a0e10520a0e10630a0e10cc09fe53cff2fe108d08de27080bde8')
+    u.mem_write(QUEST_CREATE,stub+struct.pack('<2I',ENGINE+0xf00,GAME+0xbca65c))
     asked=[]
     def quest_stream(r):
         path=text(u,r[0])
