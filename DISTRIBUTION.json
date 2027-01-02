@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "PUBLISHED",
   "runtime_platform": "switch",
   "reason": "Part names for the last unnamed rewarded breaks: Shogun Ceanataur's shells, Valstrax's back, Ahtal-Neset",
   "publication": {
-    "published": false,
-    "url": null,
-    "date": null
+    "published": true,
+    "url": "https://github.com/PurplefinNeptuna/mhgu-wishfinder/releases/tag/r189",
+    "date": "2027-01-02"
   },
   "version": "r189",
   "package_name": "wishfinder",
