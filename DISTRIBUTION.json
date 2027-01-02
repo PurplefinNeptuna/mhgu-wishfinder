@@ -12,7 +12,7 @@
   "version": "r183",
   "package_name": "wishfinder",
   "archive": "wishfinder-r183-candidate.zip",
-  "runtime_test": "r183 has not run. See EVIDENCE.json.",
+  "runtime_test": "r183 ran on MHGU Recomp beside umhguex: the Wishlist page opens with the right materials. Crafting from it is not confirmed. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
     "compact_html": true,
@@ -124,7 +124,7 @@
     "All 385 quests of Definitive Edition 6.1.0's list match the built table on the host (tests/definitive_edition.py); no quest page has shown a crystal pin in play",
     "The save lock rests on static research and the adapter's fakes: no run has read sSavedata or met the game while it was saving",
     "Beside the MHGU SDK (the Frontier Style weapons, build ID 559686b6) the smithy row is the sixth, drawn from WishFinder's copy of the SDK's labels; read from the SDK's code and host-tested, not run",
-    "Beside umhguex beta 0.0.4 the Wishlist page, equipment counts and event quests are read from its code and host-tested, not run; recipes for its two new weapon types and sources for its new quests are not read"
+    "Beside umhguex beta 0.0.4 the Wishlist page has run; crafting from it, equipment past box slot 2000 and event quests are host-tested only. Recipes for its two new weapon types and sources for its new quests are not read"
   ],
   "readme": "mods/wishfinder/README.md",
   "notices": [
