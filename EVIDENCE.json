@@ -2374,5 +2374,14 @@
     "change": "Part names for the breaks of umhguex's nine new monsters with break rewards.",
     "basis": "dtbparts break records, bodydata hitboxes placed on each model and looked at, quest text (Jaggi, Baggi, Wroggi and Apypos heads, Rukodiora's wings) and reward item text. None seen in a run.",
     "summary": "build, test and verify passed, with a host test that every rewarded break of the nine has a name. tests/umhguex.py and tests/definitive_edition.py passed."
+  },
+  "static_r189": {
+    "version": "r189",
+    "date": "2027-01-02",
+    "nro_sha256": "03dfc5c9d48a8002fe38717644a099183c8f395df179fb05c350a344774fb4fc",
+    "runtime": "Not run.",
+    "change": "Names for the last nine unnamed rewarded breaks.",
+    "basis": "Shogun and Rustrazor Ceanataur: main+0xdc8108 reports breaks 1 to 3 on a stagger of the shell, and quests say \"Break Shogun's shell\". Valstrax 2: torso hitboxes and the Spineshell item text. Ahtal-Neset 1: hitbox low on the front of the body; 4 and 5: main+0x10a8530, two pieces on top of the body. None seen in a run.",
+    "summary": "All 416 rewarded breaks have a name (work/monster-parts/audit_breaks.py). build, test and verify passed. tests/umhguex.py and tests/definitive_edition.py passed."
   }
 }

@@ -21,7 +21,8 @@ fn every_way_has_its_own_wording() {
         way(1, GUARANTEED, 0, 100, 0, 0),
         way(2, REWARD, 0, 12, 0, 0),
         way(2, LARGE_MONSTER, BREAK + 1, 68, 0x17, 0),
-        way(2, LARGE_MONSTER, BREAK + 2, 40, 0x56, 0),
+        // A break with no known part.
+        way(2, LARGE_MONSTER, BREAK + 5, 40, 0x56, 0),
         way(2, LARGE_MONSTER, BREAK + 4, 30, 0x5a, 0),
         way(2, LARGE_MONSTER, SEVERED, 9, 0x2c, 0),
         Way { chance: 35, ..way(2, LARGE_CHANCE, TAIL, 5, 0x1, 0) },
@@ -48,6 +49,15 @@ fn every_way_has_its_own_wording() {
                     Fishing with Item 264 (100%): Area 3\r\n  Gathering (2%)\r\n  \
                     Gathering (90%): Secret area";
     assert_eq!(show(&ways, WIDE), [expected]);
+}
+/// Shogun Ceanataur's three shells, Valstrax's back, and Ahtal-Neset's chest and the two pieces on its back.
+#[test]
+fn breaks_without_a_part_record_are_named() {
+    for n in 1..=3 {
+        assert!(how(0x14, BREAK + n).1 == Word::Shell && how(0x414, BREAK + n).1 == Word::Shell);
+    }
+    assert!(how(0x56, BREAK + 2).1 == Word::Back && how(0x57, BREAK + 1).1 == Word::Chest);
+    assert!(how(0x57, BREAK + 4).1 == Word::Back && how(0x57, BREAK + 5).1 == Word::Back);
 }
 /// Every break that pays a reward in umhguex beta 0.0.5, by monster.
 #[test]
