@@ -104,8 +104,8 @@ usual. So check for the table before each use, and let your mod do its own job w
 > If your second `forge_onUpdate` comes and you still have no table, WishFinder is missing,
 > switched off or older than r72.
 
-Check `version` too. Version 8 is the first that hands the table over, and it has every function in
-this book. A later version only adds functions at the end of the table. Call only the ones this
+Check `version` too. Version 8 is the first that hands the table over, and version 9 has every
+function in this book. A later version only adds functions at the end of the table. Call only the ones this
 book names: a higher version promises nothing about a slot you can't name.
 
 Reference: [`wishfinder_on_register`](../functions/on-register.md), [`WishFinderApi`](../records/api.md),

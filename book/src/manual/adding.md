@@ -57,7 +57,7 @@ fn add_bone_bludgeon_1() -> bool {
 The three numbers come from the game:
 
 - Type is the equipment type the game stores in the equipment box. Weapons are 7 to 21, one per
-  weapon class.
+  weapon class. Classes other mods add are 25 to 31.
 - Number is the weapon's number in the game's Smithy tables and equipment box.
 - Level counts from 1, as the player sees it.
 

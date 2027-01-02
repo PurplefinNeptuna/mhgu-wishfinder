@@ -29,11 +29,25 @@ if expansion:
     table=struct.unpack('<3I',u.mem_read(read(MODULE+published),12))
     bytes_at=next(at for at in table if at>0x10000 and bytes(u.mem_read(at,4))==b'WLWP')
     found=bytes(u.mem_read(bytes_at,0x1000))
-    for table in (18,24):
-        rows=struct.pack('<HHBBHBx2H',16,0x8001,1,0,0,0,1300,2)+struct.pack('<HHBBHBx2H',18,1,1,table,16,3,1303,4)
-        assert rows in found,'the derive is the chain'
+    forge=lambda number:struct.pack('<HHBBHBx2H',number,0x8001,1,0,0,0,1300,2)
+    derive=lambda table,parent:struct.pack('<HHBBHBx2H',18,1,1,table,parent,3,1303,4)
+    assert forge(16)+derive(18,16) in found and derive(24,300)+forge(300) in found,'the derive is the chain'
     ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-    assert not ret_of('wishfinder_weapon_step',25,18,1,ENTRY),'the public calls still take the game\'s types only'
+    # The public calls take its types, and the record call a parent number past one byte.
+    for kind,number in (25,16),(31,300):
+        assert ret_of('wishfinder_weapon_step',kind,18,1,ENTRY) and read(ENTRY)==1<<30|kind<<16|18,hex(read(ENTRY))
+        assert ret_of('wishfinder_weapon_step',kind,number,1,ENTRY) and read(ENTRY)==kind<<16|number,hex(read(ENTRY))
+        assert ret_of('wishfinder_weapon_parent_full',kind,18,1,ENTRY)
+        assert struct.unpack('<HHB3s',bytes(u.mem_read(ENTRY,8)))==(kind,number,3,bytes(3))
+    assert ret_of('wishfinder_weapon_parent',25,18,1,ENTRY) and read(ENTRY)==25<<16|16<<8|3
+    assert not ret_of('wishfinder_weapon_parent',31,18,1,ENTRY),'300 does not fit the packed answer'
+    for kind in (12,22,24,32):
+        assert not ret_of('wishfinder_weapon_step',kind,18,1,ENTRY),kind
+    # The Smithy row of an added type.
+    smithy_row(0x03,index=1,number=18,level=0,category=26)
+    call(MODULE+names['wl_smithy'],SMITHY)
+    assert ret_of('wishfinder_smithy_node',NODE)
+    assert struct.unpack('<IHH',bytes(u.mem_read(NODE,8)))==(3,26,18)
     # Everyone else's streams reach the game.
     passed=[]
     doubles[ENGINE+0x800+24*16]=lambda r:passed.append(tuple(r)) or 0x77

@@ -18,7 +18,7 @@ Used in: [Weapon lines](../manual/weapon-lines.md), [Following the Smithy cursor
 
 | Name | C++ | Rust | Description |
 | --- | --- | --- | --- |
-| `category` | `uint32_t` | `u32` | The weapon's equipment type, 7 to 21 but not 12. |
+| `category` | `uint32_t` | `u32` | The weapon's equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds. |
 | `number` | `uint16_t` | `u16` | The weapon number. |
 
 ## Returns

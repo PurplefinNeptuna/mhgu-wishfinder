@@ -193,7 +193,7 @@ WishFinder. They check each of the five jobs.</p>
 //! - `add_armor_set` adds every piece of an armor set that isn't listed yet (armor_piece).
 //! - `toggle_line` lists what the player still needs to reach a weapon level. That includes the
 //!   weapons it is derived from, and the last step becomes a chain target (weapon_owned,
-//!   weapon_step, weapon_parent, target). `toggle_weapon_line` does it for the weapon under the cursor
+//!   weapon_step, weapon_parent_full, target). `toggle_weapon_line` does it for the weapon under the cursor
 //!   (smithy_node).
 //! - `add_weapon_forge` and `add_weapon_upgrade` add one weapon level the way the player picked it
 //!   on the mod's own screen (weapon_step, add).
@@ -357,12 +357,14 @@ pub fn read_node() {
 }
 // ANCHOR_END: read_node
 
+/// The game's weapon types are 7 to 21 without 12. Other mods add theirs from 25 to 31.
 pub const fn is_weapon(category: u32) -&gt; bool {
-    category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12
+    category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12 || category &gt;= 25 &amp;&amp; category &lt;= 31
 }
 
 /// The weapon tables count levels from 1, and a line ends at the first level with no step.
-const MAX_LEVEL: u8 = 15;
+/// The equipment box has room for 32 levels.
+const MAX_LEVEL: u8 = 32;
 
 /// The highest level the tables have for a weapon, 0 when they have none.
 pub fn top_level(category: u32, number: u16) -&gt; u8 {
@@ -414,10 +416,8 @@ pub fn weapon_line(mut category: u32, mut number: u16, mut to: u8, out: &amp;mut
             break;
         }
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        let Some(parent) = weapon_parent(api, category, number, 1) else { break };
-        category = parent &gt;&gt; 16;
-        number = ((parent &gt;&gt; 8) &amp; 0xff) as u16;
-        to = (parent &amp; 0xff) as u8;
+        let Some(parent) = weapon_parent_full(api, category, number, 1) else { break };
+        (category, number, to) = (parent.category as u32, parent.number, parent.level);
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     let mut filled = 0;

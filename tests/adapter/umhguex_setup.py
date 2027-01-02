@@ -54,13 +54,16 @@ if expansion:
     u.mem_write(EXPANSION+0x1500,b'rArchive\0')
     word(GAME+0x2124df0+4,EXPANSION+0x1500)
     # Type 25 and the highest a box record holds, 31: number 16 forged, number 18 derived from it at its level 3, and
-    # nothing at 17.
+    # nothing at 17. Type 31's parent is number 300 instead, past one byte.
     ADDED_ROWS={0x6f9658:{0:create(1,16,[(1300,2)])},
                 0x70153c:{0:process(16,1,[]),1:process(18,1,[(1303,4)])},
                 0x13c208:{16:base([(3,18)])}}
+    FAR_ROWS={0x6f9658:{0:create(1,300,[(1300,2)])},
+              0x70153c:{0:process(18,1,[(1303,4)]),1:process(300,1,[])},
+              0x13c208:{300:base([(3,18)])}}
     def added_row(site):
         def look(r):
-            row=ADDED_ROWS[site].get(r[2]) if r[1] in (25,31) else None
+            row=(ADDED_ROWS if r[1]==25 else FAR_ROWS)[site].get(r[2]) if r[1] in (25,31) else None
             if row is None:
                 return EQUIP_OBJECT if site==0x13c208 and 0<r[1]<25 else 0
             u.mem_write(EXPANSION+0x6000,row)

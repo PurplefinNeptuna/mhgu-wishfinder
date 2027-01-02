@@ -202,8 +202,8 @@ In Rust, <code>wishfinder.rs</code> already has it.</p>
 C++, add it to your export list beside <code>forge_onInit</code>. In Rust, <code>#[unsafe(no_mangle)] pub extern "C"</code> exports it.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <p>Keep the pointer. The table stays valid for as long as the game runs.</p>
-<p>Check <code>version</code> before you use the table. Version 8 is the first that WishFinder hands over, and
-it has every function in this book. A later version only adds entries at the end.</p>
+<p>Check <code>version</code> before you use the table. Version 8 is the first that WishFinder hands over.
+Version 9 has every function in this book. A later version only adds entries at the end.</p>
 <p>If your second <code>forge_onUpdate</code> comes and this function hasn’t been called, WishFinder is missing,
 switched off or older than r72.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>

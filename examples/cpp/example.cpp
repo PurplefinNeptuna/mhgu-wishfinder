@@ -10,7 +10,7 @@
 // - add_armor_set adds every piece of an armor set that isn't listed yet (armor_piece).
 // - toggle_line lists what the player still needs to reach a weapon level. That includes the
 //   weapons it is derived from, and the last step becomes a chain target (weapon_owned,
-//   weapon_step, weapon_parent, target). toggle_weapon_line does it for the weapon under the cursor
+//   weapon_step, weapon_parent_full, target). toggle_weapon_line does it for the weapon under the cursor
 //   (smithy_node).
 // - add_weapon_forge and add_weapon_upgrade add one weapon level the way the player picked it on
 //   the mod's own screen (weapon_step, add).
@@ -28,7 +28,7 @@
 
 namespace example {
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r72.
+// WishFinder's table. It stays null when WishFinder is missing or older than r187.
 const WishFinderApi *g_api = nullptr;
 
 // The player's own list, as search's owner. A mod never syncs under it.
@@ -154,12 +154,14 @@ void read_node() {
 }
 // ANCHOR_END: read_node
 
+// The game's weapon types are 7 to 21 without 12. Other mods add theirs from 25 to 31.
 bool is_weapon(uint32_t category) {
-    return category >= 7 && category <= 21 && category != 12;
+    return (category >= 7 && category <= 21 && category != 12) || (category >= 25 && category <= 31);
 }
 
 // The weapon tables count levels from 1, and a line ends at the first level with no step.
-constexpr uint8_t MAX_LEVEL = 15;
+// The equipment box has room for 32 levels.
+constexpr uint8_t MAX_LEVEL = 32;
 
 // The highest level the tables have for a weapon, 0 when they have none.
 uint8_t top_level(uint32_t category, uint16_t number) {
@@ -208,11 +210,11 @@ uint32_t weapon_line(uint32_t category, uint16_t number, uint8_t to, WishFinderE
         // A level the Forge list makes, or one the player owns, is where the line starts.
         if (forge != 0 || owned > 0) break;
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        uint32_t parent = 0;
-        if (!g_api->weapon_parent(category, number, 1, &parent)) break;
-        category = parent >> 16;
-        number = (parent >> 8) & 0xff;
-        to = parent & 0xff;
+        WishFinderWeapon parent{};
+        if (!g_api->weapon_parent_full(category, number, 1, &parent)) break;
+        category = parent.category;
+        number = parent.number;
+        to = parent.level;
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     uint32_t filled = 0;

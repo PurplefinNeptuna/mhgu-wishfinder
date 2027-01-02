@@ -38,7 +38,8 @@ def verify():
     if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','forge_onImGuiInit','forge_onImGuiRender',
             'forge_onImGuiFreeRender','init','fini','wishfinder_api_version','wishfinder_sync','wishfinder_search',
                 'wishfinder_add','wishfinder_remove','wishfinder_smithy_node','wishfinder_weapon_owned',
-                    'wishfinder_weapon_step','wishfinder_weapon_parent','wishfinder_smithy_sound','wishfinder_target',
+                    'wishfinder_weapon_step','wishfinder_weapon_parent','wishfinder_weapon_parent_full',
+                        'wishfinder_smithy_sound','wishfinder_target',
                         'wishfinder_protected','wishfinder_smithy_entry','wishfinder_armor_piece',
                             'purplelib_on_register'}:
         raise ValueError('Unexpected plugin exports: '+str(exports))

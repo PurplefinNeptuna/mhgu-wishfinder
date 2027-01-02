@@ -191,6 +191,8 @@
     bool (*protected_)(uint32_t key);
     bool (*smithy_entry)(WishFinderEntry *out);
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
+    uintptr_t reserved;
+    bool (*weapon_parent_full)(uint32_t category, uint16_t number, uint8_t level, WishFinderWeapon *out);
 } WishFinderApi;
 </code></pre>
 <!-- check: copy -->
@@ -210,10 +212,12 @@ pub struct Api {
     pub protected: unsafe extern "C" fn(u32) -&gt; bool,
     pub smithy_entry: unsafe extern "C" fn(*mut Entry) -&gt; bool,
     pub armor_piece: unsafe extern "C" fn(u32, u16, *mut Entry) -&gt; bool,
+    pub reserved: usize,
+    pub weapon_parent_full: unsafe extern "C" fn(u32, u16, u8, *mut Weapon) -&gt; bool,
 }</code></pre>
 <p>The table of functions WishFinder hands your plugin through
 <a href="../functions/on-register.html"><code>wishfinder_on_register</code></a>. It stays valid for as long as the game
-runs, so keep the pointer. It is 56 bytes on the Switch.</p>
+runs, so keep the pointer. It is 64 bytes on the Switch.</p>
 <p>In Rust, call the safe functions in <code>wishfinder.rs</code> instead of the fields: <code>add(api, &amp;entry)</code> calls
 <code>api.add</code>. Functions that fill a record return it as an <code>Option</code> there.</p>
 <h2 id="functions"><a class="header" href="#functions">Functions</a></h2>
@@ -233,13 +237,14 @@ runs, so keep the pointer. It is 56 bytes on the Switch.</p>
 <tr><td><a href="../functions/smithy-entry.html"><code>smithy_entry</code></a></td><td><code>bool</code></td><td><code>Option&lt;Entry&gt;</code></td><td>The armor piece on that row.</td></tr>
 <tr><td><a href="../functions/smithy-sound.html"><code>smithy_sound</code></a></td><td><code>bool</code></td><td><code>bool</code></td><td>Plays the Smithy’s accept, cancel or deny tone.</td></tr>
 <tr><td><a href="../functions/weapon-step.html"><code>weapon_step</code></a></td><td><code>bool</code></td><td><code>Option&lt;Entry&gt;</code></td><td>One weapon level: its key, materials and name.</td></tr>
-<tr><td><a href="../functions/weapon-parent.html"><code>weapon_parent</code></a></td><td><code>bool</code></td><td><code>Option&lt;u32&gt;</code></td><td>The weapon a level 1 is upgraded from.</td></tr>
+<tr><td><a href="../functions/weapon-parent-full.html"><code>weapon_parent_full</code></a></td><td><code>bool</code></td><td><code>Option&lt;Weapon&gt;</code></td><td>The weapon a level 1 is upgraded from.</td></tr>
+<tr><td><a href="../functions/weapon-parent.html"><code>weapon_parent</code></a></td><td><code>bool</code></td><td><code>Option&lt;u32&gt;</code></td><td>The same, for weapon numbers up to 255.</td></tr>
 <tr><td><a href="../functions/weapon-owned.html"><code>weapon_owned</code></a></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The highest level of a weapon the player owns.</td></tr>
 <tr><td><a href="../functions/armor-piece.html"><code>armor_piece</code></a></td><td><code>bool</code></td><td><code>Option&lt;Entry&gt;</code></td><td>Any armor piece: its key, materials and name.</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on.</p>
+<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on, 9 from r187 on. <code>reserved</code> is always 0.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>Each entry is also a function WishFinder exports, named <code>wishfinder_</code> and the entry’s name:
 <code>api-&gt;add</code> is <code>wishfinder_add</code>. <code>protected_</code> is <code>wishfinder_protected</code>, because <code>protected</code> is a C++

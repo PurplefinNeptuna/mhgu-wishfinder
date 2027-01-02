@@ -289,8 +289,8 @@ pub fn finish(result: Toggle) -&gt; Toggle {
 picked</a>. Two more functions find the route:</p>
 <ul>
 <li><code>weapon_owned(type, number)</code> is the highest level of that weapon the player owns, or 0.</li>
-<li><code>weapon_parent(type, number, 1, &amp;out)</code> names the weapon a level 1 is upgraded from. <code>out</code> packs
-it as <code>type &lt;&lt; 16 | number &lt;&lt; 8 | level</code>.</li>
+<li><code>weapon_parent_full(type, number, 1, &amp;out)</code> names the weapon a level 1 is upgraded from: its type,
+number and level.</li>
 </ul>
 <pre><code class="language-cpp">// The longest line in the game has 15 steps. The rest is room for weapons other mods add.
 constexpr uint32_t MAX_STEPS = 64;
@@ -329,11 +329,11 @@ uint32_t weapon_line(uint32_t category, uint16_t number, uint8_t to, WishFinderE
         // A level the Forge list makes, or one the player owns, is where the line starts.
         if (forge != 0 || owned &gt; 0) break;
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        uint32_t parent = 0;
-        if (!g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
-        category = parent &gt;&gt; 16;
-        number = (parent &gt;&gt; 8) &amp; 0xff;
-        to = parent &amp; 0xff;
+        WishFinderWeapon parent{};
+        if (!g_api-&gt;weapon_parent_full(category, number, 1, &amp;parent)) break;
+        category = parent.category;
+        number = parent.number;
+        to = parent.level;
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     uint32_t filled = 0;
@@ -389,10 +389,8 @@ pub fn weapon_line(mut category: u32, mut number: u16, mut to: u8, out: &amp;mut
             break;
         }
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        let Some(parent) = weapon_parent(api, category, number, 1) else { break };
-        category = parent &gt;&gt; 16;
-        number = ((parent &gt;&gt; 8) &amp; 0xff) as u16;
-        to = (parent &amp; 0xff) as u8;
+        let Some(parent) = weapon_parent_full(api, category, number, 1) else { break };
+        (category, number, to) = (parent.category as u32, parent.number, parent.level);
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     let mut filled = 0;
@@ -554,7 +552,7 @@ fn remove_line(target_key: u32) -&gt; bool {
 }</code></pre>
 <p>Like <code>add</code>, <code>remove</code> only queues the change. The line leaves at WishFinder’s next update.</p>
 <p>Reference: <a href="../functions/weapon-step.html"><code>weapon_step</code></a>, <a href="../functions/weapon-owned.html"><code>weapon_owned</code></a>,
-<a href="../functions/weapon-parent.html"><code>weapon_parent</code></a>, <a href="../functions/target.html"><code>target</code></a>,
+<a href="../functions/weapon-parent-full.html"><code>weapon_parent_full</code></a>, <a href="../functions/target.html"><code>target</code></a>,
 <a href="../functions/remove.html"><code>remove</code></a>, <a href="../functions/protected.html"><code>protected_</code></a></p>
 
                     </main>

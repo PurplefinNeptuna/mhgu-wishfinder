@@ -66,7 +66,7 @@ Read from beta 0.0.5's code and its emulated start. No run has shown them yet.
 - **Weapon types.** Equipment types 25 (Accel Axe) and 26 (Tonfas) are weapon tables 18 and 19. Their rows come from the game's lookups `0x6f9658`, `0x70153c` and `0x13c208`, which umhguex hooks for types 25 to 31. WishFinder reads all seven, so a later type needs no change here, and calls them only when all three are hooked. 31 is the highest type a box record's 5 bits hold.
 - **Icons.** The type icon table is found through the row builder's literal at `0x6f89f0`, which umhguex points at a longer table.
 - **Saved quest table.** The fingerprint holds the plugin's build ID, its quest IDs and its monster files. A table with a missed quest is not saved.
-- **Public API.** The weapon calls and the smithy node still take the game's types only.
+- **Public API.** From version 9 the weapon calls and the smithy node take the added types, 25 to 31. `wishfinder_weapon_parent_full` also answers a parent number above 255.
 
 ## The MHGU SDK
 

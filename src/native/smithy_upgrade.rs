@@ -45,7 +45,7 @@ fn parts(key: u32) -> (u8, u16, u16, u8) {
 }
 pub(super) fn is_upgrade(key: u32) -> bool {
     let (kind, category, ..) = parts(key);
-    kind == KIND_UPGRADE && ((1..=5).contains(&category) || listed_weapon(category as u32))
+    kind == KIND_UPGRADE && ((1..=5).contains(&category) || weapon_category(category as u32))
 }
 fn is_kinsect(key: u32) -> bool {
     let (kind, category, _, level) = parts(key);

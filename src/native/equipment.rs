@@ -19,10 +19,10 @@ pub(super) fn node(this: u32, state: u32) {
         return;
     }
     let category = memory::half(this + 0x5c).unwrap_or(0);
-    // The equipment type of a weapon table: 7..21, with 12 unused (the Prowler's category is 22 and
-    // never appears on this screen); or an armor type, 1..5 head to legs.
+    // A weapon's equipment type, one a mod adds included (the Prowler's category is 22 and never appears on this
+    // screen); or an armor type, 1..5 head to legs.
     let armor = (1..=5).contains(&category);
-    if !armor && (!(7..=21).contains(&category) || category == 12) {
+    if !armor && !weapon_category(category as u32) {
         return;
     }
     let index = byte(this + 0x1f71).filter(|&index| index < ROWS_ON_PAGE as u8);

@@ -195,7 +195,7 @@ not the rows on screen.</p>
 </thead>
 <tbody>
 <tr><td><code>state</code></td><td>The Smithy window’s state word. Its low bytes are <code>03 00</code> on the weapon and armor list.</td></tr>
-<tr><td><code>category</code></td><td>The row’s equipment type: 1 to 5 for armor, 7 to 21 for weapons.</td></tr>
+<tr><td><code>category</code></td><td>The row’s equipment type: 1 to 5 for armor, 7 and up for weapons.</td></tr>
 <tr><td><code>number</code></td><td>The row’s weapon or armor number. 0 for an empty row.</td></tr>
 <tr><td><code>frame</code></td><td>Counts every time WishFinder fills the node, since it loaded.</td></tr>
 </tbody>
@@ -252,8 +252,8 @@ pub fn read_node() {
 <pre><code class="language-cpp">// The settled weapon row, packed as category &lt;&lt; 16 | number. 0 when there is none.
 uint32_t settled_weapon() {
     if (!g_settled || g_node.number == 0) return 0;
-    // Weapons are types 7 to 21; 12 is unused.
-    if (g_node.category &lt; 7 || g_node.category &gt; 21 || g_node.category == 12) return 0;
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if (g_node.category &lt; 7) return 0;
     return (uint32_t)g_node.category &lt;&lt; 16 | g_node.number;
 }
 </code></pre>
@@ -264,8 +264,8 @@ fn settled_weapon() -&gt; u32 {
     if !SETTLED.load(Ordering::Relaxed) || number == 0 {
         return 0;
     }
-    // Weapons are types 7 to 21; 12 is unused.
-    if category &lt; 7 || category &gt; 21 || category == 12 {
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if category &lt; 7 {
         return 0;
     }
     category &lt;&lt; 16 | number as u32

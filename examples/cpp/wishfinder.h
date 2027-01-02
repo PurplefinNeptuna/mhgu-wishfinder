@@ -1,4 +1,4 @@
-/* WishFinder API version 8, for C++ (and C) Forge plugins.
+/* WishFinder API version 9, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * WishFinder lists the materials the player wants and marks the quests that give them. Your plugin
@@ -12,8 +12,10 @@
  *   forge_onInit has run by then, so load order doesn't matter.
  * - Keep the table: it stays valid for as long as the game runs. If your second forge_onUpdate
  *   comes without it, WishFinder is missing, switched off or older than r72.
- * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later version only
+ * - Use the table when its `version` is WISHFINDER_API_VERSION (9) or more. A later version only
  *   adds entries at the end. Call only the entries this header names.
+ * - WishFinder r186 and older have version 8, without weapon_parent_full. To work with them too,
+ *   accept 8 and call weapon_parent_full only from 9 on.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
  *   wishfinder_sync. protected_ is wishfinder_protected.
  * - add, target, remove and sync are queued for WishFinder's next update. True means the request
@@ -28,7 +30,7 @@
 #include <stdbool.h>
 #endif
 
-#define WISHFINDER_API_VERSION 8u
+#define WISHFINDER_API_VERSION 9u
 
 #ifdef __cplusplus
 extern "C" {
@@ -52,6 +54,14 @@ typedef struct {
     uint8_t reserved_tail[4]; /* always zero */
 } WishFinderSmithyNode;       /* 16 bytes, 4-byte aligned */
 
+/* One weapon at one level, from weapon_parent_full. */
+typedef struct {
+    uint16_t category;   /* the equipment type */
+    uint16_t number;     /* the weapon number */
+    uint8_t level;       /* counted from 1 */
+    uint8_t reserved[3]; /* always zero */
+} WishFinderWeapon;      /* 8 bytes, 4-byte aligned */
+
 /* kind 0 craft, 1 upgrade, 2 decoration, 3 kinsect level-up; category the equipment type; level counted from 0. */
 static inline uint32_t wishfinder_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t level) {
     return (uint32_t)(kind & 3) << 30 | (uint32_t)(level & 0x3f) << 24 | (uint32_t)category << 16 | number;
@@ -74,7 +84,7 @@ static inline uint8_t wishfinder_key_kind(uint32_t key) {
 enum { WISHFINDER_SOUND_ACCEPT = 0, WISHFINDER_SOUND_CANCEL = 1, WISHFINDER_SOUND_DENY = 2 };
 
 typedef struct {
-    uint32_t version;    /* what wishfinder_api_version returns: 8 or more */
+    uint32_t version;    /* what wishfinder_api_version returns */
     bool (*add)(const WishFinderEntry *entry);
     bool (*remove)(uint32_t key);
     bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
@@ -88,7 +98,9 @@ typedef struct {
     bool (*protected_)(uint32_t key);
     bool (*smithy_entry)(WishFinderEntry *out);
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
-} WishFinderApi;    /* 56 bytes on the Switch's 32-bit ARM */
+    uintptr_t reserved;  /* always 0 */
+    bool (*weapon_parent_full)(uint32_t category, uint16_t number, uint8_t level, WishFinderWeapon *out);
+} WishFinderApi;    /* 64 bytes on the Switch's 32-bit ARM */
 
 /* Your plugin defines and exports this. WishFinder calls it. */
 void wishfinder_on_register(const WishFinderApi *api);

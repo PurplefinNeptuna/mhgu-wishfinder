@@ -6,10 +6,10 @@ The numbers the API uses, and where each is explained.
 | --- | --- | --- |
 | Key kinds | 0 forge, 1 upgrade, 2 decoration, 3 kinsect level-up | [Keys](keys.md) |
 | Key layout | kind, level from 0, equipment type, number | [Keys](keys.md) |
-| Equipment types | 1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons | [Equipment types](equipment-types.md) |
+| Equipment types | 1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons, 25 to 31 weapons other mods add | [Equipment types](equipment-types.md) |
 | Smithy tones | 0 accept, 1 cancel, 2 deny | [`smithy_sound`](../functions/smithy-sound.md) |
 | The player's list | owner 0 | [`search`](../functions/search.md) |
-| API version | 8 | [Versions](versions.md) |
+| API version | 9 | [Versions](versions.md) |
 
 The names in code:
 

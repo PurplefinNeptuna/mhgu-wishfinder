@@ -1,4 +1,4 @@
-//! The C API other plugins call, version 8: types and conversion. The contract for callers, with
+//! The C API other plugins call, version 9: types and conversion. The contract for callers, with
 //! keys and examples, is `API.md`. Version 1's entry and calls are unchanged; version 2 added the
 //! smithy node read, the weapon-step table read, the equipment-level read and the sound; version 3
 //! rebuilt the weapon steps as the Smithy's own weapon-list steps, one per level, and added the
@@ -7,14 +7,14 @@
 //! chain targets, whose steps the player cannot remove while the target is listed; version 6 adds
 //! the armor node and the armor piece under the forge-list cursor; version 7 adds any armor piece's
 //! craft from the shipped table; version 8 hands the calls to each plugin's `wishfinder_on_register`
-//! as an `Api` table. The version rises only when an entry is appended (KatSmithy calls a slot past
-//! the table for a version above 8). From r142, still version 8, a weapon step answers the forge at
-//! every level the Forge list makes. The smithy node reports no level, because the game carries none on
-//! that screen.
+//! as an `Api` table; version 9 adds the parent weapon as a record with room for any number, and
+//! takes the weapon types a mod adds. The version rises only when an entry is appended. From r142, a
+//! weapon step answers the forge at every level the Forge list makes. The smithy node reports no
+//! level, because the game carries none on that screen.
 use crate::store::{Entry, Material, OWN, name_from};
 use alloc::vec::Vec;
 
-pub const VERSION: u32 = 8;
+pub const VERSION: u32 = 9;
 /// What a plugin exports to be handed the `Api` table.
 pub const CLIENT_EXPORT: &[u8] = b"wishfinder_on_register";
 
@@ -38,9 +38,12 @@ pub struct Api {
     pub protected: extern "C" fn(u32) -> bool,
     pub smithy_entry: unsafe extern "C" fn(*mut ApiEntry) -> bool,
     pub armor_piece: unsafe extern "C" fn(u32, u16, *mut ApiEntry) -> bool,
+    /// Always null. KatSmithy 1.5.0 to 2.0.1-rc2 read a function here above version 8, and skip a null one.
+    pub reserved: usize,
+    pub weapon_parent_full: unsafe extern "C" fn(u32, u16, u8, *mut Weapon) -> bool,
 }
 #[cfg(target_pointer_width = "32")]
-const _: () = assert!(core::mem::size_of::<Api>() == 56);
+const _: () = assert!(core::mem::size_of::<Api>() == 64);
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +73,20 @@ pub struct SmithyNode {
     pub reserved_tail: [u8; 4],
 }
 const _: () = assert!(core::mem::size_of::<SmithyNode>() == 16 && core::mem::align_of::<SmithyNode>() == 4);
+
+/// One weapon at one level, as `wishfinder_weapon_parent_full` hands it out.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Weapon {
+    /// The equipment type: the weapon table plus 7.
+    pub category: u16,
+    pub number: u16,
+    /// Counted from 1.
+    pub level: u8,
+    /// Always zero.
+    pub reserved: [u8; 3],
+}
+const _: () = assert!(core::mem::size_of::<Weapon>() == 8);
 
 /// The sounds `wishfinder_smithy_sound` plays, which the Smithy itself plays for these results.
 pub const SOUND_ACCEPT: u8 = 0;
@@ -115,15 +132,10 @@ pub struct Batch {
 pub const fn valid_owner(owner: u32) -> bool {
     owner != OWN
 }
-/// The equipment type of a weapon table: the table plus 7, with 12 unused. Everything the version 2
-/// calls take is keyed by one of these.
+/// The equipment type of a weapon table: the table plus 7. The game has 7 to 21 with 12 unused, and a mod can add
+/// 25 to 31 (`weapon_build::ADDED_TABLES`), the last a box record's five bits hold.
 pub const fn weapon_category(category: u32) -> bool {
-    category >= 7 && category <= 21 && category != 12
-}
-/// The same and the types 25 to 31 a mod can add (`weapon_build::ADDED_TABLES`), for WishFinder's own list. The
-/// calls above do not take those.
-pub const fn listed_weapon(category: u32) -> bool {
-    weapon_category(category) || category >= 25 && category <= 31
+    category >= 7 && category <= 21 && category != 12 || category >= 25 && category <= 31
 }
 /// The panel label for an owner tag: its printable ASCII bytes, up to the first zero.
 pub fn owner_label(owner: u32, out: &mut [u8; 4]) -> &str {

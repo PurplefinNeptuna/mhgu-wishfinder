@@ -12,7 +12,7 @@ use alloc::{boxed::Box, format, string::String, vec, vec::Vec};
 use core::{cell::UnsafeCell, ffi::CStr, sync::atomic::Ordering};
 use forge::os::{lock::ScopedLock, mutex::Mutex, once_lock::OnceLock};
 use wishfinder_core::{
-    api::listed_weapon,
+    api::weapon_category,
     material_types::Costs,
     quest_build::{self, Builder, Fingerprint, Romfs},
     quest_spawns,

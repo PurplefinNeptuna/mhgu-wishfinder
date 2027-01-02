@@ -2,7 +2,7 @@
 //! `api::Api` over a small fake WishFinder, and every copy of the table against the core's.
 use std::collections::BTreeSet;
 use std::sync::Mutex;
-use wishfinder_core::api::{self, ApiEntry, SmithyNode, VERSION};
+use wishfinder_core::api::{self, ApiEntry, SmithyNode, VERSION, Weapon};
 use wishfinder_core::store::key;
 
 #[path = "../../examples/rust/example.rs"]
@@ -46,6 +46,8 @@ fn levels(category: u32, number: u16) -> u8 {
         (14, 2) => 4,
         (14, 6) => 3,
         (14, 7) => 6,
+        (25, 300) => 2,
+        (25, 400) => 1,
         _ => 0,
     }
 }
@@ -65,6 +67,20 @@ unsafe extern "C" fn weapon_parent(category: u32, number: u16, level: u8, out: *
         return false;
     }
     unsafe { *out = 14 << 16 | 2 << 8 | 2 };
+    true
+}
+unsafe extern "C" fn weapon_parent_full(category: u32, number: u16, level: u8, out: *mut Weapon) -> bool {
+    // A weapon type another mod adds, derived from a number past 255.
+    if (category, number, level) == (25, 400, 1) {
+        unsafe { *out = Weapon { category: 25, number: 300, level: 2, reserved: [0; 3] } };
+        return true;
+    }
+    let mut packed = 0;
+    if !unsafe { weapon_parent(category, number, level, &mut packed) } {
+        return false;
+    }
+    let (category, number) = ((packed >> 16) as u16, (packed >> 8 & 0xff) as u16);
+    unsafe { *out = Weapon { category, number, level: packed as u8, reserved: [0; 3] } };
     true
 }
 unsafe extern "C" fn add(entry: *const ApiEntry) -> bool {
@@ -143,6 +159,8 @@ fn table(version: u32) -> *const wishfinder::Api {
         protected,
         smithy_entry,
         armor_piece,
+        reserved: 0,
+        weapon_parent_full,
     }));
     (table as *const api::Api).cast()
 }
@@ -157,6 +175,7 @@ fn the_rust_example_does_its_five_jobs_through_the_table() {
         (size_of::<wishfinder::Entry>(), size_of::<wishfinder::SmithyNode>()),
         (size_of::<ApiEntry>(), size_of::<SmithyNode>())
     );
+    assert_eq!(size_of::<wishfinder::Weapon>(), size_of::<Weapon>());
     assert_eq!(wishfinder::WISHFINDER_API_VERSION, VERSION);
     let list = [
         wishfinder::Entry::new(1, &[(318, 5), (321, 5)], "Defender"),
@@ -239,6 +258,8 @@ fn the_rust_example_does_its_five_jobs_through_the_table() {
     );
     assert_eq!((steps[0].key, steps[3].key), (key(1, 14, 2, 1), key(1, 14, 7, 2)));
     assert_eq!(example::top_level(14, 7), 6);
+    assert_eq!(example::weapon_line(25, 400, 1, &mut steps), 3, "an added type: number 300's levels 1 and 2 first");
+    assert_eq!((steps[0].key, steps[2].key), (key(1, 25, 300, 0), key(1, 25, 400, 0)));
 
     // 2. The armor piece under the cursor: added, refused while protected, then removed.
     assert_eq!(example::toggle_armor_piece(), Toggle::Skipped, "no armor row");
@@ -301,6 +322,7 @@ fn every_copy_of_the_table_has_the_same_entries() {
         "protected",
         "smithy_entry",
         "armor_piece",
+        "weapon_parent_full",
     ];
     let c_table = |text: &str| {
         let table = &text[..text.find("} WishFinderApi;").unwrap()];
@@ -324,6 +346,11 @@ fn every_copy_of_the_table_has_the_same_entries() {
     let fields: Vec<&str> =
         rust.lines().skip(1).filter_map(|l| l.trim().strip_prefix("pub ")?.split(':').next()).collect();
     assert_eq!(fields[0], "version");
-    assert_eq!(fields[1..], entries, "wishfinder.rs");
-    assert!(file("API.md").contains(&format!("// version {VERSION} (r70)")), "API.md names the version");
+    // KatSmithy 1.5.0 to 2.0.1-rc2 call the slot after `armor_piece` unless it is null.
+    assert_eq!(fields[14], "reserved");
+    let calls: Vec<&str> = fields[1..].iter().copied().filter(|&name| name != "reserved").collect();
+    assert_eq!(calls, entries, "wishfinder.rs");
+    #[cfg(target_pointer_width = "64")]
+    assert_eq!(std::mem::offset_of!(api::Api, reserved), 14 * 8);
+    assert!(file("API.md").contains(&format!("// version {VERSION} (")), "API.md names the version");
 }

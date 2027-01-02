@@ -18,8 +18,9 @@
 use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end; call
-/// only the entries this module names.
-pub const WISHFINDER_API_VERSION: u32 = 8;
+/// only the entries this module names. WishFinder r186 and older have version 8, without
+/// `weapon_parent_full`. To work with them too, accept 8 and call it only from 9 on.
+pub const WISHFINDER_API_VERSION: u32 = 9;
 /// The player's own list, as `search`'s owner. A mod never syncs under it.
 pub const PLAYER: u32 = 0;
 
@@ -53,7 +54,7 @@ impl Entry {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SmithyNode {
     pub state: u32,
-    /// The equipment type: 1..5 armor, 6 talismans and decorations, 7..21 the weapon table + 7.
+    /// The equipment type: 1..5 armor, 6 talismans and decorations, 7 and up weapons.
     pub category: u16,
     /// 0 for an empty row.
     pub number: u16,
@@ -63,6 +64,19 @@ pub struct SmithyNode {
     pub reserved_tail: [u8; 4],
 }
 const _: () = assert!(core::mem::size_of::<SmithyNode>() == 16);
+
+/// One weapon at one level, WishFinder's `WishFinderWeapon`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Weapon {
+    /// The equipment type.
+    pub category: u16,
+    pub number: u16,
+    /// Counted from 1.
+    pub level: u8,
+    pub reserved: [u8; 3],
+}
+const _: () = assert!(core::mem::size_of::<Weapon>() == 8);
 
 /// The key the Smithy gives an item: kind 0 craft, 1 upgrade, 2 decoration, 3 kinsect level-up.
 /// `category` is the equipment type, and `level` counts from 0.
@@ -104,9 +118,11 @@ pub struct Api {
     pub protected: unsafe extern "C" fn(u32) -> bool,
     pub smithy_entry: unsafe extern "C" fn(*mut Entry) -> bool,
     pub armor_piece: unsafe extern "C" fn(u32, u16, *mut Entry) -> bool,
+    pub reserved: usize,
+    pub weapon_parent_full: unsafe extern "C" fn(u32, u16, u8, *mut Weapon) -> bool,
 }
 #[cfg(target_pointer_width = "32")]
-const _: () = assert!(core::mem::size_of::<Api>() == 56);
+const _: () = assert!(core::mem::size_of::<Api>() == 64);
 
 static API: AtomicPtr<Api> = AtomicPtr::new(core::ptr::null_mut());
 
@@ -166,11 +182,18 @@ pub fn weapon_step(api: &Api, category: u32, number: u16, level: u8) -> Option<E
     // SAFETY: one writable entry, which WishFinder fills or leaves alone.
     unsafe { (api.weapon_step)(category, number, level, &mut out) }.then_some(out)
 }
-/// The weapon a level 1 is upgraded from, packed as `category << 16 | number << 8 | level`.
+/// The weapon a level 1 is upgraded from, packed as `category << 16 | number << 8 | level`. `None` for a
+/// parent number above 255; `weapon_parent_full` names those too.
 pub fn weapon_parent(api: &Api, category: u32, number: u16, level: u8) -> Option<u32> {
     let mut out = 0;
     // SAFETY: one writable word, which WishFinder fills or leaves alone.
     unsafe { (api.weapon_parent)(category, number, level, &mut out) }.then_some(out)
+}
+/// The weapon a level 1 is upgraded from, whatever its number.
+pub fn weapon_parent_full(api: &Api, category: u32, number: u16, level: u8) -> Option<Weapon> {
+    let mut out = Weapon::default();
+    // SAFETY: one writable record, which WishFinder fills or leaves alone.
+    unsafe { (api.weapon_parent_full)(category, number, level, &mut out) }.then_some(out)
 }
 /// Plays one of the Smithy's tones. False for a kind it does not know.
 pub fn smithy_sound(api: &Api, kind: u8) -> bool {

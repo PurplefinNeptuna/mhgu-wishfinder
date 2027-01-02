@@ -1,6 +1,6 @@
 # WishFinder: development and research
 
-**Current state.** r187 is a DEVELOPMENT candidate that has not run. Beside umhguex it reads that mod's quests, monster drops and every weapon type it adds. No count of quests, maps, areas, recipes, items or box slots is capped below what the game's own IDs hold. The last accepted build is r183: on MHGU Recomp beside umhguex its Wishlist page opens and crafts the right item. The GitHub release is `r181`, accepted on MHGURecomp beside Definitive Edition 6.1.0. Definitive Edition's quests need its list `mhgu_de/quest_spawns.bin`, from 6.1.0 on; beside an older one they keep the game monsters their files name, and the window says so. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; only the save data's free space does. It needs Key Quest Markers r20 or later beside it.
+**Current state.** r187 is a DEVELOPMENT candidate that has not run. Beside umhguex it reads that mod's quests, monster drops and every weapon type it adds, which its API (version 9) also gives. No count of quests, maps, areas, recipes, items or box slots is capped below what the game's own IDs hold. The last accepted build is r183: on MHGU Recomp beside umhguex its Wishlist page opens and crafts the right item. The GitHub release is `r181`, accepted on MHGURecomp beside Definitive Edition 6.1.0. Definitive Edition's quests need its list `mhgu_de/quest_spawns.bin`, from 6.1.0 on; beside an older one they keep the game monsters their files name, and the window says so. The player's list, the synced lists, the material totals, the request queues and the quest pages have no size limit; only the save data's free space does. It needs Key Quest Markers r20 or later beside it.
 
 ## What it does
 
@@ -168,7 +168,7 @@ Hooks take no locks and do no file I/O. They read the published lists (`lists.rs
 - **Clear a craft finish's kind 1 twin.** The Upgrade Equipment capture of the level *above* sits at
   the same row byte, so clearing it would delete an entry for a step the player has not made. Only
   the upgrade finish clears the other kind, and only at its own row level.
-- **Raise the API version without appending a table entry.** KatSmithy 1.5.0 calls the slot at +0x38 for any version above 8 (`katsmithy.nro` `0x6b3ac`, a language read), so a version 9 without that entry crashes it.
+- **Raise the API version without appending a table entry.** KatSmithy calls the slot at +0x38 for any version above 8 unless it is null (a language read: 1.5.0 `0x6b3ac`, 2.0.1-rc2 `0x79c74`). `Api::reserved` keeps that slot null; never put a call there.
 - **Read KatSmithy's state in WishFinder.** Its bss moves with each build. KatSmithy hands WishFinder what it needs through the API.
 - **Key behaviour off KatSmithy's file name, ini keys, log lines or hook list.** The shipped name moved
   from `smithyrise.nro` to `katsmithy.nro`, the hook set moved with it, and the ini is user-editable.

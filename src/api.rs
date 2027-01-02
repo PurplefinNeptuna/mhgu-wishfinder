@@ -1,4 +1,4 @@
-//! Exported C API, version 8; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
+//! Exported C API, version 9; the contract is in `wishfinder_core::api` and `API.md`. Callers may be
 //! on any thread or inside a hook: nothing here locks or touches files. A sync is copied into a
 //! queue that `forge_onUpdate` applies; a search reads the published atomics; the node, step and
 //! ownership reads copy values out on the spot.
@@ -7,7 +7,7 @@ use core::sync::atomic::Ordering;
 use wishfinder_core::{
     api::{
         Api, ApiEntry, Batch, CLIENT_EXPORT, Request, SOUND_ACCEPT, SOUND_CANCEL, SOUND_DENY, SmithyNode, VERSION,
-        to_entry, valid_owner, weapon_category,
+        Weapon, to_entry, valid_owner, weapon_category,
     },
     store::{KIND_CRAFT, KIND_UPGRADE, NAME_BYTES, OWN, key},
     weapon_path,
@@ -34,6 +34,8 @@ static API: Api = Api {
     protected: wishfinder_protected,
     smithy_entry: wishfinder_smithy_entry,
     armor_piece: wishfinder_armor_piece,
+    reserved: 0,
+    weapon_parent_full: wishfinder_weapon_parent_full,
 };
 
 /// Calls `wishfinder_on_register(&API)` in every loaded NRO that exports it and returns how many
@@ -256,40 +258,63 @@ pub unsafe extern "C" fn wishfinder_weapon_step(category: u32, number: u16, leve
     true
 }
 
+/// The weapon that level comes out of, its type and level counted as the API counts them. None when the Forge list
+/// makes that level (the shortest route needs no parent, even where the table keeps the derive beside the forge),
+/// when no table row names the level, or when the table is not loaded.
+fn parent(category: u32, number: u16, level: u8) -> Option<Weapon> {
+    if !weapon_category(category) || number == 0 || level == 0 {
+        return None;
+    }
+    let table = native::WEAPON_TABLE.load(Ordering::Acquire);
+    if table.is_null() {
+        return None;
+    }
+    // SAFETY: published by `settings::update` from bytes leaked for the whole process.
+    let table = unsafe { &*table };
+    let (weapon_table, level) = (category as u16 - 7, level as u16);
+    if table.forged(weapon_table, number, level) {
+        return None;
+    }
+    let (table, number, level) = table.parent(weapon_table, number, level)?;
+    Some(Weapon { category: u16::from(table) + 7, number, level: level as u8, reserved: [0; 3] })
+}
+
 /// The weapon a level-1 step of `category`/`number` derives from, in the same shape the Smithy
 /// reports a weapon: `out` becomes `(parent category) << 16 | (parent number) << 8 | level`, which
-/// hands straight back to `wishfinder_weapon_step`. False when the Forge list makes that level (the
-/// shortest route needs no parent, even where the table keeps the derive beside the forge), when no
-/// table row names the level, or when the table is not loaded.
+/// hands straight back to `wishfinder_weapon_step`. False when `parent` has none, and for a parent
+/// number above 255, which does not fit: `wishfinder_weapon_parent_full` answers those.
 /// # Safety
 /// `out` points at one writable, 4-aligned `uint32_t`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wishfinder_weapon_parent(category: u32, number: u16, level: u8, out: *mut u32) -> bool {
     let address = out as u32;
-    if address & 3 != 0 || !memory::writable(address, 4) || !weapon_category(category) || number == 0 || level == 0 {
+    if address & 3 != 0 || !memory::writable(address, 4) {
         return false;
     }
-    let table = native::WEAPON_TABLE.load(Ordering::Acquire);
-    if table.is_null() {
-        return false;
-    }
-    // SAFETY: published by `settings::update` from bytes leaked for the whole process.
-    let table = unsafe { &*table };
-    let (weapon_table, level) = (category as u16 - 7, level as u16);
-    let Some((parent_table, parent_number, parent_level)) =
-        table.parent(weapon_table, number, level).filter(|_| !table.forged(weapon_table, number, level))
-    else {
-        return false;
-    };
-    // `out` keeps the number in one byte, so a parent past 255 has no answer here.
-    let Ok(parent_number) = u8::try_from(parent_number) else { return false };
+    let Some(from) = parent(category, number, level).filter(|from| from.number <= 255) else { return false };
+    let packed = u32::from(from.category) << 16 | u32::from(from.number) << 8 | u32::from(from.level);
     // SAFETY: the word was checked writable and aligned above; the caller owns it.
-    unsafe {
-        core::ptr::write_volatile(
-            out,
-            (u32::from(parent_table) + 7) << 16 | u32::from(parent_number) << 8 | u32::from(parent_level),
-        )
-    };
+    unsafe { core::ptr::write_volatile(out, packed) };
+    true
+}
+
+/// The same parent as a record, for a weapon of any number.
+/// # Safety
+/// `out` points at one writable, 4-aligned `WishFinderWeapon`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wishfinder_weapon_parent_full(
+    category: u32,
+    number: u16,
+    level: u8,
+    out: *mut Weapon,
+) -> bool {
+    let address = out as u32;
+    if address & 3 != 0 || !memory::writable(address, size_of::<Weapon>()) {
+        return false;
+    }
+    let Some(from) = parent(category, number, level) else { return false };
+    // SAFETY: the record was checked writable and aligned above; the caller owns it.
+    unsafe { core::ptr::write_volatile(out, from) };
     true
 }
 

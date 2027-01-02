@@ -191,7 +191,7 @@ player makes it from another weapon at some level.</p>
 <tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds.</td></tr>
 <tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number. Not 0.</td></tr>
 <tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level, counted from 1. Derives are at level 1.</td></tr>
 <tr><td><code>out</code></td><td><code>uint32_t *</code></td><td>(returned)</td><td>Receives the parent as <code>category &lt;&lt; 16 | number &lt;&lt; 8 | level</code>.</td></tr>
@@ -204,11 +204,14 @@ player makes it from another weapon at some level.</p>
 <li><code>out</code> is not aligned to 4 bytes, or can’t be written;</li>
 <li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
 <li>the Forge list makes that level, even when it can also be derived, since forging needs no parent;</li>
-<li>the tables name no parent, or WishFinder’s table isn’t loaded yet.</li>
+<li>the tables name no parent, or WishFinder’s table isn’t loaded yet;</li>
+<li>the parent’s number is above 255, which doesn’t fit in <code>out</code>.</li>
 </ul>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>At any time, from any thread. It answers on the spot.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
+<p>Use <a href="weapon-parent-full.html"><code>weapon_parent_full</code></a> when WishFinder’s version is 9 or more. It gives the
+same answer for a weapon of any number.</p>
 <p>The parent’s three parts go straight back into <a href="weapon-step.html"><code>weapon_step</code></a> and
 <a href="weapon-owned.html"><code>weapon_owned</code></a>. Its level counts from 1, like theirs.</p>
 <p>When the game lists more than one derive for a weapon, WishFinder names the shortest.</p>
@@ -243,7 +246,7 @@ fn line_start(mut category: u32, mut number: u16) -&gt; u32 {
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../functions/weapon-owned.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../functions/weapon-parent-full.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -257,7 +260,7 @@ fn line_start(mut category: u32, mut number: u16) -&gt; u32 {
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../functions/weapon-owned.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../functions/weapon-parent-full.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

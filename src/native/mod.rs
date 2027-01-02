@@ -47,7 +47,7 @@ use crate::{
 };
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use wishfinder_core::{
-    api::listed_weapon,
+    api::weapon_category,
     material_types::{TYPE, type_of},
     quests::{BIT_WORDS, SOURCES, Table, bit_index, cycle, cycle_sources, event_on, shape, source_mask},
     queue::Queue,

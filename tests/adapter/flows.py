@@ -91,8 +91,8 @@ if bridge:
     def node_read():
         ok=ret_of('wishfinder_smithy_node',NODE)
         return bool(ok),struct.unpack('<IHHBBH4s',bytes(u.mem_read(NODE,16)))
-    assert ret_of('wishfinder_api_version')==8,(
-        'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor, v8 table')
+    assert ret_of('wishfinder_api_version')==9,(
+        'the v4 node, step, parent, ownership and sound reads, v5 chain targets, v6 armor, v8 table, v9 parent record')
     # The smithy reads log nothing: their diagnostics went with the accepted build.
     assert not [m for m in startup_logs if m.startswith('WishFinder gear')],startup_logs[-4:]
     ok,fields=node_read()
@@ -180,7 +180,13 @@ if bridge:
     # The weapon a level-1 step derives from, and its absence for a craft the list prices.
     def parent(category,number,level):
         ok=ret_of('wishfinder_weapon_parent',category,number,level,ENTRY)
-        return bool(ok),(struct.unpack('<I',bytes(u.mem_read(ENTRY,4)))[0] if ok else None)
+        packed=read(ENTRY) if ok else None
+        # The record call gives the same parent, or refuses with it.
+        assert ret_of('wishfinder_weapon_parent_full',category,number,level,ENTRY)==ok
+        if ok:
+            kind,parent_number,parent_level,tail=struct.unpack('<HHB3s',bytes(u.mem_read(ENTRY,8)))
+            assert (kind<<16|parent_number<<8|parent_level,tail)==(packed,bytes(3))
+        return bool(ok),packed
     if steps_ok:
         assert parent(14,6,1)==(True,(14<<16)|(1<<8)|3),'the weapon its level-1 step derives from'
         assert parent(14,6,2)==(False,None),'an upgrade continues from the level below'
@@ -220,6 +226,8 @@ if bridge:
         assert b'target =' not in disk,disk
     for bad in (12,6,1),(14,6,0),(14,0,1):
         assert not ret_of('wishfinder_weapon_parent',*bad,ENTRY),'not a weapon table, no level, no number'
+        assert not ret_of('wishfinder_weapon_parent_full',*bad,ENTRY),bad
+    assert not ret_of('wishfinder_weapon_parent_full',14,6,1,ENTRY+1),'an unaligned record'
     for category,number,level,why in [(14,6,3,'no row for that level'),(20,6,2,'no row of that number'),
                                       (12,6,1,'not a weapon table'),(22,6,1,'not a weapon table'),
                                       (14,0,1,'a step needs a number'),(14,6,0,'a step needs a level')]:
@@ -264,7 +272,7 @@ if bridge:
 if flow=='api sync':
     # The API: a plugin syncs its own entries, which show tagged, are searchable and never saved.
     ret_of=lambda f,*a:(call(MODULE+names[f],*a),u.reg_read(arm.UC_ARM_REG_R0))[1]
-    assert ret_of('wishfinder_api_version')==8,(
+    assert ret_of('wishfinder_api_version')==9,(
         'the version 1 calls and entry are unchanged; the node, step, parent and sound reads need 4')
     owner=struct.unpack('<I',b'TST\0')[0]
     # The old file's list goes to every save slot, so count the first hunter's.

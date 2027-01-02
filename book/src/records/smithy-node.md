@@ -31,7 +31,7 @@ bytes, aligned to 4.
 | Field | C++ | Rust | Description |
 | --- | --- | --- | --- |
 | `state` | `uint32_t` | `u32` | The Smithy window's whole state word (`uUIBlackSmith` +4). Its low bytes are `03 00` on the weapon and armor list. |
-| `category` | `uint16_t` | `u16` | The list's equipment type (`uUIBlackSmith` +0x5c): a weapon type 7 to 21, or an armor type 1 to 5. See [Equipment types](../reference/equipment-types.md). |
+| `category` | `uint16_t` | `u16` | The list's equipment type (`uUIBlackSmith` +0x5c): a weapon type, 7 or higher, or an armor type 1 to 5. See [Equipment types](../reference/equipment-types.md). |
 | `number` | `uint16_t` | `u16` | The number on the cursor's row. 0 for an empty row. |
 | `reserved` | `uint8_t[2]` | `[u8; 2]` | Always 0. The game keeps no level on this list. |
 | `frame` | `uint16_t` | `u16` | Counts every time WishFinder fills the node. Two reads with the same `frame` saw the same fill. |

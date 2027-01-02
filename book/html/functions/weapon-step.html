@@ -191,7 +191,7 @@ its materials and the weapon’s name at that level.</p>
 <tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12. See <a href="../reference/equipment-types.html">Equipment types</a>.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds. See <a href="../reference/equipment-types.html">Equipment types</a>.</td></tr>
 <tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number, as the game’s tables and equipment box have it. Not 0.</td></tr>
 <tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level to reach, counted from 1. Not 0.</td></tr>
 <tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>(returned)</td><td>The record to fill. See <a href="../records/entry.html">WishFinderEntry</a>.</td></tr>
@@ -237,14 +237,14 @@ uint8_t top_level(uint32_t category, uint16_t number) {
     if (!g_api) return 0;
     WishFinderEntry step{};
     uint8_t level = 0;
-    while (level &lt; 15 &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
+    while (level &lt; 32 &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
     return level;
 }
 </code></pre>
 <pre><code class="language-rust">// The highest level the tables have for a weapon, 0 when they have none.
 fn top_level(category: u32, number: u16) -&gt; u8 {
     let Some(api) = api() else { return 0 };
-    (1..=15).take_while(|&amp;level| weapon_step(api, category, number, level).is_some()).count() as u8
+    (1..=32).take_while(|&amp;level| weapon_step(api, category, number, level).is_some()).count() as u8
 }</code></pre>
 
                     </main>

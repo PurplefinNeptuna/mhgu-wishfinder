@@ -34,8 +34,8 @@ C++, add it to your export list beside `forge_onInit`. In Rust, `#[unsafe(no_man
 
 Keep the pointer. The table stays valid for as long as the game runs.
 
-Check `version` before you use the table. Version 8 is the first that WishFinder hands over, and
-it has every function in this book. A later version only adds entries at the end.
+Check `version` before you use the table. Version 8 is the first that WishFinder hands over.
+Version 9 has every function in this book. A later version only adds entries at the end.
 
 If your second `forge_onUpdate` comes and this function hasn't been called, WishFinder is missing,
 switched off or older than r72.

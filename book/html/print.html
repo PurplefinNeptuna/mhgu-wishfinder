@@ -201,7 +201,8 @@ it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 8, which WishFinder r72 and later provide.</p>
+<p>This book describes API version 9, which WishFinder r187 and later provide. <a href="#versions">Versions</a>
+lists what older ones have.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
 <p>Your plugin talks to WishFinder through a table of functions that WishFinder hands it once. This
@@ -295,8 +296,8 @@ usual. So check for the table before each use, and let your mod do its own job w
 <p>If your second <code>forge_onUpdate</code> comes and you still have no table, WishFinder is missing,
 switched off or older than r72.</p>
 </blockquote>
-<p>Check <code>version</code> too. Version 8 is the first that hands the table over, and it has every function in
-this book. A later version only adds functions at the end of the table. Call only the ones this
+<p>Check <code>version</code> too. Version 8 is the first that hands the table over, and version 9 has every
+function in this book. A later version only adds functions at the end of the table. Call only the ones this
 book names: a higher version promises nothing about a slot you can’t name.</p>
 <p>Reference: <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>, <a href="#wishfinderapi"><code>WishFinderApi</code></a>,
 <a href="#versions">Versions</a></p>
@@ -511,7 +512,7 @@ fn add_bone_bludgeon_1() -&gt; bool {
 <p>The three numbers come from the game:</p>
 <ul>
 <li>Type is the equipment type the game stores in the equipment box. Weapons are 7 to 21, one per
-weapon class.</li>
+weapon class. Classes other mods add are 25 to 31.</li>
 <li>Number is the weapon’s number in the game’s Smithy tables and equipment box.</li>
 <li>Level counts from 1, as the player sees it.</li>
 </ul>
@@ -1094,8 +1095,8 @@ pub fn finish(result: Toggle) -&gt; Toggle {
 picked</a>. Two more functions find the route:</p>
 <ul>
 <li><code>weapon_owned(type, number)</code> is the highest level of that weapon the player owns, or 0.</li>
-<li><code>weapon_parent(type, number, 1, &amp;out)</code> names the weapon a level 1 is upgraded from. <code>out</code> packs
-it as <code>type &lt;&lt; 16 | number &lt;&lt; 8 | level</code>.</li>
+<li><code>weapon_parent_full(type, number, 1, &amp;out)</code> names the weapon a level 1 is upgraded from: its type,
+number and level.</li>
 </ul>
 <pre><code class="language-cpp">// The longest line in the game has 15 steps. The rest is room for weapons other mods add.
 constexpr uint32_t MAX_STEPS = 64;
@@ -1134,11 +1135,11 @@ uint32_t weapon_line(uint32_t category, uint16_t number, uint8_t to, WishFinderE
         // A level the Forge list makes, or one the player owns, is where the line starts.
         if (forge != 0 || owned &gt; 0) break;
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        uint32_t parent = 0;
-        if (!g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
-        category = parent &gt;&gt; 16;
-        number = (parent &gt;&gt; 8) &amp; 0xff;
-        to = parent &amp; 0xff;
+        WishFinderWeapon parent{};
+        if (!g_api-&gt;weapon_parent_full(category, number, 1, &amp;parent)) break;
+        category = parent.category;
+        number = parent.number;
+        to = parent.level;
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     uint32_t filled = 0;
@@ -1194,10 +1195,8 @@ pub fn weapon_line(mut category: u32, mut number: u16, mut to: u8, out: &amp;mut
             break;
         }
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        let Some(parent) = weapon_parent(api, category, number, 1) else { break };
-        category = parent &gt;&gt; 16;
-        number = ((parent &gt;&gt; 8) &amp; 0xff) as u16;
-        to = (parent &amp; 0xff) as u8;
+        let Some(parent) = weapon_parent_full(api, category, number, 1) else { break };
+        (category, number, to) = (parent.category as u32, parent.number, parent.level);
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     let mut filled = 0;
@@ -1359,7 +1358,7 @@ fn remove_line(target_key: u32) -&gt; bool {
 }</code></pre>
 <p>Like <code>add</code>, <code>remove</code> only queues the change. The line leaves at WishFinder’s next update.</p>
 <p>Reference: <a href="#weapon_step"><code>weapon_step</code></a>, <a href="#weapon_owned"><code>weapon_owned</code></a>,
-<a href="#weapon_parent"><code>weapon_parent</code></a>, <a href="#target"><code>target</code></a>,
+<a href="#weapon_parent_full"><code>weapon_parent_full</code></a>, <a href="#target"><code>target</code></a>,
 <a href="#remove"><code>remove</code></a>, <a href="#protected_"><code>protected_</code></a></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="armor-sets"><a class="header" href="#armor-sets">Armor sets</a></h1>
@@ -1474,7 +1473,7 @@ not the rows on screen.</p>
 </thead>
 <tbody>
 <tr><td><code>state</code></td><td>The Smithy window’s state word. Its low bytes are <code>03 00</code> on the weapon and armor list.</td></tr>
-<tr><td><code>category</code></td><td>The row’s equipment type: 1 to 5 for armor, 7 to 21 for weapons.</td></tr>
+<tr><td><code>category</code></td><td>The row’s equipment type: 1 to 5 for armor, 7 and up for weapons.</td></tr>
 <tr><td><code>number</code></td><td>The row’s weapon or armor number. 0 for an empty row.</td></tr>
 <tr><td><code>frame</code></td><td>Counts every time WishFinder fills the node, since it loaded.</td></tr>
 </tbody>
@@ -1531,8 +1530,8 @@ pub fn read_node() {
 <pre><code class="language-cpp">// The settled weapon row, packed as category &lt;&lt; 16 | number. 0 when there is none.
 uint32_t settled_weapon() {
     if (!g_settled || g_node.number == 0) return 0;
-    // Weapons are types 7 to 21; 12 is unused.
-    if (g_node.category &lt; 7 || g_node.category &gt; 21 || g_node.category == 12) return 0;
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if (g_node.category &lt; 7) return 0;
     return (uint32_t)g_node.category &lt;&lt; 16 | g_node.number;
 }
 </code></pre>
@@ -1543,8 +1542,8 @@ fn settled_weapon() -&gt; u32 {
     if !SETTLED.load(Ordering::Relaxed) || number == 0 {
         return 0;
     }
-    // Weapons are types 7 to 21; 12 is unused.
-    if category &lt; 7 || category &gt; 21 || category == 12 {
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if category &lt; 7 {
         return 0;
     }
     category &lt;&lt; 16 | number as u32
@@ -1579,7 +1578,7 @@ and <code>top_level</code> in the examples gives the highest level the tables ha
 <tr><td>chain target</td><td>A weapon step listed with <code>target</code>. While it is listed, the player can’t remove the steps of its chain, and removing it takes them along.</td></tr>
 <tr><td>derive</td><td>A weapon level 1 made by upgrading another weapon, as Bone Bludgeon 1 can come from Bone Hammer 2. <code>weapon_parent</code> names that weapon.</td></tr>
 <tr><td>entry</td><td>One item on the list: a key, up to four materials and a name. <code>WishFinderEntry</code> in C++, <code>Entry</code> in Rust.</td></tr>
-<tr><td>equipment type</td><td>The game’s number for a kind of equipment, as the equipment box stores it: 1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons. Also called the category.</td></tr>
+<tr><td>equipment type</td><td>The game’s number for a kind of equipment, as the equipment box stores it: 1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons, 25 to 31 weapons other mods add. Also called the category.</td></tr>
 <tr><td>forge</td><td>Making an item from materials alone, on the Forge Weapons or Forge Armor screen. Key kind 0.</td></tr>
 <tr><td>frame</td><td>A counter in the Smithy node that goes up every time WishFinder fills it.</td></tr>
 <tr><td>key</td><td>The number that names an item and the Smithy screen that makes it. It packs kind, level, equipment type and number.</td></tr>
@@ -1617,6 +1616,8 @@ and <code>top_level</code> in the examples gives the highest level the tables ha
     bool (*protected_)(uint32_t key);
     bool (*smithy_entry)(WishFinderEntry *out);
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
+    uintptr_t reserved;
+    bool (*weapon_parent_full)(uint32_t category, uint16_t number, uint8_t level, WishFinderWeapon *out);
 } WishFinderApi;
 </code></pre>
 <!-- check: copy -->
@@ -1636,10 +1637,12 @@ pub struct Api {
     pub protected: unsafe extern "C" fn(u32) -&gt; bool,
     pub smithy_entry: unsafe extern "C" fn(*mut Entry) -&gt; bool,
     pub armor_piece: unsafe extern "C" fn(u32, u16, *mut Entry) -&gt; bool,
+    pub reserved: usize,
+    pub weapon_parent_full: unsafe extern "C" fn(u32, u16, u8, *mut Weapon) -&gt; bool,
 }</code></pre>
 <p>The table of functions WishFinder hands your plugin through
 <a href="#wishfinder_on_register"><code>wishfinder_on_register</code></a>. It stays valid for as long as the game
-runs, so keep the pointer. It is 56 bytes on the Switch.</p>
+runs, so keep the pointer. It is 64 bytes on the Switch.</p>
 <p>In Rust, call the safe functions in <code>wishfinder.rs</code> instead of the fields: <code>add(api, &amp;entry)</code> calls
 <code>api.add</code>. Functions that fill a record return it as an <code>Option</code> there.</p>
 <h2 id="functions"><a class="header" href="#functions">Functions</a></h2>
@@ -1659,13 +1662,14 @@ runs, so keep the pointer. It is 56 bytes on the Switch.</p>
 <tr><td><a href="#smithy_entry"><code>smithy_entry</code></a></td><td><code>bool</code></td><td><code>Option&lt;Entry&gt;</code></td><td>The armor piece on that row.</td></tr>
 <tr><td><a href="#smithy_sound"><code>smithy_sound</code></a></td><td><code>bool</code></td><td><code>bool</code></td><td>Plays the Smithy’s accept, cancel or deny tone.</td></tr>
 <tr><td><a href="#weapon_step"><code>weapon_step</code></a></td><td><code>bool</code></td><td><code>Option&lt;Entry&gt;</code></td><td>One weapon level: its key, materials and name.</td></tr>
-<tr><td><a href="#weapon_parent"><code>weapon_parent</code></a></td><td><code>bool</code></td><td><code>Option&lt;u32&gt;</code></td><td>The weapon a level 1 is upgraded from.</td></tr>
+<tr><td><a href="#weapon_parent_full"><code>weapon_parent_full</code></a></td><td><code>bool</code></td><td><code>Option&lt;Weapon&gt;</code></td><td>The weapon a level 1 is upgraded from.</td></tr>
+<tr><td><a href="#weapon_parent"><code>weapon_parent</code></a></td><td><code>bool</code></td><td><code>Option&lt;u32&gt;</code></td><td>The same, for weapon numbers up to 255.</td></tr>
 <tr><td><a href="#weapon_owned"><code>weapon_owned</code></a></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The highest level of a weapon the player owns.</td></tr>
 <tr><td><a href="#armor_piece"><code>armor_piece</code></a></td><td><code>bool</code></td><td><code>Option&lt;Entry&gt;</code></td><td>Any armor piece: its key, materials and name.</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on.</p>
+<p><code>version</code> is the installed WishFinder’s API version: 8 from r72 on, 9 from r187 on. <code>reserved</code> is always 0.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>Each entry is also a function WishFinder exports, named <code>wishfinder_</code> and the entry’s name:
 <code>api-&gt;add</code> is <code>wishfinder_add</code>. <code>protected_</code> is <code>wishfinder_protected</code>, because <code>protected</code> is a C++
@@ -1700,8 +1704,8 @@ In Rust, <code>wishfinder.rs</code> already has it.</p>
 C++, add it to your export list beside <code>forge_onInit</code>. In Rust, <code>#[unsafe(no_mangle)] pub extern "C"</code> exports it.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <p>Keep the pointer. The table stays valid for as long as the game runs.</p>
-<p>Check <code>version</code> before you use the table. Version 8 is the first that WishFinder hands over, and
-it has every function in this book. A later version only adds entries at the end.</p>
+<p>Check <code>version</code> before you use the table. Version 8 is the first that WishFinder hands over.
+Version 9 has every function in this book. A later version only adds entries at the end.</p>
 <p>If your second <code>forge_onUpdate</code> comes and this function hasn’t been called, WishFinder is missing,
 switched off or older than r72.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
@@ -2085,8 +2089,9 @@ list.</p>
 <p>Once per update while the player is in the Smithy, from any thread. It answers on the spot.</p>
 <h2 id="notes-7"><a class="header" href="#notes-7">Notes</a></h2>
 <p>Only the weapon and armor list of the game’s own Smithy fills the node. There, <code>state</code> has low
-bytes <code>03 00</code>. <code>category</code> is a weapon type (7 to 21, never 12) or an armor type (1 to 5). The
-Decorations list (<code>05 00</code>) and the upgrade list (<code>07 19</code>) don’t fill it.</p>
+bytes <code>03 00</code>. <code>category</code> is an armor type (1 to 5) or a
+<a href="#equipment-types">weapon type</a>, types other mods add included. The Decorations list (<code>05 00</code>) and the upgrade
+list (<code>07 19</code>) don’t fill it.</p>
 <p>On an empty row, <code>number</code> is 0 but <code>state</code> is still filled. So you can tell an empty row from no
 answer.</p>
 <p>The node has no level, because the game keeps none on this list. See <a href="#no-level-on-the-weapon-list">No level on the weapon
@@ -2097,8 +2102,8 @@ list</a>.</p>
 uint32_t weapon_under_cursor() {
     WishFinderSmithyNode node{};
     if (!g_api || !g_api-&gt;smithy_node(&amp;node) || node.number == 0) return 0;
-    // Weapons are types 7 to 21; 12 is unused.
-    if (node.category &lt; 7 || node.category &gt; 21 || node.category == 12) return 0;
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if (node.category &lt; 7) return 0;
     return (uint32_t)node.category &lt;&lt; 16 | node.number;
 }
 </code></pre>
@@ -2108,8 +2113,8 @@ fn weapon_under_cursor() -&gt; u32 {
     if node.number == 0 {
         return 0;
     }
-    // Weapons are types 7 to 21; 12 is unused.
-    if node.category &lt; 7 || node.category &gt; 21 || node.category == 12 {
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if node.category &lt; 7 {
         return 0;
     }
     (node.category as u32) &lt;&lt; 16 | node.number as u32
@@ -2299,7 +2304,7 @@ its materials and the weapon’s name at that level.</p>
 <tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12. See <a href="#equipment-types">Equipment types</a>.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds. See <a href="#equipment-types">Equipment types</a>.</td></tr>
 <tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number, as the game’s tables and equipment box have it. Not 0.</td></tr>
 <tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level to reach, counted from 1. Not 0.</td></tr>
 <tr><td><code>out</code></td><td><code>WishFinderEntry *</code></td><td>(returned)</td><td>The record to fill. See <a href="#wishfinderentry">WishFinderEntry</a>.</td></tr>
@@ -2345,14 +2350,14 @@ uint8_t top_level(uint32_t category, uint16_t number) {
     if (!g_api) return 0;
     WishFinderEntry step{};
     uint8_t level = 0;
-    while (level &lt; 15 &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
+    while (level &lt; 32 &amp;&amp; g_api-&gt;weapon_step(category, number, level + 1, &amp;step)) ++level;
     return level;
 }
 </code></pre>
 <pre><code class="language-rust">// The highest level the tables have for a weapon, 0 when they have none.
 fn top_level(category: u32, number: u16) -&gt; u8 {
     let Some(api) = api() else { return 0 };
-    (1..=15).take_while(|&amp;level| weapon_step(api, category, number, level).is_some()).count() as u8
+    (1..=32).take_while(|&amp;level| weapon_step(api, category, number, level).is_some()).count() as u8
 }</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="weapon_parent"><a class="header" href="#weapon_parent">weapon_parent</a></h1>
@@ -2371,7 +2376,7 @@ player makes it from another weapon at some level.</p>
 <tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds.</td></tr>
 <tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number. Not 0.</td></tr>
 <tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level, counted from 1. Derives are at level 1.</td></tr>
 <tr><td><code>out</code></td><td><code>uint32_t *</code></td><td>(returned)</td><td>Receives the parent as <code>category &lt;&lt; 16 | number &lt;&lt; 8 | level</code>.</td></tr>
@@ -2384,11 +2389,14 @@ player makes it from another weapon at some level.</p>
 <li><code>out</code> is not aligned to 4 bytes, or can’t be written;</li>
 <li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
 <li>the Forge list makes that level, even when it can also be derived, since forging needs no parent;</li>
-<li>the tables name no parent, or WishFinder’s table isn’t loaded yet.</li>
+<li>the tables name no parent, or WishFinder’s table isn’t loaded yet;</li>
+<li>the parent’s number is above 255, which doesn’t fit in <code>out</code>.</li>
 </ul>
 <h2 id="when-to-call-10"><a class="header" href="#when-to-call-10">When to call</a></h2>
 <p>At any time, from any thread. It answers on the spot.</p>
 <h2 id="notes-10"><a class="header" href="#notes-10">Notes</a></h2>
+<p>Use <a href="#weapon_parent_full"><code>weapon_parent_full</code></a> when WishFinder’s version is 9 or more. It gives the
+same answer for a weapon of any number.</p>
 <p>The parent’s three parts go straight back into <a href="#weapon_step"><code>weapon_step</code></a> and
 <a href="#weapon_owned"><code>weapon_owned</code></a>. Its level counts from 1, like theirs.</p>
 <p>When the game lists more than one derive for a weapon, WishFinder names the shortest.</p>
@@ -2415,6 +2423,69 @@ fn line_start(mut category: u32, mut number: u16) -&gt; u32 {
     category &lt;&lt; 16 | number as u32
 }</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="weapon_parent_full"><a class="header" href="#weapon_parent_full">weapon_parent_full</a></h1>
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*weapon_parent_full)(uint32_t category, uint16_t number, uint8_t level, WishFinderWeapon *out);   // api-&gt;weapon_parent_full
+</code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn weapon_parent_full(api: &amp;Api, category: u32, number: u16, level: u8) -&gt; Option&lt;Weapon&gt;   // wishfinder.rs</code></pre>
+<p>Names the weapon a level 1 is upgraded from, whatever its number. It needs API version 9.</p>
+<p>Used in: <a href="#weapon-lines">Weapon lines</a>.</p>
+<h2 id="parameters-12"><a class="header" href="#parameters-12">Parameters</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number. Not 0.</td></tr>
+<tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level, counted from 1. Derives are at level 1.</td></tr>
+<tr><td><code>out</code></td><td><code>WishFinderWeapon *</code></td><td>(returned)</td><td>The record to fill. See <a href="#wishfinderweapon">WishFinderWeapon</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="returns-11"><a class="header" href="#returns-11">Returns</a></h2>
+<p><code>true</code> after filling <code>out</code>. In Rust, <code>Some(parent)</code>. <code>false</code> (<code>None</code>), with <code>out</code> untouched, when:</p>
+<ul>
+<li><code>out</code> is not aligned to 4 bytes, or can’t be written;</li>
+<li><code>category</code>, <code>number</code> or <code>level</code> is out of range;</li>
+<li>the Forge list makes that level, even when it can also be derived, since forging needs no parent;</li>
+<li>the tables name no parent, or WishFinder’s table isn’t loaded yet.</li>
+</ul>
+<h2 id="when-to-call-11"><a class="header" href="#when-to-call-11">When to call</a></h2>
+<p>At any time, from any thread. It answers on the spot.</p>
+<h2 id="notes-11"><a class="header" href="#notes-11">Notes</a></h2>
+<p>The parent’s type, number and level go straight into <a href="#weapon_step"><code>weapon_step</code></a>. When the game
+lists more than one derive for a weapon, WishFinder names the shortest.</p>
+<p>WishFinder r186 and older don’t have this function. If your plugin also accepts version 8, check
+<code>version</code> before the call and use <a href="#weapon_parent"><code>weapon_parent</code></a> there.</p>
+<h2 id="example-12"><a class="header" href="#example-12">Example</a></h2>
+<!-- check: uses g_api -->
+<pre><code class="language-cpp">// Follows derives back from level 1 of a weapon to the weapon its line starts with. Returns it
+// packed as category &lt;&lt; 16 | number.
+uint32_t line_start(uint32_t category, uint16_t number) {
+    WishFinderWeapon parent{};
+    // 32 weapons at most, so rows that lead back to themselves can't hang the game.
+    for (int depth = 0; depth &lt; 32; ++depth) {
+        if (!g_api || !g_api-&gt;weapon_parent_full(category, number, 1, &amp;parent)) break;
+        category = parent.category;
+        number = parent.number;
+    }
+    return category &lt;&lt; 16 | number;
+}
+</code></pre>
+<pre><code class="language-rust">// Follows derives back from level 1 of a weapon to the weapon its line starts with. Returns it
+// packed as category &lt;&lt; 16 | number.
+fn line_start(mut category: u32, mut number: u16) -&gt; u32 {
+    // 32 weapons at most, so rows that lead back to themselves can't hang the game.
+    for _ in 0..32 {
+        let Some(parent) = api().and_then(|api| weapon_parent_full(api, category, number, 1)) else { break };
+        (category, number) = (parent.category as u32, parent.number);
+    }
+    category &lt;&lt; 16 | number as u32
+}</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="weapon_owned"><a class="header" href="#weapon_owned">weapon_owned</a></h1>
 <!-- check: copy -->
 <pre><code class="language-cpp">uint8_t (*weapon_owned)(uint32_t category, uint16_t number);   // api-&gt;weapon_owned
@@ -2423,29 +2494,29 @@ fn line_start(mut category: u32, mut number: u16) -&gt; u32 {
 <pre><code class="language-rust">pub fn weapon_owned(api: &amp;Api, category: u32, number: u16) -&gt; u8   // wishfinder.rs</code></pre>
 <p>Tells you how far the player has upgraded a weapon.</p>
 <p>Used in: <a href="#weapon-lines">Weapon lines</a>, <a href="#following-the-smithy-cursor">Following the Smithy cursor</a>.</p>
-<h2 id="parameters-12"><a class="header" href="#parameters-12">Parameters</a></h2>
+<h2 id="parameters-13"><a class="header" href="#parameters-13">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
 <tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12.</td></tr>
+<tr><td><code>category</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The weapon’s equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds.</td></tr>
 <tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number.</td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="returns-11"><a class="header" href="#returns-11">Returns</a></h2>
+<h2 id="returns-12"><a class="header" href="#returns-12">Returns</a></h2>
 <p>The highest level of that weapon the player owns, counted from 1 as the player sees it. 0 when they
 own none. It is also 0 when <code>category</code> isn’t a weapon type or the equipment box can’t be read. So
 treat 0 as “nothing owned”.</p>
-<h2 id="when-to-call-11"><a class="header" href="#when-to-call-11">When to call</a></h2>
+<h2 id="when-to-call-12"><a class="header" href="#when-to-call-12">When to call</a></h2>
 <p>At any time, from any thread. It answers on the spot.</p>
-<h2 id="notes-11"><a class="header" href="#notes-11">Notes</a></h2>
+<h2 id="notes-12"><a class="header" href="#notes-12">Notes</a></h2>
 <p>It reads the equipment box and the weapon in hand. It never reads WishFinder’s list.</p>
 <p>The next level the player needs is <code>weapon_owned(...) + 1</code>, ready for
 <a href="#weapon_step"><code>weapon_step</code></a>.</p>
-<h2 id="example-12"><a class="header" href="#example-12">Example</a></h2>
+<h2 id="example-13"><a class="header" href="#example-13">Example</a></h2>
 <!-- check: uses g_api -->
 <pre><code class="language-cpp">// Whether the player already has a weapon at `level` or above.
 bool has_level(uint32_t category, uint16_t number, uint8_t level) {
@@ -2466,7 +2537,7 @@ fn has_level(category: u32, number: u16, level: u8) -&gt; bool {
 <p>Fills <code>out</code> with the craft of any armor piece: its key, its four materials and its name. WishFinder
 reads it from its own copy of the game’s armor tables.</p>
 <p>Used in: <a href="#adding-what-the-player-picked">Adding what the player picked</a>, <a href="#armor-sets">Armor sets</a>.</p>
-<h2 id="parameters-13"><a class="header" href="#parameters-13">Parameters</a></h2>
+<h2 id="parameters-14"><a class="header" href="#parameters-14">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -2479,21 +2550,21 @@ reads it from its own copy of the game’s armor tables.</p>
 </tbody>
 </table>
 </div>
-<h2 id="returns-12"><a class="header" href="#returns-12">Returns</a></h2>
+<h2 id="returns-13"><a class="header" href="#returns-13">Returns</a></h2>
 <p><code>true</code> after filling <code>out</code>. In Rust, <code>Some(entry)</code>. <code>false</code> (<code>None</code>), with <code>out</code> untouched, when:</p>
 <ul>
 <li><code>out</code> is not aligned to 4 bytes, or can’t be written;</li>
 <li><code>category</code> is not 1 to 5, or <code>number</code> is 0;</li>
 <li>the set has no piece of that type, or WishFinder’s table isn’t loaded yet.</li>
 </ul>
-<h2 id="when-to-call-12"><a class="header" href="#when-to-call-12">When to call</a></h2>
+<h2 id="when-to-call-13"><a class="header" href="#when-to-call-13">When to call</a></h2>
 <p>At any time, from any thread. It answers on the spot.</p>
-<h2 id="notes-12"><a class="header" href="#notes-12">Notes</a></h2>
+<h2 id="notes-13"><a class="header" href="#notes-13">Notes</a></h2>
 <p>The key is kind 0 at row level 0, the key the forge reports when the player makes the piece. For
 Leather Headgear that is <code>0x00010001</code>.</p>
 <p>All pieces of a set share one number across the five armor types. A blademaster set and its gunner
 twin can share one recipe, and then both numbers give the same materials.</p>
-<h2 id="example-13"><a class="header" href="#example-13">Example</a></h2>
+<h2 id="example-14"><a class="header" href="#example-14">Example</a></h2>
 <!-- check: uses g_api PLAYER -->
 <pre><code class="language-cpp">// The five pieces of a set share one number across the armor types 1 (head) to 5 (legs). Adds each
 // piece that exists and isn't listed yet, and returns how many WishFinder queued.
@@ -2525,7 +2596,7 @@ pub fn add_armor_set(set: u16) -&gt; u32 {
 }</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="records"><a class="header" href="#records">Records</a></h1>
-<p>The two records the API passes, each 4-byte aligned.</p>
+<p>The three records the API passes, each 4-byte aligned.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -2534,6 +2605,7 @@ pub fn add_armor_set(set: u16) -&gt; u32 {
 <tbody>
 <tr><td><a href="#wishfinderentry"><code>WishFinderEntry</code></a></td><td><code>Entry</code></td><td>64 bytes</td><td>One item: its key, up to four materials and its name.</td></tr>
 <tr><td><a href="#wishfindersmithynode"><code>WishFinderSmithyNode</code></a></td><td><code>SmithyNode</code></td><td>16 bytes</td><td>The Smithy row the player is on.</td></tr>
+<tr><td><a href="#wishfinderweapon"><code>WishFinderWeapon</code></a></td><td><code>Weapon</code></td><td>8 bytes</td><td>One weapon at one level.</td></tr>
 </tbody>
 </table>
 </div>
@@ -2610,11 +2682,44 @@ bytes, aligned to 4.</p>
 </thead>
 <tbody>
 <tr><td><code>state</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The Smithy window’s whole state word (<code>uUIBlackSmith</code> +4). Its low bytes are <code>03 00</code> on the weapon and armor list.</td></tr>
-<tr><td><code>category</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The list’s equipment type (<code>uUIBlackSmith</code> +0x5c): a weapon type 7 to 21, or an armor type 1 to 5. See <a href="#equipment-types">Equipment types</a>.</td></tr>
+<tr><td><code>category</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The list’s equipment type (<code>uUIBlackSmith</code> +0x5c): a weapon type, 7 or higher, or an armor type 1 to 5. See <a href="#equipment-types">Equipment types</a>.</td></tr>
 <tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The number on the cursor’s row. 0 for an empty row.</td></tr>
 <tr><td><code>reserved</code></td><td><code>uint8_t[2]</code></td><td><code>[u8; 2]</code></td><td>Always 0. The game keeps no level on this list.</td></tr>
 <tr><td><code>frame</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>Counts every time WishFinder fills the node. Two reads with the same <code>frame</code> saw the same fill.</td></tr>
 <tr><td><code>reserved_tail</code></td><td><code>uint8_t[4]</code></td><td><code>[u8; 4]</code></td><td>Always 0.</td></tr>
+</tbody>
+</table>
+</div>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="wishfinderweapon"><a class="header" href="#wishfinderweapon">WishFinderWeapon</a></h1>
+<pre><code class="language-cpp">typedef struct {
+    uint16_t category;
+    uint16_t number;
+    uint8_t level;
+    uint8_t reserved[3];
+} WishFinderWeapon;
+</code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Weapon {
+    pub category: u16,
+    pub number: u16,
+    pub level: u8,
+    pub reserved: [u8; 3],
+}</code></pre>
+<p>One weapon at one level, filled by <a href="#weapon_parent_full"><code>weapon_parent_full</code></a>. It is 8
+bytes, aligned to 4.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>C++</th><th>Rust</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>category</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon’s <a href="#equipment-types">equipment type</a>.</td></tr>
+<tr><td><code>number</code></td><td><code>uint16_t</code></td><td><code>u16</code></td><td>The weapon number.</td></tr>
+<tr><td><code>level</code></td><td><code>uint8_t</code></td><td><code>u8</code></td><td>The level, counted from 1.</td></tr>
+<tr><td><code>reserved</code></td><td><code>uint8_t[3]</code></td><td><code>[u8; 3]</code></td><td>Always 0.</td></tr>
 </tbody>
 </table>
 </div>
@@ -2629,10 +2734,10 @@ bytes, aligned to 4.</p>
 <tbody>
 <tr><td>Key kinds</td><td>0 forge, 1 upgrade, 2 decoration, 3 kinsect level-up</td><td><a href="#keys">Keys</a></td></tr>
 <tr><td>Key layout</td><td>kind, level from 0, equipment type, number</td><td><a href="#keys">Keys</a></td></tr>
-<tr><td>Equipment types</td><td>1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons</td><td><a href="#equipment-types">Equipment types</a></td></tr>
+<tr><td>Equipment types</td><td>1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons, 25 to 31 weapons other mods add</td><td><a href="#equipment-types">Equipment types</a></td></tr>
 <tr><td>Smithy tones</td><td>0 accept, 1 cancel, 2 deny</td><td><a href="#smithy_sound"><code>smithy_sound</code></a></td></tr>
 <tr><td>The player’s list</td><td>owner 0</td><td><a href="#search"><code>search</code></a></td></tr>
-<tr><td>API version</td><td>8</td><td><a href="#versions">Versions</a></td></tr>
+<tr><td>API version</td><td>9</td><td><a href="#versions">Versions</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -2768,6 +2873,7 @@ stores. Keys hold it, and the functions take it as <code>category</code>.</p>
 <tr><td>6</td><td>Talisman; the Decorations list uses it too</td></tr>
 <tr><td>7 to 21</td><td>Weapons: the weapon table’s number + 7, so W00 is 7 and W14 is 21</td></tr>
 <tr><td>12</td><td>Unused</td></tr>
+<tr><td>25 to 31</td><td>Weapons other mods add. 31 is the highest type the equipment box holds</td></tr>
 <tr><td>20</td><td>Also the kinsect level-up key’s category</td></tr>
 </tbody>
 </table>
@@ -2796,10 +2902,24 @@ stores. Keys hold it, and the functions take it as <code>category</code>.</p>
 </tbody>
 </table>
 </div>
+<p>Another mod picks the types of the weapons it adds. umhguex uses two:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Weapon</th><th>Type</th></tr>
+</thead>
+<tbody>
+<tr><td>Accel Axe</td><td>25</td></tr>
+<tr><td>Tonfas</td><td>26</td></tr>
+</tbody>
+</table>
+</div>
 <p>In play, long sword crafts have reported 14, an Insect Glaive upgrade 20 and a decoration 6.</p>
-<p><a href="#weapon_step"><code>weapon_step</code></a>, <a href="#weapon_parent"><code>weapon_parent</code></a> and
-<a href="#weapon_owned"><code>weapon_owned</code></a> take a weapon type. They refuse anything outside 7
-to 21, and refuse 12.</p>
+<p><a href="#weapon_step"><code>weapon_step</code></a>,
+<a href="#weapon_parent_full"><code>weapon_parent_full</code></a>,
+<a href="#weapon_parent"><code>weapon_parent</code></a> and
+<a href="#weapon_owned"><code>weapon_owned</code></a> take any weapon type in the table, and refuse the
+others. WishFinder r186 and older refuse 25 to 31 too.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="behavior"><a class="header" href="#behavior">Behavior</a></h1>
 <p>How every call behaves, whatever it does.</p>
@@ -2882,19 +3002,22 @@ dropped without a report.</p>
 <tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r146 and later</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
-<tr><td>r72 to r135</td><td>8</td><td>Everything in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
+<tr><td>r187 and later</td><td>9</td><td>Adds <code>weapon_parent_full</code>; the weapon functions and <code>smithy_node</code> take weapon types other mods add</td></tr>
+<tr><td>r146 to r186</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
+<tr><td>r72 to r135</td><td>8</td><td>Everything else in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
 <tr><td>r69 and older</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
 </tbody>
 </table>
 </div>
 <p>A later version only adds entries at the end of the table. So a plugin built for version 8 keeps
 working with later WishFinder releases. It must call only the entries this book names.</p>
+<p><code>wishfinder.h</code> and <code>wishfinder.rs</code> ask for version 9. To work with r186 and older too, accept version
+8 and call <code>weapon_parent_full</code> only when <code>version</code> is 9 or more.</p>
 <p>The layout of <a href="#wishfinderentry"><code>WishFinderEntry</code></a> has not changed since version 1.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="c-header"><a class="header" href="#c-header">C header</a></h1>
 <p>Copy <code>wishfinder.h</code> into your plugin. It works from C and C++.</p>
-<pre><code class="language-c">/* WishFinder API version 8, for C++ (and C) Forge plugins.
+<pre><code class="language-c">/* WishFinder API version 9, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * WishFinder lists the materials the player wants and marks the quests that give them. Your plugin
@@ -2908,8 +3031,10 @@ working with later WishFinder releases. It must call only the entries this book 
  *   forge_onInit has run by then, so load order doesn't matter.
  * - Keep the table: it stays valid for as long as the game runs. If your second forge_onUpdate
  *   comes without it, WishFinder is missing, switched off or older than r72.
- * - Use the table when its `version` is WISHFINDER_API_VERSION (8) or more. A later version only
+ * - Use the table when its `version` is WISHFINDER_API_VERSION (9) or more. A later version only
  *   adds entries at the end. Call only the entries this header names.
+ * - WishFinder r186 and older have version 8, without weapon_parent_full. To work with them too,
+ *   accept 8 and call weapon_parent_full only from 9 on.
  * - Each table entry is the WishFinder function wishfinder_ plus the entry's name: sync is
  *   wishfinder_sync. protected_ is wishfinder_protected.
  * - add, target, remove and sync are queued for WishFinder's next update. True means the request
@@ -2924,7 +3049,7 @@ working with later WishFinder releases. It must call only the entries this book 
 #include &lt;stdbool.h&gt;
 #endif
 
-#define WISHFINDER_API_VERSION 8u
+#define WISHFINDER_API_VERSION 9u
 
 #ifdef __cplusplus
 extern "C" {
@@ -2948,6 +3073,14 @@ typedef struct {
     uint8_t reserved_tail[4]; /* always zero */
 } WishFinderSmithyNode;       /* 16 bytes, 4-byte aligned */
 
+/* One weapon at one level, from weapon_parent_full. */
+typedef struct {
+    uint16_t category;   /* the equipment type */
+    uint16_t number;     /* the weapon number */
+    uint8_t level;       /* counted from 1 */
+    uint8_t reserved[3]; /* always zero */
+} WishFinderWeapon;      /* 8 bytes, 4-byte aligned */
+
 /* kind 0 craft, 1 upgrade, 2 decoration, 3 kinsect level-up; category the equipment type; level counted from 0. */
 static inline uint32_t wishfinder_key(uint8_t kind, uint8_t category, uint16_t number, uint8_t level) {
     return (uint32_t)(kind &amp; 3) &lt;&lt; 30 | (uint32_t)(level &amp; 0x3f) &lt;&lt; 24 | (uint32_t)category &lt;&lt; 16 | number;
@@ -2970,7 +3103,7 @@ static inline uint8_t wishfinder_key_kind(uint32_t key) {
 enum { WISHFINDER_SOUND_ACCEPT = 0, WISHFINDER_SOUND_CANCEL = 1, WISHFINDER_SOUND_DENY = 2 };
 
 typedef struct {
-    uint32_t version;    /* what wishfinder_api_version returns: 8 or more */
+    uint32_t version;    /* what wishfinder_api_version returns */
     bool (*add)(const WishFinderEntry *entry);
     bool (*remove)(uint32_t key);
     bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
@@ -2984,7 +3117,9 @@ typedef struct {
     bool (*protected_)(uint32_t key);
     bool (*smithy_entry)(WishFinderEntry *out);
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
-} WishFinderApi;    /* 56 bytes on the Switch's 32-bit ARM */
+    uintptr_t reserved;  /* always 0 */
+    bool (*weapon_parent_full)(uint32_t category, uint16_t number, uint8_t level, WishFinderWeapon *out);
+} WishFinderApi;    /* 64 bytes on the Switch's 32-bit ARM */
 
 /* Your plugin defines and exports this. WishFinder calls it. */
 void wishfinder_on_register(const WishFinderApi *api);
@@ -3017,7 +3152,7 @@ it defines <code>wishfinder_on_register</code> and imports nothing.</p>
 // - add_armor_set adds every piece of an armor set that isn't listed yet (armor_piece).
 // - toggle_line lists what the player still needs to reach a weapon level. That includes the
 //   weapons it is derived from, and the last step becomes a chain target (weapon_owned,
-//   weapon_step, weapon_parent, target). toggle_weapon_line does it for the weapon under the cursor
+//   weapon_step, weapon_parent_full, target). toggle_weapon_line does it for the weapon under the cursor
 //   (smithy_node).
 // - add_weapon_forge and add_weapon_upgrade add one weapon level the way the player picked it on
 //   the mod's own screen (weapon_step, add).
@@ -3035,7 +3170,7 @@ it defines <code>wishfinder_on_register</code> and imports nothing.</p>
 
 namespace example {
 
-// WishFinder's table. It stays null when WishFinder is missing or older than r72.
+// WishFinder's table. It stays null when WishFinder is missing or older than r187.
 const WishFinderApi *g_api = nullptr;
 
 // The player's own list, as search's owner. A mod never syncs under it.
@@ -3161,12 +3296,14 @@ void read_node() {
 }
 // ANCHOR_END: read_node
 
+// The game's weapon types are 7 to 21 without 12. Other mods add theirs from 25 to 31.
 bool is_weapon(uint32_t category) {
-    return category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12;
+    return (category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12) || (category &gt;= 25 &amp;&amp; category &lt;= 31);
 }
 
 // The weapon tables count levels from 1, and a line ends at the first level with no step.
-constexpr uint8_t MAX_LEVEL = 15;
+// The equipment box has room for 32 levels.
+constexpr uint8_t MAX_LEVEL = 32;
 
 // The highest level the tables have for a weapon, 0 when they have none.
 uint8_t top_level(uint32_t category, uint16_t number) {
@@ -3215,11 +3352,11 @@ uint32_t weapon_line(uint32_t category, uint16_t number, uint8_t to, WishFinderE
         // A level the Forge list makes, or one the player owns, is where the line starts.
         if (forge != 0 || owned &gt; 0) break;
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        uint32_t parent = 0;
-        if (!g_api-&gt;weapon_parent(category, number, 1, &amp;parent)) break;
-        category = parent &gt;&gt; 16;
-        number = (parent &gt;&gt; 8) &amp; 0xff;
-        to = parent &amp; 0xff;
+        WishFinderWeapon parent{};
+        if (!g_api-&gt;weapon_parent_full(category, number, 1, &amp;parent)) break;
+        category = parent.category;
+        number = parent.number;
+        to = parent.level;
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     uint32_t filled = 0;
@@ -3365,8 +3502,9 @@ It also exports <code>wishfinder_on_register</code> and keeps the table for you.
 use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end; call
-/// only the entries this module names.
-pub const WISHFINDER_API_VERSION: u32 = 8;
+/// only the entries this module names. WishFinder r186 and older have version 8, without
+/// `weapon_parent_full`. To work with them too, accept 8 and call it only from 9 on.
+pub const WISHFINDER_API_VERSION: u32 = 9;
 /// The player's own list, as `search`'s owner. A mod never syncs under it.
 pub const PLAYER: u32 = 0;
 
@@ -3400,7 +3538,7 @@ impl Entry {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SmithyNode {
     pub state: u32,
-    /// The equipment type: 1..5 armor, 6 talismans and decorations, 7..21 the weapon table + 7.
+    /// The equipment type: 1..5 armor, 6 talismans and decorations, 7 and up weapons.
     pub category: u16,
     /// 0 for an empty row.
     pub number: u16,
@@ -3410,6 +3548,19 @@ pub struct SmithyNode {
     pub reserved_tail: [u8; 4],
 }
 const _: () = assert!(core::mem::size_of::&lt;SmithyNode&gt;() == 16);
+
+/// One weapon at one level, WishFinder's `WishFinderWeapon`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Weapon {
+    /// The equipment type.
+    pub category: u16,
+    pub number: u16,
+    /// Counted from 1.
+    pub level: u8,
+    pub reserved: [u8; 3],
+}
+const _: () = assert!(core::mem::size_of::&lt;Weapon&gt;() == 8);
 
 /// The key the Smithy gives an item: kind 0 craft, 1 upgrade, 2 decoration, 3 kinsect level-up.
 /// `category` is the equipment type, and `level` counts from 0.
@@ -3451,9 +3602,11 @@ pub struct Api {
     pub protected: unsafe extern "C" fn(u32) -&gt; bool,
     pub smithy_entry: unsafe extern "C" fn(*mut Entry) -&gt; bool,
     pub armor_piece: unsafe extern "C" fn(u32, u16, *mut Entry) -&gt; bool,
+    pub reserved: usize,
+    pub weapon_parent_full: unsafe extern "C" fn(u32, u16, u8, *mut Weapon) -&gt; bool,
 }
 #[cfg(target_pointer_width = "32")]
-const _: () = assert!(core::mem::size_of::&lt;Api&gt;() == 56);
+const _: () = assert!(core::mem::size_of::&lt;Api&gt;() == 64);
 
 static API: AtomicPtr&lt;Api&gt; = AtomicPtr::new(core::ptr::null_mut());
 
@@ -3513,11 +3666,18 @@ pub fn weapon_step(api: &amp;Api, category: u32, number: u16, level: u8) -&gt; O
     // SAFETY: one writable entry, which WishFinder fills or leaves alone.
     unsafe { (api.weapon_step)(category, number, level, &amp;mut out) }.then_some(out)
 }
-/// The weapon a level 1 is upgraded from, packed as `category &lt;&lt; 16 | number &lt;&lt; 8 | level`.
+/// The weapon a level 1 is upgraded from, packed as `category &lt;&lt; 16 | number &lt;&lt; 8 | level`. `None` for a
+/// parent number above 255; `weapon_parent_full` names those too.
 pub fn weapon_parent(api: &amp;Api, category: u32, number: u16, level: u8) -&gt; Option&lt;u32&gt; {
     let mut out = 0;
     // SAFETY: one writable word, which WishFinder fills or leaves alone.
     unsafe { (api.weapon_parent)(category, number, level, &amp;mut out) }.then_some(out)
+}
+/// The weapon a level 1 is upgraded from, whatever its number.
+pub fn weapon_parent_full(api: &amp;Api, category: u32, number: u16, level: u8) -&gt; Option&lt;Weapon&gt; {
+    let mut out = Weapon::default();
+    // SAFETY: one writable record, which WishFinder fills or leaves alone.
+    unsafe { (api.weapon_parent_full)(category, number, level, &amp;mut out) }.then_some(out)
 }
 /// Plays one of the Smithy's tones. False for a kind it does not know.
 pub fn smithy_sound(api: &amp;Api, kind: u8) -&gt; bool {
@@ -3565,7 +3725,7 @@ WishFinder. They check each of the five jobs.</p>
 //! - `add_armor_set` adds every piece of an armor set that isn't listed yet (armor_piece).
 //! - `toggle_line` lists what the player still needs to reach a weapon level. That includes the
 //!   weapons it is derived from, and the last step becomes a chain target (weapon_owned,
-//!   weapon_step, weapon_parent, target). `toggle_weapon_line` does it for the weapon under the cursor
+//!   weapon_step, weapon_parent_full, target). `toggle_weapon_line` does it for the weapon under the cursor
 //!   (smithy_node).
 //! - `add_weapon_forge` and `add_weapon_upgrade` add one weapon level the way the player picked it
 //!   on the mod's own screen (weapon_step, add).
@@ -3729,12 +3889,14 @@ pub fn read_node() {
 }
 // ANCHOR_END: read_node
 
+/// The game's weapon types are 7 to 21 without 12. Other mods add theirs from 25 to 31.
 pub const fn is_weapon(category: u32) -&gt; bool {
-    category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12
+    category &gt;= 7 &amp;&amp; category &lt;= 21 &amp;&amp; category != 12 || category &gt;= 25 &amp;&amp; category &lt;= 31
 }
 
 /// The weapon tables count levels from 1, and a line ends at the first level with no step.
-const MAX_LEVEL: u8 = 15;
+/// The equipment box has room for 32 levels.
+const MAX_LEVEL: u8 = 32;
 
 /// The highest level the tables have for a weapon, 0 when they have none.
 pub fn top_level(category: u32, number: u16) -&gt; u8 {
@@ -3786,10 +3948,8 @@ pub fn weapon_line(mut category: u32, mut number: u16, mut to: u8, out: &amp;mut
             break;
         }
         // Otherwise level 1 is an upgrade from another weapon, whose steps come first.
-        let Some(parent) = weapon_parent(api, category, number, 1) else { break };
-        category = parent &gt;&gt; 16;
-        number = ((parent &gt;&gt; 8) &amp; 0xff) as u16;
-        to = (parent &amp; 0xff) as u8;
+        let Some(parent) = weapon_parent_full(api, category, number, 1) else { break };
+        (category, number, to) = (parent.category as u32, parent.number, parent.level);
     }
     // The oldest weapon's steps go first, so the list reads in the order the player makes them.
     let mut filled = 0;

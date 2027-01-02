@@ -10,7 +10,7 @@ The words this book uses, in alphabetical order.
 | chain target | A weapon step listed with `target`. While it is listed, the player can't remove the steps of its chain, and removing it takes them along. |
 | derive | A weapon level 1 made by upgrading another weapon, as Bone Bludgeon 1 can come from Bone Hammer 2. `weapon_parent` names that weapon. |
 | entry | One item on the list: a key, up to four materials and a name. `WishFinderEntry` in C++, `Entry` in Rust. |
-| equipment type | The game's number for a kind of equipment, as the equipment box stores it: 1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons. Also called the category. |
+| equipment type | The game's number for a kind of equipment, as the equipment box stores it: 1 to 5 armor, 6 talismans and decorations, 7 to 21 weapons, 25 to 31 weapons other mods add. Also called the category. |
 | forge | Making an item from materials alone, on the Forge Weapons or Forge Armor screen. Key kind 0. |
 | frame | A counter in the Smithy node that goes up every time WishFinder fills it. |
 | key | The number that names an item and the Smithy screen that makes it. It packs kind, level, equipment type and number. |

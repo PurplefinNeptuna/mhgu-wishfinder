@@ -19,7 +19,7 @@ Used in: [Adding what the player picked](../manual/adding.md), [Weapon lines](..
 
 | Name | C++ | Rust | Description |
 | --- | --- | --- | --- |
-| `category` | `uint32_t` | `u32` | The weapon's equipment type, 7 to 21 but not 12. See [Equipment types](../reference/equipment-types.md). |
+| `category` | `uint32_t` | `u32` | The weapon's equipment type, 7 to 21 but not 12, or 25 to 31 for a type another mod adds. See [Equipment types](../reference/equipment-types.md). |
 | `number` | `uint16_t` | `u16` | The weapon number, as the game's tables and equipment box have it. Not 0. |
 | `level` | `uint8_t` | `u8` | The level to reach, counted from 1. Not 0. |
 | `out` | `WishFinderEntry *` | (returned) | The record to fill. See [WishFinderEntry](../records/entry.md). |
@@ -75,7 +75,7 @@ uint8_t top_level(uint32_t category, uint16_t number) {
     if (!g_api) return 0;
     WishFinderEntry step{};
     uint8_t level = 0;
-    while (level < 15 && g_api->weapon_step(category, number, level + 1, &step)) ++level;
+    while (level < 32 && g_api->weapon_step(category, number, level + 1, &step)) ++level;
     return level;
 }
 ```
@@ -84,6 +84,6 @@ uint8_t top_level(uint32_t category, uint16_t number) {
 // The highest level the tables have for a weapon, 0 when they have none.
 fn top_level(category: u32, number: u16) -> u8 {
     let Some(api) = api() else { return 0 };
-    (1..=15).take_while(|&level| weapon_step(api, category, number, level).is_some()).count() as u8
+    (1..=32).take_while(|&level| weapon_step(api, category, number, level).is_some()).count() as u8
 }
 ```

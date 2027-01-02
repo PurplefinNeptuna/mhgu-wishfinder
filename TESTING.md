@@ -131,6 +131,7 @@ On MHGU Recomp, with umhguex on and Definitive Edition off.
 3. **The start.** The log has `WishFinder found umhguex: 37 quests, 145 reward lists` (beta 0.0.5), then `quest table built: 1891 quest files, 0 skipped`, and no line about quests that could not be read. The next start reads the table from the save.
 4. **A quest and its drops.** List a piece that needs a material of one of umhguex's new monsters. Its quest shows an icon at the counter, and its Wishlist page names how the monster gives the material.
 5. **A new weapon.** List an upgrade of an Accel Axe or Tonfas weapon whose earlier steps you don't own. The steps show as `(chain)`, each with the right icon. Make one step from the Wishlist page: you get it, and it leaves the list.
+6. **KatSmithy.** With KatSmithy on, open the Smithy and its Forge list. The log has `WF registered: WishFinder API version 9`, and nothing crashes.
 
 ## The quest table
 

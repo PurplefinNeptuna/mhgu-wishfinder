@@ -182,14 +182,17 @@
 <tr><th>WishFinder</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r146 and later</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
-<tr><td>r72 to r135</td><td>8</td><td>Everything in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
+<tr><td>r187 and later</td><td>9</td><td>Adds <code>weapon_parent_full</code>; the weapon functions and <code>smithy_node</code> take weapon types other mods add</td></tr>
+<tr><td>r146 to r186</td><td>8</td><td><code>weapon_step</code> answers the forge at every level the Forge list makes</td></tr>
+<tr><td>r72 to r135</td><td>8</td><td>Everything else in this book, handed over as a table; <code>weapon_step</code> answers the forge only at level 1</td></tr>
 <tr><td>r69 and older</td><td>7</td><td>The same functions, exported by name only; nothing calls <code>wishfinder_on_register</code></td></tr>
 </tbody>
 </table>
 </div>
 <p>A later version only adds entries at the end of the table. So a plugin built for version 8 keeps
 working with later WishFinder releases. It must call only the entries this book names.</p>
+<p><code>wishfinder.h</code> and <code>wishfinder.rs</code> ask for version 9. To work with r186 and older too, accept version
+8 and call <code>weapon_parent_full</code> only when <code>version</code> is 9 or more.</p>
 <p>The layout of <a href="../records/entry.html"><code>WishFinderEntry</code></a> has not changed since version 1.</p>
 
                     </main>

@@ -1,6 +1,6 @@
 # WishFinder API for other mods
 
-WishFinder exports fifteen C functions. Another Forge plugin can use them to
+WishFinder exports sixteen C functions. Another Forge plugin can use them to
 put items on the player's wishlist, keep its own items there, ask what is listed, or
 read the Smithy screen the player is standing on. Quest icons and material totals then
 include those items like any other.
@@ -22,59 +22,50 @@ typedef struct {
     char name[48];      // shown in the panel; NUL-terminated or cut at 47 bytes
 } WishFinderEntry;        // 64 bytes, 4-byte aligned
 
-uint32_t wishfinder_api_version(void); // 8
-bool wishfinder_add(const WishFinderEntry *entry);
-bool wishfinder_remove(uint32_t key);
-bool wishfinder_sync(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
-bool wishfinder_search(uint32_t owner, uint32_t key);
-
-// version 3: reading the Smithy. Version 2 added these four calls and the
-// node below; version 3 rebuilt the weapon steps and added wishfinder_weapon_parent;
-// version 4 keys each step as the Smithy makes it.
+// What smithy_node fills.
 typedef struct {
     uint32_t state;      // uUIBlackSmith +4, the whole state word
     uint16_t category;   // +0x5c, the equipment type: weapon table + 7
-    uint16_t number; // the cursor row's number (row +2), 0 for an empty row
+    uint16_t number;     // the cursor row's number (row +2), 0 for an empty row
     uint8_t reserved[2]; // always zero: the game carries no selected level here
     uint16_t frame;      // counts every fill since WishFinder loaded
     uint8_t reserved_tail[4]; // always zero
 } WishFinderSmithyNode;    // 16 bytes, 4-byte aligned
 
-bool wishfinder_smithy_node(WishFinderSmithyNode *out);
-uint8_t wishfinder_weapon_owned(uint32_t category, uint16_t number);
-bool wishfinder_weapon_step(uint32_t category, uint16_t number, uint8_t level,
-                          WishFinderEntry *out);
-bool wishfinder_weapon_parent(uint32_t category, uint16_t number, uint8_t level,
-                            uint32_t *out);  // version 3: (category << 16) | (number << 8) | level
-bool wishfinder_smithy_sound(uint8_t kind);  // 0 accept, 1 cancel, 2 deny
-
-// version 5: chain targets.
-bool wishfinder_target(const WishFinderEntry *entry);
-bool wishfinder_protected(uint32_t key);
-
-// version 6: the armor piece under the forge-list cursor.
-bool wishfinder_smithy_entry(WishFinderEntry *out);
-
-// version 7: any armor piece's craft, from WishFinder's table.
-bool wishfinder_armor_piece(uint32_t category, uint16_t number, WishFinderEntry *out);
-
-// version 8 (r70): the functions above as a table, handed to your plugin.
+// What weapon_parent_full fills.
 typedef struct {
-    uint32_t version;    // what wishfinder_api_version returns: 8 or more
+    uint16_t category;   // the equipment type
+    uint16_t number;
+    uint8_t level;       // counted from 1
+    uint8_t reserved[3]; // always zero
+} WishFinderWeapon;      // 8 bytes, 4-byte aligned
+
+// version 8 (r70): every function as a table, handed to your plugin.
+typedef struct {
+    uint32_t version;    // what wishfinder_api_version returns
     bool (*add)(const WishFinderEntry *entry);
     bool (*remove)(uint32_t key);
     bool (*sync)(uint32_t owner, const WishFinderEntry *entries, uint32_t count);
     bool (*search)(uint32_t owner, uint32_t key);
+    // version 2, with the weapon steps rebuilt in 3 and keyed as the Smithy makes them in 4
     bool (*smithy_node)(WishFinderSmithyNode *out);
     uint8_t (*weapon_owned)(uint32_t category, uint16_t number);
     bool (*weapon_step)(uint32_t category, uint16_t number, uint8_t level, WishFinderEntry *out);
+    // version 3: *out is (category << 16) | (number << 8) | level
     bool (*weapon_parent)(uint32_t category, uint16_t number, uint8_t level, uint32_t *out);
+    // 0 accept, 1 cancel, 2 deny
     bool (*smithy_sound)(uint8_t kind);
+    // version 5: chain targets
     bool (*target)(const WishFinderEntry *entry);
     bool (*protected_)(uint32_t key);
+    // version 6: the armor piece under the forge-list cursor
     bool (*smithy_entry)(WishFinderEntry *out);
+    // version 7: any armor piece's craft, from WishFinder's table
     bool (*armor_piece)(uint32_t category, uint16_t number, WishFinderEntry *out);
-} WishFinderApi;    // 56 bytes on the Switch's 32-bit ARM
+    // version 9 (r187): always 0, then the parent of a weapon of any number
+    uintptr_t reserved;
+    bool (*weapon_parent_full)(uint32_t category, uint16_t number, uint8_t level, WishFinderWeapon *out);
+} WishFinderApi;    // 64 bytes on the Switch's 32-bit ARM
 
 // r146 and later, still version 8: wishfinder_weapon_step answers the forge at every level the Forge list
 // makes, not only at level 1.
@@ -97,11 +88,11 @@ WishFinder calls it once, on its first `forge_onUpdate`. Forge runs every plugin
 before any `forge_onUpdate`, so whatever your `forge_onInit` set up is ready, and load order doesn't
 matter. Keep the table, or the entries you use. It stays valid for as long as the game runs.
 
-Check `api->version >= 8` before you use it. Version 8 is the first that hands the table over and it
-has every call on this page. The version rises only when an entry is appended at the end, and a
+Check `api->version >= 8` before you use it, and `>= 9` before you call `weapon_parent_full`. Version 8
+is the first that hands the table over, and it has every other call on this page. The version rises only when an entry is appended at the end, and a
 caller calls only the entries this page names: a version above the one you were written for
-promises nothing about a slot you can't name. KatSmithy 1.5.0 calls offset 0x38 when
-the version is above 8, so a version 9 without that entry crashes it. If your second
+promises nothing about a slot you can't name. KatSmithy 1.5.0 to 2.0.1-rc2 call offset 0x38 above
+version 8 unless it is null, so `reserved` sits there and stays 0. If your second
 `forge_onUpdate` comes and `wishfinder_on_register` hasn't been called, WishFinder isn't installed,
 is switched off or is older than r70.
 
@@ -182,8 +173,7 @@ it twice in a row: equal `frame` and equal fields mean the row has settled, whic
 a preview or a menu wants before it acts on it. `state` is filled even for an empty row
 (`number` 0), so an empty row is told apart from no answer. Only the weapon and armor
 list of the game's own smithy object fills the node: `state` low bytes `03 00` (Decorations
-is `05 00`, the upgrade list `07 19`) and a `category` that is a weapon table (7..21,
-never 12) or, from version 6, an armor type (1..5, head to legs).
+is `05 00`, the upgrade list `07 19`) and a `category` that is a weapon type (see "Keys") or, from version 6, an armor type (1..5, head to legs).
 
 **The armor piece there: `wishfinder_smithy_entry` (version 6).** On an armor row of that list, fills
 one `WishFinderEntry` from the game's own row under the cursor: the craft key the forge's finish
@@ -238,7 +228,11 @@ becomes `(parent category << 16) | (parent number << 8) | parent level`, which h
 back to `wishfinder_weapon_step` and `wishfinder_weapon_owned`. The parent is the shortest derive the
 game lists for that number. False when the Forge list makes that level 1 (even where it can also be
 derived, as the shortest route needs no parent), when the
-tables name no level, or when the parent pointer is unaligned or not writable.
+tables name no level, or when the parent pointer is unaligned or not writable. It is also false for a
+parent number above 255, which doesn't fit in `out`.
+
+**The same parent, any number: `wishfinder_weapon_parent_full` (version 9).** Fills one
+`WishFinderWeapon` under the same conditions, without that limit. Use this one.
 
 **The Smithy's own tone: `wishfinder_smithy_sound`.** `0` accept, `1` cancel, `2` deny: the
 same three sounds a right-stick press makes there. False for any other kind.
@@ -251,7 +245,7 @@ changed; use `wishfinder_search` on a later frame to see the result. False means
 not taken: owner 0, or an entry pointer that is unaligned or not readable. WishFinder r163 and older
 also answer false when 64 requests or two syncs are waiting. Try again on a later frame.
 
-`wishfinder_smithy_node`, `wishfinder_smithy_entry`, `wishfinder_armor_piece`, `wishfinder_weapon_owned`, `wishfinder_weapon_step`, `wishfinder_protected` and
+`wishfinder_smithy_node`, `wishfinder_smithy_entry`, `wishfinder_armor_piece`, `wishfinder_weapon_owned`, `wishfinder_weapon_step`, `wishfinder_weapon_parent`, `wishfinder_weapon_parent_full`, `wishfinder_protected` and
 `wishfinder_smithy_sound` answer on the spot: nothing is queued, and a later frame is not
 needed to see the result.
 
@@ -287,6 +281,9 @@ The category is the game's equipment type, the same number the equipment box sto
 | 1, 2, 3, 4, 5 | Armor: head, chest, arms, waist, legs |
 | 6 | Talisman; the Decorations list uses it too |
 | 7..21 | Weapons: table W00..W14 + 7 (12 is unused) |
+| 25..31 | Weapons another mod adds; umhguex uses 25 (Accel Axe) and 26 (Tonfas) |
+
+From r187 the weapon calls and the node take 25..31 too. 31 is the highest type the equipment box holds.
 
 | Screen | kind | category | number | level |
 | --- | --- | --- | --- | --- |
@@ -326,7 +323,7 @@ table to do the same five things:
 - add every piece of an armor set that isn't listed yet (`armor_piece`);
 - queue what the player still needs to finish the weapon under the cursor, including the weapons
   it's derived from, and make the last step a chain target (`smithy_node`, `weapon_owned`,
-  `weapon_step`, `weapon_parent`, `target`). Pressed again, it takes the line off;
+  `weapon_step`, `weapon_parent_full`, `target`). Pressed again, it takes the line off;
 - add one weapon level the way the player picked it on the mod's own screen, forged or upgraded
   (`weapon_step`, `add`).
 

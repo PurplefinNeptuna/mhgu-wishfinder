@@ -390,7 +390,7 @@ pub(super) static PAGE_GAME_ROWS: AtomicU32 = AtomicU32::new(0);
 pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
     let (kind, category, number, level) =
         ((key >> 30) as u8, (key >> 16 & 0xff) as u16, key as u16, (key >> 24 & 0x3f) as u16);
-    if kind != KIND_CRAFT || !((1..=5).contains(&category) || listed_weapon(category as u32)) {
+    if kind != KIND_CRAFT || !((1..=5).contains(&category) || weapon_category(category as u32)) {
         return None;
     }
     let weapon = category >= 7;

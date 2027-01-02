@@ -29,11 +29,11 @@ KatSmithy showed that row on the Lv1 node (`work/wishfinder/FORGE_ROUTE_PLAN.md`
 ## Plugin API
 
 Exports in `src/api.rs`, types in `core/src/api.rs`; the contract for other mods' authors, with keys and examples, is `API.md`.
-Version 8 hands them to callers, as Purple-lib does: on its first `forge_onUpdate`, WishFinder walks the readable and executable mappings (`memory::code_mappings`), reads each NRO's symbol table (`core/src/nro.rs`, Purple-lib's reader) for `wishfinder_on_register`, and calls each word-aligned, executable one with the static `api::API` table (56 bytes, the exports in `API.md` order), then logs how many it called.
+Version 8 hands them to callers, as Purple-lib does: on its first `forge_onUpdate`, WishFinder walks the readable and executable mappings (`memory::code_mappings`), reads each NRO's symbol table (`core/src/nro.rs`, Purple-lib's reader) for `wishfinder_on_register`, and calls each word-aligned, executable one with the static `api::API` table (64 bytes, the exports in `API.md` order, with a null word at +0x38 that KatSmithy reads and skips), then logs how many it called.
 Forge runs every plugin's `forge_onInit` before any update, so load order does not matter.
 Forge exports no plugin symbol lookup and `nn::ro::LookupSymbol` resolves only the game's own modules, which is why the reader exists; its host test runs it over this build's own NRO against `nm`.
 The exports stay for callers built before version 8.
-`examples/` holds a C++ and a Rust client that use all thirteen calls (their own list, the armor piece under the cursor, an armor set, a weapon line with its parents and a chain target).
+`examples/` holds a C++ and a Rust client that use every call but the packed `weapon_parent` (their own list, the armor piece under the cursor, an armor set, a weapon line with its parents and a chain target).
 `verify` compiles the C++ one with the C++ plugin template's flags, requiring no imports and a defined `wishfinder_on_register`, and the header as C.
 `test` builds the Rust one without `std`, and `core/tests/examples.rs` runs it through a table typed as `api::Api` over a fake WishFinder and checks that every copy of the table lists the entries in the core's order.
 `package` also writes `wishfinder-api-rN.zip` to the delivery folder for other mods' authors: the built book under `wishfinder-book/`, `examples/` and the book's third-party licenses, exactly the files `DISTRIBUTION.json` `archives` lists, so a release ships the same bytes beside the mod ZIP.

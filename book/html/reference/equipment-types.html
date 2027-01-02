@@ -192,6 +192,7 @@ stores. Keys hold it, and the functions take it as <code>category</code>.</p>
 <tr><td>6</td><td>Talisman; the Decorations list uses it too</td></tr>
 <tr><td>7 to 21</td><td>Weapons: the weapon table’s number + 7, so W00 is 7 and W14 is 21</td></tr>
 <tr><td>12</td><td>Unused</td></tr>
+<tr><td>25 to 31</td><td>Weapons other mods add. 31 is the highest type the equipment box holds</td></tr>
 <tr><td>20</td><td>Also the kinsect level-up key’s category</td></tr>
 </tbody>
 </table>
@@ -220,10 +221,24 @@ stores. Keys hold it, and the functions take it as <code>category</code>.</p>
 </tbody>
 </table>
 </div>
+<p>Another mod picks the types of the weapons it adds. umhguex uses two:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Weapon</th><th>Type</th></tr>
+</thead>
+<tbody>
+<tr><td>Accel Axe</td><td>25</td></tr>
+<tr><td>Tonfas</td><td>26</td></tr>
+</tbody>
+</table>
+</div>
 <p>In play, long sword crafts have reported 14, an Insect Glaive upgrade 20 and a decoration 6.</p>
-<p><a href="../functions/weapon-step.html"><code>weapon_step</code></a>, <a href="../functions/weapon-parent.html"><code>weapon_parent</code></a> and
-<a href="../functions/weapon-owned.html"><code>weapon_owned</code></a> take a weapon type. They refuse anything outside 7
-to 21, and refuse 12.</p>
+<p><a href="../functions/weapon-step.html"><code>weapon_step</code></a>,
+<a href="../functions/weapon-parent-full.html"><code>weapon_parent_full</code></a>,
+<a href="../functions/weapon-parent.html"><code>weapon_parent</code></a> and
+<a href="../functions/weapon-owned.html"><code>weapon_owned</code></a> take any weapon type in the table, and refuse the
+others. WishFinder r186 and older refuse 25 to 31 too.</p>
 
                     </main>
 

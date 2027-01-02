@@ -66,8 +66,8 @@ Each step comes from `weapon_step`, which you met in [Adding what the player
 picked](adding.md). Two more functions find the route:
 
 - `weapon_owned(type, number)` is the highest level of that weapon the player owns, or 0.
-- `weapon_parent(type, number, 1, &out)` names the weapon a level 1 is upgraded from. `out` packs
-  it as `type << 16 | number << 8 | level`.
+- `weapon_parent_full(type, number, 1, &out)` names the weapon a level 1 is upgraded from: its type,
+  number and level.
 
 ```cpp
 {{#include ../../../examples/cpp/example.cpp:line}}
@@ -208,5 +208,5 @@ fn remove_line(target_key: u32) -> bool {
 Like `add`, `remove` only queues the change. The line leaves at WishFinder's next update.
 
 Reference: [`weapon_step`](../functions/weapon-step.md), [`weapon_owned`](../functions/weapon-owned.md),
-[`weapon_parent`](../functions/weapon-parent.md), [`target`](../functions/target.md),
+[`weapon_parent_full`](../functions/weapon-parent-full.md), [`target`](../functions/target.md),
 [`remove`](../functions/remove.md), [`protected_`](../functions/protected.md)

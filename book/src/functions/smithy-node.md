@@ -37,8 +37,9 @@ Once per update while the player is in the Smithy, from any thread. It answers o
 ## Notes
 
 Only the weapon and armor list of the game's own Smithy fills the node. There, `state` has low
-bytes `03 00`. `category` is a weapon type (7 to 21, never 12) or an armor type (1 to 5). The
-Decorations list (`05 00`) and the upgrade list (`07 19`) don't fill it.
+bytes `03 00`. `category` is an armor type (1 to 5) or a
+[weapon type](../reference/equipment-types.md), types other mods add included. The Decorations list (`05 00`) and the upgrade
+list (`07 19`) don't fill it.
 
 On an empty row, `number` is 0 but `state` is still filled. So you can tell an empty row from no
 answer.
@@ -54,8 +55,8 @@ list](../manual/smithy-cursor.md#no-level-on-the-weapon-list).
 uint32_t weapon_under_cursor() {
     WishFinderSmithyNode node{};
     if (!g_api || !g_api->smithy_node(&node) || node.number == 0) return 0;
-    // Weapons are types 7 to 21; 12 is unused.
-    if (node.category < 7 || node.category > 21 || node.category == 12) return 0;
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if (node.category < 7) return 0;
     return (uint32_t)node.category << 16 | node.number;
 }
 ```
@@ -67,8 +68,8 @@ fn weapon_under_cursor() -> u32 {
     if node.number == 0 {
         return 0;
     }
-    // Weapons are types 7 to 21; 12 is unused.
-    if node.category < 7 || node.category > 21 || node.category == 12 {
+    // Armor is types 1 to 5. Every other row here is a weapon.
+    if node.category < 7 {
         return 0;
     }
     (node.category as u32) << 16 | node.number as u32
