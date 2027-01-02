@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "mod": "wishfinder",
-  "status": "PUBLISHED",
+  "status": "DEVELOPMENT",
   "runtime_platform": "switch",
-  "reason": "Part names for the last unnamed rewarded breaks: Shogun Ceanataur's shells, Valstrax's back, Ahtal-Neset",
+  "reason": "The user cancelled the release to split the part-name list by game and mod",
   "publication": {
-    "published": true,
-    "url": "https://github.com/PurplefinNeptuna/mhgu-wishfinder/releases/tag/r189",
-    "date": "2027-01-02"
+    "published": false,
+    "url": null,
+    "date": null
   },
   "version": "r189",
   "package_name": "wishfinder",
-  "archive": "wishfinder-r189.zip",
+  "archive": "wishfinder-r189-candidate.zip",
   "runtime_test": "r189 ran on MHGU Recomp beside umhguex, and beside Definitive Edition 6.3.1 with KatSmithy. Both were accepted. See EVIDENCE.json.",
   "runtime_active": true,
   "gamebanana": {
@@ -317,8 +317,6 @@
       "sha256": "03dfc5c9d48a8002fe38717644a099183c8f395df179fb05c350a344774fb4fc"
     }
   },
-  "approval": {
-    "date": "2027-01-02",
-    "basis": "The user wrote \"approved\" to releasing WishFinder r189, NRO 03dfc5c9d48a8002fe38717644a099183c8f395df179fb05c350a344774fb4fc, after runs on MHGU Recomp beside umhguex and beside Definitive Edition 6.3.1 with KatSmithy."
-  }
+  "candidate": "build/wishfinder/candidates/r189/delivery",
+  "candidate_builder": "scripts/build.py"
 }
