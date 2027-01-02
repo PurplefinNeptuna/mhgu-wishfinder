@@ -126,7 +126,8 @@ impl<'a> Words<'a> {
 
 /// The parts a monster's breaks 1 to 5 are, `Word::Break` for one not known. A variant breaks the parts of its base
 /// monster (checked for Definitive Edition's too), except Chaotic Gore Magala. Sources: the game's break subquest
-/// texts, Kiranico's and MHGenDatabase's break names, and Definitive Edition's notes for its own monsters.
+/// texts, Kiranico's and MHGenDatabase's break names, Definitive Edition's notes for its
+/// own monsters, and the hitboxes and models of umhguex's.
 fn parts(monster: u16) -> &'static [Word] {
     use Word::*;
     if monster >= 0x1000 {
@@ -195,6 +196,14 @@ fn parts(monster: u16) -> &'static [Word] {
         0x5a => &[Head, Chest, Back, Claws],
         0x5b => &[Tail, Tail],
         0x5c => &[Horn, Back, Blowholes, Braces],
+        // umhguex's Qurupeco, Gigginox, Great Jaggi, Great Baggi, Great Wroggi, Rukodiora, Kuarusepusu, Bogabadorumu
+        // and Great Apypos.
+        40 => &[Head, Wings],
+        41 => &[Body, Tail, Head],
+        53 | 54 | 59 | 0xac => &[Head],
+        0xa8 => &[Head, Wings, Wings],
+        0xaa => &[Head, Tail, Back, FrontLegs, HindLegs],
+        0xab => &[Head, Break, Back, FrontLegs],
         _ => &[],
     }
 }

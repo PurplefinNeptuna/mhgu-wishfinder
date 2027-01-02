@@ -49,6 +49,27 @@ fn every_way_has_its_own_wording() {
                     Gathering (90%): Secret area";
     assert_eq!(show(&ways, WIDE), [expected]);
 }
+/// Every break that pays a reward in umhguex beta 0.0.5, by monster.
+#[test]
+fn umhguex_monsters_name_every_break() {
+    let breaks: [(u16, &[u16]); 9] = [
+        (0x28, &[1, 2]),
+        (0x29, &[1, 2, 3]),
+        (0x35, &[1]),
+        (0x36, &[1]),
+        (0x3b, &[1]),
+        (0xa8, &[1, 2, 3]),
+        (0xaa, &[1, 2, 3, 4, 5]),
+        (0xab, &[1, 3, 4]),
+        (0xac, &[1]),
+    ];
+    for (monster, numbers) in breaks {
+        for &n in numbers {
+            assert!(how(monster, BREAK + n).1 != Word::Break, "{monster:#x} break {n}");
+        }
+    }
+    assert!(how(0xaa, BREAK + 5).1 == Word::HindLegs && how(0x29, BREAK + 1).1 == Word::Body);
+}
 #[test]
 fn the_same_line_shows_once() {
     // Nakarkos's left and right blowholes.

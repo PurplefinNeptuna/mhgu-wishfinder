@@ -62,6 +62,18 @@ Read from beta 0.0.5's code and its emulated start. No run has shown them yet.
   - That hook is installed apart from the others. If it fails, only these quests are missing.
   - A quest umhguex redefines replaces the game's file, as in the game.
 - **Captures and breaks.** Each monster has five rows of 0x1d4 bytes, one per quest level: the loaded form of the game's `rBui` record. A row with monster 0 is empty.
+- **Break names.** umhguex has none. Its variants break their base monster's parts. The new monsters' names are in `quest_words::parts`, from `dtbparts`, the `bodydata` hitboxes on each model, and quest and item text:
+
+  | Monster | Breaks 1 to 5 |
+  | --- | --- |
+  | Qurupeco `0x28` | Head, Wings |
+  | Gigginox `0x29` | Body, Tail, Head |
+  | Great Jaggi `0x35`, Baggi `0x36`, Wroggi `0x3b`, Apypos `0xac` | Head |
+  | Rukodiora `0xa8` | Head, Wings, Wings (the second stage) |
+  | Kuarusepusu `0xaa` | Head, Tail, Back, Front Legs, Hind Legs |
+  | Bogabadorumu `0xab` | Head, no break 2, Back, Front Legs |
+
+  A monster umhguex adds later shows only "break" until it gets a row. Gureadomosu `0xa9` has breaks but no reward for them.
 - **Carves.** Its monster files in `plugins/extend/enemies` are the game's own format and come before `arc/enemy`.
 - **Weapon types.** Equipment types 25 (Accel Axe) and 26 (Tonfas) are weapon tables 18 and 19. Their rows come from the game's lookups `0x6f9658`, `0x70153c` and `0x13c208`, which umhguex hooks for types 25 to 31. WishFinder reads all seven, so a later type needs no change here, and calls them only when all three are hooked. 31 is the highest type a box record's 5 bits hold.
 - **Icons.** The type icon table is found through the row builder's literal at `0x6f89f0`, which umhguex points at a longer table.

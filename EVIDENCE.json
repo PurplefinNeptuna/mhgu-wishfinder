@@ -2365,5 +2365,14 @@
     "log": "None: a later run with other mods overwrote it, so the loaded builds are not confirmed.",
     "user_report": "\"its ran with DE, but we lost the log because switching mods\"",
     "scope": "The tester reports that it ran. No steps were itemized."
+  },
+  "static_r188": {
+    "version": "r188",
+    "date": "2027-01-02",
+    "nro_sha256": "4157aeb58d342d13e20956d8ce43a9015da57aea4baf89ced97b4a0c9e84bdd4",
+    "runtime": "Not run.",
+    "change": "Part names for the breaks of umhguex's nine new monsters with break rewards.",
+    "basis": "dtbparts break records, bodydata hitboxes placed on each model and looked at, quest text (Jaggi, Baggi, Wroggi and Apypos heads, Rukodiora's wings) and reward item text. None seen in a run.",
+    "summary": "build, test and verify passed, with a host test that every rewarded break of the nine has a name. tests/umhguex.py and tests/definitive_edition.py passed."
   }
 }
