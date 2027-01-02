@@ -107,10 +107,22 @@ for i,(kind,level,number) in enumerate(box_test,1990):
     half(EQUIP_BOX+0x1c+i*44+6,number)
 # A game list left the card off (header flags bit 3, other bits kept).
 u.mem_write(SMITHY+0x2d5c,b'\x0d')
-word(SMITHY+0x6c,0x2000)
+# The press comes from the pad. An update that returns early opens nothing, and the pad word is whole again each time.
+assert read(cursor+0xd)&255==4,'the cursor is on the Wishlist row'
+press(0x2000)
+word(SMITHY+0xa8,0)
+word(SMITHY+0x6c,0)
 u.mem_write(SMITHY+0x4c,b'\4')
+top_menu_runs[0]='early'
+call(MODULE+names['wl_smithy'],SMITHY)
+assert read(SMITHY+4)==1 and not read(SMITHY+0x6c)&0x2000 and read(PAD+0x6bfc)==0x2000 and not sounds
+u.mem_write(SMITHY+0x4c,b'\0')
+top_menu_runs[0]='runs'
 screen.clear()
 call(MODULE+names['wl_smithy'],SMITHY)
+assert read(PAD+0x6bfc)==0x2000 and read(SMITHY+0x6c)==0x2000 and u.mem_read(SMITHY+0x4c,1)==b'\4'
+top_menu_runs[0]=''
+press(0)
 assert read(SMITHY+4)==0x57 and sounds==[1],(hex(read(SMITHY+4)),sounds)
 assert screen[:9]==[('hide',0),('hide',1),('hide',4),('hide',7),('hide',11),('show',3),('show',2),('show',5),('show',
         10)],screen

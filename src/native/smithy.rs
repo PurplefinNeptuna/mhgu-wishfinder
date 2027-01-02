@@ -1,5 +1,6 @@
 //! The Smithy lists: R3 (or L3) toggles, pins, the top menu row, and the hooks that report a craft or upgrade.
 use super::*;
+use wishfinder_core::smithy_list;
 
 pub(super) struct Selected {
     pub(super) key: u32,
@@ -91,7 +92,7 @@ pub fn smithy_guide(this: u32) {
 /// char* text} rows at +0x2d18 + row*8, room for 7) and its cursor at +0x1f64, whose row count the top panel
 /// draws (`0x592ffc`). The game sets four rows on the open, on B from a submenu and on leaving Upgrade
 /// Equipment (`0x54edec(cursor, 4, 1, 0)`), the only writers of state 1, so the fifth goes back on whenever
-/// the count reads 4. A on it stores 4 in +0x4c and the game does nothing more.
+/// the count reads 4. A on it stores 4 in +0x4c and the game does nothing more; `hold_a` keeps A from it all the same.
 pub(super) const MENU_LABELS: u32 = 0x2d14;
 pub(super) const TOP_CURSOR: u32 = 0x1f64;
 pub(super) const MENU_ROW: u32 = 4;
@@ -112,9 +113,52 @@ pub(super) fn top_menu(this: u32) -> bool {
         && matches!(byte(this + MENU_LABELS), Some(7 | 9))
         && memory::half(this + MENU_LABELS + 2) == Some(0)
 }
+/// The smithy's input lock: while this float is above 0 the game masks A itself (`0x6f1b6c`).
+const INPUT_LOCK: u32 = 0xa8;
+/// Whether `hold_a` took A out of the pad word for the update that runs now.
+static A_HELD: AtomicBool = AtomicBool::new(false);
+/// Before the smithy's update: A on WishFinder's top row is kept from it. The game ignores A past its fourth row, but
+/// umhguex rewrites that branch (`0x6f23a0`) so that A on any row past the fourth opens Upgrade Equipment. The update
+/// copies the pad word into +0x6c, so an A left there beforehand shows when it returned early.
+fn hold_a(this: u32, pad: u32) {
+    let cursor = this + TOP_CURSOR;
+    let row = MENU_AT.load(Ordering::Relaxed);
+    let label = MENU_LABEL.load(Ordering::Relaxed);
+    let on_ours = label != 0
+        && byte(cursor + 0xd) == Some(row as u8)
+        && memory::word(this + MENU_LABELS + 8 + row * 8) == Some(label)
+        && memory::word(this + INPUT_LOCK).is_some_and(|lock| f32::from_bits(lock) <= 0.0);
+    let (Some(pressed), Some(copy)) = (memory::word(pad + PAD_PRESSED), memory::word(this + 0x6c)) else {
+        return;
+    };
+    if on_ours && pressed & A != 0 && write_word(this + 0x6c, copy | A) {
+        A_HELD.store(write_word(pad + PAD_PRESSED, pressed & !A), Ordering::Relaxed);
+    }
+}
+/// After the update: A goes back into the pad word. Where the update ran, +0x6c and +0x4c then read as the game leaves
+/// them for A on a row; where it returned early, +0x6c has no A, so nothing opens.
+fn give_back_a(this: u32) {
+    if !A_HELD.swap(false, Ordering::Relaxed) {
+        return;
+    }
+    if let Some(pad) = cell(PAD_CELL) {
+        let _ = write_word(pad + PAD_PRESSED, memory::word(pad + PAD_PRESSED).unwrap_or(0) | A);
+    }
+    let copy = memory::word(this + 0x6c).unwrap_or(0);
+    let _ = write_word(this + 0x6c, copy ^ A);
+    if copy & A == 0 {
+        let _ = write_byte(this + 0x4c, MENU_AT.load(Ordering::Relaxed) as u8);
+    }
+}
+/// The craft and decoration lists' entries in the window (`smithy_list`).
+pub(super) fn list_entries(this: u32) -> Option<u32> {
+    let offset = smithy_list::entries(memory::word(base() + smithy_list::OFFSET_ADD)?)?;
+    this.checked_add(offset)
+}
 /// Called after the smithy's update: WishFinder's page while it is open, else the fifth top row, its help
 /// line, and A on it, which opens the page.
 pub fn smithy_menu(this: u32) {
+    give_back_a(this);
     if memory::word(this) == Some(base() + SMITHY_VTABLE) && byte(this + 4) == Some(PAGE_STATE) {
         page_step(this);
         return;
@@ -193,6 +237,9 @@ pub fn smithy(this: u32) {
     let Some(pad) = cell(PAD_CELL) else {
         return;
     };
+    if top_menu(this) {
+        hold_a(this, pad);
+    }
     if memory::word(pad + PAD_PRESSED).unwrap_or(0) & toggle_button().0 == 0 || !ours {
         return;
     }

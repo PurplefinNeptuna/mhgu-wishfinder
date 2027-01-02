@@ -126,8 +126,8 @@ if bridge:
     word(SMITHY,GAME+0x177d988)
     # The level owned: the equipment box and the weapon in hand, never the WishFinder list.
     # The fixtures store the game's bits, which count from 0, so the player's level is one more.
-    # Records past the first 2000 are read only in Definitive Edition's grown box.
-    in_box=owned if de_box or owned_at+len(owned)<=2000 else []
+    # Records past the first 2000 are read only in a grown box.
+    in_box=owned if de_box or umhguex or owned_at+len(owned)<=2000 else []
     want=max([level+1 for kind,level,number in in_box if kind==14 and number==6]
              +([gear_level+1] if gear and singletons and gear_kind==14 and gear_number==6 else [0]))
     assert ret_of('wishfinder_weapon_owned',14,6)==want and ret_of('wishfinder_weapon_owned',14,7)==0

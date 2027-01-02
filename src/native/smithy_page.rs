@@ -378,7 +378,7 @@ pub(super) static PAGE_GAME_ROWS: AtomicU32 = AtomicU32::new(0);
 /// price, value-material category and value, materials, scraps). The create record is found as the list builder
 /// `0x6f9438` walks them: `0x6f9658(window, type, i)`, four pieces a record for armor, one for a weapon, the number
 /// being the record's virtual +0x18(piece) and a weapon's level its +4 less 1. It goes in as the list's only entry
-/// (+0xcc {u16 record, u8 piece, u8 status, u16 level}, count +0x62 = 1), scored as `0x6f9a04` scores it
+/// (`list_entries` {u16 record, u8 piece, u8 status, u16 level}, count +0x62 = 1), scored as `0x6f9a04` scores it
 /// (`0x6f9798(window, record, index, piece, 0, level)`) and filled by `0x6f53e4(window, 0, 0)` into row 0, which
 /// zeroes the others and leaves the cursors alone. +0x5c is the type meanwhile; `page_select` sets it after.
 pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
@@ -391,7 +391,7 @@ pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
     let pieces = if weapon { 1 } else { 4 };
     write_half(this + 0x5c, category).then_some(())?;
     let mut found = None;
-    for index in 0..0x400u32 {
+    for index in 0..=u16::MAX as u32 {
         let record = call4(0x6f9658, this, category as u32, index, 0);
         if record == 0 {
             break;
@@ -408,7 +408,7 @@ pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
         }
     }
     let (record, index, piece, record_level) = found?;
-    let entry = this + 0xcc;
+    let entry = list_entries(this)?;
     let ok = write_half(entry, index as u16)
         && write_byte(entry + 2, piece as u8)
         && write_byte(entry + 3, 0xff)
@@ -429,9 +429,10 @@ pub(super) fn game_craft_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
 /// table at +0x1f18 (`0x4c0e60(table, id)`, filled when the smithy loads its tables, `0x6f0870`): the item is the
 /// recipe's virtual +0x18(0), and the key's level 1 picks the item's second recipe (`second_recipe`). A recipe the
 /// list would not show, one with a material never obtained (virtual +0x24(k) count, +0x20(k) item, `0x19443c(item
-/// data, item)` 1), gets no game row. The recipe goes in as the only entry (+0xcc {u16 id, u8 0, u8 255}, count +0x62
-/// 1), is scored by `0x6fad14` (from +0x68, done count +0x6a, gate +0x3c: 2 box full, 4 money, 8 materials) and
-/// filled by `0x6fdb84(window, 0, 0)` into row 0 (number +2, recipe +4, price +0x10, materials +0x14).
+/// data, item)` 1), gets no game row. The recipe goes in as the only entry (`list_entries`
+/// {u16 id, u8 0, u8 255}, count +0x62 1), is scored by `0x6fad14` (from +0x68, done count +0x6a, gate +0x3c: 2 box
+/// full, 4 money, 8 materials) and filled by `0x6fdb84(window, 0, 0)` into row 0 (number +2, recipe +4, price +0x10,
+/// materials +0x14).
 pub(super) fn game_decoration_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
     if (key >> 30) as u8 != KIND_DECORATION {
         return None;
@@ -445,7 +446,7 @@ pub(super) fn game_decoration_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
     };
     let mut seen = 0;
     let mut found = None;
-    for id in 0..0x400u32 {
+    for id in 0..=u16::MAX as u32 {
         let record = call2(0x4c0e60, table, id);
         if record == 0 {
             break;
@@ -467,7 +468,7 @@ pub(super) fn game_decoration_row(this: u32, key: u32) -> Option<[u8; 0x30]> {
             return None;
         }
     }
-    let entry = this + 0xcc;
+    let entry = list_entries(this)?;
     let ok = write_half(entry, id as u16)
         && write_byte(entry + 2, 0)
         && write_byte(entry + 3, 0xff)

@@ -2291,5 +2291,19 @@
     "nro_sha256": "d1c00ccd7af1077a413702ea15e0295c6bb1a04b2e7c915f7bdf63db4303a692",
     "runtime": "Not run.",
     "summary": "build, test and verify passed. tests/definitive_edition.py on 7.0.0-pre.1: 418 quests, 747 monsters and 170 crystal rolls equal quest_spawns.bin, and the 22 quests on maps with their own fish list exactly those (70 lists; r181 had all 22 wrong). On 6.3.1: 386 quests, 687 monsters, no map with its own fish. Against r181's table on 1.4.0, only fishing changes: 74 of 1,849 quests lose Brocadefish or Small Goldenfish, which only a Prowler with Goldenfish Catcher catches there."
+  },
+  "runtime_r182_umhguex_2027_01_02": {
+    "version": "r182",
+    "date": "2027-01-02",
+    "runtime": "MHGU Recomp beside umhguex beta 0.0.4, KatSmithy and KatEquipmentBox. Log and three screenshots in work/wishfinder/runs/r182-umhguex-smithy/.",
+    "tester": "wishlist open equipment box instead??",
+    "cause": "Static: umhguex rewrites main+0x6f23a0 from bne to bhi, so A on any top row past the fourth opens Upgrade Equipment. The third screenshot shows that screen."
+  },
+  "static_r183": {
+    "version": "r183",
+    "date": "2027-01-02",
+    "nro_sha256": "2312d002d3acdaad6bc1b0ec90b80573a623e426cb5a92b35a2f3dd5047ce659",
+    "runtime": "Not run.",
+    "summary": "build, test and verify passed; the native adapter runs 51 cases. Three are new, beside umhguex: the top row and both lists at +0x3400, gear past record 2000, and event quests from mhgu-loader. With each of the four fixes turned off, its own case failed. The wrong item on the page, the unread box records and the save file are read from umhguex's code, never seen in play."
   }
 }

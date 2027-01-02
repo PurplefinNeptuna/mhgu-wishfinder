@@ -40,6 +40,14 @@ u.mem_write(GAME+0x3d9270,native_image[0x3d9270:0x3d927c])
 if de_box:
     u.mem_write(GAME+0x3d9270,struct.pack('<I',0xe3030828))
     u.mem_write(GAME+0x3d9278,struct.pack('<I',0xe3400007))
+# The box constructor's record count and the smithy lists' offset, which umhguex beta 0.0.4 rewrites: 12800 records, and
+# entries at +0x3400. Its box is mapped apart, since the usual one has no room for it.
+SMITHY_LIST=SMITHY+(0x3400 if umhguex else 0xcc)
+for site,patched in ((0x1413c0,0xe3a04c32),(0x6f9454,0xe2840b0d)):
+    u.mem_write(GAME+site,struct.pack('<I',patched) if umhguex else native_image[site:site+4])
+if umhguex:
+    EQUIP_BOX=0x52000000
+    u.mem_map(EQUIP_BOX,0x8a000)
 # MHGU Definitive Edition 4.0.0's IPS words inside the checked windows; the atlas call is still served below.
 if definitive:
     for site,at,word in [(0xb80fd0,0,0xe28ff771),(0x19443c,0,0xe28ff799),(0x6fcea8,0x14,0xe3005c1b)]:

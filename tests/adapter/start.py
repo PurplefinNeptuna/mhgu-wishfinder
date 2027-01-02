@@ -126,6 +126,8 @@ def smithy_row(state,index=0,number=59,level=1,category=7,materials=((1300,5),(1
         item,count=materials[i] if i<len(materials) else (0,0)
         half(row+0x14+i*4,item)
         u.mem_write(row+0x16+i*4,bytes([count]))
+# What the smithy's own update does with A on the top menu: nothing, 'runs' or 'early' (`fakes_game`).
+top_menu_runs=['']
 def press(bits=4):
     word(PAD+0x6bfc,bits)
 def extras():

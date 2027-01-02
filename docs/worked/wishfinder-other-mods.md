@@ -33,11 +33,25 @@ MHGU Definitive Edition 4.0.2 and later grows `sEquipBox` in place to 4000 hunte
 At start it rewrites the boot's size words, `movw`/`movt` at main+0x3d9270 and main+0x3d9278, from 0x3fbf4 (`e30f0bf4 e3400003`) to 0x73828 (`e3030828 e3400007`). 6.1.0 writes 0x78e7c (`e3080e7c e3400007`): its 200 My Sets move only fields past +0x3e04c.
 Its `equip_box_patches` (module/build.py) writes those words; run over 1.4.0's main it checks all 313 words it changes against the game's.
 The records stay 44 bytes each from +0x1c, so the fields after them move (+0x157dc to +0x2af9c and others); WishFinder reads none of those.
-`equip_box::records` reads the two words: either Definitive Edition size gives 4000 records, anything else 2000.
+`equip_box::records` reads the two words: either Definitive Edition size gives 4000 records. Otherwise it reads the loop count described under umhguex, never under 2000.
 On every character load its hook `equip_box_load` (module/equipbox.c) clears records 2000 to 3999 and fills them only from its own save pair, which it reads only where it allows 4000 entries this session.
 So reading 4000 counts no gear that is not there.
 The game's box functions WishFinder calls (`0x143894`, `0x144590`, `0x142a38`) carry the mod's own bound changes.
 Item counts need nothing: the box counter `0x199048` works its slot count out inline, and Definitive Edition rewrites that formula to 4600 slots.
+
+## umhguex
+
+Read from beta 0.0.4's NRO and checked in the native adapter.
+
+| What umhguex changes | What WishFinder does |
+| --- | --- |
+| The top menu gets a fifth row, and `0x6f23a0` (`bne` to `bhi`) opens Upgrade Equipment for A on any row past the fourth | Takes the sixth row and keeps its A from the update (`native::hold_a`) |
+| The list entries move from window +0xcc to +0x3400 | Reads the offset from the `add` at `0x6f9454` |
+| `sEquipBox` holds 12800 hunter records; the constructor's count at `0x1413c0` is `mov r4, #0x3200` | Reads that count |
+| The game's save file becomes `savedata:/mhgu-loader`, with the event quests where `system` has them | Reads that file when `mhgu_loader.nro` is in the plugins folder |
+
+Its own fifth row stores 4 in +0x4c, and its upgrade hooks act only on 4. WishFinder's row stores 5.
+Recipes for its two new weapon types and sources for its new quests are not read.
 
 ## The MHGU SDK
 

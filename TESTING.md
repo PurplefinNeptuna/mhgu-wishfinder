@@ -1,6 +1,6 @@
-# Testing WishFinder r182
+# Testing WishFinder r183
 
-Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r182 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
+Run on Eden or Ryubing with `key-quest-markers` r20 and `wishfinder` r183 installed. Send the emulator's log afterwards (`~/.local/share/eden/log/eden_log.txt` on Eden), and your own words. The KatSmithy steps run on MHGURecomp, the install that uses KatSmithy; its log is `recomplog.txt` beside the executable.
 
 ## A wishlist per save slot
 
@@ -101,17 +101,10 @@ the game's own, read from your game's files and tinted with each source's colour
    **Save & apply**, restart: it shows again.
 7. **Languages.** With the game set to French, German, Spanish, Italian, or Traditional or Simplified Chinese, the
    window uses that language. The Chinese text shows as characters, not boxes.
-8. **Pictures.** Every page shows imitation panels like the game's screens: the smithy list (its rows only) with two
-   pins on the icons' top-left, Hunter's Notes with Wishlist under Manual, the Wishlist and its materials, the quest
-   counter with pins on the rows' left ends, the ready-to-craft popup. No picture shows a page number (`< 1 / 4 >`); only the
-   window's own header does. On page 1 each picture sits in
-   the middle of its third of the window with its caption under it; no step is numbered and page 1 has no greeting
-   line. The names are the game's own, in the game's language, and the note "The pictures on these pages are
-   imitations drawn by WishFinder." sits above **Never show this window again**. Page 4's quest names read about as
-   large as its legend text. Its legend lists guaranteed quest reward, probable quest reward, large monster (break,
-   carve, capture), small monster, intruder monster (break, carve, capture), gathering, secret area gathering and
-   fishing; the icons use your source colours, and a source turned off shows faded. If plain
-   shapes or nameless rows show instead, the log says why. Run with `modern-control` enabled and without it.
+8. **Pictures.** Every page shows imitation panels like the game's screens, with names in the game's language:
+   the smithy list, Hunter's Notes, the Wishlist, the quest counter and the ready popup. Only the window's own header
+   shows a page number. The legend on page 4 lists the eight pin sources in your colors; one turned off is faded.
+   If plain shapes or nameless rows show instead, the log says why.
 9. **Each emulator.** Steps 1, 2 and 4 on Eden, Ryubing and MHGU Recomp. In MHGU Recomp (whose font is wider
    without a mod that ships Forge's Roboto), page 4's popup sits under the quest list, clear of the note.
 10. **Text files.** Change a line in `wishfinder/lang/lang_eng.txt` (for example `[smithy.toggle]`), restart: the
@@ -121,13 +114,20 @@ the game's own, read from your game's files and tinted with each source's colour
 
 ## With and without MHGU Definitive Edition
 
-1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0 enabled, start. The log has `WishFinder r182 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition 6.1.0's quest list: 385 quests`, with no line about another mod's file. List a Red Khezu weapon: its quests show their counter icon, and village 8★ quest 846 is among them with its Red Khezu as an intruder. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
+1. **With it.** On MHGU Recomp, with `MHGU Definitive Edition` 6.1.0 enabled, start. The log has `WishFinder r183 loaded`, no `code mismatch` line, `quest table built: N quest files` with N above 1854, and `read Definitive Edition 6.1.0's quest list: 385 quests`, with no line about another mod's file. List a Red Khezu weapon: its quests show their counter icon, and village 8★ quest 846 is among them with its Red Khezu as an intruder. From KatSmithy, queue Bounding Dalamadur: the list shows Direspike Display and the four weapons after it as `(chain)`. Then do step 1 of "Items and gear a mod adds", which builds the weapon table from Definitive Edition's Smithy rows.
 2. **Black Gravios and the Apex.** List a Black Gravios weapon: quest 11430 is among its quests. If a Definitive Edition weapon or armor needs a Zenith Wyvern Gem or a Frenzy Crystal, list it: the Apex quests, or the quests with a frenzied monster, are among its quests.
 3. **G-rank Crimson Fatalis and without it.** With its gear listed, its quests 11497 to 11499 show what it carves or breaks. Then disable `MHGU Definitive Edition` and do step 1 again: the same pins and icons.
 4. **A copy past box slot 2000.** With `MHGU Definitive Edition` 6.1.0, keep the only copy of a weapon in a box slot past 2000. In the smithy, press R3 on an upgrade of it, then open the Wishlist page. With its materials in your pouch or box, A on that row upgrades the copy.
 5. **The Apex Deviants row.** With `MHGU Definitive Edition` and its Apex Deviants package, open the Hub counter. Each of the six rows shows an icon only when a quest inside shows the same icon. Open Apex Deviants, then go back: its icon stays right.
 6. **Deviant names.** Open Special Permit. A Deviant's name shows an icon only when a quest you can see under it shows the same icon. Open a Deviant: each quest's icon matches its Wishlist page, taking turns when the page lists more than one kind. Do the same inside Apex Deviants.
 7. **Without it.** Disable `MHGU Definitive Edition` and open the Hub counter and Special Permit once more. The page has the game's five rows, and each icon matches its quests.
+
+## Beside umhguex
+
+On MHGU Recomp, with umhguex on and Definitive Edition off.
+
+1. **The row.** In the Smithy's top menu, A on Wishlist opens the Wishlist page. A on umhguex's own fifth row still opens its screen.
+2. **The item.** List Recovery Jwl 2. Its row asks for Sunspire Jewel 1, Kut-Ku Shell 1 and Pale Extract 2. Craft it: you get that jewel, and it leaves the list.
 
 ## The quest table
 
@@ -276,7 +276,7 @@ These run anywhere, KatSmithy or not.
     hook should arrive by itself, a little over three seconds after the game starts, so
     R3 works on decorations and on upgrades.
 17. **Free Transmog 1.7.3.** Install it without KatSmithy and start the game. Its log should say `[free_transmog] native smithy and item box appearance hooks ready`, not `unsupported or modified equipment model functions`. In the Smithy menu, Free Transmog is the fifth row and Wishlist the sixth. A on each opens that mod's screen, and B on the Wishlist page brings you back to the sixth row.
-18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r182 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
+18. **The Frontier Style weapons (MHGU SDK).** On MHGU Recomp, enable `0-mhgu-sdk` and its weapon folders, with `0-mhgu-sdk` first in the load order. The log has `WishFinder r183 loaded` and no `code mismatch` line. Open the smithy. The top menu shows the game's rows, the Frontier Style row and `Wishlist` last. On `Wishlist` the help line says "Craft the equipment and decorations on your wishlist." and stays, A opens WishFinder's page, and B from it comes back to `Wishlist`. A on the Frontier Style row opens their upgrade screen, and the row below it opens what it opens without them. Do the same on Eden, where the two load in the other order. With `0-mhgu-sdk` disabled, `Wishlist` is the fifth row again.
 
 ## What WishFinder reads for KatSmithy
 
@@ -301,7 +301,7 @@ These steps need KatSmithy 8f93b or later with KatLib; KatSmithy calls WishFinde
 
 | Line | Meaning |
 | --- | --- |
-| `WishFinder r182 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
+| `WishFinder r183 loaded` | All twenty-four hooks installed at start-up. With KatSmithy twenty-three do, and the smithy one follows once that mod's hook is at the site, a few seconds at most. Forge's default filter hides this one. |
 | `WishFinder: using the wishlist of save slot N` | WishFinder shows save slot N's list (from 1). Logged when the list loads, for slot 1 until the game has a save loaded, and each time the loaded slot changes. Forge's default filter hides this one. |
 | `WishFinder waited for the game to finish saving before saving its own files` | Once a session: WishFinder had a file to save while the game was saving, so it waited and saved a second later. |
 | `WishFinder can't find the game's save lock, so it won't save its files yet` | The game's save object was not where WishFinder expects it; WishFinder writes nothing until it is. Report this line. |

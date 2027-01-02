@@ -121,7 +121,7 @@ def run_case(label,*,foreign=False,fail_object=False,fail_cache=False,fail_mappi
                   steps_ok=True,definitive=False,sdk=False,
               quest_build=False,free_space=32<<20,item_count=None,kinsect=False,smithy=False,overlay=False,korean=False,
                   old_root=False,stale_root=False,welcome_saved=None,
-              de_box=False,owned_at=0):
+              de_box=False,owned_at=0,umhguex=False):
     global CASES,WELCOME_FILE
     case={**globals(),**locals()}
     try:
@@ -453,6 +453,7 @@ def run_job(job):
     return [run_case(label,**{**options,'welcome_saved':options.get('welcome_saved') and WELCOME_FILE})
             for label,options in job]
 cases=[test_case('capture, pins, draw order, settings, finish and cleanup'),
+         test_case('beside umhguex: its top menu and the smithy lists at +0x3400',umhguex=True),
          test_case('arrival popups',saved=NOTICES_ON,flow='notices',log_level=1),
          test_case('the rare pickup jingle, and no other sound log',saved=NOTICES_ON,flow='pickup jingle',log_level=1),
          test_case('material types: found for a listed step, kept in a quest, jingle and popup',saved=TYPES_FILE,
@@ -469,6 +470,7 @@ cases=[test_case('capture, pins, draw order, settings, finish and cleanup'),
          test_case('a saved list shows pins with no capture',saved=SAVED,flow='reload'),
          test_case('counter rows by label, first locked Deviant quest, added rows and Deviant names',saved=SAVED,
                    flow='board'),
+         test_case('beside umhguex: event quests from its save',saved=SAVED,flow='board',umhguex=True),
          test_case('each save slot keeps its own list',saved=SLOTS_FILE,flow='save slots',log_level=1),
          test_case('an r72 wishfinder.ini at the save root moves into the WishFinder folder',saved=SAVED,flow='reload',
                    old_root=True),
@@ -507,6 +509,8 @@ cases=[test_case('capture, pins, draw order, settings, finish and cleanup'),
                    log_level=1),
          test_case("Kat bridge API: Definitive Edition's 4000-record box counts gear past record 2000",kat=True,
                    bridge=True,owned=[(14,2,6),(14,12,6)],owned_at=2500,de_box=True),
+         test_case('Kat bridge API: gear past record 2000 in umhguex\'s grown box',kat=True,bridge=True,
+                   owned=[(14,2,6),(14,12,6)],owned_at=12798,umhguex=True),
          test_case('Kat bridge API: without it, gear past record 2000 is not read',kat=True,bridge=True,
                    owned=[(14,12,6)],owned_at=2500,gear_level=3),
          test_case('Kat bridge API: both gear packs are unreadable',kat=True,bridge=True,gear=False,owned=[(14,3,6)]),

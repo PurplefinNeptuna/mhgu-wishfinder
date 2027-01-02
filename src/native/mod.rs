@@ -113,7 +113,7 @@ const PLAYER_SLOTS: u32 = 16;
 const PARAM_GEAR: u32 = 0x18;
 const BOX_RECORD_BYTES: u32 = 44;
 const BOX_RECORDS_PER_READ: u32 = 64;
-// sEquipBox member: the kind-0 records start here, 2000 of them or 4000 with Definitive Edition (`box_records`).
+// sEquipBox member: the kind-0 records start here, 2000 of them or more in a grown box (`box_records`).
 const BOX_KIND_LEVEL: u32 = 0x1c;
 // Eight rows of 0x30 bytes on the smithy object.
 const ROWS: u32 = 0x28d4;

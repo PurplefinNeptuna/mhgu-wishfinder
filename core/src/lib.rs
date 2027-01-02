@@ -21,6 +21,7 @@ pub mod quest_spawns;
 pub mod quest_words;
 pub mod quests;
 pub mod queue;
+pub mod smithy_list;
 pub mod store;
 pub mod text;
 pub mod texture;

@@ -96,6 +96,7 @@ def fakes_system(cpu,address,size,r,imported):
         # The counter pages read the downloaded event quests from the game's own save file; none here.
         if path.startswith('savedata:/') and flow=='board' and 'WishFinder' not in path:
             assert r[2]==1,'the game save is only read'
+            assert path=='savedata:/'+('mhgu-loader' if umhguex else 'system'),path
             ret(cpu,0x202)
             return True
         assert path=='savedata:/WishFinder/wishfinder.ini' and mounted>0
@@ -329,8 +330,8 @@ def fakes_system(cpu,address,size,r,imported):
         return True
     if imported=='forge_fs_fileExists':
         path=text(cpu,r[0])
-        assert path in ['app:/nativeNX/plugins/katsmithy.nro','app:/nativeNX/plugins/free_transmog.nro']
-        ret(cpu,int(kat if 'katsmithy' in path else transmog))
+        plugins={'katsmithy':kat,'free_transmog':transmog,'mhgu_loader':umhguex}
+        ret(cpu,int(plugins[path.removeprefix('app:/nativeNX/plugins/').removesuffix('.nro')]))
         return True
     if imported=='igTreeNode_Str':
         assert text(cpu,r[0])=='WishFinder###wishfinder'

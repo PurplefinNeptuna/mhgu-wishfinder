@@ -313,7 +313,7 @@ def fakes_game(cpu,address,size,r,imported):
         ret(cpu,0)
         return True
     if address==GAME+0x6f53e4:
-        assert (r[0],r[1],r[2])==(SMITHY,0,0) and struct.unpack('<HBBH',cpu.mem_read(SMITHY+0xcc,6))==(0,0,0,1)
+        assert (r[0],r[1],r[2])==(SMITHY,0,0) and struct.unpack('<HBBH',cpu.mem_read(SMITHY_LIST,6))==(0,0,0,1)
         cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
         row=struct.pack('<HHHHB7xI',0,59,0,0,1,1400)+b''.join(struct.pack('<HBB',i,c,0) for i,c in ((1300,5),(1303,2),
                 (537,5),(375,1)))
@@ -345,16 +345,16 @@ def fakes_game(cpu,address,size,r,imported):
         ret(cpu,0 if r[1] in unseen else 1)
         return True
     if address==GAME+0x6fad14:
-        assert struct.unpack('<HBB',cpu.mem_read(SMITHY+0xcc,4))[1:]==(0,
+        assert struct.unpack('<HBB',cpu.mem_read(SMITHY_LIST,4))[1:]==(0,
                 255) and read(SMITHY+0x62)&0xffff==1 and read(SMITHY+0x3c)&255==1
-        cpu.mem_write(SMITHY+0xcf,bytes([deco_status[0]]))
+        cpu.mem_write(SMITHY_LIST+3,bytes([deco_status[0]]))
         ret(cpu,1)
         return True
     if address==GAME+0x6fdb84:
         assert (r[0],r[1],r[2])==(SMITHY,0,0)
-        recipe=struct.unpack('<H',cpu.mem_read(SMITHY+0xcc,2))[0]
+        recipe=struct.unpack('<H',cpu.mem_read(SMITHY_LIST,2))[0]
         cpu.mem_write(SMITHY+0x28d4,bytes(0x180))
-        row=struct.pack('<HHH10xI',read(SMITHY+0xcf)&255,2825,recipe,400)+struct.pack('<HBBHBB',341,1,0,396,2,0)
+        row=struct.pack('<HHH10xI',read(SMITHY_LIST+3)&255,2825,recipe,400)+struct.pack('<HBBHBB',341,1,0,396,2,0)
         cpu.mem_write(SMITHY+0x28d4,row)
         crafting.append(('decoration-fill',recipe))
         ret(cpu)
@@ -491,7 +491,7 @@ def fakes_game(cpu,address,size,r,imported):
         # over the address space (`memory::code_mappings`) moves on.
         # The u64 address is r2/r3 (AAPCS).
         query=r[2]|r[3]<<32
-        mapped=[(ENGINE,4096),(GAME,GAME_BYTES)]
+        mapped=[(ENGINE,4096),(GAME,GAME_BYTES)]+([(EQUIP_BOX,0x8a000)] if umhguex else [])
         hit=next(((b,n) for b,n in mapped if b<=query<b+n),None)
         if hit:
             region,size,perm=hit[0],hit[1],7
@@ -515,6 +515,14 @@ def fakes_game(cpu,address,size,r,imported):
     if site==0x6f1ae8:
         assert r[0]==SMITHY
         calls.append('smithy-original')
+        # The top menu's A, when a case asks for it: the update copies the pad word unless it returns early, and
+        # umhguex sends every row past the fourth to Upgrade Equipment (state 7), where the game does nothing.
+        if top_menu_runs[0]=='runs':
+            word(SMITHY+0x6c,read(PAD+0x6bfc))
+            if read(SMITHY+4)&255==1 and read(SMITHY+0x6c)&0x2000:
+                cpu.mem_write(SMITHY+0x4c,bytes(cpu.mem_read(SMITHY+0x1f71,1)))
+                if umhguex and cpu.mem_read(SMITHY+0x4c,1)[0]>3:
+                    word(SMITHY+4,7)
         ret(cpu)
         return True
     if site==0x6fbcfc:

@@ -171,10 +171,10 @@ pub(super) fn each_box_record(mut visit: impl FnMut(u32, u8, u32, &[u8])) -> boo
     true
 }
 
-/// The records `sEquipBox` holds: 4000 once Definitive Edition has grown it, else 2000 (`equip_box`).
+/// The records `sEquipBox` holds: 2000, or more once Definitive Edition or umhguex has grown it (`equip_box`).
 fn box_records() -> u32 {
     let word = |offset| memory::word(base() + offset).unwrap_or(0);
-    equip_box::records(word(equip_box::SIZE_MOVW), word(equip_box::SIZE_MOVT))
+    equip_box::records(word(equip_box::SIZE_MOVW), word(equip_box::SIZE_MOVT), word(equip_box::COUNT_MOV))
 }
 
 /// One 44-byte gear entry at `entry`, read the same way as a box record.

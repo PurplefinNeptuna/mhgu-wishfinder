@@ -3,11 +3,15 @@ use super::*;
 
 /// The game's own save file, read (never written) for its downloaded event quests.
 const GAME_SAVE: &CStr = c"savedata:/system";
+/// umhguex gives the game this file in its place, with the event quests where `system` has them.
+const UMHGUEX_SAVE: &CStr = c"savedata:/mhgu-loader";
+const UMHGUEX_FILE: &str = "app:/nativeNX/plugins/mhgu_loader.nro";
 /// The downloaded event quests in the game's save file (`quests::event_slot`), read-only: the header's
 /// shared section, then each slot's first twelve bytes. Err when the save is not mounted or the file
 /// cannot be read; Ok with no quests when no slot matches.
 pub fn read_event_quests(out: &mut Vec<u32>) -> Result<(), &'static str> {
     use wishfinder_core::quests::{EVENT_SECTION_WORD, EVENT_SLOT_BYTES, EVENT_SLOTS, EVENT_SLOTS_AT, event_slot};
+    let save = if forge::fs::file_exists(UMHGUEX_FILE) { UMHGUEX_SAVE } else { GAME_SAVE };
     let _storage = Storage::new();
     if !forge::fs::savedata::mount() {
         return Err("save data not mounted");
@@ -17,7 +21,7 @@ pub fn read_event_quests(out: &mut Vec<u32>) -> Result<(), &'static str> {
     let result = unsafe {
         (|| {
             let mut handle = 0;
-            if open(&mut handle, GAME_SAVE.as_ptr(), 1) != 0 {
+            if open(&mut handle, save.as_ptr(), 1) != 0 {
                 return Err("could not open the game's save file");
             }
             let handle = Handle(handle);
