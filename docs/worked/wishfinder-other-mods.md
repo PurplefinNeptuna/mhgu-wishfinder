@@ -41,7 +41,7 @@ Item counts need nothing: the box counter `0x199048` works its slot count out in
 
 ## umhguex
 
-Read from beta 0.0.4's NRO and checked in the native adapter. The menu and the lists are also accepted on MHGU Recomp.
+Read from beta 0.0.4's NRO and checked in the native adapter. Beta 0.0.5 keeps every change below. The menu and the lists are also accepted on MHGU Recomp.
 
 | What umhguex changes | What WishFinder does |
 | --- | --- |
